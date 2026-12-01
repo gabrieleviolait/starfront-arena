@@ -95,3 +95,6 @@ Minimum free-flight speeds: Viper 12, Raven 9, Titan 6 u/s. S reduces speed to t
 - Open Space only: random meteors (18–35s spawn cadence, 55–80 u/s), comets (45–90s, 35–55 u/s), at most two active objects. Spawn from outside the flight volume with clearance from living pilots. Swept collision destroys unprotected ships regardless of shields. Tutorial is hazard-free. Decorative background asteroids are not collidable. Spawn protection remains respected.
 - Actual lock warnings and tracked inbound missiles, directional markers, mild red screen border; hazard crossing warnings estimate relative trajectory. Finite angular missile steering, seeker cone and lock-loss delay allow evasion via boost/turns and walls. No guaranteed evasive move. Red repair aura and electric-blue shield arcs use server-confirmed recovery timers.
 - Protocol 9 isolates rooms; pull and redeploy Worker, then reload Pages. Browser GPU rendering and live multiplayer must be playtested.
+
+### Cockpit layout refinement
+Altitude is now a compact horizontal instrument immediately below the hull/shield/boost cluster. Current altitude and local min/max still use the authoritative map geometry. No server update is required for this layout change.
