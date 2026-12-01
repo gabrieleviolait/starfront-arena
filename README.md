@@ -83,3 +83,6 @@ Select Open Space or Leviathan in the hangar. Leviathan is a fully enclosed 580 
 
 ## Alpha 0.7 — deep space & freehand flight
 Open Space radius 900, altitude ±350 units (ship radius deducted). Larger spawn spread; procedural planets, atmosphere, clouds, ringed gas giant, richer star field and beveled metallic spacecraft with engine details. The scenery outside the flight volume is decorative. Mouse steers continuously relative to the center of the screen: a central dead zone, smooth response, automatic banking, no pointer lock. W accelerates, S brakes to zero (never reverse), release returns to cruise. No A/D, Q/E, R/C or arrow direction controls. Shift boosts, click left/right fires laser/missile, 1/2 repair. HUD shows current altitude and physical local bounds in both maps. Tutorial checks yaw and pitch instead of strafing. Worker must be redeployed; version 7 handshake prevents prediction against older physics. Browser/GPU and live multiplayer playtest pending.
+
+### Multiplayer compatibility hotfix
+Rooms are isolated by protocol (`v7:space:public`, `v7:carrier:public`, etc.) so new sessions do not share previous room identities. `/health` is non-cacheable and reports `flightVersion: 7`, `roomProtocol: v7`. The client shows the actual received protocol on mismatch. The compatibility check is not bypassed. Redeploy the Worker after pulling this commit.
