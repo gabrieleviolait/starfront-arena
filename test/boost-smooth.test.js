@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeWorld,spawn,drive,neutral,length,SHIPS} from '../public/sim.js';
+import {engineTarget} from '../public/audio.js';
+test('boost fades smoothly during release and overheat',()=>{for(const ship of Object.keys(SHIPS)){const p=spawn(makeWorld(),'p','P',ship);Object.assign(p,{pos:[0,0,0],yaw:0,pitch:0,vel:[0,0,0]});const i={...neutral(),boost:true};for(let n=0;n<40;n++)drive(p,i,.05);assert.ok(p.boostBlend>.95);const before=length(p.vel);drive(p,neutral(),.05);assert.ok(p.boostBlend>.8&&p.boostBlend<1);assert.ok(length(p.vel)>before*.90);let prev=length(p.vel);for(let n=0;n<40;n++){drive(p,neutral(),.05);assert.ok(length(p.vel)<=prev+1e-6);prev=length(p.vel)}assert.ok(p.boostBlend<.01);p.energy=1;drive(p,i,.05);assert.equal(p.boostOverheat,3);assert.equal(p.boosting,false);assert.equal(p.energy,0)}});
+test('engine targets distinguish ignition, speed and inactive states',()=>{const c=engineTarget(true,false,30,72,138),b=engineTarget(true,true,80,72,138),fast=engineTarget(true,true,138,72,138);assert.ok(b.gain>c.gain&&b.pitch>c.pitch&&b.cutoff>c.cutoff);assert.ok(fast.pitch>b.pitch);assert.equal(engineTarget(false,true,138,72,138).gain,0)});

@@ -113,3 +113,6 @@ Depleting the boost charge to zero triggers OVERHEAT for three simulation second
 
 ### Audio and collision feedback
 Original Web Audio ambient score and synthesized weapon, lock, incoming missile, impact, damage, kill/death and recharge effects. Audio is opt-in via the header button; independent music/effects controls, bounded voice count. Carrier wall impacts above 12 u/s of lost velocity cause capped damage (shield first), with a .9s cooldown and respawn protection. Open-space boundaries are not solid objects; scenic asteroids and satellites remain decorative. Meteors and comets retain lethal collisions. Protocol 11 requires Worker redeployment.
+
+### Smooth afterburner and neon space soundtrack
+Original 104 BPM light synthwave score with soft drums, filtered bass, arpeggios and pads. Continuous speed-dependent engine audio, boost ignition and release. Boost thrust blends in and out exponentially; overheat still blocks immediately for three seconds while energy recharges. Online position/velocity corrections are spread across render frames instead of snapping each snapshot; simulation remains authoritative. Protocol 12 requires Worker redeployment.
