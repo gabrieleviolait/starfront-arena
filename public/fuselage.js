@@ -18,7 +18,7 @@ export function loft(out,sections,col,{x=0,sides=16,exponent=.82}={}){
 function wing(out,side,stations,col){
  const ring=([x,y,front,rear,h])=>[[side*x,y,front],[side*x,y+h*.76,front*.70+rear*.30],[side*x,y+h,front*.32+rear*.68],[side*x,y,rear],[side*x,y-h*.55,front*.30+rear*.70],[side*x,y-h*.66,front*.72+rear*.28]];
  const rr=stations.map(ring);
- for(let i=0;i<rr.length-1;i++)for(let j=0;j<6;j++){const k=(j+1)%6;const q=[rr[i][j],rr[i][k],rr[i+1][k],rr[i+1][j]];quad(out,...(side===1?q:q.reverse()),col)}
+ for(let i=0;i<rr.length-1;i++)for(let j=0;j<6;j++){const k=(j+1)%6;const q=[rr[i][j],rr[i][k],rr[i+1][k],rr[i+1][j]];quad(out,...(side===1?q.reverse():q),col)}
  for(const i of [0,rr.length-1])for(let j=1;j<5;j++){const q=[rr[i][0],rr[i][j],rr[i][j+1]];tri(out,...((i===0)===(side===1)?q:q.reverse()),col)}
 }
 function nozzle(out,x,y,z,r){
