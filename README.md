@@ -128,6 +128,3 @@ Original Titan now uses a bespoke wide twin-pod armoured hull, recessed bridge, 
 
 ## Five-class hangar — protocol 13
 Viper, Raven and Titan retain their original meshes and stats. Raptor (strike) uses the adapted Quaternius Raven CC0 mesh: 40 laser damage / 0.28 s, 76 missile damage, 92 hull, 60 shield. Sentinel (guardian) uses the adapted Quaternius Titan CC0 mesh: 21 laser damage / 0.30 s, 46 missile damage, 125 hull, 180 shield. The global alternate-model selector is retired; each ship has a fixed identity. Imported geometry is recolored and reinforced at runtime; original files and credits are preserved. CPU or failed asset loads use procedural fallback. Five training bots rotate through all five classes. Damage is server-authoritative; theoretical DPS is not measured PvP balance. Deploy the Worker and Pages together (protocol 13). Browser/GPU and multiplayer playtest pending.
-
-### Viper interceptor visual update
-Viper uses a dedicated Quaternius CC0 spaceship2 mesh with a streamlined twin-engine silhouette, silver/cyan finish and lightweight visual accents. Raven and Titan remain original; the previous Viper geometry is the fallback. No stat, hitbox, protocol or server changes. Real WebGL appearance remains to be tested.
