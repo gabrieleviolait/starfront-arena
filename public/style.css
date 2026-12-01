@@ -132,3 +132,6 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 .launch h1 span{font-size:.58em;font-weight:650;letter-spacing:.30em;line-height:1.12;margin-top:8px}
 @media(max-width:700px){header .wordmark{gap:4px;font-size:10px;letter-spacing:0}header img.mark{width:22px;height:22px}.launch h1{font-size:clamp(28px,8.3vw,56px)}.launch h1 span{letter-spacing:.23em}}
 @media(max-width:380px){header .wordmark .thin{display:none}}
+
+/* Six-class hangar: a balanced 2x3 grid. */
+.ships button[data-ship=sentinel]{grid-column:auto}.ships button[data-ship=falcon] i{color:#e2c76f}.ships button[data-ship=falcon][aria-pressed=true]{border-color:#e2c76f;box-shadow:inset 0 -2px #e2c76f}

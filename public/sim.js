@@ -8,7 +8,8 @@ export const SHIPS={
   assault:{name:'Raven',role:'Assault',hp:115,shield:85,minSpeed:9,speed:76,boost:145,turn:1.82,damage:22,rate:.24,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
   heavy:{name:'Titan',role:'Heavy',hp:175,shield:135,minSpeed:6,speed:52,boost:102,turn:1.12,damage:35,rate:.35,missileDamage:60,response:2.4,boostResponse:3.4,radius:4.5,color:[.65,.78,.45]},
   raptor:{name:'Raptor',role:'Strike',hp:92,shield:60,minSpeed:9,speed:68,boost:132,turn:1.48,damage:38,rate:.32,missileDamage:66,response:3.2,boostResponse:4.4,radius:3.5,color:[.96,.21,.32]},
-  sentinel:{name:'Sentinel',role:'Guardian',hp:125,shield:185,minSpeed:7,speed:60,boost:118,turn:1.35,damage:25,rate:.30,missileDamage:50,response:2.8,boostResponse:3.8,radius:4.2,color:[.34,.72,.95]}
+  sentinel:{name:'Sentinel',role:'Guardian',hp:125,shield:185,minSpeed:7,speed:68,boost:135,turn:1.60,damage:25,rate:.30,missileDamage:50,response:3.3,boostResponse:4.4,radius:4.2,color:[.34,.72,.95]},
+  falcon:{name:'Falcon',role:'Scout',hp:98,shield:70,minSpeed:10,speed:88,boost:168,turn:2.08,damage:17,rate:.20,missileDamage:44,response:4.1,boostResponse:5.3,radius:2.9,color:[.76,.63,.24]}
 };
 export const BOOST_OVERHEAT=3, BOOST_DRAIN=39, BOOST_RECHARGE=20;
 export const REPAIR_HP=.25, REPAIR_SHIELD=.35, HP_COOLDOWN=30, SHIELD_COOLDOWN=20;
