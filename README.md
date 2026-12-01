@@ -1,6 +1,6 @@
 # STARFRONT / ARENA
 
-Browser third-person space dogfight — alpha 0.4.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
+Browser third-person space dogfight — alpha 0.5.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
 
 ## Gameplay
 Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Guided tutorial: six sequential exercises, playable offline. Online: free-for-all with up to 12 human players per room, no registration. Four predefined rooms (public, alpha, bravo, charlie). Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
@@ -74,3 +74,6 @@ Worker deployment was confirmed by Wrangler output. Pages deployment and live tw
 - Base/boost forward speeds: Viper 88/168, Raven 72/138, Titan 56/106 (u/s). Shift alone triggers strong forward boost; braking overrides it. Faster acceleration and higher energy drain; release Shift after depletion to rearm.
 - Press 1 to restore 25% of maximum hull (30s cooldown); 2 to restore 35% of maximum shield (20s cooldown), rounded to nearest point and capped at maximum. No cooldown is spent at full health/shield. Press once, not held repeat. Both abilities are server-authoritative, unavailable while dead, reset on respawn. Touch buttons and cooldown readouts included. Two guided recovery exercises precede the final duel.
 - **Redeploy the Worker** after pulling Alpha 0.4: `git pull --ff-only` then `npx --yes wrangler deploy`. Pages auto-deploys the static client. Older workers do not support the new recovery fields. Actual GPU rendering and live two-client performance require browser testing.
+
+## Alpha 0.5 — hangar telemetry and ship classes
+The translucent hangar panel shows a live six-axis radar using actual class stats and one common scale (maximum among all classes per axis). Laser DPS is theoretical damage/rate, before hit chance and server tick quantization. Additional readouts show laser and missile damage and fire interval. Each class has a different hull/wing silhouette and acceleration, turn rate, durability, weapon damage and collision radius. Viper is fast and fragile, Raven balanced, Titan slower but durable and hard-hitting. Updated stats require Worker redeployment (`git pull --ff-only` then `npx --yes wrangler deploy`). No claim of PvP balance until live playtesting.

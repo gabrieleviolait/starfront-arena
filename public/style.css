@@ -54,3 +54,26 @@ select{font:inherit;background:#0b1521;border:1px solid #2e4356;color:#eef6ff;bo
 @media(max-width:900px){#tutorial-guide{top:275px;width:min(300px,calc(100% - 260px))}}
 @media(max-width:700px){.cockpit{width:128px;left:8px;top:0}.dial-speed b{font-size:19px}.dial-speed small,.cockpit small{font-size:7px}.dial-hp b,.dial-shield b{font-size:10px}.dial-energy b,.dial-energy small{font-size:7px}.repair-bar{gap:2px}.repair-bar>div{padding:3px 2px;gap:2px;font-size:7px}.repair-bar kbd,.repair-bar b{font-size:7px}.repair-bar kbd{padding:1px}.flightbottom{left:10px}#tutorial-guide{top:155px;width:calc(100% - 200px)}.touch-right{gap:4px}.touch-right button{padding:9px 3px}.touch-right [data-touch=repairHp]{color:#ff8b99}.touch-right [data-touch=repairShield]{color:#7ac8ff}.exit{bottom:212px}}
 @media(prefers-reduced-motion:reduce){.flight-dial [id$="-ring"]{transition:none}}
+
+/* Alpha 0.5 — translucent hangar telemetry */
+.lobby{align-items:flex-start;gap:clamp(20px,4vw,70px)}
+.launch{margin-block:auto;min-width:0;width:min(550px,48%)}
+.ship-profile{--ship-accent:#f27d33;align-self:flex-start;flex:0 1 380px;width:min(380px,100%);min-width:0;position:relative;margin:0 0 18px auto;padding:16px 18px 14px;background:linear-gradient(145deg,#071421ad,#07101b55);border:1px solid #6b9db44d;border-top:2px solid var(--ship-accent);color:#e1edf6;box-shadow:0 6px 25px #0003}
+.profile-heading{display:flex;align-items:flex-start;justify-content:space-between}
+.profile-heading h2{margin:5px 0 0;font:800 27px/1.05 system-ui;letter-spacing:1px;color:var(--ship-accent)}
+.profile-heading [data-role]{font:10px monospace;letter-spacing:1px;color:#a6c4d6}
+.profile-indicator{font-size:22px;color:var(--ship-accent)}
+.ship-radar{display:block;width:100%;height:auto;overflow:visible;margin:5px 0 0}
+.radar-grid{fill:none;stroke:#8ab9d04a;stroke-width:.7}.radar-axis{stroke:#8ab9d056;stroke-width:.7}
+.radar-profile{fill:var(--ship-accent);fill-opacity:.23;stroke:var(--ship-accent);stroke-width:1.9;stroke-linejoin:round}
+.radar-dot{fill:var(--ship-accent);stroke:#f1f8ff;stroke-width:.7}
+.radar-label{font:600 10px monospace;fill:#d1e2ed;paint-order:stroke;stroke:#060e18;stroke-width:2px;stroke-linejoin:round}
+.radar-value{fill:#fff;font-size:12px}
+.radar-legend{font:9px/1.35 monospace;color:#9eb8ca;text-align:center;margin:0 0 12px}
+.profile-weapons{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:9px 0;border-block:1px solid #7fa8c133}
+.profile-weapons span,.profile-weapons small{display:block;font:9px/1.4 monospace;color:#a3bacc}
+.profile-weapons b{display:block;font:700 17px/1.4 monospace;color:var(--ship-accent)}
+.ship-profile [data-description]{font:12px/1.5 system-ui;color:#c5d6e2;margin:11px 0}
+.profile-traits{display:grid;grid-template-columns:14px 1fr;gap:5px;font:11px/1.3 system-ui}.profile-traits span{color:var(--ship-accent);font-weight:bold}.profile-traits b{font-weight:500;color:#c4d6e4}
+@media(min-width:901px) and (max-height:800px){.lobby{padding-top:12px;padding-bottom:32px}.launch{margin-block:0}.launch h1{font-size:clamp(46px,6.1vw,83px);margin:7px 0 14px}.launch .intro{margin-bottom:12px}.ship-profile{width:320px;flex-basis:320px;padding:12px 14px}.ship-radar{max-height:228px}.profile-weapons{padding:6px 0}}
+@media(max-width:900px){.lobby{display:flex;flex-direction:column;align-items:stretch;gap:18px}.launch{width:100%;margin:0}.ship-profile{flex:none;align-self:center;width:min(380px,100%);margin:0 auto 15px}.ship-radar{max-height:280px}}
