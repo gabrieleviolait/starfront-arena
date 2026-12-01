@@ -98,3 +98,6 @@ Minimum free-flight speeds: Viper 12, Raven 9, Titan 6 u/s. S reduces speed to t
 
 ### Cockpit layout refinement
 Altitude is now a compact horizontal instrument immediately below the hull/shield/boost cluster. Current altitude and local min/max still use the authoritative map geometry. No server update is required for this layout change.
+
+### Local CC0 model pack
+The hangar now has a visual-only model selector (Starfront originals / Quaternius CC0). Three verified uncompressed GLB models are stored locally, not hotlinked. A small geometry-only GLB decoder imports material colors into the existing WebGL renderer; no external dependency, no gameplay or server changes. The original ships are default and also serve as fallback, including CPU mode. Kenney satellite dish and crystal rocks appear as decorative background geometry outside the playable space. See `public/assets/cc0/CREDITS.md` for exact sources and licensing. Exhaust attachment points are approximate; check orientation and appearance in a real WebGL browser. The suggested Sketchfab model could not be verified and is not included.
