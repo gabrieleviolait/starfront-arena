@@ -1,0 +1,77 @@
+import {WALLS,wallQuad,PASSAGES,CHAMBERS} from './maps.js';
+// Client-only decoration. All surfaces are flush with the collision hull.
+// Continuous world-coordinate bands clip against the exposed wall rectangles;
+// no decorative polygons cross a tunnel mouth.
+export const INTERIOR={shell:[],trim:[],staticLights:[],flowX:[],flowZ:[]};
+export const FLOW_PERIOD=48,FLOW_SPEED=19;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function flowIntensity(position,time){const phase=((position-time*FLOW_SPEED)%FLOW_PERIOD+FLOW_PERIOD)%FLOW_PERIOD;const s=clamp(1-Math.abs(phase-24)/11,0,1);return .22+.78*s*s*(3-2*s)}
+const contains=(v,p)=>p.every((x,i)=>x>=v.min[i]&&x<=v.max[i]);
+const zoneAt=w=>{const p=[...w.center];p[w.axis]+=w.normal*.1;return CHAMBERS.find(v=>contains(v,p))||PASSAGES.find(v=>contains(v,p))};
+const palette={nw:[.31,.37,.43],ne:[.30,.38,.43],sw:[.38,.36,.33],se:[.34,.35,.40],hub:[.31,.40,.46]};
+function surface(list,w,offset,axis,a0,a1,b0,b1,color){
+ const other=axis===w.u?w.v:w.u;
+ a0=Math.max(a0,w.min[axis]);a1=Math.min(a1,w.max[axis]);
+ b0=Math.max(b0,w.min[other]);b1=Math.min(b1,w.max[other]);
+ if(a1-a0<.001||b1-b0<.001)return;
+ const points=axis===w.u?wallQuad(w,offset,a0,a1,b0,b1):wallQuad(w,offset,b0,b1,a0,a1);
+ list.push({points,color,wall:w,axis});
+}
+function bands(w,axis,step,offset,width,fn){
+ const lo=w.min[axis],hi=w.max[axis];for(let a=Math.floor((lo-offset)/step)*step+offset;a-width/2<hi;a+=step)if(a+width/2>lo)fn(a-width/2,a+width/2,a);
+}
+for(const w of WALLS){
+ const zone=zoneAt(w),floor=w.axis===1&&w.normal>0,ceiling=w.axis===1&&w.normal<0,base=palette[zone?.id]||[.30,.36,.41];
+ const color=base.map(x=>x*(floor?.74:ceiling?1.08:1));
+ INTERIOR.shell.push({points:wallQuad(w),color,wall:w});
+ if(w.axis!==1){
+  const h=w.axis===0?2:0,lo=w.min[h],hi=w.max[h];
+  // Longitudinal recessed conduit rails and continuous shoulder lighting.
+  for(const y of [-22,22]){
+   surface(INTERIOR.trim,w,.018,h,lo,hi,y-1.6,y+1.6,[.085,.115,.15]);
+   surface(INTERIOR.trim,w,.024,h,lo,hi,y-1.55,y-1.12,[.47,.53,.58]);
+   surface(INTERIOR[h===0?'flowX':'flowZ'],w,.035,h,lo,hi,y-.33,y+.33,[.14,.72,1]);
+  }
+  // Large bulkhead ribs; broad metal edges, not a tiled square grid.
+  bands(w,h,44,0,3.8,(a,b,c)=>{
+   surface(INTERIOR.trim,w,.012,h,a,b,w.min[1],w.max[1],[.19,.24,.29]);
+   surface(INTERIOR.trim,w,.020,h,a,a+.48,w.min[1],w.max[1],[.49,.54,.58]);
+   surface(INTERIOR.trim,w,.021,h,b-.32,b,w.min[1],w.max[1],[.10,.14,.18]);
+  });
+  // Low wall kickplates and localized warm service markers.
+  const y=zone?.min[1]??-32;
+  surface(INTERIOR.trim,w,.015,h,lo,hi,y+1,y+7,[.13,.18,.22]);
+  bands(w,h,88,22,6,(a,b)=>{surface(INTERIOR.staticLights,w,.036,h,a,b,y+3,y+3.45,[.92,.57,.21]);});
+ }else{
+  // Orient deck and ceiling tracks along the passage axis. Chambers use broad X lanes.
+  const along=zone&&PASSAGES.includes(zone)&&zone.max[2]-zone.min[2]>zone.max[0]-zone.min[0]?2:0;
+  const across=along===0?2:0,lo=w.min[along],hi=w.max[along];
+  bands(w,across,36,0,3.4,(a,b,c)=>{
+   surface(INTERIOR.trim,w,.018,along,lo,hi,a,b,[.12,.17,.22]);
+   surface(INTERIOR.trim,w,.025,along,lo,hi,a,a+.38,[.43,.49,.54]);
+   surface(INTERIOR[along===0?'flowX':'flowZ'],w,.035,along,lo,hi,c-.31,c+.31,ceiling?[.30,.77,1]:[.10,.60,.92]);
+  });
+  // Sparse structural crossmembers / deck junction markings.
+  bands(w,along,64,16,2.4,(a,b,c)=>{
+   surface(INTERIOR.trim,w,.012,along,a,b,w.min[across],w.max[across],ceiling?[.23,.29,.34]:[.16,.20,.24]);
+   if(ceiling)bands(w,across,72,18,8,(x,y)=>surface(INTERIOR.staticLights,w,.036,along,c-.36,c+.36,x,y,[.78,.86,.92]));
+  });
+ }
+}
+export const INTERIOR_ITEMS=Object.entries(INTERIOR).flatMap(([kind,items])=>items.map(item=>({...item,kind})));
+export const INTERIOR_GLSL=`
+vec3 carrierMetal(vec3 c,vec3 N,vec3 V){
+ float top=.5+.5*N.y;
+ float broad=.97+.03*sin(dot(vWorld,vec3(.012,.008,.017)));
+ float grazing=pow(1.-abs(dot(N,V)),3.);
+ vec3 R=reflect(-V,N);
+ float reflected=pow(max(dot(R,normalize(vec3(.25,.91,.32))),0.),12.);
+ return c*broad*(.88+.12*top)+vec3(.045,.065,.09)*grazing+vec3(.15,.19,.23)*reflected;
+}
+vec3 carrierFlow(vec3 c,float coordinate){
+ float phase=mod(coordinate-mod(uTime,48.)*19.,48.);
+ float s=clamp(1.-abs(phase-24.)/11.,0.,1.);
+ float intensity=.22+.78*s*s*(3.-2.*s);
+ return c*intensity+vec3(.08,.15,.19)*intensity*intensity;
+}
+`;
