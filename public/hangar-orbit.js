@@ -1,0 +1,25 @@
+import {add,sub,mul,cross,unit,basis,clamp} from './sim.js';
+export const DEFAULT_ORBIT=Object.freeze({azimuth:.68,elevation:.30});
+export function moveOrbit(orbit,dx,dy){return {azimuth:(orbit.azimuth-dx*.009)%(Math.PI*2),elevation:clamp(orbit.elevation+dy*.009,-1.30,1.30)}}
+export function orbitFrame(ship,orbit,width,height,focal){
+ const b=basis(ship.yaw,0,0),distance=ship.ship==='heavy'||ship.ship==='sentinel'?23:19;
+ const az=orbit.azimuth,el=orbit.elevation,ce=Math.cos(el);
+ const offset=add(add(mul(b.r,Math.sin(az)*ce*distance),mul([0,1,0],Math.sin(el)*distance)),mul(b.f,-Math.cos(az)*ce*distance));
+ const forward=unit(mul(offset,-1)),right=unit(cross(forward,[0,1,0])),up=unit(cross(right,forward));
+ // Translate the camera parallel to its image plane to center the model in the actual preview region.
+ const sx=clamp(orbit.x??0,-1.8,1.8)*distance*(width/Math.max(1,height))/focal;
+ const sy=clamp(orbit.y??0,-1.8,1.8)*distance/focal;
+ const eye=sub(add(ship.pos,offset),add(mul(right,sx),mul(up,sy)));
+ return {eye,forward,right,up};
+}
+export function setupHangarOrbit(root,reset,isActive){
+ let orbit={...DEFAULT_ORBIT},drag=null;
+ function stop(e){if(!drag||(e&&e.pointerId!==drag.id))return;const id=drag.id;drag=null;root.classList.remove('orbit-dragging');if(root.hasPointerCapture?.(id))root.releasePointerCapture(id)}
+ root.addEventListener('pointerdown',e=>{if(!isActive()||drag||e.button!==0||e.target.closest('button'))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};root.setPointerCapture(e.pointerId);root.classList.add('orbit-dragging');e.preventDefault()});
+ root.addEventListener('pointermove',e=>{if(!isActive()||drag?.id!==e.pointerId)return;orbit=moveOrbit(orbit,e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(type,stop);
+ window.addEventListener('blur',()=>stop());
+ root.addEventListener('keydown',e=>{if(!isActive()||e.target!==root)return;const d={ArrowLeft:[-14,0],ArrowRight:[14,0],ArrowUp:[0,-14],ArrowDown:[0,14]}[e.key];if(d){e.preventDefault();orbit=moveOrbit(orbit,...d)}});
+ reset.addEventListener('click',()=>{stop();orbit={...DEFAULT_ORBIT}});
+ return {stop,frame(canvas){const a=root.getBoundingClientRect(),c=canvas.getBoundingClientRect();return {...orbit,x:c.width?2*(a.left+a.width/2-c.left)/c.width-1:0,y:c.height?1-2*(a.top+a.height/2-c.top)/c.height:0}}};
+}

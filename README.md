@@ -139,3 +139,6 @@ Sentinel: 68 base speed, 135 boost speed, 1.60 turn, 3.3 response and 4.4 boost 
 
 ### Titan shield reinforcement (protocol 16)
 Titan shield increased from 135 to 165; hull remains 175. Sentinel retains the highest shield capacity (185). Deploy Worker and Pages together.
+
+### Interactive hangar preview
+Hold the primary pointer and drag in the preview area to orbit the selected ship horizontally and vertically. Touch drag and keyboard arrows are supported; RESET restores the default angle. The preview camera works in WebGL and Canvas fallback, independently of flight controls. The hangar background is continuous with no vertical panel separator. Client-only update, no protocol change.

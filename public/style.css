@@ -135,3 +135,12 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 
 /* Six-class hangar: a balanced 2x3 grid. */
 .ships button[data-ship=sentinel]{grid-column:auto}.ships button[data-ship=falcon] i{color:#e2c76f}.ships button[data-ship=falcon][aria-pressed=true]{border-color:#e2c76f;box-shadow:inset 0 -2px #e2c76f}
+
+/* Interactive hangar. Continuous space background; no vertical separator. */
+.lobby{background:radial-gradient(ellipse at 0% 40%,#050b15e8 0%,#050b1577 30%,#050b1500 70%);gap:clamp(12px,2.4vw,36px)}
+.ship-profile{border-inline:0;margin-left:0}
+.hangar-orbit{position:relative;align-self:flex-start;flex:1 1 0;min-width:120px;height:clamp(280px,70vh,680px);cursor:grab;touch-action:none;user-select:none;outline:none;border:0;background:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:15px}
+.hangar-orbit.orbit-dragging{cursor:grabbing}.hangar-orbit:focus-visible .orbit-controls{outline:1px solid var(--cyan);outline-offset:4px}
+.orbit-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;color:#b5d1e0;font:10px/1.3 monospace;text-shadow:0 1px 5px #000;pointer-events:none}.orbit-controls>span:first-child{font-size:20px;color:var(--cyan)}.orbit-controls button{pointer-events:auto;font:10px monospace;padding:5px 8px;background:#08121bd9;color:#bcecff}
+@media(min-width:901px){.launch{width:min(550px,40%);flex:0 1 min(550px,40%)}.ship-profile{width:min(340px,29%);flex:0 1 min(340px,29%)}.launch h1{font-size:clamp(29px,4.7vw,72px)}}
+@media(max-width:900px){.lobby{background:radial-gradient(ellipse at 0% 65%,#050b15d9 0%,#050b1555 75%)}.hangar-orbit{order:-1;flex:none;width:100%;height:clamp(240px,38vh,330px);min-width:0;padding-bottom:6px}.ship-profile{margin:0 auto 15px}}
