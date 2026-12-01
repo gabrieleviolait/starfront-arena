@@ -1,9 +1,9 @@
 # STARFRONT / ARENA
 
-Browser third-person space dogfight — alpha 0.2.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
+Browser third-person space dogfight — alpha 0.3.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
 
 ## Gameplay
-Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Online: free-for-all with up to 12 human players per room, no registration. Four predefined rooms (public, alpha, bravo, charlie). Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
+Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Guided tutorial: four sequential exercises, playable offline. Online: free-for-all with up to 12 human players per room, no registration. Four predefined rooms (public, alpha, bravo, charlie). Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
 
 | Control | Action |
 |---|---|
@@ -59,3 +59,10 @@ Worker deployment was confirmed by Wrangler output. Pages deployment and live tw
 - Green laser bolts and a dedicated 3D missile with fins and engine plume; simplified Canvas fallback.
 - Keep an opponent in the lock cone for about 0.65 seconds, then fire a homing missile with F or right mouse button. Lock resets when the target leaves the cone. Missile accelerates and steers toward the target; the server controls targeting, cooldown, hits and damage. HUD reads authoritative lock progress. Older server versions remain usable but display a legacy server indicator rather than false lock progress.
 - Deploy the Worker again after pulling this revision (`git pull --ff-only`, `npx --yes wrangler deploy`). Pages updates via Git integration. Production URL unchanged.
+
+## Alpha 0.3 — flight performance & guided tutorial
+- Automatic render resolution scaling, explicit Fluida/Dettagliata quality modes, FPS indicator, view-frustum culling, fewer background triangles and draw calls, simpler distant effects. The graphics settings do not change game physics or multiplayer rules.
+- Local simulation runs at the same fixed 20 Hz; render positions extrapolate between ticks for smoother motion. Scoreboard and feed rebuild only when their content changes.
+- Flight reference is visible in the upper-right on desktop; H toggles it. Mobile has a collapsible touch-control guide.
+- Guided tutorial: demonstrate acceleration, braking, turning and strafing; destroy a stationary missile drone (laser disabled); destroy a stationary laser drone (missile disabled); defeat an active combat bot. The retry button resets the current exercise. The final bot is AI, not an online opponent.
+- No Worker redeployment needed for this revision; all changes are to the static client and tests. Real-world FPS and visual quality need to be verified on actual hardware.

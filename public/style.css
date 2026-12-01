@@ -3,3 +3,32 @@
 #scene{touch-action:none}.exit{left:auto;right:22px;bottom:85px}@media(max-width:700px){.exit{left:auto;right:10px;bottom:177px}#game{min-height:320px}}
 
 select{font:inherit;background:#0b1521;border:1px solid #2e4356;color:#eef6ff;border-radius:3px}
+
+/* Alpha 0.3 — flight reference and tutorial */
+.tutorial-launch{grid-column:1/-1;background:#132b38;border-color:#537a8b}
+.right-hud{position:absolute;top:15px;right:22px;width:232px;display:grid;gap:8px;max-height:calc(100% - 115px);overflow:auto;pointer-events:auto;scrollbar-width:thin}
+#control-guide{background:#07101bd9;border:1px solid #35495b;padding:9px 10px;color:#d4e5f4}
+#control-guide summary{display:flex;justify-content:space-between;font:600 10px monospace;letter-spacing:1px;color:#91dff4;list-style:none}
+#control-guide summary span{color:#a7bac9}
+#control-guide dl{margin:8px 0 0;display:grid;gap:4px}
+#control-guide dl div{display:grid;grid-template-columns:104px 1fr;gap:5px;align-items:baseline}
+#control-guide dt{font:600 10px monospace;color:#e3f5ff}
+#control-guide dd{margin:0;font:11px/1.3 system-ui;color:#b5c8d8}
+#control-guide p{font-size:10px;line-height:1.35;color:#9eb8cb;margin:7px 0 0}
+#control-guide .touch-commands{display:none}
+.graphics{display:flex;align-items:center;gap:6px;padding:5px 7px;background:#07101bd9;border:1px solid #35495b}
+.graphics label{margin:0;font-size:9px;letter-spacing:.3px}
+.graphics select{font-size:11px;padding:3px;min-width:0}
+#fps{margin-left:auto;font:10px monospace;white-space:nowrap;color:#9dd6aa}
+.right-hud .score,.right-hud #feed{position:static;min-width:0;max-width:none;margin:0}
+.right-hud #feed{pointer-events:none}
+#tutorial-guide{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(380px,calc(100% - 510px));padding:12px;background:#08121de8;border:1px solid #527d94;text-align:left;pointer-events:none}
+#tutorial-guide strong{display:block;font-size:16px;margin:5px 0}
+#tutorial-guide p{font-size:12px;line-height:1.45;color:#c5d8e6;margin:0 0 8px}
+.tutorial-progress{height:3px;background:#294352}.tutorial-progress i{height:100%;display:block;background:#7de7a4;width:0}
+#tutorial-actions{pointer-events:auto;display:flex;gap:6px;margin-top:8px}
+#tutorial-actions button{font:10px monospace;padding:7px}
+#tutorial-actions[hidden],#tutorial-guide[hidden]{display:none!important}
+@media(max-width:900px){#tutorial-guide{top:128px;left:12px;transform:none;width:min(300px,calc(100% - 260px))}}
+@media(max-width:700px){.right-hud{top:0;right:10px;width:175px;max-height:calc(100% - 195px);gap:5px}.right-hud .score{display:none}#control-guide dl div{grid-template-columns:78px 1fr}#control-guide dt,#control-guide dd{font-size:9px}#control-guide p{font-size:9px}.graphics label{display:none}#tutorial-guide{top:112px;left:10px;width:calc(100% - 200px);padding:7px}#tutorial-guide strong{font-size:12px}#tutorial-guide p{font-size:10px}#tutorial-guide .eyebrow{font-size:9px;letter-spacing:.5px}}
+@media(pointer:coarse){#control-guide .desktop-commands{display:none}#control-guide .touch-commands{display:grid}}
