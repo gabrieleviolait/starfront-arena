@@ -1,6 +1,6 @@
 # STARFRONT / ARENA
 
-Browser third-person space dogfight — alpha 0.6.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
+Browser third-person space dogfight — alpha 0.7.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
 
 ## Gameplay
 Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Guided tutorial: six sequential exercises, playable offline. Online: free-for-all with up to 12 human players per room, no registration. Four predefined rooms (public, alpha, bravo, charlie). Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
@@ -9,9 +9,9 @@ Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Guided tu
 |---|---|
 | Mouse after clicking arena / arrows | Aim / turn |
 | W/S | Throttle / brake-reverse |
-| A/D | Strafe |
-| Q/E | Roll |
-| R/C | Move vertically |
+
+
+
 | Shift | Boost |
 | 1 | Repair 25% max hull, 30s cooldown |
 | 2 | Restore 35% max shield, 20s cooldown |
@@ -80,3 +80,6 @@ The translucent hangar panel shows a live six-axis radar using actual class stat
 
 ## Alpha 0.6 — Leviathan carrier arena
 Select Open Space or Leviathan in the hangar. Leviathan is a fully enclosed 580 x 130 x 580-unit internal flight area (overall extents), with four 180 x 110 x 180 halls and a 170 x 130 x 160 central core, connected by 76-wide, 64-high passages. Five connected passage volumes form a loop and central shortcut. Shared union-of-volumes geometry generates exposed walls with metallic paneling and emissive strips. Collision substeps keep ship hit spheres inside, projectiles stop on walls, lock requires line of sight, camera clips against walls, bots route through connected waypoints. Indoor radar shows map and current zone. The tutorial remains in Open Space. Offline training works without Worker; online carrier rooms use separate Durable Object names. Old server versions are rejected for carrier joins. Redeploy Worker with `git pull --ff-only` and `npx --yes wrangler deploy`; Pages auto-deploys. Real browser/GPU and live multiplayer tests still required.
+
+## Alpha 0.7 — deep space & freehand flight
+Open Space radius 900, altitude ±350 units (ship radius deducted). Larger spawn spread; procedural planets, atmosphere, clouds, ringed gas giant, richer star field and beveled metallic spacecraft with engine details. The scenery outside the flight volume is decorative. Mouse steers continuously relative to the center of the screen: a central dead zone, smooth response, automatic banking, no pointer lock. W accelerates, S brakes to zero (never reverse), release returns to cruise. No A/D, Q/E, R/C or arrow direction controls. Shift boosts, click left/right fires laser/missile, 1/2 repair. HUD shows current altitude and physical local bounds in both maps. Tutorial checks yaw and pitch instead of strafing. Worker must be redeployed; version 7 handshake prevents prediction against older physics. Browser/GPU and live multiplayer playtest pending.

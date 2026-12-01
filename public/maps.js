@@ -1,4 +1,5 @@
 // Shared map geometry: union of open rectangular flight volumes, not a maze of invisible walls.
+export const SPACE_RADIUS=900, SPACE_ALTITUDE=350;
 export const MAPS={space:{name:'Open Space'},carrier:{name:'Mothership / Leviathan'}};
 const room=(id,name,x,z)=>({id,name,min:[x-90,-55,z-90],max:[x+90,55,z+90],center:[x,0,z]});
 const passage=(id,name,x0,x1,z0,z1)=>({id,name,min:[x0,-32,z0],max:[x1,32,z1],center:[(x0+x1)/2,0,(z0+z1)/2]});
@@ -37,3 +38,6 @@ export function carrierSpawn(index=0){const room=CHAMBERS[index%CHAMBERS.length]
 export function wallQuad(w,inset=0,u0=w.min[w.u],u1=w.max[w.u],v0=w.min[w.v],v1=w.max[w.v]){const p=(u,v)=>{let a=[0,0,0];a[w.axis]=w.plane+w.normal*inset;a[w.u]=u;a[w.v]=v;return a};const q=[p(u0,v0),p(u1,v0),p(u1,v1),p(u0,v1)];return w.normal>0?q:q.reverse()}
 export const PANELS=[],LIGHTS=[];
 for(const w of WALLS){const du=w.max[w.u]-w.min[w.u],dv=w.max[w.v]-w.min[w.v],nu=Math.max(1,Math.ceil(du/24)),nv=Math.max(1,Math.ceil(dv/24));const ceiling=w.axis===1&&w.normal<0,floor=w.axis===1&&w.normal>0;for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const u0=w.min[w.u]+du*i/nu,u1=w.min[w.u]+du*(i+1)/nu,v0=w.min[w.v]+dv*j/nv,v1=w.min[w.v]+dv*(j+1)/nv;const shade=.78+((Math.abs(Math.round(u0+v0+w.plane))%5)*.045);const base=floor?[.22,.27,.32]:ceiling?[.32,.37,.42]:[.30,.37,.44];PANELS.push({points:wallQuad(w,.0,u0,u1,v0,v1),color:base.map(x=>x*shade),wall:w});if((ceiling||!floor&&w.axis!==1)&&du/nu>5&&dv/nv>5&&(i+j)%3===0){const c=(v0+v1)/2;LIGHTS.push({points:wallQuad(w,.025,u0+1.5,u1-1.5,c-.36,c+.36),color:ceiling?[.60,.87,1]:[.12,.66,.85],wall:w})}}}
+
+export function altitudeLimits(map,pos,r=0){if(map!=='carrier')return [-SPACE_ALTITUDE+r,SPACE_ALTITUDE-r];if(!clearPosition([pos[0],0,pos[2]],r))return [0,0];let lo=0,hi=65;for(let i=0;i<14;i++){const m=(lo+hi)/2;if(clearPosition([pos[0],m,pos[2]],r))lo=m;else hi=m}return [-lo,lo]}
+export function moveSpace(pos,vel,dt,r=0){const p=pos.map((x,i)=>x+vel[i]*dt),v=[...vel],max=SPACE_RADIUS-r,alt=SPACE_ALTITUDE-r;const h=Math.hypot(p[0],p[2]);let hit=false;if(h>max){const x=p[0]/h,z=p[2]/h,d=Math.max(0,v[0]*x+v[2]*z);p[0]=x*max;p[2]=z*max;v[0]-=d*x;v[2]-=d*z;hit=true}if(Math.abs(p[1])>alt){const sign=Math.sign(p[1]);p[1]=sign*alt;if(v[1]*sign>0)v[1]=0;hit=true}return {pos:p,vel:v,hit}}
