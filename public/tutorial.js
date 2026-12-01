@@ -3,7 +3,7 @@ import {spawn,neutral,setInput,step,TICK,SHIPS} from './sim.js';
 export function createTutorial(world,playerId,notify=()=>{}){
  let phase=0,done=false,revision=0,movement={accelerate:0,turn:0,pitch:0,brake:0},elapsed=0,repairSuccess=0;
  const stages=[
- ['Controllo del velivolo','Accelera con W, frena con S fino a fermarti (nessuna retromarcia). Sposta il mouse dal centro per virare o cambiare quota, riportalo al centro per volare dritto. Su touch usa trascinamento e joystick verticale.'],
+ ['Controllo del velivolo','Accelera con W, frena con S fino alla velocità minima (mai fermo, nessuna retromarcia). Sposta il mouse dal centro per virare o cambiare quota, riportalo al centro per volare dritto. Su touch usa trascinamento e joystick verticale.'],
  ['Missile: bersaglio statico','Mantieni il drone nel mirino fino a LOCKED. Premi F o click destro (MISSILE su touch). Il laser è disabilitato in questa fase.'],
  ['Laser: bersaglio statico','Mira al secondo drone e spara con Space o click sinistro (FIRE su touch). Il missile è disabilitato in questa fase.'],
  ['Riparazione dello scafo','Lo scafo è danneggiato. Premi 1 (HP su touch) per ripristinare il 25% dei punti vita massimi. Ricarica: 30 secondi.'],
@@ -17,7 +17,7 @@ export function createTutorial(world,playerId,notify=()=>{}){
   const old=world.players.get(playerId),ship=old?.ship||'assault',name=old?.name||'Pilot';
   world.players.clear();world.shots=[];world.events=[];
   const p=spawn(world,playerId,name,ship);Object.assign(p,{pos:[0,0,0],vel:[0,0,0],yaw:0,pitch:0,roll:0,protect:phase===5?2:0,cd:0,missileCd:0});
-  if(phase===1||phase===2){let target=spawn(world,'tutorial-target',phase===1?'Drone missile':'Drone laser','assault');Object.assign(target,{pos:[0,0,phase===1?-92:-80],vel:[0,0,0],yaw:0,pitch:0,roll:0,hp:phase===1?Math.min(35,SHIPS[ship].missileDamage):48,shield:0,protect:0,damageAgo:0});}
+  if(phase===1||phase===2){let target=spawn(world,'tutorial-target',phase===1?'Drone missile':'Drone laser','assault');Object.assign(target,{pos:[0,0,phase===1?-92:-80],vel:[0,0,0],yaw:0,pitch:0,roll:0,anchored:true,hp:phase===1?Math.min(35,SHIPS[ship].missileDamage):48,shield:0,protect:0,damageAgo:0});}
   if(phase===3)p.hp=Math.round(SHIPS[ship].hp*.45);
   if(phase===4){p.shield=Math.round(SHIPS[ship].shield*.35);p.damageAgo=0;}
   if(phase===5){let target=spawn(world,'tutorial-target','Wraith','assault',true);Object.assign(target,{pos:[30,5,-150],vel:[0,0,0],yaw:Math.PI,pitch:0,roll:0,protect:0,cd:1,missileCd:2});}

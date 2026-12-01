@@ -8,7 +8,7 @@ Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Guided tu
 | Control | Action |
 |---|---|
 | Mouse after clicking arena / arrows | Aim / turn |
-| W/S | Throttle / brake-reverse |
+| W/S | Throttle / slow to minimum |
 
 
 
@@ -82,7 +82,10 @@ The translucent hangar panel shows a live six-axis radar using actual class stat
 Select Open Space or Leviathan in the hangar. Leviathan is a fully enclosed 580 x 130 x 580-unit internal flight area (overall extents), with four 180 x 110 x 180 halls and a 170 x 130 x 160 central core, connected by 76-wide, 64-high passages. Five connected passage volumes form a loop and central shortcut. Shared union-of-volumes geometry generates exposed walls with metallic paneling and emissive strips. Collision substeps keep ship hit spheres inside, projectiles stop on walls, lock requires line of sight, camera clips against walls, bots route through connected waypoints. Indoor radar shows map and current zone. The tutorial remains in Open Space. Offline training works without Worker; online carrier rooms use separate Durable Object names. Old server versions are rejected for carrier joins. Redeploy Worker with `git pull --ff-only` and `npx --yes wrangler deploy`; Pages auto-deploys. Real browser/GPU and live multiplayer tests still required.
 
 ## Alpha 0.7 — deep space & freehand flight
-Open Space radius 900, altitude ±350 units (ship radius deducted). Larger spawn spread; procedural planets, atmosphere, clouds, ringed gas giant, richer star field and beveled metallic spacecraft with engine details. The scenery outside the flight volume is decorative. Mouse steers continuously relative to the center of the screen: a central dead zone, smooth response, automatic banking, no pointer lock. W accelerates, S brakes to zero (never reverse), release returns to cruise. No A/D, Q/E, R/C or arrow direction controls. Shift boosts, click left/right fires laser/missile, 1/2 repair. HUD shows current altitude and physical local bounds in both maps. Tutorial checks yaw and pitch instead of strafing. Worker must be redeployed; version 7 handshake prevents prediction against older physics. Browser/GPU and live multiplayer playtest pending.
+Open Space radius 900, altitude ±350 units (ship radius deducted). Larger spawn spread; procedural planets, atmosphere, clouds, ringed gas giant, richer star field and beveled metallic spacecraft with engine details. The scenery outside the flight volume is decorative. Mouse steers continuously relative to the center of the screen: a central dead zone, smooth response, automatic banking, no pointer lock. W accelerates, S slows to minimum forward speed (never reverse), release returns to cruise. No A/D, Q/E, R/C or arrow direction controls. Shift boosts, click left/right fires laser/missile, 1/2 repair. HUD shows current altitude and physical local bounds in both maps. Tutorial checks yaw and pitch instead of strafing. Worker must be redeployed; version 7 handshake prevents prediction against older physics. Browser/GPU and live multiplayer playtest pending.
 
 ### Multiplayer compatibility hotfix
 Rooms are isolated by protocol (`v7:space:public`, `v7:carrier:public`, etc.) so new sessions do not share previous room identities. `/health` is non-cacheable and reports `flightVersion: 7`, `roomProtocol: v7`. The client shows the actual received protocol on mismatch. The compatibility check is not bypassed. Redeploy the Worker after pulling this commit.
+
+### Continuous-flight update
+Minimum free-flight speeds: Viper 12, Raven 9, Titan 6 u/s. S reduces speed to the minimum; releasing S resumes cruise. Wall contact can still block physical motion. Static tutorial drones are anchored independently of player controls. Removed the mouse guide line while keeping aiming circles. Worker protocol 8 isolates new rooms; redeploy after pulling.
