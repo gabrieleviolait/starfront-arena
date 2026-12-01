@@ -38,10 +38,10 @@ export function titanGeometry(detail=true){
  // Rear side armour and heat sink.
  block(x,1.10,-2.16,.65,.14,.95,D);
  if(detail){
- for(let j=0;j<6;j++)block(x,1.27,-2.88+j*.29,.57,.045,.072,S);
- for(let j=0;j<4;j++){block(side*3.95,.73,-1.62+j*.62,.18,.055,.23,D);block(side*1.18,.99,-2.7+j*.67,.23,.06,.055,R)}
- for(let j=0;j<3;j++)block(side*4.65,.40,-2.4+j*.65,.58,.035,.065,D);
- for(let j=0;j<3;j++)block(side*1.5,.64,1.25+j*.51,.17,.07,.17,O);
+ for(let j=0;j<3;j++)block(x,1.27,-2.70+j*.51,.57,.045,.12,R);
+ for(let j=0;j<2;j++){block(side*3.95,.73,-1.42+j*1.05,.18,.055,.33,D);block(side*1.18,.99,-2.4+j*1.22,.23,.06,.16,R)}
+ block(side*4.65,.40,-1.75,.58,.035,.24,D);
+ block(side*1.5,.64,1.75,.17,.07,.37,O);
  block(x,1.06,.03,.38,.08,.54,O);
  // Small protected bridge windows, separated by structural mullions.
  block(side*.67,1.39,1.35,.14,.045,.31,S);
