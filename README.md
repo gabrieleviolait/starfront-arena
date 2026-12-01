@@ -107,3 +107,6 @@ Open Space includes a brighter procedural Sun with additive halo, an Earth-like 
 
 ### Orbital scenery correction
 The standalone CC0 dish is no longer loaded or rendered. Two original complete satellite models (communications relay and observation probe) now travel slowly outside the playable arena. Both have a bus, solar arrays and integrated instruments. The ISS-inspired station remains. The legacy dish asset and its license credits remain archived in the repository. No server changes.
+
+### Booster thermal protection and cockpit layout
+Depleting the boost charge to zero triggers OVERHEAT for three simulation seconds. Energy recharges at 20 units/s throughout; Shift release/repress does not bypass the lock. Holding Shift resumes boost once the lock expires. The HUD displays a countdown, and the server publishes boostOverheat. Protocol 10 requires Worker redeployment. The vertical altimeter is nested below the cockpit instead of beside it.

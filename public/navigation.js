@@ -1,7 +1,7 @@
 import {SPACE_RADIUS,VOLUMES} from './maps.js';
 // North-up map: +X east, -Z north. Altitude is shown separately.
 export function globalPoint(pos,map,size){const extent=map==='carrier'?300:SPACE_RADIUS;const k=size/2-5;return [size/2+pos[0]/extent*k,size/2+pos[2]/extent*k]}
-export function navigationLayout(w,h,touch){const size=Math.min(touch?76:h<640?96:124,Math.max(44,Math.floor((w-52)/2)));return {size,x:touch?Math.max(8,(w-size*2-12)/2):24,y:touch?Math.max(160,h-size-245):Math.max(65,h-size-128),gap:12}}
+export function navigationLayout(w,h,touch){const size=Math.min(touch?76:h<640?96:124,Math.max(44,Math.floor((w-52)/2)));return {size,x:touch?Math.max(8,(w-size*2-12)/2,h<650?112:8):h<740?Math.min(250,w-size*2-24):24,y:touch?Math.max(160,h-size-245):Math.max(65,h-size-128),gap:12}}
 export function drawNavigation(ctx,me,players,map,w,h,touch){
  const {size,x,y,gap}=navigationLayout(w,h,touch),radius=size/2,rx=x+radius,ry=y+radius,range=map==='carrier'?230:450;
  ctx.save();ctx.lineWidth=1;ctx.font=(touch?'8':'10')+'px monospace';ctx.textAlign='center';
