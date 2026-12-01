@@ -1,9 +1,9 @@
 # STARFRONT / ARENA
 
-Browser third-person space dogfight — alpha 0.1.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
+Browser third-person space dogfight — alpha 0.2.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
 
 ## Gameplay
-Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Online: free-for-all with up to 12 human players per room, no registration. Four predefined rooms (public, alpha, bravo, charlie). Real-time authoritative simulation, health, shields, boost, projectile hit detection, missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
+Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Online: free-for-all with up to 12 human players per room, no registration. Four predefined rooms (public, alpha, bravo, charlie). Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
 
 | Control | Action |
 |---|---|
@@ -14,7 +14,7 @@ Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Online: f
 | R/C | Move vertically |
 | Shift | Boost |
 | Left click / Space | Laser |
-| F / right click | Missile (homing when locked) |
+| F / right click | Missile (requires completed target lock) |
 | Esc | Release mouse |
 | Hangar | Leave session |
 
@@ -53,3 +53,9 @@ Input fields are clamped, ship classes validated, movement/damage/kills are serv
 - WebSocket: wss://starfront-arena-server.spettro.workers.dev/socket?room=public
 
 Worker deployment was confirmed by Wrangler output. Pages deployment and live two-browser gameplay still need verification.
+
+## Alpha 0.2 — spacecraft & weapons
+- Procedural metallic hull shading, hull panels, closed wing edges and nozzle geometry; animated exhaust depending on speed.
+- Green laser bolts and a dedicated 3D missile with fins and engine plume; simplified Canvas fallback.
+- Keep an opponent in the lock cone for about 0.65 seconds, then fire a homing missile with F or right mouse button. Lock resets when the target leaves the cone. Missile accelerates and steers toward the target; the server controls targeting, cooldown, hits and damage. HUD reads authoritative lock progress. Older server versions remain usable but display a legacy server indicator rather than false lock progress.
+- Deploy the Worker again after pulling this revision (`git pull --ff-only`, `npx --yes wrangler deploy`). Pages updates via Git integration. Production URL unchanged.
