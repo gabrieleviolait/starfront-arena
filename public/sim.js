@@ -4,11 +4,11 @@ import {cleanMap,carrierSpawn,moveInside,lineClear,wallHit,nextWaypoint,SPACE_RA
 // Shared deterministic-enough server simulation. World units are arbitrary.
 export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS;
 export const SHIPS={
-  interceptor:{name:'Viper',role:'Interceptor',hp:78,shield:55,minSpeed:12,speed:100,boost:190,turn:2.45,damage:10,rate:.16,missileDamage:36,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
-  assault:{name:'Raven',role:'Assault',hp:115,shield:85,minSpeed:9,speed:72,boost:138,turn:1.75,damage:18,rate:.24,missileDamage:42,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
-  heavy:{name:'Titan',role:'Heavy',hp:175,shield:125,minSpeed:6,speed:49,boost:96,turn:1.08,damage:32,rate:.36,missileDamage:54,response:2.4,boostResponse:3.4,radius:4.5,color:[.65,.78,.45]},
-  raptor:{name:'Raptor',role:'Strike',hp:92,shield:60,minSpeed:9,speed:68,boost:132,turn:1.48,damage:40,rate:.28,missileDamage:76,response:3.2,boostResponse:4.4,radius:3.5,color:[.96,.21,.32]},
-  sentinel:{name:'Sentinel',role:'Guardian',hp:125,shield:180,minSpeed:7,speed:57,boost:112,turn:1.30,damage:21,rate:.30,missileDamage:46,response:2.8,boostResponse:3.8,radius:4.2,color:[.34,.72,.95]}
+  interceptor:{name:'Viper',role:'Interceptor',hp:82,shield:60,minSpeed:12,speed:100,boost:190,turn:2.45,damage:13,rate:.15,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
+  assault:{name:'Raven',role:'Assault',hp:115,shield:85,minSpeed:9,speed:76,boost:145,turn:1.82,damage:22,rate:.24,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
+  heavy:{name:'Titan',role:'Heavy',hp:175,shield:135,minSpeed:6,speed:52,boost:102,turn:1.12,damage:35,rate:.35,missileDamage:60,response:2.4,boostResponse:3.4,radius:4.5,color:[.65,.78,.45]},
+  raptor:{name:'Raptor',role:'Strike',hp:92,shield:60,minSpeed:9,speed:68,boost:132,turn:1.48,damage:38,rate:.32,missileDamage:66,response:3.2,boostResponse:4.4,radius:3.5,color:[.96,.21,.32]},
+  sentinel:{name:'Sentinel',role:'Guardian',hp:125,shield:185,minSpeed:7,speed:60,boost:118,turn:1.35,damage:25,rate:.30,missileDamage:50,response:2.8,boostResponse:3.8,radius:4.2,color:[.34,.72,.95]}
 };
 export const BOOST_OVERHEAT=3, BOOST_DRAIN=39, BOOST_RECHARGE=20;
 export const REPAIR_HP=.25, REPAIR_SHIELD=.35, HP_COOLDOWN=30, SHIELD_COOLDOWN=20;
