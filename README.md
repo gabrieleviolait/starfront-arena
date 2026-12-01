@@ -36,7 +36,7 @@ Open http://localhost:8000 and choose training. For online development, in a sec
 4. Cloudflare Dashboard > Workers & Pages > Pages > Connect to Git. Project name `starfront-arena` (subject to availability), branch `main`, framework None, build command empty, build output directory `public`. If the dashboard requires a command, use `exit 0`. Save and deploy. Cloudflare may recommend a Workers Static Assets project for new sites; this repository intentionally keeps Pages and the real-time Worker separate as requested.
 5. Test using two browsers in the same room. Verify damage, disconnect/rejoin, pointer lock and mobile touch. A future link in GV Ecosystem can target the actual Pages URL once deployment is confirmed.
 
-**Important:** use the real endpoint, not a guessed workers.dev subdomain. Pages alone cannot run the authoritative room loop. The configuration is empty before the server exists; the game clearly reports this and allows offline training.
+**Important:** use the real endpoint, not a guessed workers.dev subdomain. Pages alone cannot run the authoritative room loop. The production Worker endpoint is configured in `public/config.js`; offline training remains available even if the server is unreachable.
 
 ## Cost and security notes
 The SQLite-backed Durable Object is eligible for Workers Free. A room uses a 20 Hz simulation and 10 Hz snapshots, standard WebSocket API, in-memory state and a timer only while sockets exist. Active connections consume duration; free-tier requests/duration are finite, and other Workers in the account share quotas. Start with the free plan, monitor usage, and do not assume unlimited hosting. See https://developers.cloudflare.com/durable-objects/platform/pricing/.
@@ -45,3 +45,11 @@ Input fields are clamped, ship classes validated, movement/damage/kills are serv
 
 ## Validation
 `npm test` covers input validation, projectile hits, respawn, arena bounds, snapshots and simulated two-client room protocol. The room test uses WebSocket/Response adapters; the live Cloudflare runtime must still be tested. Browser smoke test of CPU fallback performed in Chromium (WebGL unavailable in the test environment). WebGL shader compilation/rendering on physical GPU still needs validation.
+
+## Production endpoints
+- Worker (deployed): https://starfront-arena-server.spettro.workers.dev
+- Health endpoint: https://starfront-arena-server.spettro.workers.dev/health
+- Expected Pages URL and allowed origin: https://starfront-arena.pages.dev
+- WebSocket: wss://starfront-arena-server.spettro.workers.dev/socket?room=public
+
+Worker deployment was confirmed by Wrangler output. Pages deployment and live two-browser gameplay still need verification.

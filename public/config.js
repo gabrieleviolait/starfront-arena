@@ -1,2 +1,2 @@
-// Set the deployed Worker URL here; no credentials or secrets belong in the client.
-export const SERVER_URL='';
+// Public Worker endpoint; never place secrets in this client file.
+export const SERVER_URL='https://starfront-arena-server.spettro.workers.dev';
