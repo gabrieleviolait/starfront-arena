@@ -1,6 +1,6 @@
 # STARFRONT / ARENA
 
-Browser third-person space dogfight — alpha 0.5.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
+Browser third-person space dogfight — alpha 0.6.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
 
 ## Gameplay
 Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Guided tutorial: six sequential exercises, playable offline. Online: free-for-all with up to 12 human players per room, no registration. Four predefined rooms (public, alpha, bravo, charlie). Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
@@ -77,3 +77,6 @@ Worker deployment was confirmed by Wrangler output. Pages deployment and live tw
 
 ## Alpha 0.5 — hangar telemetry and ship classes
 The translucent hangar panel shows a live six-axis radar using actual class stats and one common scale (maximum among all classes per axis). Laser DPS is theoretical damage/rate, before hit chance and server tick quantization. Additional readouts show laser and missile damage and fire interval. Each class has a different hull/wing silhouette and acceleration, turn rate, durability, weapon damage and collision radius. Viper is fast and fragile, Raven balanced, Titan slower but durable and hard-hitting. Updated stats require Worker redeployment (`git pull --ff-only` then `npx --yes wrangler deploy`). No claim of PvP balance until live playtesting.
+
+## Alpha 0.6 — Leviathan carrier arena
+Select Open Space or Leviathan in the hangar. Leviathan is a fully enclosed 580 x 130 x 580-unit internal flight area (overall extents), with four 180 x 110 x 180 halls and a 170 x 130 x 160 central core, connected by 76-wide, 64-high passages. Five connected passage volumes form a loop and central shortcut. Shared union-of-volumes geometry generates exposed walls with metallic paneling and emissive strips. Collision substeps keep ship hit spheres inside, projectiles stop on walls, lock requires line of sight, camera clips against walls, bots route through connected waypoints. Indoor radar shows map and current zone. The tutorial remains in Open Space. Offline training works without Worker; online carrier rooms use separate Durable Object names. Old server versions are rejected for carrier joins. Redeploy Worker with `git pull --ff-only` and `npx --yes wrangler deploy`; Pages auto-deploys. Real browser/GPU and live multiplayer tests still required.
