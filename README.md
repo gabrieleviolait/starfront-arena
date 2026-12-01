@@ -1,9 +1,9 @@
 # STARFRONT / ARENA
 
-Browser third-person space dogfight — alpha 0.3.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
+Browser third-person space dogfight — alpha 0.4.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
 
 ## Gameplay
-Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Guided tutorial: four sequential exercises, playable offline. Online: free-for-all with up to 12 human players per room, no registration. Four predefined rooms (public, alpha, bravo, charlie). Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
+Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Guided tutorial: six sequential exercises, playable offline. Online: free-for-all with up to 12 human players per room, no registration. Four predefined rooms (public, alpha, bravo, charlie). Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
 
 | Control | Action |
 |---|---|
@@ -13,6 +13,8 @@ Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Guided tu
 | Q/E | Roll |
 | R/C | Move vertically |
 | Shift | Boost |
+| 1 | Repair 25% max hull, 30s cooldown |
+| 2 | Restore 35% max shield, 20s cooldown |
 | Left click / Space | Laser |
 | F / right click | Missile (requires completed target lock) |
 | Esc | Release mouse |
@@ -66,3 +68,9 @@ Worker deployment was confirmed by Wrangler output. Pages deployment and live tw
 - Flight reference is visible in the upper-right on desktop; H toggles it. Mobile has a collapsible touch-control guide.
 - Guided tutorial: demonstrate acceleration, braking, turning and strafing; destroy a stationary missile drone (laser disabled); destroy a stationary laser drone (missile disabled); defeat an active combat bot. The retry button resets the current exercise. The final bot is AI, not an online opponent.
 - No Worker redeployment needed for this revision; all changes are to the static client and tests. Real-world FPS and visual quality need to be verified on actual hardware.
+
+## Alpha 0.4 — cockpit, afterburner & recovery
+- Circular SVG instrument: central speed and speed ring, red hull arc, blue shield arc and outer amber boost charge ring. Speed lines accelerate with flight speed; reduced-motion preference disables streaks.
+- Base/boost forward speeds: Viper 88/168, Raven 72/138, Titan 56/106 (u/s). Shift alone triggers strong forward boost; braking overrides it. Faster acceleration and higher energy drain; release Shift after depletion to rearm.
+- Press 1 to restore 25% of maximum hull (30s cooldown); 2 to restore 35% of maximum shield (20s cooldown), rounded to nearest point and capped at maximum. No cooldown is spent at full health/shield. Press once, not held repeat. Both abilities are server-authoritative, unavailable while dead, reset on respawn. Touch buttons and cooldown readouts included. Two guided recovery exercises precede the final duel.
+- **Redeploy the Worker** after pulling Alpha 0.4: `git pull --ff-only` then `npx --yes wrangler deploy`. Pages auto-deploys the static client. Older workers do not support the new recovery fields. Actual GPU rendering and live two-client performance require browser testing.

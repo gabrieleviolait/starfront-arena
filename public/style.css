@@ -32,3 +32,25 @@ select{font:inherit;background:#0b1521;border:1px solid #2e4356;color:#eef6ff;bo
 @media(max-width:900px){#tutorial-guide{top:128px;left:12px;transform:none;width:min(300px,calc(100% - 260px))}}
 @media(max-width:700px){.right-hud{top:0;right:10px;width:175px;max-height:calc(100% - 195px);gap:5px}.right-hud .score{display:none}#control-guide dl div{grid-template-columns:78px 1fr}#control-guide dt,#control-guide dd{font-size:9px}#control-guide p{font-size:9px}.graphics label{display:none}#tutorial-guide{top:112px;left:10px;width:calc(100% - 200px);padding:7px}#tutorial-guide strong{font-size:12px}#tutorial-guide p{font-size:10px}#tutorial-guide .eyebrow{font-size:9px;letter-spacing:.5px}}
 @media(pointer:coarse){#control-guide .desktop-commands{display:none}#control-guide .touch-commands{display:grid}}
+
+/* Alpha 0.4 — circular flight instrument and recovery systems */
+.cockpit{position:absolute;left:22px;top:15px;width:220px;aspect-ratio:220/250;font:600 11px/1.1 monospace;pointer-events:none;color:#edf8ff;font-variant-numeric:tabular-nums}
+.flight-dial{position:absolute;width:100%;height:auto;inset:0;filter:drop-shadow(0 3px 8px #0008)}
+.flight-dial [id$="-ring"]{transition:stroke-dasharray .12s linear}
+.cockpit small{font-size:9px;letter-spacing:.5px;color:#a6bed1;display:block}
+.cockpit b{display:block;font-size:16px;line-height:1.15}
+.dial-speed,.dial-hp,.dial-shield,.dial-energy{position:absolute;text-align:center;transform:translate(-50%,-50%)}
+.dial-speed{left:50%;top:44%}.dial-speed b{font-size:32px;letter-spacing:-1px}.dial-speed small{font-size:9px}
+.dial-hp{left:20%;top:44%;color:#ff8494}.dial-shield{left:80%;top:44%;color:#82caff}
+.dial-hp small,.dial-shield small{color:inherit}.dial-hp b,.dial-shield b{font-size:14px}
+.dial-energy{left:50%;top:12%;color:#ffd58b;display:flex;align-items:baseline;gap:3px;white-space:nowrap}.dial-energy small,.dial-energy b{display:inline;color:inherit;font-size:10px}
+.repair-bar{position:absolute;top:89%;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.repair-bar>div{display:flex;align-items:center;gap:4px;justify-content:space-between;font-size:9px;border:1px solid #3b4657;background:#09121fe8;padding:5px 4px;white-space:nowrap}
+.repair-bar kbd{font:700 10px monospace;border:1px solid currentColor;padding:2px 3px}
+.repair-bar b{font-size:10px}.repair-hp{color:#ff8391}.repair-shield{color:#84c9ff}
+.cockpit.boost-active #boost-ring{stroke:#fff0ba}.cockpit.boost-active #speed-ring{stroke:#8bfff8}
+.flight-mode b{font-size:14px;color:#a4e7f6}.flightbottom{left:22px}
+#tutorial-guide{width:min(380px,calc(100% - 540px))}
+@media(max-width:900px){#tutorial-guide{top:275px;width:min(300px,calc(100% - 260px))}}
+@media(max-width:700px){.cockpit{width:128px;left:8px;top:0}.dial-speed b{font-size:19px}.dial-speed small,.cockpit small{font-size:7px}.dial-hp b,.dial-shield b{font-size:10px}.dial-energy b,.dial-energy small{font-size:7px}.repair-bar{gap:2px}.repair-bar>div{padding:3px 2px;gap:2px;font-size:7px}.repair-bar kbd,.repair-bar b{font-size:7px}.repair-bar kbd{padding:1px}.flightbottom{left:10px}#tutorial-guide{top:155px;width:calc(100% - 200px)}.touch-right{gap:4px}.touch-right button{padding:9px 3px}.touch-right [data-touch=repairHp]{color:#ff8b99}.touch-right [data-touch=repairShield]{color:#7ac8ff}.exit{bottom:212px}}
+@media(prefers-reduced-motion:reduce){.flight-dial [id$="-ring"]{transition:none}}
