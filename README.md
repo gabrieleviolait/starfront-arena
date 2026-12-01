@@ -104,3 +104,6 @@ The hangar now has a visual-only model selector (Starfront originals / Quaterniu
 
 ### Space scenery and navigation refinement
 Open Space includes a brighter procedural Sun with additive halo, an Earth-like globe with coastline/terrain, ice, clouds and night lights, Moon, Mars, Jupiter, Saturn and Neptune, plus an ISS-inspired station with solar arrays. The scenery is decorative and not a scale reconstruction; Earth uses synthetic geography, not a satellite texture. Both WebGL and Canvas render the new scene (Canvas simplified). Local heading-up radar and square north-up global map are side by side, with the actual arena boundary or carrier layout and a directional player marker. Altitude is vertical again. Client-only update; Worker protocol and gameplay unchanged.
+
+### Orbital scenery correction
+The standalone CC0 dish is no longer loaded or rendered. Two original complete satellite models (communications relay and observation probe) now travel slowly outside the playable arena. Both have a bus, solar arrays and integrated instruments. The ISS-inspired station remains. The legacy dish asset and its license credits remain archived in the repository. No server changes.

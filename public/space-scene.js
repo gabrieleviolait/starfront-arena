@@ -9,3 +9,10 @@ export const CELESTIAL=[
  {name:'Neptune',pos:[-600,1150,3900],radius:430,kind:12,color:[1,1,1],cpu:['#2055ad','#85bbff']}
 ];
 export function stationPosition(t){const a=t*.009;return [-1230+Math.cos(a)*110,130+Math.sin(a*.7)*42,-1650+Math.sin(a)*110]}
+
+// Complete satellites on slow, stylised background trajectories, outside the arena.
+export const SATELLITES=[
+ {name:'Relay',center:[1640,190,-370],orbit:90,phase:0.4,rate:.012,scale:6.5,type:'relay'},
+ {name:'Explorer',center:[-980,280,1480],orbit:110,phase:2.1,rate:.008,scale:7.5,type:'probe'}
+];
+export function satellitePosition(s,t){const a=s.phase+t*s.rate;return [s.center[0]+Math.cos(a)*s.orbit,s.center[1]+Math.sin(a*.7)*35,s.center[2]+Math.sin(a)*s.orbit]}
