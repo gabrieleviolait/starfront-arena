@@ -1,3 +1,4 @@
+import {GLASS_COLOR} from './cockpit.js';
 // Original lightweight aerospace-inspired geometry. Front +Z; no gameplay hitbox changes.
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const norm=v=>{const d=Math.hypot(...v);return d>1e-10?v.map(x=>x/d):[0,1,0]};
@@ -7,12 +8,12 @@ function tri(out,a,b,c,col,na,nb,nc){const v=cross(sub(b,a),sub(c,a));if(Math.hy
 function quad(o,a,b,c,d,col){tri(o,a,b,c,col);tri(o,a,c,d,col)}
 // Loft with elliptic/superelliptic cross-sections and continuous vertex normals.
 // sections = [z, half-width, half-height, vertical center]; caps remain hard.
-export function loft(out,sections,col,{x=0,sides=16,exponent=.82}={}){
+export function loft(out,sections,col,{x=0,sides=16,exponent=.82,caps=true}={}){
  const power=v=>Math.sign(v)*Math.pow(Math.abs(v),exponent);
  const rings=sections.map(([z,w,h,y=0])=>Array.from({length:sides},(_,j)=>{const a=j*Math.PI*2/sides;return [x+w*power(Math.cos(a)),y+h*power(Math.sin(a)),z]}));
  const normals=rings.map((ring,i)=>ring.map((p,j)=>norm(cross(sub(ring[(j+1)%sides],ring[(j+sides-1)%sides]),sub(rings[Math.min(i+1,rings.length-1)][j],rings[Math.max(0,i-1)][j])))));
  for(let i=0;i<rings.length-1;i++)for(let j=0;j<sides;j++){const k=(j+1)%sides,a=rings[i][j],b=rings[i][k],c=rings[i+1][k],d=rings[i+1][j],na=normals[i][j],nb=normals[i][k],nc=normals[i+1][k],nd=normals[i+1][j];tri(out,a,b,c,col,na,nb,nc);tri(out,a,c,d,col,na,nc,nd)}
- for(const i of [0,rings.length-1]){const [z,,,y=0]=sections[i],center=[x,y,z];for(let j=0;j<sides;j++){const k=(j+1)%sides;if(i===0)tri(out,center,rings[i][k],rings[i][j],col);else tri(out,center,rings[i][j],rings[i][k],col)}}
+ if(caps)for(const i of [0,rings.length-1]){const [z,,,y=0]=sections[i],center=[x,y,z];for(let j=0;j<sides;j++){const k=(j+1)%sides;if(i===0)tri(out,center,rings[i][k],rings[i][j],col);else tri(out,center,rings[i][j],rings[i][k],col)}}
 }
 // Tapered wing root and airfoil-inspired cross section, with a solid trailing edge.
 function wing(out,side,stations,col){
@@ -33,12 +34,27 @@ const PROFILES={
  raptor:{width:1.12,height:.66,nose:4.60,span:3.48,engine:1.35,accent:[.80,.13,.20]},
  sentinel:{width:1.25,height:.84,nose:3.90,span:3.75,engine:1.35,accent:[.17,.54,.88]}
 };
+// Distinct pressurized canopy shapes. Collar and frame rings are part of the same mesh.
+export function cockpitGeometry(out,type,w=1,h=.7){
+ const heavy=type==='heavy',light=type==='falcon'||type==='interceptor',armored=type==='raptor'||type==='sentinel';
+ const sides=heavy?16:light?24:20,exponent=heavy?.50:armored?.68:.95;
+ const section=heavy?[[.18,.68,.17,1.08],[.68,.96,.37,1.10],[1.35,.95,.39,1.10],[2.04,.77,.27,1.05],[2.60,.46,.13,.98]]:
+ [[-1.42,.19,.075,.82],[-1.02,light?.36:.43,.19,.91],[-.50,light?.51:.59,light?.34:.32,1.02],[.20,light?.49:.56,.31,.98],[.85,.40,.22,.85],[1.45,.24,.105,.63],[1.89,.065,.028,.44]].map(([z,x,y,c])=>[z,x*w,y*h,c*h]);
+ const collar=section.map(([z,x,y,c])=>[z,x*1.14,y*.75,c-(heavy?.075:h*.095)]);
+ loft(out,collar,R,{sides,exponent});
+ loft(out,section,GLASS_COLOR,{sides,exponent});
+ // Thin metallic perimeter collars; bridge and strike craft get additional protective hoops.
+ const bands=heavy?[0,1,3]:armored?[0,2,5]:type==='assault'?[0,2,5]:[0,5];
+ for(const i of bands){const a=section[i],b=section[i+1];if(!b)continue;const band=(heavy?.11:.055)/Math.max(.01,b[0]-a[0]);const row=t=>a.map((v,k)=>v+(b[k]-v)*t).map((v,k)=>k===1||k===2?v*1.045:v);
+  loft(out,[row(0),row(Math.min(.35,band))],heavy?[.42,.48,.54]:[.40,.46,.51],{sides,exponent,caps:false});
+ }
+ return out;
+}
 export function fighterGeometry(type){
  const p=PROFILES[type]||PROFILES.assault,o=[],w=p.width,h=p.height,z=p.nose,e=p.engine,s=p.span;
  loft(o,[[-3.72,w*.52,h*.60],[-3.28,w*.82,h*.82],[-2.2,w,h],[-.65,w*1.01,h*.96],[.85,w*.86,h*.82],[2.0,w*.66,h*.56],[z*.78,w*.32,h*.27],[z,w*.055,h*.065]],M);
  // Canopy nested in the upper fuselage, with metal collar and tapered glass.
- loft(o,[[-1.42,w*.43,h*.19,h*.67],[-.72,w*.64,h*.33,h*.77],[.50,w*.55,h*.29,h*.70],[1.68,w*.28,h*.12,h*.43],[2.12,w*.09,h*.04,h*.32]],R);
- loft(o,[[-1.15,w*.34,h*.12,h*.86],[-.60,w*.49,h*.24,h*.96],[.46,w*.44,h*.22,h*.87],[1.44,w*.22,h*.085,h*.58],[1.84,w*.055,h*.025,h*.42]],G,{sides:20,exponent:.95});
+ cockpitGeometry(o,type,w,h);
  for(const side of [-1,1]){
   const sweep=type==='falcon'||type==='interceptor',forward=sweep?1.58:1.22;
   wing(o,side,[[w*.55,-.04,forward,-2.80,.25],[e,-.035,forward-.28,-2.97,.23],[s*.70,-.09,-.55,-3.15,.135],[s,-.16,sweep?-2.65:-1.98,-3.48,.045]],M);
