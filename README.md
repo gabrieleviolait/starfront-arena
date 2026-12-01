@@ -136,3 +136,6 @@ Moderate balance pass: Viper 13 laser / 0.15 s, 40 missile, 82 hull / 60 shield;
 ### Six-class hangar and Viper LODs (protocol 15)
 
 Sentinel: 68 base speed, 135 boost speed, 1.60 turn, 3.3 response and 4.4 boost response; retains 185 shield. Falcon is the former procedural Viper silhouette with gold accents and Scout role (88/168 speed/boost, 2.08 turn, 98 hull, 70 shield, 17 laser / 0.20 s, 44 missile). Six training bots cover all six classes. The Viper WebGL renderer loads `public/assets/viper/viper-optimized.glb` (6,445 triangles) and `viper-low.glb` (3,645 triangles): full detail for local player and nearby ships, low detail for nonlocal ships at camera distance >=95 units. Until these adapted assets are installed, the renderer uses the procedural fallback; CPU mode also uses procedural geometry. The adapted GLBs use vertex colors, not full textured PBR. Credits: public/assets/CREDITS.md. Deploy Worker and Pages together (protocol 15). No live PvP or GPU benchmark yet.
+
+### Titan shield reinforcement (protocol 16)
+Titan shield increased from 135 to 165; hull remains 175. Sentinel retains the highest shield capacity (185). Deploy Worker and Pages together.
