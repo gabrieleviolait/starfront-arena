@@ -32,14 +32,14 @@ const carrierHull=(()=>{let a=[];for(const p of PANELS)quad(...p.points,p.color,
 const ships=Object.fromEntries(Object.keys(SHIPS).map(s=>[s,shipMesh(s)])),missile=missileMesh(),planet=sphere(24,32),planetLow=sphere(15,20),rock=asteroidMesh(1,8,12),rockVariants=[asteroidMesh(2),asteroidMesh(5),asteroidMesh(9)],ball=sphere(5,8),cube=(()=>{let a=[];box(a,[0,0,0],[1,1,1],[1,1,1]);return mesh(a)})();
 // Local CC0 models load asynchronously, once per renderer. Failure preserves procedural meshes.
 const specialShips={},cc0Environment={};let assetLoading=null;
-function loadSpecialShips(){if(!assetLoading)assetLoading=Promise.allSettled([['raptor','raven',9.4],['sentinel','titan',10.2]].map(async ([type,name,size])=>{
- const data=await loadAsset(name,size,true),vertices=Array.from(data.vertices),attack=type==='raptor';
+function loadSpecialShips(){if(!assetLoading)assetLoading=Promise.allSettled([['interceptor','viper-interceptor',8.4],['raptor','raven',9.4],['sentinel','titan',10.2]].map(async ([type,name,size])=>{
+ const data=await loadAsset(name,size,true),vertices=Array.from(data.vertices),attack=type==='raptor',light=type==='interceptor';
  // Keep contrasting blue canopy surfaces; adapt remaining geometry to each class livery.
- for(let i=0;i<vertices.length;i+=9){const r=vertices[i+6],g=vertices[i+7],b=vertices[i+8],lum=.2126*r+.7152*g+.0722*b;if(b>r*1.3&&b>g*1.15)continue;const accent=Math.max(r,g,b)-Math.min(r,g,b)>.16&&lum>.19;const color=accent?(attack?[.85,.075,.14]:[.16,.60,.92]):[lum*.69+.08,lum*.72+.08,lum*.78+.10];for(let j=0;j<3;j++)vertices[i+6+j]=color[j];}
+ for(let i=0;i<vertices.length;i+=9){const r=vertices[i+6],g=vertices[i+7],b=vertices[i+8],lum=.2126*r+.7152*g+.0722*b;if(b>r*1.3&&b>g*1.15)continue;const accent=Math.max(r,g,b)-Math.min(r,g,b)>.16&&lum>.19;const color=accent?(attack?[.85,.075,.14]:light?[.16,.77,.94]:[.16,.60,.92]):light?[lum*.83+.10,lum*.88+.10,lum*.90+.10]:[lum*.69+.08,lum*.72+.08,lum*.78+.10];for(let j=0;j<3;j++)vertices[i+6+j]=color[j];}
  // Cosmetic reinforcement: strike pods vs shield generator plates, no extra hitboxes.
- for(const side of [-1,1]){const x=side*(attack?1.72:2.1);if(attack){box(vertices,[x,-.10,.4],[.34,.26,1.02],[.18,.21,.26]);box(vertices,[x,.17,.4],[.24,.05,.80],[.82,.09,.16]);tube(vertices,x,-.10,1.25,2.65,.15,.12,[.30,.33,.40]);}else{box(vertices,[x,.22,-.45],[.52,.27,.90],[.25,.31,.40]);box(vertices,[x,.51,-.45],[.40,.035,.68],[.14,.55,.88]);for(let j=0;j<4;j++)box(vertices,[x,.55,-.9+j*.29],[.33,.025,.055],[.54,.85,1]);}}
+ for(const side of [-1,1]){const x=side*(attack?1.72:2.1);if(light){box(vertices,[side*.92,.18,-.25],[.10,.07,.63],[.18,.59,.78]);box(vertices,[side*.92,.26,-.25],[.05,.025,.42],[.30,.88,1]);}else if(attack){box(vertices,[x,-.10,.4],[.34,.26,1.02],[.18,.21,.26]);box(vertices,[x,.17,.4],[.24,.05,.80],[.82,.09,.16]);tube(vertices,x,-.10,1.25,2.65,.15,.12,[.30,.33,.40]);}else{box(vertices,[x,.22,-.45],[.52,.27,.90],[.25,.31,.40]);box(vertices,[x,.51,-.45],[.40,.035,.68],[.14,.55,.88]);for(let j=0;j<4;j++)box(vertices,[x,.55,-.9+j*.29],[.33,.025,.055],[.54,.85,1]);}}
  specialShips[type]={mesh:mesh(vertices),engine:data.engine};
- })).then(()=>Object.keys(specialShips).length===2);return assetLoading}
+ })).then(()=>Object.keys(specialShips).length===3);return assetLoading}
 for(const name of ['crystal-rock'])loadAsset(name,1).then(data=>{cc0Environment[name]=mesh(data.vertices)}).catch(()=>{});
 // Build complete spacecraft; antenna reflectors are attached to a bus, never free floating.
 function satelliteMesh(type){
