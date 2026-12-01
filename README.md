@@ -122,3 +122,6 @@ Boost ignition uses a short, bright pickup followed by a descending, muffled ton
 
 ### Boost fly-by refinement
 The boost onset now uses a short, non-looping, filtered wind whoosh with a swell and descending cutoff, plus a subtle space-shift tone. Release has a quieter, shorter gust. Continuous propulsion remains purely tonal and quiet; no continuous noise source. Client-only update.
+
+### Titan heavy gunship visual overhaul
+Original Titan now uses a bespoke wide twin-pod armoured hull, recessed bridge, four correctly positioned exhausts, thick outriggers, heat sinks, weapon pods and segmented titanium armour. Inspired by the optional Quaternius CC0 Titan silhouette; the original CC0 file and its credits remain unchanged. Viper and Raven receive extra canopy, wing and intake details. Heavy chase camera has more clearance; Canvas fallback uses a simplified version of the same hull. No balance or protocol changes: collision continues to use the existing approximate spherical class radius, not the detailed mesh. Weapon pods are cosmetic only. Client-only update.
