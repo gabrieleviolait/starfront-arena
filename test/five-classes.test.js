@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {SHIPS,makeWorld,spawn,snapshot,setInput,step,TICK} from '../public/sim.js';
+import {PROFILES,radarValues} from '../public/ship-radar.js';
+test('five distinct classes with strike and shield specialties',()=>{assert.equal(Object.keys(SHIPS).length,5);const r=SHIPS.raptor,s=SHIPS.sentinel;for(const [k,v] of Object.entries(SHIPS)){assert.ok(PROFILES[k]);assert.equal(radarValues(k).length,6);if(k!=='raptor'){assert.ok(r.damage>v.damage);assert.ok(r.damage/r.rate>v.damage/v.rate);assert.ok(r.missileDamage>v.missileDamage)}if(k!=='sentinel')assert.ok(s.shield>v.shield)}assert.ok(s.hp<SHIPS.heavy.hp);assert.ok(r.hp+r.shield<SHIPS.assault.hp+SHIPS.assault.shield);const w=makeWorld();for(const k of Object.keys(SHIPS)){const p=spawn(w,k,k,k);assert.equal(p.ship,k);assert.equal(p.hp,SHIPS[k].hp);assert.equal(p.shield,SHIPS[k].shield)}assert.equal(snapshot(w).players.length,5)});
+test('Raptor authoritative laser uses class damage',()=>{const w=makeWorld(),p=spawn(w,'a','A','raptor');Object.assign(p,{pos:[0,0,0],yaw:0,pitch:0,protect:0});setInput(w,p,{fire:true,throttle:-1});step(w,TICK);assert.equal(w.shots[0].damage,SHIPS.raptor.damage)});

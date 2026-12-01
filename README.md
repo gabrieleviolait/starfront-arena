@@ -3,7 +3,7 @@
 Browser third-person space dogfight — alpha 0.7.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
 
 ## Gameplay
-Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Guided tutorial: six sequential exercises, playable offline. Online: free-for-all with up to 12 human players per room, no registration. Four predefined rooms (public, alpha, bravo, charlie). Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
+Choose Viper, Raven, Titan, Raptor or Sentinel. Training: five explicitly labelled bots. Guided tutorial: six sequential exercises, playable offline. Online: free-for-all with up to 12 human players per room, no registration. Four predefined rooms (public, alpha, bravo, charlie). Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
 
 | Control | Action |
 |---|---|
@@ -125,3 +125,6 @@ The boost onset now uses a short, non-looping, filtered wind whoosh with a swell
 
 ### Titan heavy gunship visual overhaul
 Original Titan now uses a bespoke wide twin-pod armoured hull, recessed bridge, four correctly positioned exhausts, thick outriggers, heat sinks, weapon pods and segmented titanium armour. Inspired by the optional Quaternius CC0 Titan silhouette; the original CC0 file and its credits remain unchanged. Viper and Raven receive extra canopy, wing and intake details. Heavy chase camera has more clearance; Canvas fallback uses a simplified version of the same hull. No balance or protocol changes: collision continues to use the existing approximate spherical class radius, not the detailed mesh. Weapon pods are cosmetic only. Client-only update.
+
+## Five-class hangar — protocol 13
+Viper, Raven and Titan retain their original meshes and stats. Raptor (strike) uses the adapted Quaternius Raven CC0 mesh: 40 laser damage / 0.28 s, 76 missile damage, 92 hull, 60 shield. Sentinel (guardian) uses the adapted Quaternius Titan CC0 mesh: 21 laser damage / 0.30 s, 46 missile damage, 125 hull, 180 shield. The global alternate-model selector is retired; each ship has a fixed identity. Imported geometry is recolored and reinforced at runtime; original files and credits are preserved. CPU or failed asset loads use procedural fallback. Five training bots rotate through all five classes. Damage is server-authoritative; theoretical DPS is not measured PvP balance. Deploy the Worker and Pages together (protocol 13). Browser/GPU and multiplayer playtest pending.

@@ -15,3 +15,5 @@ Exact source paths and original model blob IDs:
 - crystal-rock.glb: assets/sci-fi/k-space-rock-crystals.glb (c2acb1618d98b54928b24ab6fe9f818719633b1d)
 
 The runtime centers/scales geometry and approximates exhaust attachment points. Original material colors are preserved; the current renderer is not a full textured PBR/glTF engine. The procedural ships remain selectable.
+
+Current hangar: `raven.glb` is used exclusively as the Raptor base and `titan.glb` as the Sentinel base. Both are recolored and extended at runtime with original cosmetic geometry. `viper.glb` and `dish.glb` remain archived, not loaded. The original source GLBs are unchanged. Viper, Raven and Titan use the original Starfront models.
