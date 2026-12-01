@@ -142,3 +142,5 @@ Titan shield increased from 135 to 165; hull remains 175. Sentinel retains the h
 
 ### Interactive hangar preview
 Hold the primary pointer and drag in the preview area to orbit the selected ship horizontally and vertically. Touch drag and keyboard arrows are supported; RESET restores the default angle. The preview camera works in WebGL and Canvas fallback, independently of flight controls. The hangar background is continuous with no vertical panel separator. Client-only update, no protocol change.
+
+Hangar idle background drift: the preview ship and its orbit reference frame share a slow yaw animation, restoring moving scenery while preserving the player's selected relative inspection angle. Respects reduced-motion preference. Client-only.
