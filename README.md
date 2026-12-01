@@ -116,3 +116,6 @@ Original Web Audio ambient score and synthesized weapon, lock, incoming missile,
 
 ### Smooth afterburner and neon space soundtrack
 Original 104 BPM light synthwave score with soft drums, filtered bass, arpeggios and pads. Continuous speed-dependent engine audio, boost ignition and release. Boost thrust blends in and out exponentially; overheat still blocks immediately for three seconds while energy recharges. Online position/velocity corrections are spread across render frames instead of snapping each snapshot; simulation remains authoritative. Protocol 12 requires Worker redeployment.
+
+### Space-shift sound tuning
+Boost ignition uses a short, bright pickup followed by a descending, muffled tonal pulse. Continuous engine noise removed: quiet sine harmonics only, with softer descending pitch as boost speed rises. Release fades gently. Music and combat effects unchanged; client-only change.

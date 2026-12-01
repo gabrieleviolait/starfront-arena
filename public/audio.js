@@ -1,21 +1,23 @@
 // Original procedural audio. No external audio, samples, downloads or copyrighted melodies.
 export function engineTarget(active,boosting,speed,cruise,boostMax){
  const ratio=Math.max(0,Math.min(1,(Number(speed)||0)/(boostMax||1))),thrust=Math.max(0,Math.min(1,(Number(speed)||0)/(cruise||1)));
- return {gain:active?(boosting?.23+.10*ratio:.018+.045*thrust):0,pitch:44+ratio*105+(boosting?50:0),cutoff:160+ratio*600+(boosting?1250:0)};
+ return {gain:active?(boosting?.075+.025*ratio:.006+.009*thrust):0,pitch:boosting?190-55*ratio:55+15*thrust,cutoff:boosting?440-120*ratio:180};
 }
 export function createAudio(){
  let ac,master,fx,music,noise,engine,enabled=false,next=0,beat=0,voices=0,lastBoost=false;
  const levels={fx:.65,music:.24},last=new Map();
  function init(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio non disponibile');ac=new C();master=ac.createGain();master.gain.value=0;const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=8;master.connect(limiter);limiter.connect(ac.destination);fx=ac.createGain();music=ac.createGain();fx.gain.value=levels.fx;music.gain.value=levels.music;fx.connect(master);music.connect(master);noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;initEngine();}
  function initEngine(){
- const gain=ac.createGain(),filter=ac.createBiquadFilter(),roar=ac.createBufferSource(),whine=ac.createOscillator(),hum=ac.createOscillator(),w=ac.createGain(),h=ac.createGain();
- gain.gain.value=0;filter.type='lowpass';filter.frequency.value=180;filter.Q.value=.85;roar.buffer=noise;roar.loop=true;whine.type='triangle';whine.frequency.value=120;hum.type='sine';hum.frequency.value=44;w.gain.value=.29;h.gain.value=.52;
- roar.connect(filter);filter.connect(gain);whine.connect(w);w.connect(gain);hum.connect(h);h.connect(gain);gain.connect(fx);roar.start();whine.start();hum.start();engine={gain,filter,whine,hum};
+ const gain=ac.createGain(),filter=ac.createBiquadFilter(),whine=ac.createOscillator(),hum=ac.createOscillator(),w=ac.createGain(),h=ac.createGain();
+ gain.gain.value=0;filter.type='lowpass';filter.frequency.value=180;filter.Q.value=.35;
+ // Pure, soft harmonics instead of a continuous noise/airflow loop.
+ whine.type='sine';whine.frequency.value=120;hum.type='sine';hum.frequency.value=55;w.gain.value=.13;h.gain.value=.65;
+ whine.connect(w);w.connect(filter);hum.connect(h);h.connect(filter);filter.connect(gain);gain.connect(fx);whine.start();hum.start();engine={gain,filter,whine,hum};
  }
  function updateEngine(active,boosting,speed,cruise,boostMax){
  if(!ac||!engine)return;const on=enabled&&active&&!document.hidden&&ac.state==='running',boost=on&&boosting===true,t=ac.currentTime,target=engineTarget(on,boost,speed,cruise,boostMax);
  engine.gain.gain.setTargetAtTime(target.gain,t,boost?.095:.18);
- engine.filter.frequency.setTargetAtTime(target.cutoff,t,.14);engine.whine.frequency.setTargetAtTime(target.pitch*2.15,t,.14);engine.hum.frequency.setTargetAtTime(target.pitch,t,.15);
+ engine.filter.frequency.setTargetAtTime(target.cutoff,t,.14);engine.whine.frequency.setTargetAtTime(target.pitch*1.5,t,.18);engine.hum.frequency.setTargetAtTime(target.pitch*.5,t,.20);
  if(boost&&!lastBoost)play('boostIgnition');if(!boost&&lastBoost&&on)play('boostRelease');lastBoost=boost;
  }
  function volume(kind,value){levels[kind]=Math.max(0,Math.min(1,Number(value)||0));if(ac)(kind==='fx'?fx:music).gain.setTargetAtTime(levels[kind],ac.currentTime,.04)}
@@ -25,8 +27,12 @@ export function createAudio(){
  function hiss(t,dur,amp,f1,f2,type='lowpass'){const g=voice(fx,t,dur,amp);if(!g)return;const n=ac.createBufferSource(),filter=ac.createBiquadFilter();n.buffer=noise;filter.type=type;filter.Q.value=.85;filter.frequency.setValueAtTime(f1,t);filter.frequency.exponentialRampToValueAtTime(f2,t+dur);n.connect(filter);filter.connect(g);n.onended=()=>{voices--;n.disconnect();filter.disconnect();g.disconnect()};n.start(t,Math.random()*.4);n.stop(t+dur+.01)}
  function play(kind,level=1){if(!enabled||ac?.state!=='running')return;const t=ac.currentTime,limit={laser:.085,enemyLaser:.18,wall:.3,damage:.10,hit:.08,recharge:.7,shieldCharge:.7}[kind]||.12;if(t-(last.get(kind)??-10)<limit)return;last.set(kind,t);const v=Math.max(.08,Math.min(1,level)),o=(type,a,b,dur,amp,delay=0)=>osc(fx,type,a,b,dur,amp*v,t+delay),n=(dur,amp,a,b,delay=0,type)=>hiss(t+delay,dur,amp*v,a,b,type);
  switch(kind){
- case 'boostIgnition':n(.45,.16,220,2100);o('triangle',65,240,.42,.14);o('sine',52,122,.35,.15);break;
- case 'boostRelease':n(.20,.07,1700,220);o('triangle',185,65,.24,.055);break;
+ case 'boostIgnition':
+ // Reverse space-shift: airy rising pickup, then a descending pitch bloom into a muffled pulse.
+ o('sine',520,1120,.105,.047);o('sine',1120,155,.48,.105,.085);
+ o('sine',1680,235,.36,.025,.095);o('sine',155,47,.52,.085,.19);
+ n(.16,.018,950,180,.14,'lowpass');break;
+ case 'boostRelease':o('sine',170,86,.32,.035);o('sine',340,125,.22,.018,.02);break;
  case 'laser':case 'enemyLaser':o('sawtooth',1320,170,.13,.115);o('sine',710,95,.17,.13);break;
  case 'missile':n(.45,.23,2500,260);o('triangle',110,46,.42,.18);o('sine',360,120,.18,.07);break;
  case 'hit':o('triangle',1050,600,.08,.11);o('sine',1650,1200,.08,.09,.045);break;
