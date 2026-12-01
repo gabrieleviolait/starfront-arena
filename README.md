@@ -110,3 +110,6 @@ The standalone CC0 dish is no longer loaded or rendered. Two original complete s
 
 ### Booster thermal protection and cockpit layout
 Depleting the boost charge to zero triggers OVERHEAT for three simulation seconds. Energy recharges at 20 units/s throughout; Shift release/repress does not bypass the lock. Holding Shift resumes boost once the lock expires. The HUD displays a countdown, and the server publishes boostOverheat. Protocol 10 requires Worker redeployment. The vertical altimeter is nested below the cockpit instead of beside it.
+
+### Audio and collision feedback
+Original Web Audio ambient score and synthesized weapon, lock, incoming missile, impact, damage, kill/death and recharge effects. Audio is opt-in via the header button; independent music/effects controls, bounded voice count. Carrier wall impacts above 12 u/s of lost velocity cause capped damage (shield first), with a .9s cooldown and respawn protection. Open-space boundaries are not solid objects; scenic asteroids and satellites remain decorative. Meteors and comets retain lethal collisions. Protocol 11 requires Worker redeployment.
