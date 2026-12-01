@@ -25,14 +25,25 @@ export function createAudio(){
  function voice(bus,t,dur,amp,attack=.008){if(voices>=38)return null;voices++;const gain=ac.createGain();gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,amp),t+attack);gain.gain.exponentialRampToValueAtTime(.0001,t+dur);gain.connect(bus);return gain}
  function osc(bus,type,a,b,dur,amp,t,attack=.008){const g=voice(bus,t,dur,amp,attack);if(!g)return;const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),t+dur);o.connect(g);o.onended=()=>{voices--;o.disconnect();g.disconnect()};o.start(t);o.stop(t+dur+.01)}
  function hiss(t,dur,amp,f1,f2,type='lowpass'){const g=voice(fx,t,dur,amp);if(!g)return;const n=ac.createBufferSource(),filter=ac.createBiquadFilter();n.buffer=noise;filter.type=type;filter.Q.value=.85;filter.frequency.setValueAtTime(f1,t);filter.frequency.exponentialRampToValueAtTime(f2,t+dur);n.connect(filter);filter.connect(g);n.onended=()=>{voices--;n.disconnect();filter.disconnect();g.disconnect()};n.start(t,Math.random()*.4);n.stop(t+dur+.01)}
+ // One-shot passing-air effect: a broad filtered gust, swelling then rapidly receding.
+ function whoosh(t,level=1,release=false){
+ const dur=release?.28:.65,peak=release?.045:.115,attack=release?.035:.105;
+ const g=voice(fx,t,dur,peak*level,attack);if(!g)return;
+ const n=ac.createBufferSource(),hp=ac.createBiquadFilter(),lp=ac.createBiquadFilter();
+ n.buffer=noise;n.loop=false;hp.type='highpass';hp.Q.value=.45;lp.type='lowpass';lp.Q.value=.45;
+ hp.frequency.setValueAtTime(release?280:180,t);hp.frequency.exponentialRampToValueAtTime(90,t+dur);
+ lp.frequency.setValueAtTime(release?1450:650,t);lp.frequency.exponentialRampToValueAtTime(release?1750:3600,t+attack);lp.frequency.exponentialRampToValueAtTime(260,t+dur);
+ n.connect(hp);hp.connect(lp);lp.connect(g);
+ n.onended=()=>{voices--;n.disconnect();hp.disconnect();lp.disconnect();g.disconnect()};
+ n.start(t,Math.random()*.5);n.stop(t+dur+.01);
+ }
  function play(kind,level=1){if(!enabled||ac?.state!=='running')return;const t=ac.currentTime,limit={laser:.085,enemyLaser:.18,wall:.3,damage:.10,hit:.08,recharge:.7,shieldCharge:.7}[kind]||.12;if(t-(last.get(kind)??-10)<limit)return;last.set(kind,t);const v=Math.max(.08,Math.min(1,level)),o=(type,a,b,dur,amp,delay=0)=>osc(fx,type,a,b,dur,amp*v,t+delay),n=(dur,amp,a,b,delay=0,type)=>hiss(t+delay,dur,amp*v,a,b,type);
  switch(kind){
  case 'boostIgnition':
- // Reverse space-shift: airy rising pickup, then a descending pitch bloom into a muffled pulse.
- o('sine',520,1120,.105,.047);o('sine',1120,155,.48,.105,.085);
- o('sine',1680,235,.36,.025,.095);o('sine',155,47,.52,.085,.19);
- n(.16,.018,950,180,.14,'lowpass');break;
- case 'boostRelease':o('sine',170,86,.32,.035);o('sine',340,125,.22,.018,.02);break;
+ // Fast cinematic fly-by, with a quiet descending tonal accent rather than a dominant whistle.
+ whoosh(t,v);o('sine',720,1000,.09,.019);o('sine',1000,190,.34,.031,.07);
+ o('sine',130,48,.43,.031,.17);break;
+ case 'boostRelease':whoosh(t,v,true);o('sine',170,86,.26,.014);break;
  case 'laser':case 'enemyLaser':o('sawtooth',1320,170,.13,.115);o('sine',710,95,.17,.13);break;
  case 'missile':n(.45,.23,2500,260);o('triangle',110,46,.42,.18);o('sine',360,120,.18,.07);break;
  case 'hit':o('triangle',1050,600,.08,.11);o('sine',1650,1200,.08,.09,.045);break;

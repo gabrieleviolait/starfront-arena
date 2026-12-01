@@ -119,3 +119,6 @@ Original 104 BPM light synthwave score with soft drums, filtered bass, arpeggios
 
 ### Space-shift sound tuning
 Boost ignition uses a short, bright pickup followed by a descending, muffled tonal pulse. Continuous engine noise removed: quiet sine harmonics only, with softer descending pitch as boost speed rises. Release fades gently. Music and combat effects unchanged; client-only change.
+
+### Boost fly-by refinement
+The boost onset now uses a short, non-looping, filtered wind whoosh with a swell and descending cutoff, plus a subtle space-shift tone. Release has a quieter, shorter gust. Continuous propulsion remains purely tonal and quiet; no continuous noise source. Client-only update.
