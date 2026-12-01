@@ -89,3 +89,9 @@ Rooms are isolated by protocol (`v7:space:public`, `v7:carrier:public`, etc.) so
 
 ### Continuous-flight update
 Minimum free-flight speeds: Viper 12, Raven 9, Titan 6 u/s. S reduces speed to the minimum; releasing S resumes cruise. Wall contact can still block physical motion. Static tutorial drones are anchored independently of player controls. Removed the mouse guide line while keeping aiming circles. Worker protocol 8 isolates new rooms; redeploy after pulling.
+
+## Alpha 0.8 — cinematic hazards and combat feedback
+- Refined metallic ships, engine collars, intake details, nav lights, cratered rock variants with iron/dust/ice materials, high-contrast cockpit. Adaptive rendering remains enabled.
+- Open Space only: random meteors (18–35s spawn cadence, 55–80 u/s), comets (45–90s, 35–55 u/s), at most two active objects. Spawn from outside the flight volume with clearance from living pilots. Swept collision destroys unprotected ships regardless of shields. Tutorial is hazard-free. Decorative background asteroids are not collidable. Spawn protection remains respected.
+- Actual lock warnings and tracked inbound missiles, directional markers, mild red screen border; hazard crossing warnings estimate relative trajectory. Finite angular missile steering, seeker cone and lock-loss delay allow evasion via boost/turns and walls. No guaranteed evasive move. Red repair aura and electric-blue shield arcs use server-confirmed recovery timers.
+- Protocol 9 isolates rooms; pull and redeploy Worker, then reload Pages. Browser GPU rendering and live multiplayer must be playtested.

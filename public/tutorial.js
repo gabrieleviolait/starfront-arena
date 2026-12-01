@@ -1,6 +1,7 @@
 import {spawn,neutral,setInput,step,TICK,SHIPS} from './sim.js';
 // Tutorial is strictly local; the multiplayer protocol is unchanged.
 export function createTutorial(world,playerId,notify=()=>{}){
+ world.disableHazards=true;
  let phase=0,done=false,revision=0,movement={accelerate:0,turn:0,pitch:0,brake:0},elapsed=0,repairSuccess=0;
  const stages=[
  ['Controllo del velivolo','Accelera con W, frena con S fino alla velocità minima (mai fermo, nessuna retromarcia). Sposta il mouse dal centro per virare o cambiare quota, riportalo al centro per volare dritto. Su touch usa trascinamento e joystick verticale.'],
@@ -8,7 +9,7 @@ export function createTutorial(world,playerId,notify=()=>{}){
  ['Laser: bersaglio statico','Mira al secondo drone e spara con Space o click sinistro (FIRE su touch). Il missile è disabilitato in questa fase.'],
  ['Riparazione dello scafo','Lo scafo è danneggiato. Premi 1 (HP su touch) per ripristinare il 25% dei punti vita massimi. Ricarica: 30 secondi.'],
  ['Rigenerazione scudo','Lo scudo è danneggiato. Premi 2 (SHD su touch) per ripristinare il 35% dello scudo massimo. Ricarica: 20 secondi.'],
- ['Duello: nemico attivo','Distruggi il pilota avversario. Ora si muove, ti insegue e può sparare: usa laser, missili, boost e manovre.'],
+ ['Duello: nemico attivo','Distruggi il pilota avversario. Ora si muove, ti insegue e può sparare: usa laser, missili, boost e manovre. Se compare MISSILE IN ARRIVO, vira bruscamente e usa il boost per perdere l’aggancio.'],
  ['Tutorial completato','Hai completato il volo, gli esercizi di tiro e rigenerazione e il duello contro un bot. Ora puoi passare all’addestramento libero o al multiplayer.']
  ];
  function publish(progress=0){notify({phase,done,revision,title:stages[phase][0],text:repairSuccess>0&&(phase===3||phase===4)?'Rigenerazione riuscita. Osserva il cooldown nel quadrante.':phase===0?stages[0][1]+' '+[['W / accelera','accelerate'],['S / frena','brake'],['Mouse / virata','turn'],['Mouse / quota','pitch']].map(([label,key])=>(movement[key]>=.599?'✓ ':'○ ')+label).join(' · '):stages[phase][1],progress:done?1:progress})}
