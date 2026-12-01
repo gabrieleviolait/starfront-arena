@@ -1,0 +1,11 @@
+name = "starfront-arena-server"
+main = "server/worker.js"
+compatibility_date = "2026-11-30"
+[vars]
+ALLOWED_ORIGINS = "https://starfront-arena.pages.dev,http://localhost:8788,http://localhost:8000"
+[[durable_objects.bindings]]
+name = "ARENA_ROOM"
+class_name = "ArenaRoom"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ArenaRoom"]

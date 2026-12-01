@@ -1,2 +1,47 @@
-# starfront-arena
-STARFRONT ARENA - Free-to-play 3D multiplayer space shooter. Third-person combat, spacecraft classes, real-time PvP and instant browser gameplay. Just Join &amp; Shoot.
+# STARFRONT / ARENA
+
+Browser third-person space dogfight — alpha 0.1.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
+
+## Gameplay
+Choose Viper, Raven or Titan. Training: five explicitly labelled bots. Online: free-for-all with up to 12 human players per room, no registration. Four predefined rooms (public, alpha, bravo, charlie). Real-time authoritative simulation, health, shields, boost, projectile hit detection, missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
+
+| Control | Action |
+|---|---|
+| Mouse after clicking arena / arrows | Aim / turn |
+| W/S | Throttle / brake-reverse |
+| A/D | Strafe |
+| Q/E | Roll |
+| R/C | Move vertically |
+| Shift | Boost |
+| Left click / Space | Laser |
+| F / right click | Missile (homing when locked) |
+| Esc | Release mouse |
+| Hangar | Leave session |
+
+## Run locally
+Requires Node 22+ for tests and Wrangler for Cloudflare. No npm dependencies needed for the browser client.
+
+```sh
+npm test
+python -m http.server 8000 --directory public
+```
+
+Open http://localhost:8000 and choose training. For online development, in a second terminal run `npx wrangler dev --port 8787`. In the client connection settings enter `http://localhost:8787`. Join with two tabs using the same room. The permitted origins are defined in `wrangler.toml` (localhost:8000 and localhost:8788 are included; add 127.0.0.1 if using that address).
+
+## Cloudflare deployment — two components, one repository
+
+1. Create a GitHub repository `starfront-arena` and commit the project contents at the root. The static client lives in `public/`; the Worker is in `server/`.
+2. In a terminal at the project root run `npx wrangler login` then `npx wrangler deploy`. This creates the Worker `starfront-arena-server` and its SQLite-backed Durable Object using the included migration. Copy the real HTTPS endpoint printed by Wrangler. Confirm `/health` returns `{"ok":true,"service":"starfront-arena"}`.
+3. Set `SERVER_URL` in `public/config.js` to that real HTTPS Worker URL. Update `ALLOWED_ORIGINS` in `wrangler.toml` if the Pages URL differs from `https://starfront-arena.pages.dev`; redeploy the Worker after changing the allowlist. Commit and push.
+4. Cloudflare Dashboard > Workers & Pages > Pages > Connect to Git. Project name `starfront-arena` (subject to availability), branch `main`, framework None, build command empty, build output directory `public`. If the dashboard requires a command, use `exit 0`. Save and deploy. Cloudflare may recommend a Workers Static Assets project for new sites; this repository intentionally keeps Pages and the real-time Worker separate as requested.
+5. Test using two browsers in the same room. Verify damage, disconnect/rejoin, pointer lock and mobile touch. A future link in GV Ecosystem can target the actual Pages URL once deployment is confirmed.
+
+**Important:** use the real endpoint, not a guessed workers.dev subdomain. Pages alone cannot run the authoritative room loop. The configuration is empty before the server exists; the game clearly reports this and allows offline training.
+
+## Cost and security notes
+The SQLite-backed Durable Object is eligible for Workers Free. A room uses a 20 Hz simulation and 10 Hz snapshots, standard WebSocket API, in-memory state and a timer only while sockets exist. Active connections consume duration; free-tier requests/duration are finite, and other Workers in the account share quotas. Start with the free plan, monitor usage, and do not assume unlimited hosting. See https://developers.cloudflare.com/durable-objects/platform/pricing/.
+
+Input fields are clamped, ship classes validated, movement/damage/kills are server-controlled, room count limited, messages rate-limited per socket, origin allowlist configured. No cookies or analytics in client. Anonymous sessions are not authentication; this is not production-grade anti-cheat, rate limiting or DDoS protection. No chat, persistent rankings, payments or MMORPG progression. Asteroids are decorative and not collision obstacles. Physics are arcade-style, not orbital mechanics. The included privacy page is a draft and should be completed by the operator before publication.
+
+## Validation
+`npm test` covers input validation, projectile hits, respawn, arena bounds, snapshots and simulated two-client room protocol. The room test uses WebSocket/Response adapters; the live Cloudflare runtime must still be tested. Browser smoke test of CPU fallback performed in Chromium (WebGL unavailable in the test environment). WebGL shader compilation/rendering on physical GPU still needs validation.
