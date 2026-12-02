@@ -292,3 +292,6 @@ Client-only action log: six newest entries for ten seconds, pilot colors relativ
 The observation dome and command windows now reuse Open Space's textured solar panorama (six planets and Sun) with a deterministic original Milky Way texture, fixed world-direction starfield and a shared Canvas approximation. Cargo containers have recessed corrugated surfaces, door locking bars, freight data plates and differentiated industrial wall panels. All container detail stays within the existing collision AABBs; no changes to arena layout or protocol. The new sky uses one fullscreen draw and a cached 512×256 texture; existing planets retain their LOD. Browser visual/FPS testing required.
 
 Carrier uses the same solar material and texture code, with celestial bodies arranged higher around the crown observation dome. These positions are visual-only and outside the flight volume.
+
+### Distant celestial streaks
+Open Space and Leviathan's exterior panorama have rare decorative shooting-star trails. One short event per 11-second interval, about three quarters around the Sun, with deterministic world-space motion, warm/cool tapered glow and smooth fade. Rendered before planets and interior geometry so scenery naturally hides them. Shared WebGL/Canvas behavior, no gameplay objects, network traffic, collisions or protocol changes.
