@@ -1,9 +1,9 @@
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js';
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=3';
-import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js';
+import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=2';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=33;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=34;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:100,boost:190,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:85,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},

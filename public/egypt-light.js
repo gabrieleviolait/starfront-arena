@@ -40,27 +40,40 @@ void main(){
  float light=.48+.60*max(dot(n,sun),0.)+.08*max(n.y,0.);
  float broad=noise(p.xz*.014+p.y*.008),fine=noise(p.xz*.55+p.y*.31);
  float close=1.-smoothstep(220.,1200.,d);
- if(material<.5||material>7.5){
+ if(material<.5||(material>7.5&&material<8.5)){
   float drift=noise(p.xz*.0033);
   float ripple=sin(p.x*.31+p.z*.12+drift*13.+noise(p.xz*.034)*3.);
-  vec3 sand=mix(vec3(.56,.36,.17),vec3(.91,.73,.43),broad*.65+.27);
-  sand+=vec3(.075,.052,.025)*ripple*close+.05*(fine-.5)*close;
+  vec3 sand=mix(vec3(.59,.43,.25),vec3(.91,.77,.53),broad*.65+.27);
+  float grains=noise(p.xz*1.4);
+  sand+=vec3(.049,.037,.021)*ripple*close+(.035*(fine-.5)+.028*(grains-.5))*close;
   if(material>7.5)sand*=.87+.18*broad;
   float bank=abs(p.x-river(p.z)),width=riverWidth(p.z);
   float water=(1.-smoothstep(width-1.,width+1.,bank))*step(material,.5);
   float shore=(1.-smoothstep(width+3.,width+40.,bank))*step(material,.5);
-  sand=mix(sand,vec3(.40,.46,.24),shore*.36*(1.-water));
+  float vegetation=smoothstep(.35,.68,noise(p.xz*.052));
+  sand=mix(sand,mix(vec3(.46,.40,.25),vec3(.34,.45,.22),vegetation),shore*.78*(1.-water));
   float shadow=rectShade(p.xz,vec2(-490.,-316.),vec2(325.,317.));
   shadow=max(shadow,rectShade(p.xz,vec2(205.,507.),vec2(190.,170.))*.65);
   sand*=1.-shadow*.22*step(material,.5);
   vec2 flow=p.xz*vec2(.11,.044)+vec2(uTime*.20,-uTime*.56);
   float waves=noise(flow)+.20*noise(flow*2.7);
   float streak=smoothstep(.65,.94,waves),fresnel=pow(1.-abs(normalize(uEye-p).y),4.);
-  vec3 waterColor=mix(vec3(.055,.20,.205),vec3(.15,.43,.43),broad)+vec3(.19,.27,.25)*streak;
+  vec3 waterColor=mix(vec3(.055,.20,.205),vec3(.17,.37,.34),broad)+vec3(.13,.21,.19)*streak;
+  vec3 waveNormal=normalize(vec3((noise(flow+vec2(.13,0.))-waves)*.19,1.,(noise(flow+vec2(0.,.13))-waves)*.19));
+  float glint=pow(max(dot(reflect(-sun,waveNormal),normalize(uEye-p)),0.),54.);
+  waterColor+=vec3(.93,.79,.53)*glint*.65;
   waterColor=mix(waterColor,vec3(.66,.77,.78),fresnel*.53);
   waterColor=mix(waterColor,vec3(.30,.42,.26),smoothstep(width-22.,width,bank)*.51);
   color=mix(sand,waterColor,water);
   light=mix(light,1.,water);
+ }else if(material>8.5){
+  // The actual courses and bevelled ashlar carry the joints. No fake
+  // horizontal stripe pattern crossing the real block geometry.
+  float mineral=noise(p.xz*.095+p.y*.23);
+  float weather=noise(p.xz*.027+p.y*.033);
+  color*=.85+.22*weather+.10*mineral;
+  color+=(fine-.5)*.045*close;
+  color=mix(color,vec3(.56,.48,.34),smoothstep(.72,.93,broad)*.21);
  }else if(material<3.5){
   float horizontal=step(.62,abs(n.y)),row=floor(p.y/8.5);
   float lane=abs(n.x)>abs(n.z)?p.z:p.x;
@@ -94,7 +107,7 @@ void main(){
  float hall=(1.-smoothstep(88.,107.,q.x))*(1.-smoothstep(88.,107.,q.y));
  float tunnel=max((1.-smoothstep(36.,43.,q.x))*(1.-smoothstep(205.,303.,q.y)),(1.-smoothstep(36.,43.,q.y))*(1.-smoothstep(205.,303.,q.x))*(1.-smoothstep(54.,60.,p.y)));
  float inside=max(hall,tunnel)*(1.-smoothstep(128.,145.,p.y));
- if(material<6.5){
+ if(material<6.5||material>7.5){
   color*=light*mix(1.,.49,inside);
   float lamp=exp(-abs(fract((p.z+390.)/48.)-.5)*4.)*inside;
   color+=vec3(.19,.085,.025)*lamp;

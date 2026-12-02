@@ -1,9 +1,9 @@
-import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,nile,nileHalf,egyptRandom} from './egypt-map.js';
-import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js';
+import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom} from './egypt-map.js?v=2';
+import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=2';
 const sun=[-.48,.76,-.438],tau=Math.PI*2;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const palette={
- pyramid:[[.80,.65,.42],1],limestone:[[.83,.72,.53],1],stone:[[.72,.59,.39],1],
+ pyramid:[[.79,.71,.55],9],limestone:[[.83,.72,.53],1],stone:[[.72,.59,.39],1],
  temple:[[.74,.56,.31],2],column:[[.84,.68,.44],3],statue:[[.77,.62,.40],2],gold:[[.89,.66,.29],6],palm:[[.36,.24,.13],4],dune:[[.85,.64,.34],8]
 };
 export function buildEgyptScene(detailed=true){
@@ -21,9 +21,43 @@ export function buildEgyptScene(detailed=true){
  }
  const F=EGYPT_FLOOR,G=GREAT_PYRAMID;
  if(detailed)face([[-6200,F,-6200],[-6200,F,6200],[6200,F,6200],[6200,F,-6200]],[.78,.59,.32],0,[0,1,0]);
+ // Replace the exterior riser with fitted, physically bevelled ashlar
+ // blocks. Recesses are at most .28 units INSIDE the collision surface.
+ // Only the visible outer face is subdivided; internal geometry stays cheap.
+ function stoneRiser(f,s,color){
+  const n=f.normal;
+  if(Math.abs(n[1])>.001)return false;
+  const axis=Math.abs(n[0])>.9?0:Math.abs(n[2])>.9?2:-1;
+  if(axis<0)return false;
+  const plane=f.points[0][axis],y0=s.min[1],y1=s.max[1];
+  const pyramid=EGYPT_PYRAMIDS.find(q=>q.courses.some(c=>Math.abs(c.y0-y0)<1e-6&&Math.abs(c.y1-y1)<1e-6&&Math.abs(Math.abs(plane-(axis===0?q.x:q.z))-c.half)<1e-6)&&Math.abs((s.min[axis===0?2:0]+s.max[axis===0?2:0])*.5-(axis===0?q.z:q.x))<=q.half);
+  if(!pyramid||n[axis]*(plane-(axis===0?pyramid.x:pyramid.z))<=0)return false;
+  const side=axis===0?2:0,lo=s.min[side],hi=s.max[side],row=Math.round((y0-EGYPT_FLOOR)*10);
+  const point=(u,y,depth)=>axis===0?[plane-n[0]*depth,y,u]:[u,y,plane-n[2]*depth];
+  // Stagger the joints, use wider stones near the base, and keep a thin
+  // dark bevel instead of drawing a regular checkerboard across the rock.
+  const width=28+(row%7)*1.5,offset=(row%2)*width*.5;
+  let left=lo,idx=0;
+  while(left<hi-1e-6){
+   let right=Math.min(hi,Math.floor((left+offset)/width+1+1e-8)*width-offset);
+   if(right-left<.01)right=Math.min(hi,left+width);
+   const length=right-left,b=Math.min(.35,length*.16,(y1-y0)*.10);
+   const outer=[point(left,y0,.26),point(right,y0,.26),point(right,y1,.26),point(left,y1,.26)];
+   const inner=[point(left+b,y0+b,0),point(right-b,y0+b,0),point(right-b,y1-b,0),point(left+b,y1-b,0)];
+   const tone=.95+.10*Math.sin(row*1.13+idx*2.39+plane*.037);
+   face(inner,color.map(v=>v*tone),9,n);
+   for(let j=0;j<4;j++){const k=(j+1)%4;const q=[outer[j],outer[k],inner[k],inner[j]],raw=cross(sub(q[1],q[0]),sub(q[2],q[0]));const normal=dot(raw,n)<0?raw.map(v=>-v):raw;face(q,color.map(v=>v*tone*.81),9,normal);}
+   left=right;idx++;
+  }
+  return true;
+ }
  for(const s of EGYPT_SOLIDS){
   const [col,mat]=palette[s.style]||palette.stone;
-  for(const f of s.faces)face(f.points,col.map(v=>v*(.90+.17*s.seed)),mat,f.normal);
+  const color=col.map(v=>v*(.95+.10*s.seed));
+  for(const f of s.faces){
+   if(detailed&&s.style==='pyramid'&&stoneRiser(f,s,color))continue;
+   face(f.points,color,mat,f.normal);
+  }
  }
  // Stone paving is flush with the actual collision floor.
  const paving=(x0,x1,z0,z1)=>face([[x0,F+.025,z0],[x0,F+.025,z1],[x1,F+.025,z1],[x1,F+.025,z0]],[.62,.48,.30],1,[0,1,0]);
@@ -56,6 +90,17 @@ export function buildEgyptScene(detailed=true){
      face([p,mid,q],c,5,null,true);face([mid,tip,q],c.map(v=>v*.83),5,null,true);
     }
    }
+  }
+ }
+ // Riverbank reeds and low grasses, kept close to the ground so they
+ // never obstruct the existing flight lanes. Static crossed blades.
+ for(let i=0;i<(detailed?440:100);i++){
+  const z=-1740+rand()*3480,s=rand()<.5?-1:1,x=nile(z)+s*(nileHalf(z)+3+rand()*23);
+  if(Math.abs(z+850)<42||Math.abs(z-830)<42)continue;
+  const h=1.6+rand()*4.6,w=.35+rand()*.65;
+  for(let j=0;j<3;j++){
+   const a=rand()*tau,dx=Math.cos(a),dz=Math.sin(a);
+   face([[x-dx*w,F+.03,z-dz*w],[x+dx*w,F+.03,z+dz*w],[x+dz*h*.3,F+h,z-dx*h*.3]],[.36+rand()*.08,.42+rand()*.12,.16],5,null,true);
   }
  }
  // Far silhouettes of desert ridges beyond the arena, never collidable.

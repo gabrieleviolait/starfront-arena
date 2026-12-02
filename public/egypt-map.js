@@ -8,6 +8,9 @@ export function egyptRandom(seed){let s=seed>>>0;return ()=>((s=(Math.imul(s,166
 const random=egyptRandom(6026),sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const dist=(a,b)=>Math.hypot(...sub(a,b));
 const cells=new Map(),cell=160,key=(x,z)=>x+','+z;
+// Additional architectural detail must not reshuffle the existing random scenery.
+const detailRandom=egyptRandom(606060);let fineCourse=false;
+export const EGYPT_PYRAMIDS=[];
 function solid(faces,style){
  const points=faces.flat(),center=[0,1,2].map(i=>points.reduce((s,p)=>s+p[i],0)/points.length);
  const min=[0,1,2].map(i=>Math.min(...points.map(p=>p[i]))),max=[0,1,2].map(i=>Math.max(...points.map(p=>p[i])));
@@ -17,7 +20,7 @@ function solid(faces,style){
   if(dot(n,sub(p[0],center))<0){n=n.map(v=>-v);p=[...p].reverse();}
   return {points:p,normal:n};
  });
- const obj={min,max,faces:surfaces,planes:surfaces.map(({points,normal:n})=>[...n,dot(n,points[0])]),style,seed:random()};
+ const obj={min,max,faces:surfaces,planes:surfaces.map(({points,normal:n})=>[...n,dot(n,points[0])]),style,seed:(fineCourse?detailRandom:random)()};
  EGYPT_SOLIDS.push(obj);
  for(let x=Math.floor(min[0]/cell);x<=Math.floor(max[0]/cell);x++)for(let z=Math.floor(min[2]/cell);z<=Math.floor(max[2]/cell);z++){
   const k=key(x,z);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(obj);
@@ -47,10 +50,21 @@ function carvedCourse(h,y0,y1,upper){
   const x=(cuts[i]+cuts[i+1])/2,z=(cuts[j]+cuts[j+1])/2;
   const hall=Math.abs(x)<88&&Math.abs(z)<88;
   const open=hall||Math.abs(x)<36||(!upper&&Math.abs(z)<36);
-  if(!open)box(G.x+cuts[i],G.x+cuts[i+1],y0,y1,G.z+cuts[j],G.z+cuts[j+1],upper?'limestone':'pyramid');
+  if(!open)box(G.x+cuts[i],G.x+cuts[i+1],y0,y1,G.z+cuts[j],G.z+cuts[j+1],'pyramid');
  }
 }
-for(let i=0;i<8;i++)carvedCourse(G.half-i*22,F+i*26,F+(i+1)*26,i>=5);
+// Every course is an authoritative solid with a horizontal tread and
+// vertical riser. Keep the original internal cross-shaped voids, including
+// the exact 130-unit transition between lower and upper galleries.
+const greatCourses=[];
+EGYPT_PYRAMIDS.push({x:G.x,z:G.z,half:G.half,courses:greatCourses});
+for(let i=0;i<8;i++)for(let j=0;j<5;j++){
+ const h=G.half-(i+j/5)*22,y0=F+(i+j/5)*26,y1=F+(i+(j+1)/5)*26;
+ fineCourse=j!==0;
+ carvedCourse(h,y0,y1,i>=5);
+ greatCourses.push({half:h,y0,y1});
+}
+fineCourse=false;
 // Upper gallery floor leaves the central vertical hall open. A sloping
 // side ramp connects the levels without blocking the main flight lane.
 for(const s of [-1,1]){
@@ -60,13 +74,47 @@ for(const s of [-1,1]){
 const rampLo=G.z+88,rampHi=G.z+192,rx0=G.x+17,rx1=G.x+32;
 solid([[[rx0,F,rampLo],[rx1,F,rampLo],[rx1,F,rampHi],[rx0,F,rampHi]],[[rx0,F+130,rampLo],[rx1,F+130,rampLo],[rx1,F+10,rampHi],[rx0,F+10,rampHi]],[[rx0,F,rampLo],[rx0,F,rampHi],[rx0,F+10,rampHi],[rx0,F+130,rampLo]],[[rx1,F,rampLo],[rx1,F+130,rampLo],[rx1,F+10,rampHi],[rx1,F,rampHi]],[[rx0,F,rampLo],[rx0,F+130,rampLo],[rx1,F+130,rampLo],[rx1,F,rampLo]],[[rx0,F,rampHi],[rx1,F,rampHi],[rx1,F+10,rampHi],[rx0,F+10,rampHi]]],'limestone');
 let h=G.half-8*22;
-for(let i=0;i<5;i++){const next=h-25;taper(G.x,G.z,F+208+i*29,F+237+i*29,h,h,next/h,'pyramid');h=next;}
-taper(G.x,G.z,F+353,F+365,h,h,.10,'gold');
+for(let i=0;i<5;i++)for(let j=0;j<6;j++){
+ const w=h-(i+j/6)*25,y0=F+208+(i+j/6)*29,y1=F+208+(i+(j+1)/6)*29;
+ fineCourse=j!==0;
+ box(G.x-w,G.x+w,y0,y1,G.z-w,G.z+w,'pyramid');
+ greatCourses.push({half:w,y0,y1});
+}
+fineCourse=false;
+taper(G.x,G.z,F+353,F+365,11,11,.10,'limestone');
 for(const [x,z] of [[-1200,-660],[-990,480]]){
  landmark('Piramide minore',x,z,340,340);
- let h=170;for(let i=0;i<8;i++){const k=h-20;taper(x,z,F+i*23,F+(i+1)*23,h,h,k/h,'pyramid');h=k;}
- taper(x,z,F+184,F+200,h,h,.08,'gold');
+ const courses=[];
+ EGYPT_PYRAMIDS.push({x,z,half:170,courses});
+ for(let i=0;i<8;i++)for(let j=0;j<5;j++){
+  const w=170-(i+j/5)*20,y0=F+(i+j/5)*23,y1=F+(i+(j+1)/5)*23;
+  fineCourse=j!==0;
+  box(x-w,x+w,y0,y1,z-w,z+w,'pyramid');courses.push({half:w,y0,y1});
+ }
+ fineCourse=false;
+ // A surviving pale casing cap, rather than a giant gold ornament.
+ taper(x,z,F+184,F+200,10,10,.08,'limestone');
 }
+// Solid monumental entrance jambs, layered lintels and cornices. The
+// lower passages retain 72 units of width and at least 88 of headroom.
+fineCourse=true;
+for(const axis of [0,2])for(const side of [-1,1]){
+ const local=(u0,u1,v0,v1,y0,y1,style)=>{
+  const a=side>0?v0:-v1,b=side>0?v1:-v0;
+  return axis===2?box(G.x+u0,G.x+u1,F+y0,F+y1,G.z+a,G.z+b,style):
+   box(G.x+a,G.x+b,F+y0,F+y1,G.z+u0,G.z+u1,style);
+ };
+ for(const s of [-1,1]){
+  const a=s>0?36:-64,b=s>0?64:-36;
+  local(a,b,280,326,0,9,'limestone');
+  local(s>0?39:-60,s>0?60:-39,269,321,9,92,'temple');
+  local(a,b,263,326,82,92,'limestone');
+ }
+ local(-64,64,263,325,92,104,'limestone');
+ local(-70,70,260,329,104,111,'temple');
+ local(-67,67,259,326,111,115,'limestone');
+}
+fineCourse=false;
 // Two sloped ceremonial ramps outside the entrances. Convex wedge meshes
 // match their collision planes. They leave the open flight corridors unobstructed.
 for(const s of [-1,1]){
@@ -154,6 +202,31 @@ for(let i=0;i<30;i++){
  const w=12+random()*23,d=12+random()*30;
  taper(x,z,F,F+7+random()*25,w,d,.78,'limestone',4);
 }
+// Architectural collars and cornices are actual collision geometry.
+fineCourse=true;
+for(const x of [-176,-90,90,176])for(const z of [-152,-50,52,154]){
+ const cx=T.x+x,cz=T.z+z,r=13;
+ taper(cx,cz,F+8,F+12,r*1.12,r*1.12,.96,'limestone',16);
+ for(const y of [26,54,80]){
+  const rad=r*(1-.14*(y-7)/87)+.28;
+  taper(cx,cz,F+y,F+y+1.6,rad,rad,.985,'limestone',16);
+ }
+ taper(cx,cz,F+88,F+94,r*.94,r*.94,1.10,'column',16);
+ taper(cx,cz,F+94,F+99,r*1.04,r*1.04,1.30,'temple',16);
+}
+for(const side of [-1,1]){
+ const cx=T.x+side*149,cz=T.z+237;
+ box(cx-55,cx+55,F+139,F+146,cz-26,cz+26,'limestone');
+ box(cx-61,cx+61,F+146,F+151,cz-30,cz+30,'temple');
+ box(cx-57,cx+57,F+151,F+154,cz-27,cz+27,'limestone');
+ // More readable carved paws and brow of the Sphinx-inspired guardian.
+ for(let toe=0;toe<3;toe++){
+  const xx=S.x+side*56+(toe-1)*12;
+  taper(xx,S.z+188,F+3,F+17,5.6,11,.75,'statue',8);
+ }
+ box(S.x+side*15-10,S.x+side*15+10,F+163,F+166,S.z+87,S.z+98,'limestone');
+}
+fineCourse=false;
 const minWorld=[-EGYPT_EXTENT,F,-EGYPT_EXTENT],maxWorld=[EGYPT_EXTENT,EGYPT_CEILING,EGYPT_EXTENT];
 function nearby(a,b,r,fn){
  const lo=a.map((v,i)=>Math.min(v,b[i])-r),hi=a.map((v,i)=>Math.max(v,b[i])+r),seen=new Set();

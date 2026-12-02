@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EGYPT_EXTENT,EGYPT_FLOOR,EGYPT_CEILING,GREAT_PYRAMID,EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_SPAWN_COUNT,egyptSpawn,egyptClear,egyptWallHit,egyptZone,egyptWaypoint,moveEgypt,nile} from '../public/egypt-map.js';
+import {EGYPT_EXTENT,EGYPT_FLOOR,EGYPT_CEILING,GREAT_PYRAMID,EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_PYRAMIDS,EGYPT_SPAWN_COUNT,egyptSpawn,egyptClear,egyptWallHit,egyptZone,egyptWaypoint,moveEgypt,nile} from '../public/egypt-map.js';
 import {buildEgyptScene} from '../public/egypt-scene.js';
 import {MAPS,cleanMap,mapFlightClear,mapWallHit,mapCamera,altitudeLimits,mapSpawn,mapWaypoint,moveOnMap} from '../public/maps.js';
 import {makeWorld,makeMatch,joinMatch,stepMatch,SHIPS,basis} from '../public/sim.js';
@@ -64,7 +64,23 @@ test('WebGL scene batches and Canvas fallback contain bounded finite geometry',(
  assert.ok(batches.length>10&&batches.length<250);
  let vertices=0;
  for(const b of batches){assert.ok(b.vertices.length%30===0&&b.vertices.every(Number.isFinite));vertices+=b.vertices.length/10;}
- assert.ok(vertices>12000&&vertices<350000);
+ assert.ok(vertices>12000&&vertices<650000);
  assert.ok(faces.length>1000&&faces.every(f=>f.points.flat().every(Number.isFinite)));
  assert.ok(batches.some(b=>b.detail)&&batches.some(b=>b.scenic));
+});
+
+test('all three pyramids use physical fine courses rather than painted slopes',()=>{
+ assert.deepEqual(EGYPT_PYRAMIDS.map(p=>p.courses.length),[70,40,40]);
+ for(const p of EGYPT_PYRAMIDS){
+  for(const [i,c] of p.courses.entries()){
+   assert.ok(c.y1-c.y0<6&&c.y1>c.y0);
+   if(i){assert.ok(c.half<p.courses[i-1].half);assert.ok(Math.abs(c.y0-p.courses[i-1].y1)<1e-7);}
+   const riser=EGYPT_SOLIDS.some(s=>s.style==='pyramid'&&Math.abs(s.min[1]-c.y0)<1e-7&&Math.abs(s.max[1]-c.y1)<1e-7&&Math.abs(s.max[0]-(p.x+c.half))<1e-7&&s.faces.some(f=>f.normal[0]>.999));
+   assert.ok(riser);
+  }
+ }
+ const p=EGYPT_PYRAMIDS[1],c=p.courses[5],y=(c.y0+c.y1)*.5;
+ assert.ok(!egyptClear([p.x+c.half-.5,y,p.z],0));
+ assert.ok(egyptClear([p.x+c.half+.5,y,p.z],0));
+ assert.ok(egyptWallHit([p.x+c.half+20,y,p.z],[p.x+c.half-2,y,p.z])<1);
 });

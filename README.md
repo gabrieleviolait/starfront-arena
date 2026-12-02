@@ -200,3 +200,6 @@ Raptor: speed 74, boost 144, turn 1.68 rad/s, shield 70. Renegade: turn 1.78 rad
 
 ### Electrical shield recharge FX
 Manual shield restoration produces fast branching blue/white arcs along the ship-local shield envelope; passive regeneration creates smaller streamers based on observed shield increases. WebGL batches crossed emissive ribbons in a single dynamic mesh; Canvas uses matching projected paths. No changes to shield quantities, cooldowns or multiplayer protocol.
+
+### Khemet architectural refinement (protocol 34)
+The three pyramids now have 70, 40 and 40 physically collidable stone courses with real ledges and vertical risers. WebGL adds recessed bevelled block geometry; Canvas retains the physical stepped silhouettes. Added monumental entrance frames, column collars and pylon cornices, Sphinx details, riverbank reeds, improved sand/limestone and water highlights. Existing flight lanes and shield/ship balance are retained. Update Worker and Pages together.
