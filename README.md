@@ -179,3 +179,6 @@ Critically damped A/D and touch banking, continuous angular velocity during reve
 
 ### Five-class military hull detail pass
 Raven, Titan, Raptor, Sentinel and Falcon retain original hull meshes, imported CC0 geometry, flight stats and nozzle anchors. Added class-specific clipped surface armor panels, bevel/gasket layers, fasteners, vents, role accents, restrained alloy microfinish and nozzle fasteners. Viper remains unchanged. WebGL meshes are batched at load; Canvas uses a simplified cached detail pass. No physics/protocol change. Concept-inspired, not a pixel-identical rendering.
+
+### Concept Edition — real ship meshes
+Raven and Falcon now use custom faceted lofted fighter meshes with swept bevelled wings, long nacelles and reinforced glazing. Titan and the CC0 Raptor/Sentinel keep their base hulls and receive surface-mounted three-dimensional armour and technical modules. Class numbers are clipped geometric stencils. The hangar defaults to a raised front three-quarter view and adjusts to the available preview width. Both flight and hangar use the same WebGL mesh. Canvas has simplified geometry. Viper geometry, engine anchors, hitboxes, weapon statistics and multiplayer protocol remain unchanged.

@@ -8,12 +8,12 @@ import {SHIPS,makeWorld,spawn,setInput,snapshot,makeMatch,joinMatch,stepMatch,ma
 import {laserSightStatus} from './laser-sight.js?v=8';
 import {setupShipRadar} from './ship-radar.js?v=6';
 import {createTutorial} from './tutorial.js?v=12';
-import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js';
-import {createRenderer} from './render.js?v=25';import {SERVER_URL} from './config.js';
+import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js?v=2';
+import {createRenderer} from './render.js?v=26';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {advanceParticles,deckBurst,destructionBurst,sparks} from './ship-destruction.js';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
-const modelStatus=$('model-status');if(renderer.fallback)modelStatus.textContent='Modelli semplificati · modalità CPU';else renderer.loadSpecialShips().then(ready=>{modelStatus.textContent=ready?'Viper LOD / Raptor / Sentinel · modelli caricati':'Alcuni modelli usano la geometria di riserva'}).catch(()=>{modelStatus.textContent='Modelli di riserva'});
+const modelStatus=$('model-status');if(renderer.fallback)modelStatus.textContent='Modelli semplificati · modalità CPU';else renderer.loadSpecialShips().then(ready=>{modelStatus.textContent=ready?'Modelli 3D · Concept Edition':'Alcuni modelli usano la geometria di riserva'}).catch(()=>{modelStatus.textContent='Modelli di riserva'});
 const touch=matchMedia('(pointer:coarse)').matches;
 const gameEl=$('game'),touchHud=$('touch'),portrait=matchMedia('(orientation: portrait)');
 const rotateScreen=$('rotate-screen'),rotateFull=$('rotate-full');

@@ -59,6 +59,7 @@ vec3 cannonSurface(float shade,vec3 N,vec3 V){
  return vec3(shade*(.48+.42*light+.16*edge)+.24*spec*light);
 }
 vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
+ if(paint.r<-4.5)return uTotalBlack?vec3(.30):vec3(.80,.83,.86)*(.70+.30*max(N.y,0.));
  if(paint.r<-3.5)return uTotalBlack?vec3(.11,.12,.13):min(vec3(1.),uAccent*.95+vec3(.13));
  if(paint.r<-2.5){
   if(paint.g<.5)return vec3(${SHIP_LIGHT_COLORS[0].join(',')});
@@ -122,6 +123,11 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
  vec3 rim=vec3(.13,.21,.30)*pow(1.-nv,3.)*(.25+.75*sky);
  vec3 result=blackPaint?vec3(dot(diffuse+reflected*.52+spec*.65+rim*.40,vec3(.2126,.7152,.0722))):diffuse+reflected+spec+rim;
  if(uUrban)result=mix(vec3(dot(result,vec3(.2126,.7152,.0722))),result,glass);
+ // The five refined hulls get broader neutral fill and sharper edge separation.
+ if(uShipDetail>.5&&!blackPaint){
+  float edgeLight=pow(1.-nv,2.4);
+  result+=base*.16*(.45+.55*nf)+vec3(.15,.17,.19)*edgeLight*.30;
+ }
  // Soft shoulder avoids clipped highlights.
  return clamp(result/(1.+result*.28),0.,1.);
 }

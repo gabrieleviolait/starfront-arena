@@ -1,11 +1,11 @@
 import {add,sub,mul,cross,unit,basis,clamp} from './sim.js';
-export const DEFAULT_ORBIT=Object.freeze({azimuth:.68,elevation:.30});
+export const DEFAULT_ORBIT=Object.freeze({azimuth:2.43,elevation:.48});
 // Rotate the preview reference frame slowly: the camera follows the ship's yaw,
 // so distant scenery drifts without changing the user-selected inspection angle.
 export function hangarSceneYaw(t,reduced=false){return reduced?0:.20*Math.sin(t*.24)}
 export function moveOrbit(orbit,dx,dy){return {azimuth:(orbit.azimuth-dx*.009)%(Math.PI*2),elevation:clamp(orbit.elevation+dy*.009,-1.30,1.30)}}
 export function orbitFrame(ship,orbit,width,height,focal){
- const b=basis(ship.yaw,0,0),distance=ship.ship==='heavy'||ship.ship==='sentinel'?23:19;
+ const b=basis(ship.yaw,0,0),distance=(ship.ship==='heavy'||ship.ship==='sentinel'?23:19)*(orbit.fit??1);
  const az=orbit.azimuth,el=orbit.elevation,ce=Math.cos(el);
  const offset=add(add(mul(b.r,Math.sin(az)*ce*distance),mul([0,1,0],Math.sin(el)*distance)),mul(b.f,-Math.cos(az)*ce*distance));
  const forward=unit(mul(offset,-1)),right=unit(cross(forward,[0,1,0])),up=unit(cross(right,forward));
@@ -24,5 +24,5 @@ export function setupHangarOrbit(root,reset,isActive){
  window.addEventListener('blur',()=>stop());
  root.addEventListener('keydown',e=>{if(!isActive()||e.target!==root)return;const d={ArrowLeft:[-14,0],ArrowRight:[14,0],ArrowUp:[0,-14],ArrowDown:[0,14]}[e.key];if(d){e.preventDefault();orbit=moveOrbit(orbit,...d)}});
  reset.addEventListener('click',()=>{stop();orbit={...DEFAULT_ORBIT}});
- return {stop,frame(canvas){const a=root.getBoundingClientRect(),c=canvas.getBoundingClientRect();return {...orbit,x:c.width?2*(a.left+a.width/2-c.left)/c.width-1:0,y:c.height?1-2*(a.top+a.height/2-c.top)/c.height:0}}};
+ return {stop,frame(canvas){const a=root.getBoundingClientRect(),c=canvas.getBoundingClientRect();const fit=a.width?clamp(c.height/Math.max(1,a.width)*.49,1,1.65):1;return {...orbit,fit,x:c.width?2*(a.left+a.width/2-c.left)/c.width-1:0,y:c.height?1-2*(a.top+a.height/2-c.top)/c.height:0}}};
 }
