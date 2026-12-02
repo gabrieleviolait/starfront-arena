@@ -11,7 +11,7 @@ import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} 
 import {loadAsset} from './asset-loader.js';
 import {orbitFrame} from './hangar-orbit.js?v=5';
 import {cockpitGeometry} from './fuselage.js';
-import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=5';
+import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=6';
 import {conceptFighter,conceptModules,raptorWeaponMounts} from './concept-hulls.js?v=3';
 import {raptorGeometry} from './raptor-geometry.js?v=2';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=4';

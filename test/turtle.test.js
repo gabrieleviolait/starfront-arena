@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SHIPS,makeWorld,spawn,step,setInput,TICK,snapshot,ATTACK_RANGES,basis,turtleMuzzleOrigins} from '../public/sim.js';
 import {turtleGeometry} from '../public/turtle-geometry.js';
+import {hullDetailVertices} from '../public/hull-detail.js';
 import {titanGeometry} from '../public/titan-geometry.js';
 import {TURTLE_RADIUS,TURTLE_MUZZLES,TURTLE_NOZZLES} from '../public/turtle-spec.js';
 import {SHIP_MATERIALS,COCKPIT_TINTS} from '../public/ship-materials.js';
@@ -24,6 +25,7 @@ test('Turtle leads durability and firepower and is slowest in every handling met
 test('Turtle mesh is bigger in all axes and uses six matching nozzles, lights and shield envelope',()=>{
  const mesh=turtleGeometry(),base=titanGeometry(),dim=bounds(mesh),old=bounds(base);
  assert.ok(mesh.every(Number.isFinite)&&mesh.length%27===0);
+ const panels=hullDetailVertices(mesh,'turtle');assert.ok(panels.length>0&&panels.every(Number.isFinite));
  for(let k=0;k<3;k++)assert.ok(dim[k]>old[k]*1.18);
  for(let i=0;i<mesh.length;i+=9)assert.ok(Math.hypot(...mesh.slice(i,i+3))<=TURTLE_RADIUS+.01);
  assert.equal(TURTLE_MUZZLES.length,4);assert.equal(TURTLE_NOZZLES.length,6);

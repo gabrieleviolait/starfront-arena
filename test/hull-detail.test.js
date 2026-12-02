@@ -10,7 +10,7 @@ function slab(){
  for(const y of [-.3,.3])faceSource([[-3,y,-5],[-3,y,5],[3,y,5],[3,y,-5]],[.55,.57,.60],a);
  return a;
 }
-test('six classes add bounded deterministic details without altering source hull or Viper',()=>{
+test('seven classes add bounded deterministic details without altering source hull or Viper',()=>{
  const source=slab(),copy=[...source];
  assert.deepEqual(hullDetailVertices(source,'interceptor'),[]);
  assert.equal(DETAILED_SHIPS.length,7);

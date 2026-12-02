@@ -117,7 +117,7 @@ export function hullDetailVertices(data,type,{underside=true,maxTriangles=4400}=
   if(mirror===1){
    // Stencilled class identifiers, actual surface decals, not floating text.
    const number={assault:2,heavy:3,raptor:4,sentinel:5,falcon:6,renegade:7,turtle:8}[type];
-   const digits=[[0,1,2,3,4,5],[1,2],[0,1,6,4,3],[0,1,2,3,6],[5,6,1,2],[0,5,6,2,3],[0,5,6,4,2,3],[0,1,2]];
+   const digits=[[0,1,2,3,4,5],[1,2],[0,1,6,4,3],[0,1,2,3,6],[5,6,1,2],[0,5,6,2,3],[0,5,6,4,2,3],[0,1,2],[0,1,2,3,4,5,6]];
    const cx=width*(type==='heavy'?.76:.68),cz=minZ+depth*.39,size=Math.min(.40,width*.11);
    const segs=[[.12,.88,.86,1],[.84,1,.50,.90],[.84,1,.10,.50],[.12,.88,0,.14],[0,.16,.10,.50],[0,.16,.50,.90],[.12,.88,.43,.57]];
    for(const [j,digit] of [0,number].entries())for(const index of digits[digit]){
