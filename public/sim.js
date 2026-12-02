@@ -1,6 +1,6 @@
 import {LASER_MUZZLES} from './laser-mounts.js?v=1';
 import {missileMounts} from './missile-mounts.js?v=1';
-import {TURTLE_RADIUS,TURTLE_MUZZLES} from './turtle-spec.js?v=1';
+import {TURTLE_RADIUS} from './turtle-spec.js?v=1';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js?v=2';
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=4';
@@ -629,12 +629,12 @@ export function missileLaunchOrigins(p,b){
  return missileMounts(p.ship).map(({side,local:[x,y,z]})=>({side,pos:add(p.pos,add(add(mul(b.r,x),mul(b.u,y)),mul(b.f,z)))}));
 }
 function shoot(w,p,b,missile,target=null){
-  const ship=SHIPS[p.ship],origin=weaponOrigin(p,b);
+  const ship=SHIPS[p.ship];
   const gunBasis=basis(p.yaw,p.pitch,shipRoll(p));
   const launches=missile?missileLaunchOrigins(p,b):null;
   const origins=missile?launches.map(x=>x.pos):laserMuzzleOrigins(p,gunBasis);
   const clear=origins.map(pos=>!hasCover(w.map)||mapLineClear(w.map,p.pos,pos,w.time));
-  // One obstructed wing cannot suppress the other wing's missile.
+  // An obstructed hardpoint cannot suppress a clear hardpoint.
   if(!clear.some(Boolean))return false;
 
   const speed=missile?MISSILE_RULES.launchSpeed:LASER_SPEED;

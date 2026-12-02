@@ -21,7 +21,7 @@ test('all original six classes gain a modest amount of sustained laser fire at 2
   }
 });
 
-test('Raptor authoritative laser uses class damage',()=>{const w=makeWorld(),p=spawn(w,'a','A','raptor');Object.assign(p,{pos:[0,0,0],yaw:0,pitch:0,protect:0});setInput(w,p,{fire:true,throttle:-1});step(w,TICK);assert.equal(w.shots[0].damage,SHIPS.raptor.damage)});
+test('Raptor authoritative laser uses class damage',()=>{const w=makeWorld(),p=spawn(w,'a','A','raptor');Object.assign(p,{pos:[0,0,0],yaw:0,pitch:0,protect:0});setInput(w,p,{fire:true,throttle:-1});step(w,TICK);assert.equal(w.shots.length,2);assert.equal(w.shots.reduce((sum,s)=>sum+s.damage,0),SHIPS.raptor.damage)});
 
 test('strike damage advantage stays limited while each class retains its specialty',()=>{const {interceptor:v,assault:a,heavy:h,raptor:r,sentinel:s}=SHIPS;const dps=x=>x.damage/x.rate;assert.ok(dps(r)<=dps(h)*1.2);assert.ok(r.missileDamage<=h.missileDamage*1.15);assert.ok(dps(v)>=dps(r)*.70);assert.ok(dps(a)>=dps(r)*.75);assert.ok(dps(s)>=dps(r)*.70);assert.ok(v.speed>a.speed&&v.turn>a.turn);assert.ok(h.hp>Math.max(v.hp,a.hp,r.hp,s.hp));assert.equal(s.shield,h.shield);assert.ok(r.hp+r.shield<a.hp+a.shield)});
 
