@@ -206,3 +206,6 @@ The three pyramids now have 70, 40 and 40 physically collidable stone courses wi
 
 ### STOPPED flight mode (protocol 35)
 K opens a confirmation, then the ship brakes to zero. Orientation, weapons, lock and evasive roll are disabled during the stop. Enemy damage, normal shield regeneration and manual hull/shield repairs remain active. Resume with K, W or boost; touch STOP/RESTART is available. The tutorial completion dialog is larger and centered. Deploy Worker and Pages together.
+
+### Khemet visual pass — single-layer floor and Nile lighting
+The pyramid paving replaces sand at exactly the collision floor height using a disjoint ground partition; embedded underside faces are omitted. No collision or protocol changes. More irregular stone ashlar, wind-ripple sand normals and multiscale grain, weathering, small surface rubble, wet riverbanks, and animated wave normals with approximate sky reflection, sunlight glints and shallows. Canvas uses the same floor partition and simplified river shading.

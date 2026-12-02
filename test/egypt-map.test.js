@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EGYPT_EXTENT,EGYPT_FLOOR,EGYPT_CEILING,GREAT_PYRAMID,EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_PYRAMIDS,EGYPT_SPAWN_COUNT,egyptSpawn,egyptClear,egyptWallHit,egyptZone,egyptWaypoint,moveEgypt,nile} from '../public/egypt-map.js';
-import {buildEgyptScene} from '../public/egypt-scene.js';
+import {buildEgyptScene,egyptFloorTiles} from '../public/egypt-scene.js';
 import {MAPS,cleanMap,mapFlightClear,mapWallHit,mapCamera,altitudeLimits,mapSpawn,mapWaypoint,moveOnMap} from '../public/maps.js';
 import {makeWorld,makeMatch,joinMatch,stepMatch,SHIPS,basis} from '../public/sim.js';
 import {readFileSync} from 'node:fs';
@@ -83,4 +83,26 @@ test('all three pyramids use physical fine courses rather than painted slopes',(
  assert.ok(!egyptClear([p.x+c.half-.5,y,p.z],0));
  assert.ok(egyptClear([p.x+c.half+.5,y,p.z],0));
  assert.ok(egyptWallHit([p.x+c.half+20,y,p.z],[p.x+c.half-2,y,p.z])<1);
+});
+
+test('pyramid paving replaces sand without any overlapping ground tiles or vertical offset',()=>{
+ const tiles=egyptFloorTiles();
+ assert.ok(tiles.some(t=>t.material===10)&&tiles.some(t=>t.material===0));
+ const bounds=t=>[t.points[0][0],t.points[2][0],t.points[0][2],t.points[2][2]];
+ let area=0;
+ for(const [i,t] of tiles.entries()){
+  assert.ok(t.points.every(p=>p[1]===F));
+  const [a,b,c,d]=bounds(t);area+=(b-a)*(d-c);
+  for(let j=0;j<i;j++){
+   const [e,f,g,h]=bounds(tiles[j]);
+   assert.ok(Math.min(b,f)<=Math.max(a,e)||Math.min(d,h)<=Math.max(c,g));
+  }
+ }
+ assert.equal(area,12400**2);
+ const ground=buildEgyptScene(true).filter(b=>b.scenic);
+ assert.equal(ground.length,1);
+ assert.equal(ground[0].vertices.length,tiles.length*60);
+ const faces=buildEgyptScene(false);
+ assert.ok(!faces.some(f=>f.n[1]<-.999&&f.points.every(p=>Math.abs(p[1]-F)<1e-7)));
+ assert.ok(!faces.some(f=>f.points.every(p=>Math.abs(p[1]-(F+.025))<1e-7)));
 });

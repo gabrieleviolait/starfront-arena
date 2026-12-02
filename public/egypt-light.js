@@ -4,7 +4,7 @@ const noiseSource=`
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
 const vec3 sun=vec3(-.48,.76,-.438);
-const vec3 haze=vec3(.86,.77,.59);
+const vec3 haze=vec3(.87,.81,.68);
 `;
 export const egyptSkyFrag=`
 uniform vec3 uRight,uUp,uForward,uEye;
@@ -41,39 +41,72 @@ void main(){
  float broad=noise(p.xz*.014+p.y*.008),fine=noise(p.xz*.55+p.y*.31);
  float close=1.-smoothstep(220.,1200.,d);
  if(material<.5||(material>7.5&&material<8.5)){
-  float drift=noise(p.xz*.0033);
-  float ripple=sin(p.x*.31+p.z*.12+drift*13.+noise(p.xz*.034)*3.);
-  vec3 sand=mix(vec3(.59,.43,.25),vec3(.91,.77,.53),broad*.65+.27);
-  float grains=noise(p.xz*1.4);
-  sand+=vec3(.049,.037,.021)*ripple*close+(.035*(fine-.5)+.028*(grains-.5))*close;
-  if(material>7.5)sand*=.87+.18*broad;
+  float macro=noise(p.xz*.0047),mid=noise(p.xz*.038),drift=noise(p.xz*.009);
+  float dune=sin(dot(p.xz,vec2(.017,.009))+drift*5.);
+  float phase=dot(p.xz,vec2(.32,.13))+drift*13.+mid*2.;
+  float ripple=sin(phase)+.28*sin(phase*2.);
+  float grains=uLow?fine:noise(p.xz*1.4);
+  vec3 sand=mix(vec3(.91,.81,.63),vec3(.72,.60,.42),macro);
+  sand=mix(sand,vec3(.66,.56,.40),mid*.35);
+  sand+=vec3(.035,.031,.023)*dune+vec3(.037,.029,.016)*ripple*close;
+  sand+=(.045*(fine-.5)+.025*(grains-.5))*close;
+  // Small-scale wind ripple normal: bright crests and shaded lee sides.
+  float relief=cos(phase)*.115*close;
+  vec3 sandNormal=normalize(n+vec3(relief,0.,relief*.40));
+  light=.40+.66*max(dot(sandNormal,sun),0.)+.09*max(n.y,0.);
+  if(material>7.5)sand*=.90+.14*broad;
   float bank=abs(p.x-river(p.z)),width=riverWidth(p.z);
   float water=(1.-smoothstep(width-1.,width+1.,bank))*step(material,.5);
   float shore=(1.-smoothstep(width+3.,width+40.,bank))*step(material,.5);
-  float vegetation=smoothstep(.35,.68,noise(p.xz*.052));
-  sand=mix(sand,mix(vec3(.46,.40,.25),vec3(.34,.45,.22),vegetation),shore*.78*(1.-water));
+  float vegetation=smoothstep(.33,.75,noise(p.xz*.052));
+  float wet=(1.-smoothstep(width,width+12.,bank))*step(material,.5);
+  sand=mix(sand,mix(vec3(.59,.52,.36),vec3(.33,.46,.25),vegetation),shore*.70*(1.-water));
+  sand=mix(sand,vec3(.48,.44,.32),wet*.67*(1.-water));
   float shadow=rectShade(p.xz,vec2(-490.,-316.),vec2(325.,317.));
   shadow=max(shadow,rectShade(p.xz,vec2(205.,507.),vec2(190.,170.))*.65);
   sand*=1.-shadow*.22*step(material,.5);
-  vec2 flow=p.xz*vec2(.11,.044)+vec2(uTime*.20,-uTime*.56);
-  float waves=noise(flow)+.20*noise(flow*2.7);
-  float streak=smoothstep(.65,.94,waves),fresnel=pow(1.-abs(normalize(uEye-p).y),4.);
-  vec3 waterColor=mix(vec3(.055,.20,.205),vec3(.17,.37,.34),broad)+vec3(.13,.21,.19)*streak;
-  vec3 waveNormal=normalize(vec3((noise(flow+vec2(.13,0.))-waves)*.19,1.,(noise(flow+vec2(0.,.13))-waves)*.19));
-  float glint=pow(max(dot(reflect(-sun,waveNormal),normalize(uEye-p)),0.),54.);
-  waterColor+=vec3(.93,.79,.53)*glint*.65;
-  waterColor=mix(waterColor,vec3(.66,.77,.78),fresnel*.53);
-  waterColor=mix(waterColor,vec3(.30,.42,.26),smoothstep(width-22.,width,bank)*.51);
+  // Three traveling wave fields. Derivatives are analytic, so specular
+  // highlights follow the moving water instead of the old mismatched noise.
+  vec2 xz=p.xz;
+  float w1=dot(xz,vec2(.075,.16))-uTime*1.5;
+  float w2=dot(xz,vec2(-.21,.09))-uTime*.94;
+  float w3=dot(xz,vec2(.37,.28))-uTime*2.2;
+  float warp=noise(xz*.016+vec2(.0,-uTime*.035));
+  vec2 slopes=vec2(.075,.16)*cos(w1+warp*2.)*.55+vec2(-.21,.09)*cos(w2+warp)*.29;
+  if(!uLow)slopes+=vec2(.37,.28)*cos(w3)*.10;
+  vec3 wn=normalize(vec3(-slopes.x,1.,-slopes.y)),view=normalize(uEye-p);
+  float shallow=smoothstep(width-35.,width-1.,bank);
+  float fresnel=.025+.78*pow(1.-clamp(dot(wn,view),0.,1.),5.);
+  vec3 deep=mix(vec3(.055,.20,.205),vec3(.11,.31,.28),warp);
+  vec3 waterColor=mix(deep,vec3(.33,.48,.35),shallow*.83);
+  // Approximate sky reflection, not a second reflected scene render.
+  vec3 reflection=reflect(-view,wn);
+  vec3 reflectedSky=mix(vec3(.89,.80,.65),vec3(.25,.49,.69),pow(max(reflection.y,0.),.43));
+  waterColor=mix(waterColor,reflectedSky,fresnel);
+  float spec=max(dot(reflection,sun),0.);
+  waterColor+=vec3(.95,.83,.63)*(.30*pow(spec,24.)+.70*pow(spec,110.));
+  float shoreline=(1.-smoothstep(.0,2.4,abs(bank-width+1.6)))*(.25+.75*noise(vec2(p.z*.15,uTime*.25)));
+  waterColor+=vec3(.22,.24,.18)*shoreline*.52;
   color=mix(sand,waterColor,water);
   light=mix(light,1.,water);
+ }else if(material>9.5){
+  // Limestone slabs are the actual floor material, not a depth-biased overlay.
+  vec2 uv=p.xz/12.;vec2 edge=abs(fract(uv)-.5);
+  float joint=smoothstep(.465,.493,max(edge.x,edge.y));
+  color*=.91+.14*hash(floor(uv))+.08*broad;
+  color*=1.-joint*.23; color+=(fine-.5)*.032*close;
  }else if(material>8.5){
   // The actual courses and bevelled ashlar carry the joints. No fake
   // horizontal stripe pattern crossing the real block geometry.
   float mineral=noise(p.xz*.095+p.y*.23);
   float weather=noise(p.xz*.027+p.y*.033);
-  color*=.85+.22*weather+.10*mineral;
-  color+=(fine-.5)*.045*close;
-  color=mix(color,vec3(.56,.48,.34),smoothstep(.72,.93,broad)*.21);
+  float pores=noise(p.xz*.78+p.y*.63);
+  float worn=smoothstep(.67,.92,weather);
+  color*=.79+.24*weather+.11*mineral;
+  color+=(fine-.5)*.045*close-(.025+.024*worn)*smoothstep(.75,.95,pores)*close;
+  float strata=noise(vec2((p.x+p.z)*.035,p.y*.22));
+  color=mix(color,vec3(.59,.50,.36),smoothstep(.69,.94,strata)*.22);
+  color=mix(color,vec3(.73,.65,.50),(1.-smoothstep(-65.,-15.,p.y))*.18);
  }else if(material<3.5){
   float horizontal=step(.62,abs(n.y)),row=floor(p.y/8.5);
   float lane=abs(n.x)>abs(n.z)?p.z:p.x;
@@ -112,7 +145,7 @@ void main(){
   float lamp=exp(-abs(fract((p.z+390.)/48.)-.5)*4.)*inside;
   color+=vec3(.19,.085,.025)*lamp;
  }else color*=light;
- float mist=smoothstep(330.,5900.,d)*.79+(1.-smoothstep(-50.,160.,p.y))*smoothstep(500.,3200.,d)*.12;
+ float mist=smoothstep(430.,6300.,d)*.74+(1.-smoothstep(-50.,150.,p.y))*smoothstep(600.,3900.,d)*.16;
  mist*=1.-inside*.85;
  gl_FragColor=vec4(mix(clamp(color,0.,1.),haze,min(.94,mist)),1.);
 }
