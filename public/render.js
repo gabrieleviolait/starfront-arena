@@ -11,7 +11,7 @@ import {conceptFighter,conceptModules,raptorWeaponMounts} from './concept-hulls.
 import {raptorGeometry} from './raptor-geometry.js?v=2';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=3';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
-import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=9';
+import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=10';
 import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js';
@@ -614,7 +614,7 @@ const trail=wreckSmoke.advance(players,dt,map);
  }
  draw(imported?.mesh||ships[p.ship]||ships.assault,p.pos,b,scale,[1,1,1],surface,material,COCKPIT_TINTS[p.ship],p.livery);
  if(engines){
-  if(p.dead||p.livery==='total-black')draw(engines.mesh,p.pos,b,scale,[1,1,1],surface,material,null,p.livery);
+  if(p.dead)draw(engines.mesh,p.pos,b,scale,[1,1,1],surface,material,null,p.livery);
   else draw(engines.mesh,p.pos,b,scale,[1,1,1]);
  }
  if(p.dead){
@@ -1035,19 +1035,21 @@ function face(points,color,engine=false){
   color=cssColor([shade,shade*.9,shade*.82]);
  }else if(Array.isArray(color)){
   if(color[0]===-6){
-   color=totalBlack?'#303030':'#ff2529';
+   color='#ff2529';
   }else if(color[0]===-5){
-   color=totalBlack?'#55595e':'#d9dfe4';
+   color='#d9dfe4';
   }else if(color[0]===-4){
-   color=totalBlack?'#30363b':cssColor(SHIP_MATERIALS[p.ship].accent.map(v=>Math.min(1,.16+v*.93)));
+   color=cssColor(SHIP_MATERIALS[p.ship].accent.map(v=>Math.min(1,.16+v*.93)));
   }else if(color[0]===-3){
    const lightColor=SHIP_LIGHT_COLORS[color[1]];
    color=cssColor(color[1]===2?lightColor.map(v=>v*ledIntensity):lightColor);
   }else if(color[0]===-2)color=canvasCannonColor(color[1],normal);
-  else if(totalBlack)color=canvasBlackColor(color,normal);
   else if(engine){
    const light=.63+.37*Math.max(0,dot(normal,[-.48,.76,-.44]));
    color=cssColor(color.map(v=>v*light));
+  }else if(totalBlack){
+   const hex='#'+color.map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('');
+   color=canvasMetalColor(hex,normal,SHIP_MATERIALS[p.ship]||SHIP_MATERIALS.assault,false,null,true);
   }else if(urban)color=canvasCamouflageColor(color,normal,camouflageColorAt(points,palette));
   else color=cssColor(color);
  }else{

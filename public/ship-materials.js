@@ -49,7 +49,6 @@ vec3 cockpitGlass(vec3 N,vec3 V){
  vec3 reflection=mix(vec3(.08,.14,.21),vec3(.39,.60,.77),sky);
  vec3 c=tint+reflection*(.15+.65*fresnel)+vec3(.59,.79,.92)*soft*.48+vec3(.88,.95,1.)*sharp*.62+vec3(.16,.24,.34)*horizon*.12;
  c+=uShipDetail*(vec3(.64,.77,.87)*sharp*.18+vec3(.11,.17,.22)*horizon*.14);
- if(uTotalBlack)c=vec3(dot(c,vec3(.2126,.7152,.0722))*.54);
  return clamp(c/(1.+c*.25),0.,1.);
 }
 vec3 cannonSurface(float shade,vec3 N,vec3 V){
@@ -60,9 +59,9 @@ vec3 cannonSurface(float shade,vec3 N,vec3 V){
  return vec3(shade*(.48+.42*light+.16*edge)+.24*spec*light);
 }
 vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
- if(paint.r<-5.5)return uTotalBlack?vec3(.11):vec3(1.,.055,.075);
- if(paint.r<-4.5)return uTotalBlack?vec3(.30):vec3(.80,.83,.86)*(.70+.30*max(N.y,0.));
- if(paint.r<-3.5)return uTotalBlack?vec3(.11,.12,.13):min(vec3(1.),uAccent*.95+vec3(.13));
+ if(paint.r<-5.5)return vec3(1.,.055,.075);
+ if(paint.r<-4.5)return vec3(.80,.83,.86)*(.70+.30*max(N.y,0.));
+ if(paint.r<-3.5)return min(vec3(1.),uAccent*.95+vec3(.13));
  if(paint.r<-2.5){
   if(paint.g<.5)return vec3(${SHIP_LIGHT_COLORS[0].join(',')});
   if(paint.g<1.5)return vec3(${SHIP_LIGHT_COLORS[1].join(',')});
@@ -87,13 +86,13 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
   base=mix(base,camo,smoothstep(.07,.22,lum)*(1.-glass));
  }
  base=mix(base,vec3(.045,.15,.23)+paint*.32,glass*.9);
- bool blackPaint=uTotalBlack||blackTrim;
- if(blackPaint){
-  base=vec3(mix(.035,.12,alloy));
-  glass=0.;
-  markings=0.;
- }
- float rough=mix(blackPaint?.53:camouflage?.77:uFinish.x,.14,glass);
+ // Total Black is a paint layer, like the other liveries, not a global
+ // grayscale override. Leave glazing, recesses and fixed trim independent.
+ float blackCoverage=uTotalBlack?smoothstep(.07,.22,lum)*(1.-glass):0.;
+ base=mix(base,vec3(mix(.025,.105,alloy)),blackCoverage);
+ bool blackPaint=blackTrim;
+ if(blackTrim){base=vec3(.045);glass=0.;markings=0.;}
+ float rough=mix(mix(blackPaint?.53:camouflage?.77:uFinish.x,.49,blackCoverage),.14,glass);
  // Non-repeating microfinish: subtle alloy variation and directional wear.
  if(uShipDetail>.5&&!blackTrim){
   float fine=n(local*vec3(19.,24.,5.5));
@@ -102,7 +101,7 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
   base*=1.+(fine-.5)*.11*mask+(wear-.5)*.13*mask;
   rough=clamp(rough+(wear-.5)*.13*mask,.12,.85);
  }
- float metallic=mix(blackPaint?.48:camouflage?.13:uFinish.y,.18,max(glass,markings*.60));
+ float metallic=mix(mix(blackPaint?.48:camouflage?.13:uFinish.y,.43,blackCoverage),.18,max(glass,markings*.60));
  vec3 key=normalize(vec3(-.48,.76,-.44));
  vec3 fill=normalize(vec3(.63,.37,.66));
  vec3 R=reflect(-V,N);
@@ -155,8 +154,13 @@ export function canvasCamouflageColor(rgb,normal,color){
 export function canvasMetalColor(hex,normal,material,accent=false,camouflageColor=null,totalBlack=false){
  if(!/^#[0-9a-f]{6}$/i.test(hex))return hex;
  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
- if(totalBlack)return canvasBlackColor(rgb,normal);
  if(accent)return hex;
+ if(totalBlack){
+  // Match the shader's protected blue glazing and dark recesses.
+  const glass=rgb[2]-rgb[0]>.12&&rgb[2]-rgb[1]>.035&&luminance(rgb)<.40;
+  if(glass||luminance(rgb)<.075)return hex;
+  return canvasBlackColor(rgb,normal);
+ }
  const sat=Math.max(...rgb)-Math.min(...rgb);
  if(sat>.12&&(!camouflageColor||rgb[2]-rgb[0]>.24))return hex;
  if(camouflageColor)return canvasCamouflageColor(rgb,normal,camouflageColor);

@@ -188,3 +188,6 @@ Dedicated original strike-fighter mesh replaces the Raptor's imported CC0 hull i
 
 ### 07 Renegade / Raptor triple exhaust (protocol 31)
 Renegade restores the former imported Raptor CC0 hull with reinforced connected cannon receivers, three original nozzles, class stencil 07, separate Raider flight profile (105 hull, 75 shield, 80/152 speed/boost, 1.95 turn, 27 laser / 0.25 s, 56 missile). The Crimson Strike Raptor retains its new original mesh and receives a central recessed engine integrated into the rear spine, for three total exhausts. Existing six class statistics unchanged. Update Worker and Pages together.
+
+### Total Black paint layer
+Total Black now colors the hull without blacking out fixed navigation and decorative emitters, class stencils, cockpit glazing or engine nozzle finishes. These elements remain independent of camouflage in WebGL and Canvas. The Raptor's red LEDs stay red under Total Black.
