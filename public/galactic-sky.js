@@ -1,5 +1,10 @@
 // Original, deterministic galactic panorama. No network assets; sample world
 // directions rather than screen positions so the Milky Way stays fixed in flight.
+import {CELESTIAL} from './space-scene.js?v=2';
+// Place the same textured bodies above the observation deck's horizon.
+export const CARRIER_SUN=[2600,1850,-3400];
+const directions={Earth:[-1900,720,-2500],Moon:[-2500,1250,-1900],Mars:[-3300,2100,1700],Jupiter:[3100,1750,1050],Saturn:[1750,2850,-2550],Neptune:[-600,3300,3900]};
+export const CARRIER_CELESTIAL=CELESTIAL.map(p=>({...p,pos:directions[p.name]}));
 const PI=Math.PI,TAU=2*PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hash=(x,y,z)=>{let n=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;};
 function noise(x,y,z){
@@ -13,9 +18,9 @@ export function galaxyColor(x,y,z){
  // Tilted galactic disk, brighter central bulge, obscuring dust and cold nebulae.
  const plane=.86*y-.51*z, longitude=x*.58+(.51*y+.86*z)*.815;
  const cloud=fb(x*7+9,y*7+3,z*7),fine=fb(x*27,y*27+18,z*27);
- const width=.12+.09*cloud,band=Math.exp(-((plane+.045*(cloud-.5))/width)**2);
- const bulge=Math.exp(-((plane)/.23)**2)*Math.pow(Math.max(0,longitude),5);
- const lane=Math.exp(-((plane-.043*Math.sin(x*11+z*8))/.045)**2)*(.30+.70*fine);
+ const width=.12+.09*cloud,band=Math.exp(-(((plane+.045*(cloud-.5))/width)**2));
+ const bulge=Math.exp(-((plane/.23)**2))*Math.pow(Math.max(0,longitude),5);
+ const lane=Math.exp(-(((plane-.043*Math.sin(x*11+z*8))/.045)**2))*(.30+.70*fine);
  const glow=(band*(.32+.94*cloud)+bulge*.72)*(1-.68*lane);
  const knots=band*Math.pow(Math.max(0,(fine-.43)*2.1),2.3);
  const halo=Math.exp(-Math.abs(plane)*3.2)*cloud;

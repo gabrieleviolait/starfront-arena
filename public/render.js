@@ -1,4 +1,4 @@
-import {createGalaxyGL,createGalaxyCanvas} from './galactic-sky.js?v=1';
+import {createGalaxyGL,createGalaxyCanvas,CARRIER_SUN,CARRIER_CELESTIAL} from './galactic-sky.js?v=1';
 import {VIPER_CANNONS,SENTINEL_CANNONS} from './laser-mounts.js?v=2';
 import {createMissileTrails} from './missile-trails.js?v=2';
 import {createPlanetTextures,createCanvasPlanets} from './planet-textures.js?v=3';
@@ -558,9 +558,9 @@ function drawCarrierArcs(time){
  gl.disable(gl.BLEND);
 }
 let galaxyGL;
-function drawSolarPanorama(t){
+function drawSolarPanorama(t,sunPos=SUN,bodies=CELESTIAL){
  const setPlanet=(name,pos,axes=identity)=>{
-  const v=PLANET_VISUALS[name],sun=unit(sub(SUN,pos));
+  const v=PLANET_VISUALS[name],sun=unit(sub(sunPos,pos));
   gl.uniform3fv(u.uPlanetSun,name==='Sun'?[0,1,0]:sun);
   gl.uniform3fv(u.uPlanetAxis,[dot(sun,axes.r),dot(sun,axes.u),dot(sun,axes.f)]);
   gl.uniform3fv(u.uAtmosphereTint,v.air);gl.uniform1f(u.uPlanetMode,v.mode);
@@ -574,11 +574,11 @@ function drawSolarPanorama(t){
   return {ready,cloud,v};
  };
  const meshFor=(pos,r)=>planetMeshes[planetLOD(r*focal*height/(2*Math.max(1,length(sub(pos,eye)))),quality)];
- if(visible(SUN,1000)){
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);draw(haloMesh,SUN,{r:right,u:up,f:forward},760,[.92,.66,.33],13);gl.depthMask(true);gl.disable(gl.BLEND);
-  const {ready}=setPlanet('Sun',SUN);draw(meshFor(SUN,340),SUN,identity,340,[1,1,1],ready?27:3);
+ if(visible(sunPos,1000)){
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);draw(haloMesh,sunPos,{r:right,u:up,f:forward},760,[.92,.66,.33],13);gl.depthMask(true);gl.disable(gl.BLEND);
+  const {ready}=setPlanet('Sun',sunPos);draw(meshFor(sunPos,340),sunPos,identity,340,[1,1,1],ready?27:3);
  }
- for(const p of CELESTIAL){
+ for(const p of bodies){
   if(!visible(p.pos,p.radius*(p.rings?2.2:1.03)))continue;
   const tilt=p.rings?{r:[1,0,0],u:[0,.906,.423],f:[0,-.423,.906]}:identity;
   const pm=meshFor(p.pos,p.radius),{ready,cloud,v}=setPlanet(p.name,p.pos,tilt);
@@ -607,7 +607,7 @@ function drawCarrierSky(t){
  galaxyGL({right,up,forward,aspect,focal});
  drawStars(t);
  gl.useProgram(main);boundMesh=null;cameraUniforms(u,spaceDepth);gl.uniform1f(u.uTime,t);
- drawSolarPanorama(t);
+ drawSolarPanorama(t,CARRIER_SUN,CARRIER_CELESTIAL);
  // Celestial depth is independent of the interior collision/render depth.
  gl.clear(gl.DEPTH_BUFFER_BIT);
 }
@@ -972,7 +972,7 @@ function paintPanorama(t){
   sky.globalAlpha=alpha;sky.fillStyle=spectral>.67?'#ead9b9':spectral<.35?'#a9c5ff':'#dce7f1';sky.fillRect(x,y,r,r);
  }
  sky.globalAlpha=1;
- const sun=project(SUN);
+ const sun=project(CARRIER_SUN);
  if(sun){
   const radius=340*focal/sun.z*height/2,glow=sky.createRadialGradient(sun.x,sun.y,radius*.35,sun.x,sun.y,radius*2.7);
   glow.addColorStop(0,'#fff5ce');glow.addColorStop(.38,'#ffb64f66');glow.addColorStop(1,'#ff9b2400');
@@ -981,10 +981,10 @@ function paintPanorama(t){
    sky.fillStyle='#fff4c9';sky.beginPath();sky.arc(sun.x,sun.y,radius,0,Math.PI*2);sky.fill();
   }
  }
- for(const p of [...CELESTIAL].sort((a,b)=>dot(sub(b.pos,eye),forward)-dot(sub(a.pos,eye),forward))){
+ for(const p of [...CARRIER_CELESTIAL].sort((a,b)=>dot(sub(b.pos,eye),forward)-dot(sub(a.pos,eye),forward))){
   const s=project(p.pos);if(!s)continue;const r=p.radius*focal/s.z*height/2;
   if(s.x+r*2.2<0||s.x-r*2.2>width||s.y+r*2.2<0||s.y-r*2.2>height)continue;
-  if(!canvasPlanets(p.name,t,unit(sub(SUN,p.pos)),{r:right,u:up,f:forward},{...s,r},sky))sphere(p.pos,p.radius,...p.cpu,sky);
+  if(!canvasPlanets(p.name,t,unit(sub(CARRIER_SUN,p.pos)),{r:right,u:up,f:forward},{...s,r},sky))sphere(p.pos,p.radius,...p.cpu,sky);
  }
 }
 function deckRect(x0,z0,x1,z1){

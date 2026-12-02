@@ -107,13 +107,22 @@ export function containerMesh(container,paletteOffset=0){
    }
    plate(0,1,0,.10,steel);plate(0,1,.90,1,steel);
    plate(0,.055,.10,.90,steel);plate(.945,1,.10,.90,steel);
-   for(let i=0;i<slats;i++){
+   if(doors){
+    plate(.055,.945,.10,.90,scale(painted,.85),-.75);
+    for(const t of [.09,.45,.55,.91])plate(t-.012,t+.012,.12,.88,scale(painted,1.12),-.10);
+   }else for(let i=0;i<slats;i++){
     const start=.055+.89*i/slats,end=.055+.89*(i+1)/slats,w=end-start;
     const l=start+w*.20,m=start+w*.72,n=start+w*.87;
     slope(start,l,0,-.75,scale(painted,.75));
     plate(l,m,.10,.90,scale(painted,.87),-.75);
     slope(m,n,-.75,0,scale(painted,1.14));
     plate(n,end,.10,.90,scale(painted,1.03));
+    // Close the recess at its top and bottom, avoiding gaps at grazing angles.
+    for(const [y,ny] of [[.10,1],[.90,-1]]){
+     const pts=[point(start,y,0),point(l,y,-.75),point(m,y,-.75),point(n,y,0)];
+     const crossY=(pts[1][2]-pts[0][2])*(pts[2][0]-pts[0][0])-(pts[1][0]-pts[0][0])*(pts[2][2]-pts[0][2]);
+     face(faces,crossY*ny>=0?pts:pts.reverse(),[0,ny,0],scale(steel,.76));
+    }
    }
    if(doors){
     // Door seam, recessed locking rods, latches and a freight data plate.

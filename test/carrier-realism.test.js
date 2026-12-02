@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {galaxyColor,galaxyTexture} from '../public/galactic-sky.js';
+import {galaxyColor,galaxyTexture,CARRIER_CELESTIAL,CARRIER_SUN} from '../public/galactic-sky.js';
 import {CARGO_WINGS} from '../public/carrier-cargo.js';
 import {containerMesh,CARGO_SCENES} from '../public/carrier-cargo-scene.js';
 test('galaxy panorama is deterministic, bounded and has a visible galactic plane',()=>{
@@ -20,3 +20,5 @@ test('all detailed cargo meshes remain inside original container collision bound
  }
  assert.equal(CARGO_SCENES.length,2);
 });
+
+test('all six textured planets and sun are outside the carrier and above the dome horizon',()=>{assert.equal(CARRIER_CELESTIAL.length,6);for(const p of CARRIER_CELESTIAL){assert.ok(p.pos[1]>500);assert.ok(Math.hypot(...p.pos)-p.radius*2.2>1100);}assert.ok(CARRIER_SUN[1]>500);});
