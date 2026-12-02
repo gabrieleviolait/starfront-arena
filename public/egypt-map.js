@@ -1,0 +1,260 @@
+// Sun of Khemet: deterministic scenery and authoritative convex collision solids.
+export const EGYPT_EXTENT=1800,EGYPT_FLOOR=-76,EGYPT_CEILING=680;
+export const GREAT_PYRAMID={x:-570,z:-390,half:312};
+export const EGYPT_SOLIDS=[],EGYPT_PALMS=[],EGYPT_ROUTES=[],EGYPT_LANDMARKS=[];
+export const nile=z=>900+78*Math.sin(z*.0028)+39*Math.sin(z*.0061);
+export const nileHalf=z=>145+19*Math.sin(z*.004);
+export function egyptRandom(seed){let s=seed>>>0;return ()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);}
+const random=egyptRandom(6026),sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dist=(a,b)=>Math.hypot(...sub(a,b));
+const cells=new Map(),cell=160,key=(x,z)=>x+','+z;
+function solid(faces,style){
+ const points=faces.flat(),center=[0,1,2].map(i=>points.reduce((s,p)=>s+p[i],0)/points.length);
+ const min=[0,1,2].map(i=>Math.min(...points.map(p=>p[i]))),max=[0,1,2].map(i=>Math.max(...points.map(p=>p[i])));
+ const surfaces=faces.map(points=>{
+  let p=points,n=cross(sub(p[1],p[0]),sub(p[2],p[0])),l=Math.hypot(...n);
+  n=n.map(v=>v/l);
+  if(dot(n,sub(p[0],center))<0){n=n.map(v=>-v);p=[...p].reverse();}
+  return {points:p,normal:n};
+ });
+ const obj={min,max,faces:surfaces,planes:surfaces.map(({points,normal:n})=>[...n,dot(n,points[0])]),style,seed:random()};
+ EGYPT_SOLIDS.push(obj);
+ for(let x=Math.floor(min[0]/cell);x<=Math.floor(max[0]/cell);x++)for(let z=Math.floor(min[2]/cell);z<=Math.floor(max[2]/cell);z++){
+  const k=key(x,z);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(obj);
+ }
+ return obj;
+}
+function rings(a,b,style){
+ const faces=[a,b];for(let i=0;i<a.length;i++){const j=(i+1)%a.length;faces.push([a[i],a[j],b[j],b[i]]);}
+ return solid(faces,style);
+}
+function box(x0,x1,y0,y1,z0,z1,style='stone'){
+ const ring=y=>[[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]];
+ return rings(ring(y0),ring(y1),style);
+}
+function taper(x,z,y0,y1,w,d,scale,style='stone',sides=4,dx=0,dz=0){
+ const ring=(y,s,xx,zz)=>sides===4?[[xx-w*s,y,zz-d*s],[xx+w*s,y,zz-d*s],[xx+w*s,y,zz+d*s],[xx-w*s,y,zz+d*s]]:Array.from({length:sides},(_,i)=>[xx+w*s*Math.cos(i*2*Math.PI/sides),y,zz+d*s*Math.sin(i*2*Math.PI/sides)]);
+ return rings(ring(y0,1,x,z),ring(y1,scale,x+dx,z+dz),style);
+}
+const F=EGYPT_FLOOR,G=GREAT_PYRAMID;
+function landmark(name,x,z,w,d){EGYPT_LANDMARKS.push({name,x,z,w,d});}
+landmark('Grande piramide',G.x,G.z,624,624);
+// Subtract real rectangular galleries from each course. The 72-unit
+// corridors and 176-unit central hall stay open; no decorative black portals.
+function carvedCourse(h,y0,y1,upper){
+ const cuts=[-h,-88,-36,36,88,h];
+ for(let i=0;i<cuts.length-1;i++)for(let j=0;j<cuts.length-1;j++){
+  const x=(cuts[i]+cuts[i+1])/2,z=(cuts[j]+cuts[j+1])/2;
+  const hall=Math.abs(x)<88&&Math.abs(z)<88;
+  const open=hall||Math.abs(x)<36||(!upper&&Math.abs(z)<36);
+  if(!open)box(G.x+cuts[i],G.x+cuts[i+1],y0,y1,G.z+cuts[j],G.z+cuts[j+1],upper?'limestone':'pyramid');
+ }
+}
+for(let i=0;i<8;i++)carvedCourse(G.half-i*22,F+i*26,F+(i+1)*26,i>=5);
+// Upper gallery floor leaves the central vertical hall open. A sloping
+// side ramp connects the levels without blocking the main flight lane.
+for(const s of [-1,1]){
+ const z0=G.z+s*88,z1=G.z+s*202;
+ box(G.x-36,G.x+36,F+130,F+134,Math.min(z0,z1),Math.max(z0,z1),'limestone');
+}
+const rampLo=G.z+88,rampHi=G.z+192,rx0=G.x+17,rx1=G.x+32;
+solid([[[rx0,F,rampLo],[rx1,F,rampLo],[rx1,F,rampHi],[rx0,F,rampHi]],[[rx0,F+130,rampLo],[rx1,F+130,rampLo],[rx1,F+10,rampHi],[rx0,F+10,rampHi]],[[rx0,F,rampLo],[rx0,F,rampHi],[rx0,F+10,rampHi],[rx0,F+130,rampLo]],[[rx1,F,rampLo],[rx1,F+130,rampLo],[rx1,F+10,rampHi],[rx1,F,rampHi]],[[rx0,F,rampLo],[rx0,F+130,rampLo],[rx1,F+130,rampLo],[rx1,F,rampLo]],[[rx0,F,rampHi],[rx1,F,rampHi],[rx1,F+10,rampHi],[rx0,F+10,rampHi]]],'limestone');
+let h=G.half-8*22;
+for(let i=0;i<5;i++){const next=h-25;taper(G.x,G.z,F+208+i*29,F+237+i*29,h,h,next/h,'pyramid');h=next;}
+taper(G.x,G.z,F+353,F+365,h,h,.10,'gold');
+for(const [x,z] of [[-1200,-660],[-990,480]]){
+ landmark('Piramide minore',x,z,340,340);
+ let h=170;for(let i=0;i<8;i++){const k=h-20;taper(x,z,F+i*23,F+(i+1)*23,h,h,k/h,'pyramid');h=k;}
+ taper(x,z,F+184,F+200,h,h,.08,'gold');
+}
+// Two sloped ceremonial ramps outside the entrances. Convex wedge meshes
+// match their collision planes. They leave the open flight corridors unobstructed.
+for(const s of [-1,1]){
+ const z0=G.z+s*320,z1=G.z+s*445;
+ const x=G.x+65,lo=Math.min(z0,z1),hi=Math.max(z0,z1);
+ const yA=s>0?F+13:F+1,yB=s>0?F+1:F+13;
+ solid([[[x-15,F,lo],[x+15,F,lo],[x+15,F,hi],[x-15,F,hi]],[[x-15,yA,lo],[x+15,yA,lo],[x+15,yB,hi],[x-15,yB,hi]],[[x-15,F,lo],[x-15,F,hi],[x-15,yB,hi],[x-15,yA,lo]],[[x+15,F,lo],[x+15,yA,lo],[x+15,yB,hi],[x+15,F,hi]],[[x-15,F,lo],[x-15,yA,lo],[x+15,yA,lo],[x+15,F,lo]],[[x-15,F,hi],[x+15,F,hi],[x+15,yB,hi],[x-15,yB,hi]]],'limestone');
+}
+// Monolithic column drums and capitals with a genuinely open hypostyle hall.
+const T={x:170,z:470};landmark('Tempio di Ra',T.x,T.z,460,480);
+function column(x,z,height=100,r=11){
+ taper(x,z,F,F+7,r*1.5,r*1.5,.92,'limestone',12);
+ taper(x,z,F+7,F+height-13,r,r,.86,'column',12);
+ taper(x,z,F+height-13,F+height-4,r*.86,r*.86,1.58,'gold',12);
+ box(x-r*1.45,x+r*1.45,F+height-4,F+height,z-r*1.45,z+r*1.45,'limestone');
+}
+for(const x of [-176,-90,90,176])for(const z of [-152,-50,52,154])column(T.x+x,T.z+z,107,13);
+for(const s of [-1,1]){
+ // Twin battered pylons, open between them; a lintel above usable clearance.
+ taper(T.x+s*149,T.z+237,F,F+143,72,29,.72,'temple');
+ box(T.x-75,T.x+75,F+111,F+143,T.z+213,T.z+260,'temple');
+ box(T.x+s*132-50,T.x+s*132+50,F+107,F+130,T.z-178,T.z+178,'limestone');
+ for(const z of [-179,179])box(T.x+s*132-50,T.x+s*132+50,F+130,F+145,T.z+z-16,T.z+z+16,'gold');
+}
+// Inner sanctuary and two open side corridors.
+box(T.x-215,T.x-197,F,F+67,T.z-206,T.z+193,'temple');
+box(T.x+197,T.x+215,F,F+67,T.z-206,T.z+193,'temple');
+for(const s of [-1,1])box(T.x+s*100-57,T.x+s*100+57,F,F+83,T.z-228,T.z-206,'temple');
+box(T.x-55,T.x+55,F+69,F+83,T.z-228,T.z-206,'gold');
+// Sphinx-inspired sculptural landmark: elongated lion body, paws, chest,
+// angular human head and nemes headdress. Underpass through its raised plinth.
+const S={x:-160,z:1040};landmark('Guardiano del deserto',S.x,S.z,210,330);
+for(const s of [-1,1]){
+ taper(S.x+s*73,S.z,F,F+30,30,125,.86,'limestone');
+ taper(S.x+s*56,S.z+113,F+30,F+49,24,57,.76,'limestone');
+ taper(S.x+s*56,S.z+157,F,F+26,26,38,.85,'limestone');
+}
+box(S.x-96,S.x+96,F+30,F+49,S.z-142,S.z+143,'limestone');
+taper(S.x,S.z-36,F+49,F+98,81,105,.72,'statue',12,0,-13);
+taper(S.x,S.z+51,F+49,F+126,60,55,.66,'statue',12,0,9);
+taper(S.x,S.z+63,F+126,F+156,48,38,.90,'statue',12);
+taper(S.x,S.z+63,F+156,F+184,43,34,.86,'statue',12,0,-3);
+taper(S.x,S.z+59,F+184,F+196,37,29,.71,'statue',12);
+for(const s of [-1,1]){
+ taper(S.x+s*39,S.z+56,F+120,F+177,15,34,.72,'temple',4,-s*5,0);
+ box(S.x+s*15-8,S.x+s*15+8,F+157,F+162,S.z+91,S.z+96,'gold');
+}
+taper(S.x,S.z+95,F+140,F+159,9,13,.55,'statue');
+box(S.x-13,S.x+13,F+132,F+136,S.z+93,S.z+101,'temple');
+// Nile bridges: clear span and arched-style stepped piers, no hidden deck.
+for(const z of [-850,830]){
+ const x=nile(z),w=nileHalf(z)+65;
+ landmark('Ponte sul Nilo',x,z,w*2,64);
+ box(x-w,x+w,F+55,F+65,z-29,z+29,'limestone');
+ for(const s of [-1,1]){
+  box(x+s*w-20,x+s*w+20,F,F+55,z-30,z+30,'temple');
+  box(x+s*75-9,x+s*75+9,F,F+55,z-15,z+15,'column');
+  box(x-w,x+w,F+65,F+69,z+s*27-2,z+s*27+2,'gold');
+ }
+}
+for(const [x,z] of [[-280,-790],[-280,-50],[170,760],[170,205],[600,900],[600,-850]]){
+ const size=10+random()*5,height=105+random()*42;
+ taper(x,z,F,F+9,size*1.65,size*1.65,.85,'limestone');
+ taper(x,z,F+9,F+height,size,size,.65,'column');
+ taper(x,z,F+height,F+height+17,size*.65,size*.65,.05,'gold');
+}
+// Palms and riverbank ruins. Trunks are actual obstacle geometry; fronds are
+// decorative and sufficiently soft-looking not to obstruct narrow flight.
+for(let i=0;i<78;i++){
+ const z=-1620+random()*3240,s=i%2?1:-1,x=nile(z)+s*(nileHalf(z)+28+random()*84);
+ if(Math.abs(z+850)<85||Math.abs(z-830)<85)continue;
+ const height=29+random()*32,r=2.2+random()*1.8,bend=(random()-.5)*9;
+ taper(x,z,F,F+height,r,r,.70,'palm',10,bend,0);
+ EGYPT_PALMS.push({x:x+bend,y:F+height,z,size:height*.43,seed:random()});
+}
+for(let i=0;i<25;i++){
+ const x=-1630+random()*650,z=-1570+random()*3100;
+ if(EGYPT_LANDMARKS.some(p=>Math.abs(p.x-x)<p.w/2+155&&Math.abs(p.z-z)<p.d/2+155))continue;
+ const w=60+random()*115,d=75+random()*135,h=9+random()*27;
+ taper(x,z,F,F+h,w,d,.38,'dune',12,(random()-.5)*w*.28,0);
+}
+for(let i=0;i<30;i++){
+ const x=1300+random()*365,z=-1600+random()*3200;
+ if(Math.abs(z+850)<100||Math.abs(z-830)<100)continue;
+ const w=12+random()*23,d=12+random()*30;
+ taper(x,z,F,F+7+random()*25,w,d,.78,'limestone',4);
+}
+const minWorld=[-EGYPT_EXTENT,F,-EGYPT_EXTENT],maxWorld=[EGYPT_EXTENT,EGYPT_CEILING,EGYPT_EXTENT];
+function nearby(a,b,r,fn){
+ const lo=a.map((v,i)=>Math.min(v,b[i])-r),hi=a.map((v,i)=>Math.max(v,b[i])+r),seen=new Set();
+ for(let x=Math.floor(lo[0]/cell);x<=Math.floor(hi[0]/cell);x++)for(let z=Math.floor(lo[2]/cell);z<=Math.floor(hi[2]/cell);z++){
+  for(const s of cells.get(key(x,z))||[]){
+   if(seen.has(s)||s.max.some((v,i)=>v<lo[i])||s.min.some((v,i)=>v>hi[i]))continue;
+   seen.add(s);if(fn(s))return true;
+  }
+ }
+ return false;
+}
+const planeDistance=(p,v)=>dot(p.slice(0,3),v)-p[3];
+export function egyptClear(p,r=0){
+ return p.every((v,i)=>v>=minWorld[i]+r&&v<=maxWorld[i]-r)&&!nearby(p,p,r,s=>s.planes.every(q=>planeDistance(q,p)<r-1e-8));
+}
+function trace(a,b,r){
+ const d=sub(b,a);let t=1,normal=null;
+ for(let i=0;i<3;i++){
+  if(Math.abs(d[i])<1e-9)continue;
+  const at=((d[i]>0?maxWorld[i]-r:minWorld[i]+r)-a[i])/d[i];
+  if(at>=0&&at<t){t=at;normal=[0,0,0];normal[i]=d[i]>0?-1:1;}
+ }
+ nearby(a,b,r,s=>{
+  let enter=0,exit=t,face=null;
+  for(const p of s.planes){
+   const start=planeDistance(p,a)-r,v=dot(p.slice(0,3),d);
+   if(Math.abs(v)<1e-9){if(start>=0)return false;continue;}
+   const at=-start/v;
+   if(v<0&&at>=enter){enter=at;face=p.slice(0,3);}
+   if(v>0)exit=Math.min(exit,at);
+   if(enter>=exit)return false;
+  }
+  t=enter;normal=face;return t===0;
+ });
+ return {t,normal};
+}
+export const egyptWallHit=(a,b,r=0)=>trace(a,b,r).t;
+export const egyptAltitude=(p,r=0)=>[F+r,EGYPT_CEILING-r].map(y=>p[1]+(y-p[1])*egyptWallHit(p,[p[0],y,p[2]],r));
+export function moveEgypt(pos,vel,dt,r){
+ let p=[...pos],v=[...vel],remaining=dt,hit=false;
+ for(let i=0;i<4&&remaining>1e-7;i++){
+  const end=p.map((x,j)=>x+v[j]*remaining),{t,normal}=trace(p,end,r);
+  if(t===1)return {pos:end,vel:v,hit};
+  hit=true;p=p.map((x,j)=>x+(end[j]-x)*Math.max(0,t-.0001));
+  if(!normal)return {pos:p,vel:[0,0,0],hit};
+  const inward=Math.min(0,dot(v,normal));v=v.map((x,j)=>x-inward*normal[j]);remaining*=1-t;
+ }
+ return {pos:p,vel:v,hit};
+}
+export function egyptZone([x,y,z]){
+ const a=Math.abs(x-G.x),b=Math.abs(z-G.z);
+ if(a<88&&b<88&&y<F+208)return y>F+130?'Camera del Faraone':'Grande sala di Khemet';
+ if(a<312&&b<312&&y<F+130&&(a<36||b<36))return 'Gallerie della piramide';
+ if(a<202&&b<202&&a<36&&y<F+208)return 'Galleria superiore';
+ if(Math.abs(x-T.x)<240&&Math.abs(z-T.z)<270)return 'Tempio di Ra';
+ if(Math.abs(x-S.x)<135&&Math.abs(z-S.z)<210)return 'Guardiano del deserto';
+ if(Math.abs(x-nile(z))<nileHalf(z)+45)return 'Nilo';
+ if(y>410)return 'Cielo di Khemet';
+ return 'Deserto di Khemet';
+}
+for(const y of [F+64,F+165]){
+ EGYPT_ROUTES.push([G.x,y,G.z]);
+ for(const s of [-1,1]){
+  EGYPT_ROUTES.push([G.x,y,G.z+s*(y<F+130?350:230)]);
+  if(y<F+130)EGYPT_ROUTES.push([G.x+s*350,y,G.z]);
+ }
+}
+EGYPT_ROUTES.push([G.x,430,G.z],[G.x,90,G.z],[T.x,F+52,T.z],[T.x,F+52,T.z+310],[T.x,130,T.z],[S.x,F+15,S.z],[S.x,F+15,S.z+190]);
+for(const z of [-850,830])for(const y of [F+28,F+95])EGYPT_ROUTES.push([nile(z),y,z+60],[nile(z)-250,y,z],[nile(z)+250,y,z]);
+for(const x of [-1450,-1050,-100,480,1180,1480])for(const z of [-1250,0,1350])EGYPT_ROUTES.push([x,155,z],[x,410,z]);
+const starts=[
+ [[G.x,F+64,G.z+350],[G.x,F+64,G.z]],[[G.x-350,F+64,G.z],[G.x,F+64,G.z]],
+ [[G.x,F+165,G.z-230],[G.x,F+165,G.z]],[[G.x,F+64,G.z-350],[G.x,F+64,G.z]],
+ [[G.x+350,F+64,G.z],[G.x,F+64,G.z]],[[T.x,F+52,T.z+315],[T.x,F+52,T.z]],
+ [[T.x,160,T.z-300],[T.x,130,T.z]],[[S.x,F+15,S.z+215],[S.x,F+15,S.z]],
+ [[nile(-1050),80,-1050],[nile(-500),80,-500]],[[nile(1120),95,1120],[nile(500),95,500]],
+ [[-1450,220,1100],[-1000,220,500]],[[1250,190,-1200],[500,190,-400]],
+ [[G.x,460,G.z],[G.x+320,460,G.z]],[[450,210,-1100],[-150,210,-700]]
+];
+export const EGYPT_SPAWN_COUNT=starts.length;
+export function egyptSpawn(i){
+ const [p,q]=starts[((i%starts.length)+starts.length)%starts.length],d=sub(q,p);
+ return {pos:[...p],yaw:Math.atan2(d[0],-d[2]),pitch:Math.atan2(d[1],Math.hypot(d[0],d[2]))};
+}
+let graph=null;
+export function egyptWaypoint(a,b,r){
+ const clear=(x,y)=>egyptClear(y,r)&&egyptWallHit(x,y,r)>=1;
+ if(clear(a,b))return b;
+ if(!graph){
+  const nodes=EGYPT_ROUTES.filter(p=>egyptClear(p,9));
+  graph={nodes,edges:nodes.map((p,i)=>nodes.map((q,j)=>i!==j&&egyptWallHit(p,q,9)>=1?j:-1).filter(j=>j>=0))};
+ }
+ const {nodes,edges}=graph,cost=nodes.map(p=>clear(a,p)?dist(a,p):Infinity),prev=nodes.map(()=>-1),seen=new Set();
+ let goal=-1,best=Infinity;
+ for(let k=0;k<nodes.length;k++){
+  let i=-1;for(let j=0;j<nodes.length;j++)if(!seen.has(j)&&(i<0||cost[j]<cost[i]))i=j;
+  if(i<0||!Number.isFinite(cost[i]))break;seen.add(i);
+  if(clear(nodes[i],b)&&cost[i]+dist(nodes[i],b)<best){goal=i;best=cost[i]+dist(nodes[i],b);}
+  for(const j of edges[i]){const n=cost[i]+dist(nodes[i],nodes[j]);if(n<cost[j]){cost[j]=n;prev[j]=i;}}
+ }
+ if(goal>=0){while(prev[goal]>=0)goal=prev[goal];return nodes[goal];}
+ const candidates=[...nodes];for(const d of [75,180]){candidates.push([a[0],a[1]+d,a[2]],[a[0],a[1]-d,a[2]]);for(let i=0;i<8;i++)candidates.push([a[0]+d*Math.cos(i*Math.PI/4),a[1],a[2]+d*Math.sin(i*Math.PI/4)]);}
+ return candidates.filter(p=>dist(p,a)>12&&clear(a,p)).sort((p,q)=>dist(p,b)+.12*dist(p,a)-dist(q,b)-.12*dist(q,a))[0]||a;
+}

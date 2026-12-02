@@ -1,3 +1,4 @@
+import {EGYPT_SPAWN_COUNT,egyptAltitude,egyptClear,egyptSpawn,egyptWallHit,egyptWaypoint,moveEgypt} from './egypt-map.js';
 import {CITY_FLOOR,CITY_CEILING,CITY_SPAWN_COUNT,cityClear,citySpawn,cityWallHit,cityWaypoint,moveCity} from './city-map.js';
 import {ARCTIC_SPAWN_COUNT,arcticAltitude,arcticClear,arcticSpawn,arcticWallHit,arcticWaypoint,moveArctic} from './arctic-map.js';
 import {JUNGLE_SPAWN_COUNT,jungleAltitude,jungleClear,jungleSpawn,jungleWallHit,jungleWaypoint,moveJungle} from './jungle-map.js';
@@ -11,7 +12,8 @@ export const MAPS={
  carrier:{name:'Mothership / Leviathan',description:'LEVIATHAN · 14 sale su quattro livelli, con due ali cargo, tunnel di servizio e cupola panoramica.'},
  city:{name:'Neon Ruins',description:'NEON RUINS · 2.100 × 2.100 u di città in rovina. Torri, gru e ponti spezzati.'},
  arctic:{name:'Fiordo Boreale',description:'FIORDO BOREALE · Ponte sospeso, gallerie glaciali e iceberg alla deriva nel Mare del Nord.'},
- jungle:{name:'Selva del Sole',description:'SELVA DEL SOLE · Sorvola la chioma, passa sotto i ponti e attraversa le gallerie del Tempio del Sole.'}
+ jungle:{name:'Selva del Sole',description:'SELVA DEL SOLE · Sorvola la chioma, passa sotto i ponti e attraversa le gallerie del Tempio del Sole.'},
+ egypt:{name:'Sun of Khemet',description:'SUN OF KHEMET · 3.600 × 3.600 u. Piramidi attraversabili, Nilo, tempio monumentale, gallerie e Guardiano del deserto.'}
 };
 // Rectangular flight volumes overlap at every tunnel or shaft opening.
 const volume=(id,name,min,max)=>({id,name,min,max,center:min.map((x,i)=>(x+max[i])/2)});
@@ -202,6 +204,7 @@ function carrierAltitude(pos,r){
  return [floor,ceiling];
 }
 export function altitudeLimits(map,pos,r=0,time=0){
+ if(map==='egypt')return egyptAltitude(pos,r);
  if(map==='jungle')return jungleAltitude(pos,r);
  if(map==='arctic')return arcticAltitude(pos,r,time);
  if(map==='city')return [CITY_FLOOR+r,CITY_CEILING-r];
@@ -236,10 +239,11 @@ const spaceSpawnBands=[
 ];
 const spaceSpawnCount=spaceSpawnDirections*spaceSpawnBands.length;
 const spawnCounts={
- carrier:CHAMBERS.length*4,city:CITY_SPAWN_COUNT,arctic:ARCTIC_SPAWN_COUNT,jungle:JUNGLE_SPAWN_COUNT
+ carrier:CHAMBERS.length*4,city:CITY_SPAWN_COUNT,arctic:ARCTIC_SPAWN_COUNT,jungle:JUNGLE_SPAWN_COUNT,egypt:EGYPT_SPAWN_COUNT
 };
 
 export function mapSpawn(map,slot){
+ if(map==='egypt')return egyptSpawn(slot);
  if(map==='jungle')return jungleSpawn(slot);
  if(map==='arctic')return arcticSpawn(slot);
  if(map==='city')return citySpawn(slot);
@@ -254,12 +258,14 @@ export function* mapSpawnCandidates(map,slot,respawn){
  for(let offset=0;offset<count;offset++)yield mapSpawn(map,(slot+offset)%count);
 }
 export function moveOnMap(map,pos,vel,dt,r,time=0){
+ if(map==='egypt')return moveEgypt(pos,vel,dt,r);
  if(map==='jungle')return moveJungle(pos,vel,dt,r);
  if(map==='arctic')return moveArctic(pos,vel,dt,r,time);
  if(map==='city')return moveCity(pos,vel,dt,r);
  return map==='carrier'?moveInside(pos,vel,dt,r):moveSpace(pos,vel,dt,r);
 }
 export function mapWallHit(map,a,b,time=0,endTime=time){
+ if(map==='egypt')return egyptWallHit(a,b);
  if(map==='jungle')return jungleWallHit(a,b);
  if(map==='arctic')return arcticWallHit(a,b,0,time,endTime);
  if(map==='city')return cityWallHit(a,b);
@@ -270,6 +276,7 @@ export function mapLineClear(map,a,b,time=0){
  return map==='carrier'?lineClear(a,b):mapWallHit(map,a,b,time)>=1;
 }
 export function mapFlightClear(map,a,b,r,time=0){
+ if(map==='egypt')return egyptClear(b,r)&&egyptWallHit(a,b,r)>=1;
  if(map==='jungle')return jungleClear(b,r)&&jungleWallHit(a,b,r)>=1;
  if(map==='arctic')return arcticClear(b,r,time)&&arcticWallHit(a,b,r,time)>=1;
  if(map==='city')return cityClear(b,r)&&cityWallHit(a,b,r)>=1;
@@ -277,6 +284,7 @@ export function mapFlightClear(map,a,b,r,time=0){
  return Math.hypot(b[0],b[2])<SPACE_RADIUS-r&&Math.abs(b[1])<SPACE_ALTITUDE-r&&spaceObstacleHit(a,b,r)>=1;
 }
 export function mapWaypoint(map,a,b,r,time=0){
+ if(map==='egypt')return egyptWaypoint(a,b,r);
  if(map==='jungle')return jungleWaypoint(a,b,r);
  if(map==='arctic')return arcticWaypoint(a,b,r,time);
  if(map==='city')return cityWaypoint(a,b,r);
@@ -297,7 +305,7 @@ export function mapWaypoint(map,a,b,r,time=0){
 export function mapCamera(map,a,b,time=0){
  if(map==='carrier')return clipCamera(a,b);
  if(!hasCover(map))return b;
- const t=map==='space'?spaceObstacleHit(a,b,.6):map==='jungle'?jungleWallHit(a,b,.6):map==='arctic'?arcticWallHit(a,b,.6,time):cityWallHit(a,b,.6);
+ const t=map==='space'?spaceObstacleHit(a,b,.6):map==='egypt'?egyptWallHit(a,b,.6):map==='jungle'?jungleWallHit(a,b,.6):map==='arctic'?arcticWallHit(a,b,.6,time):cityWallHit(a,b,.6);
  if(t>=1)return b;
  const length=Math.hypot(...b.map((x,i)=>x-a[i]));
  const f=Math.max(0,t-1.6/Math.max(1,length));

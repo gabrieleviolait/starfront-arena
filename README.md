@@ -191,3 +191,6 @@ Renegade restores the former imported Raptor CC0 hull with reinforced connected 
 
 ### Total Black paint layer
 Total Black now colors the hull without blacking out fixed navigation and decorative emitters, class stencils, cockpit glazing or engine nozzle finishes. These elements remain independent of camouflage in WebGL and Canvas. The Raptor's red LEDs stay red under Total Black.
+
+### 06 / Sun of Khemet (protocol 32)
+Egyptian desert arena (3,600 × 3,600 units; ceiling +680). Three pyramids, the Great Pyramid's four lower entrances and two upper entrances, connected Pharaoh chamber, side ramp, Temple of Ra column hall, Sphinx-inspired guardian with underpass, Nile and two bridges, palms and desert dunes. Authoritative convex collision geometry is shared by WebGL and Canvas, with spatial indexing and a visibility graph for bots. Procedural limestone courses, decorative glyph-like patterns, water highlights, warm sunlight and haze. The scenery is fictional and scaled for arcade flight, not an archaeological reconstruction. Palm fronds and remote silhouettes are decorative; trunks, structures, bridges and dunes are collidable. Water uses the same floor as the banks. Deploy Worker and Pages together.
