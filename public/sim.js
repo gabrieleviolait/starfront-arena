@@ -1,9 +1,10 @@
+import {TURTLE_RADIUS,TURTLE_MUZZLES} from './turtle-spec.js?v=1';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js?v=2';
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=3';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=2';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=44;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=45;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:96,boost:182,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:90,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -11,19 +12,22 @@ export const SHIPS={
   raptor:{name:'Raptor',role:'Strike',hp:92,shield:70,minSpeed:21,speed:74,boost:144,turn:1.68,damage:38,rate:.30,missileDamage:66,response:3.2,boostResponse:4.4,radius:3.5,color:[.96,.21,.32]},
   sentinel:{name:'Sentinel',role:'Guardian',hp:135,shield:185,minSpeed:20,speed:68,boost:135,turn:1.60,damage:25,rate:.28,missileDamage:50,response:3.3,boostResponse:4.4,radius:4.2,color:[.34,.72,.95]},
   falcon:{name:'Falcon',role:'Scout',hp:98,shield:70,minSpeed:27,speed:92,boost:176,turn:2.08,damage:17,rate:17/90,missileDamage:44,response:4.1,boostResponse:5.3,radius:2.9,color:[.76,.63,.24]},
-  renegade:{name:'Renegade',role:'Raider',hp:105,shield:85,minSpeed:25,speed:80,boost:152,turn:1.78,damage:27,rate:.25,missileDamage:56,response:3.85,boostResponse:5.0,radius:3.5,color:[.90,.22,.29]}
+  renegade:{name:'Renegade',role:'Raider',hp:105,shield:85,minSpeed:25,speed:80,boost:152,turn:1.78,damage:27,rate:.25,missileDamage:56,response:3.85,boostResponse:5.0,radius:3.5,color:[.90,.22,.29]},
+  turtle:{name:'Turtle',role:'Dreadnought',hp:280,shield:260,minSpeed:12,speed:38,boost:74,turn:.68,damage:52,rate:.36,missileDamage:84,response:1.75,boostResponse:2.55,radius:TURTLE_RADIUS,color:[.35,.76,.70]}
 };
 export const BOOST_OVERHEAT=3, BOOST_DRAIN=10, BOOST_RECHARGE=20;
 export const REPAIR_HP=.25, REPAIR_SHIELD=.35, HP_COOLDOWN=27, SHIELD_COOLDOWN=18;
 export const ROLL_COOLDOWN=5, ROLL_DURATION=.6;
 export const LOCK_DOT=.96, LOCK_TIME=.35, LASER_SPEED=500;
-const roster=Object.values(SHIPS);
+// Preserve established attack ranges for the original seven classes.
+const roster=Object.entries(SHIPS).filter(([id])=>id!=='turtle').map(([,s])=>s);
 const maxDps=Math.max(...roster.map(s=>s.damage/s.rate));
 const maxAttack=Math.max(...roster.map(s=>s.missileDamage));
 const maxAgility=Math.max(...roster.map(s=>s.turn));
 
 export const ATTACK_RANGES=Object.fromEntries(Object.entries(SHIPS).map(([id,s])=>{
   const dps=(s.damage/s.rate)/maxDps, attack=s.missileDamage/maxAttack, agility=s.turn/maxAgility;
+  if(id==='turtle')return [id,{laser:590,missile:680}];
   return [id,{
     laser:Math.round(410+200*(.58*dps+.42*agility)),
     missile:Math.round(440+240*(.50*attack+.20*dps+.30*agility))
@@ -268,7 +272,7 @@ function event(w,type,data){w.events.push({type,...data});if(w.events.length>80)
 const RESPAWN_DELAY=3, DECK_PAUSE=.65, FALL_ACCELERATION=15, FALL_SPEED=31;
 
 export function wreckClearance(ship){
-  return ship==='heavy'?1.45:1.04;
+  return ship==='turtle'?2.15:ship==='heavy'?1.45:1.04;
 }
 
 function timeToDeck(p){
@@ -578,7 +582,8 @@ export function findLock(players,p,b=basis(p.yaw,p.pitch,p.roll),time=0){
  const current=candidates.find(x=>x.q.id===p.lockId);
  return current&&best.alignment-current.alignment<=.00035?current.q:best.q;
 }
-export const weaponOrigin=(p,b)=>add(add(p.pos,mul(b.f,4.8)),mul(b.u,-.2));
+export const weaponOrigin=(p,b)=>add(add(p.pos,mul(b.f,p.ship==='turtle'?5.4:4.8)),mul(b.u,p.ship==='turtle'?-.759:-.2));
+export const turtleMuzzleOrigins=(p,b)=>TURTLE_MUZZLES.map(([x,y,z])=>add(p.pos,add(add(mul(b.r,x),mul(b.u,y)),mul(b.f,z))));
 
 function shotTarget(players,owner,origin,segment,limit,shot,previous,tickFraction=1,time=0,team=null){
   let target=null, fraction=Infinity;
@@ -616,14 +621,17 @@ export function laserAim(p,players,b=basis(p.yaw,p.pitch,p.roll),time=0){
 
 function shoot(w,p,b,missile,target=null){
   const ship=SHIPS[p.ship],origin=weaponOrigin(p,b);
-  const origins=missile?[-1,1].map(side=>add(origin,mul(b.r,side*ship.radius*.61))):[origin];
+  const multi=p.ship==='turtle'&&!missile;
+  const origins=missile?[-1,1].map(side=>add(origin,mul(b.r,side*(p.ship==='turtle'?3.82:ship.radius*.61)))):multi?turtleMuzzleOrigins(p,b):[origin];
   if(hasCover(w.map)&&origins.some(pos=>!mapLineClear(w.map,p.pos,pos,w.time)))return false;
 
   const speed=missile?MISSILE_RULES.launchSpeed:LASER_SPEED;
   const life=missile?MISSILE_RULES.life:ATTACK_RANGES[p.ship].laser/speed;
-  const damages=missile?[Math.ceil(ship.missileDamage/2),Math.floor(ship.missileDamage/2)]:[ship.damage];
+  const damages=missile?[Math.ceil(ship.missileDamage/2),Math.floor(ship.missileDamage/2)]:multi?origins.map((_,i)=>Math.floor(ship.damage/origins.length)+(i<ship.damage%origins.length?1:0)):[ship.damage];
+  const sight=multi?laserAim(p,w.players.values(),b,w.time):null;
+  const aim=multi?add(origin,mul(b.f,sight.target?Math.max(14,dot(sub(sight.target.pos,origin),b.f)):ATTACK_RANGES[p.ship].laser)):null;
   origins.forEach((pos,i)=>{
-    const dir=missile?turnTowards(b.f,sub(target.pos,pos),.30):b.f;
+    const dir=missile?turnTowards(b.f,sub(target.pos,pos),.30):multi?unit(sub(aim,pos)):b.f;
     w.shots.push({id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(dir,speed),life,damage:damages[i],missile,target:target?.id||null,speed});
   });
   const excess=w.shots.length-350;

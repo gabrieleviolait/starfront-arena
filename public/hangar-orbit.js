@@ -1,11 +1,11 @@
-import {add,sub,mul,cross,unit,basis,clamp} from './sim.js';
+import {add,sub,mul,cross,unit,basis,clamp} from './sim.js?v=46';
 export const DEFAULT_ORBIT=Object.freeze({azimuth:2.43,elevation:.48});
 // Rotate the preview reference frame slowly: the camera follows the ship's yaw,
 // so distant scenery drifts without changing the user-selected inspection angle.
 export function hangarSceneYaw(t,reduced=false){return reduced?0:.20*Math.sin(t*.24)}
 export function moveOrbit(orbit,dx,dy){return {azimuth:(orbit.azimuth-dx*.009)%(Math.PI*2),elevation:clamp(orbit.elevation+dy*.009,-1.30,1.30)}}
 export function orbitFrame(ship,orbit,width,height,focal){
- const b=basis(ship.yaw,0,0),distance=(ship.ship==='heavy'||ship.ship==='sentinel'?23:19)*(orbit.fit??1);
+ const b=basis(ship.yaw,0,0),distance=(ship.ship==='turtle'?32:ship.ship==='heavy'||ship.ship==='sentinel'?23:19)*(orbit.fit??1);
  const az=orbit.azimuth,el=orbit.elevation,ce=Math.cos(el);
  const offset=add(add(mul(b.r,Math.sin(az)*ce*distance),mul([0,1,0],Math.sin(el)*distance)),mul(b.f,-Math.cos(az)*ce*distance));
  const forward=unit(mul(offset,-1)),right=unit(cross(forward,[0,1,0])),up=unit(cross(right,forward));

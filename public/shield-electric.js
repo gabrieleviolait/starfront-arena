@@ -9,7 +9,7 @@ const hash=(n)=>{let x=Math.imul(n|0,0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b
 function idSeed(id){let h=17;for(const c of String(id))h=Math.imul(h,31)+c.charCodeAt(0)|0;return h;}
 const envelopes={
  interceptor:[3.9,1.8,5.2],assault:[4.0,2.0,5.2],heavy:[6.5,2.8,6.3],
- raptor:[4.0,2.0,5.3],sentinel:[4.8,2.5,5.6],falcon:[3.4,1.75,5.3],renegade:[4.8,2.1,5.3]
+ raptor:[4.0,2.0,5.3],sentinel:[4.8,2.5,5.6],falcon:[3.4,1.75,5.3],renegade:[4.8,2.1,5.3],turtle:[8.3,4.0,7.9]
 };
 export const shieldEnvelope=type=>envelopes[type]||envelopes.assault;
 // Observe actual server/client shield increases rather than change the

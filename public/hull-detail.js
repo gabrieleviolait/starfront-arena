@@ -10,6 +10,7 @@ const steel=[.55,.57,.60],rim=[.72,.74,.76],gasket=[.105,.115,.125],vent=[.055,.
 // Distinct layout for each role; mirrored pairs, not a repeating grid.
 const layouts={
  assault:{accent:[.94,.45,.12],panels:[[.40,.64,.34,.52],[.66,.84,.27,.39],[.16,.29,.61,.73],[.32,.48,.15,.29]],vents:[[.30,.42,.18,.28]],stripes:[[.65,.85,.35,.37]]},
+ turtle:{accent:[.32,.78,.70],panels:[[.40,.64,.19,.35],[.40,.64,.38,.55],[.67,.88,.29,.45],[.15,.30,.20,.36],[.16,.29,.62,.75]],vents:[[.45,.60,.19,.31],[.73,.85,.32,.43]],stripes:[[.69,.86,.46,.49],[.40,.59,.66,.68]],emit:true},
  heavy:{accent:[.72,.66,.40],panels:[[.39,.63,.17,.35],[.40,.63,.38,.55],[.40,.59,.58,.72],[.72,.90,.30,.48],[.15,.27,.19,.33],[.12,.24,.68,.78]],vents:[[.45,.61,.19,.31],[.73,.85,.32,.43]],stripes:[[.72,.86,.46,.48],[.40,.59,.66,.68]]},
  raptor:{accent:[.90,.12,.17],panels:[[.36,.63,.32,.48],[.65,.82,.22,.35],[.15,.28,.62,.75],[.40,.57,.55,.66]],vents:[[.36,.48,.15,.25]],stripes:[[.56,.82,.30,.32],[.16,.22,.70,.79]]},
  sentinel:{accent:[.19,.67,.95],panels:[[.39,.64,.23,.43],[.64,.86,.30,.51],[.35,.55,.53,.68],[.14,.28,.66,.78],[.16,.31,.14,.29]],vents:[[.43,.58,.24,.36]],stripes:[[.64,.86,.49,.515],[.36,.55,.57,.59]],emit:true},
@@ -115,7 +116,7 @@ export function hullDetailVertices(data,type,{underside=true,maxTriangles=4400}=
   }
   if(mirror===1){
    // Stencilled class identifiers, actual surface decals, not floating text.
-   const number={assault:2,heavy:3,raptor:4,sentinel:5,falcon:6,renegade:7}[type];
+   const number={assault:2,heavy:3,raptor:4,sentinel:5,falcon:6,renegade:7,turtle:8}[type];
    const digits=[[0,1,2,3,4,5],[1,2],[0,1,6,4,3],[0,1,2,3,6],[5,6,1,2],[0,5,6,2,3],[0,5,6,4,2,3],[0,1,2]];
    const cx=width*(type==='heavy'?.76:.68),cz=minZ+depth*.39,size=Math.min(.40,width*.11);
    const segs=[[.12,.88,.86,1],[.84,1,.50,.90],[.84,1,.10,.50],[.12,.88,0,.14],[0,.16,.10,.50],[0,.16,.50,.90],[.12,.88,.43,.57]];

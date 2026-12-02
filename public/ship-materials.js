@@ -5,6 +5,7 @@ import {CAMOUFLAGE_PALETTES} from './ship-liveries.js?v=2';
 export const SHIP_MATERIALS=Object.freeze({
  interceptor:{hull:[.40,.47,.54],finish:[.25,.84,.91],accent:[.19,.67,.91]},
  assault:{hull:[.49,.53,.58],finish:[.31,.79,.87],accent:[.86,.42,.13],detail:1},
+ turtle:{hull:[.29,.37,.39],finish:[.48,.82,.78],accent:[.27,.73,.66],detail:1},
  heavy:{hull:[.35,.40,.45],finish:[.45,.78,.79],accent:[.62,.65,.38],detail:1},
  raptor:{hull:[.34,.345,.36],finish:[.235,.89,.95],accent:[.95,.055,.085],detail:1},
  sentinel:{hull:[.47,.53,.59],finish:[.35,.81,.88],accent:[.17,.54,.88],detail:1},
@@ -171,4 +172,4 @@ export function canvasMetalColor(hex,normal,material,accent=false,camouflageColo
 }
 
 // Opaque tinted canopy shading, not a transparent interior or a new camera mode.
-export const COCKPIT_TINTS=Object.freeze({interceptor:[.10,.21,.33],assault:[.12,.24,.31],heavy:[.095,.19,.23],raptor:[.075,.13,.22],sentinel:[.12,.27,.39],falcon:[.18,.22,.25],renegade:[.075,.13,.22]});
+export const COCKPIT_TINTS=Object.freeze({interceptor:[.10,.21,.33],assault:[.12,.24,.31],heavy:[.095,.19,.23],raptor:[.075,.13,.22],sentinel:[.12,.27,.39],falcon:[.18,.22,.25],renegade:[.075,.13,.22],turtle:[.10,.28,.32]});

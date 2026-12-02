@@ -1,3 +1,4 @@
+import {TURTLE_LIGHTS} from './turtle-spec.js?v=1';
 import {TITAN_NAV} from './titan-geometry.js?v=1';
 
 const titanNav = TITAN_NAV[1];
@@ -8,6 +9,7 @@ const mediumLights = [[2.85,-.13,-2.62],[1.35,.47,-2.48]];
 // One wing marker and one white LED mount per side, in local hull coordinates.
 const mounts = {
  procedural:{
+  turtle:TURTLE_LIGHTS,
   interceptor:compactLights,
   assault:mediumLights,
   heavy:[titanNav,[4.65,.47,-1.75]],
@@ -23,6 +25,7 @@ const mounts = {
   sentinel:[[4.55,-.51,-1.90],[.66,1.06,-2.36]]
  },
  canvas:{
+  turtle:TURTLE_LIGHTS,
   interceptor:[[2.35,-.15,-3.04],[1.38,-.05,-2.38]],
   assault:[[2.88,-.14,-2.52],[1.63,-.04,-2.13]],
   heavy:[[5.55,.39,-1.55],[4.63,.40,-1.75]],

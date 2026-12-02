@@ -2,6 +2,7 @@
 export const PLASMA_PROFILES=Object.freeze({
  interceptor:{width:.80,length:1.04,color:[.18,.68,1]},
  assault:{width:.92,length:1.00,color:[.24,.72,1]},
+ turtle:{width:1.13,length:.93,color:[.26,.76,1]},
  heavy:{width:1.10,length:1.14,color:[.29,.70,1]},
  raptor:{width:.93,length:1.08,color:[.22,.55,1]},
  sentinel:{width:1.03,length:.92,color:[.18,.80,1]},
