@@ -1,4 +1,5 @@
 // Cinematic background, deliberately not an astronomically scaled solar system.
+// Real albedo imagery and visual rotations are in planet-materials.js; physical positions remain unchanged.
 export const SUN=[2600,700,-3400];
 export const CELESTIAL=[
  {name:'Earth',pos:[-1900,-650,-2500],radius:820,kind:2,color:[1,1,1],cpu:['#2365a1','#bde3fc']},

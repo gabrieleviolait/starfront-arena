@@ -1,0 +1,83 @@
+// New material kinds are isolated from ship and interior shaders.
+export const PLANET_KIND=Object.freeze({surface:27,clouds:28,atmosphere:29,rings:30});
+export const PLANET_UNIFORMS='uPlanetMap uNightMap uCloudMap uPlanetMode uPlanetReady uNightReady uCloudReady uPlanetAngle uAtmosphereTint uPlanetAxis uPlanetSun';
+export const PLANET_GLSL=`
+uniform sampler2D uPlanetMap,uNightMap,uCloudMap;
+uniform float uPlanetMode,uPlanetReady,uNightReady,uCloudReady,uPlanetAngle;
+uniform vec3 uAtmosphereTint,uPlanetAxis,uPlanetSun;
+vec2 planetUV(vec3 q,float rotation){
+ q=normalize(q);
+ return vec2(atan(q.z,q.x)/6.2831853+.5+rotation,.5-asin(clamp(q.y,-1.,1.))/3.14159265);
+}
+vec3 planetLight(vec3 surface,float day){
+ return surface*(.035+.965*pow(max(day,0.),.64));
+}
+`;
+export const PLANET_SURFACE_GLSL=`
+if(uKind>=27.&&uKind<=30.){
+ vec3 q=normalize(vLocal),solar=normalize(uPlanetSun),v=normalize(view);
+ float day=dot(normal,solar),facing=dot(normal,v);
+ vec2 uv=planetUV(q,uPlanetAngle);
+ if(uKind==29.){
+  if(facing<=0.)discard;
+  float edge=pow(1.-clamp(facing,0.,1.),3.0);
+  float illumination=.07+.93*smoothstep(-.25,.45,day);
+  gl_FragColor=vec4(uAtmosphereTint,edge*illumination*.64);return;
+ }
+ if(uKind==30.){
+  float r=length(vLocal.xz);
+  float stripe=texture2D(uPlanetMap,vec2(clamp((r-1.28)/.90,0.,1.),.5)).a;
+  vec3 ring=texture2D(uPlanetMap,vec2(clamp((r-1.28)/.90,0.,1.),.5)).rgb;
+  float bands=.62+.38*sin(r*192.+sin(r*71.)*2.);
+  float gap=1.-.94*(1.-smoothstep(.012,.035,abs(r-1.88)));
+  if(uPlanetReady<.5){stripe=.72*gap;ring=vec3(.69,.60,.45)*bands;}
+  float shadow=dot(q,solar); // computed below in world-relative ring space
+  vec3 radial=normalize(vWorld-uEye); // view retained for angled ring shading
+  float l=.23+.77*abs(dot(normal,solar));
+  gl_FragColor=vec4(ring*l,stripe*.89);return;
+ }
+ if(facing<=0.)discard;
+ if(uKind==28.){
+  float density=texture2D(uCloudMap,uv).r;
+  density=smoothstep(.13,.88,density);
+  vec3 cloud=vec3(.91,.95,1.)*(.04+.96*pow(max(day,0.),.60));
+  gl_FragColor=vec4(cloud,density*.88);return;
+ }
+ vec3 albedo=texture2D(uPlanetMap,uv).rgb;
+ // Sun is self-luminous, other bodies share the same scene light direction.
+ if(uPlanetMode==1.){
+  vec3 heat=mix(vec3(1.,.51,.18),vec3(1.,.95,.80),dot(albedo,vec3(.299,.587,.114)));
+  gl_FragColor=vec4(heat*(.74+.26*max(facing,0.)),1.);return;
+ }
+ vec3 color=planetLight(albedo,day);
+ float rim=pow(1.-clamp(facing,0.,1.),3.5);
+ if(uPlanetMode==2.){
+  // Infer water mask from the actual albedo, not random geography.
+  float water=smoothstep(.015,.13,albedo.b-max(albedo.r,albedo.g));
+  float cloudShadow=uCloudReady>.5?texture2D(uCloudMap,uv+vec2(.002,-.002)).r:0.;
+  float spec=pow(max(dot(normal,normalize(solar+v)),0.),76.)*water*(1.-cloudShadow);
+  color*=1.-cloudShadow*.23*smoothstep(0.,.3,day);
+  color+=vec3(.53,.73,.96)*spec*.56;
+  if(uNightReady>.5)color+=texture2D(uNightMap,uv).rgb*(1.-smoothstep(-.19,.07,day))*.70;
+ }
+ if(uPlanetMode==3.){
+  // Subtle albedo relief on the rocky bodies, retaining the actual map.
+  float rock=dot(albedo,vec3(.299,.587,.114));
+  float sampleX=dot(texture2D(uPlanetMap,uv+vec2(.0015,0.)).rgb,vec3(.299,.587,.114));
+  color*=clamp(1.+(rock-sampleX)*1.5,.75,1.25);
+ }
+ color+=uAtmosphereTint*rim*smoothstep(-.2,.5,day)*.18;
+ gl_FragColor=vec4(clamp(color,0.,1.),1.);return;
+}
+`;
+export const PLANET_VISUALS=Object.freeze({
+ Earth:{mode:2,angle:.08,rate:.00065,air:[.16,.46,1],shell:1.021},
+ Moon:{mode:3,angle:.21,rate:.00018,air:[0,0,0]},
+ Mars:{mode:3,angle:.30,rate:.00055,air:[.69,.28,.13],shell:1.009},
+ Jupiter:{mode:0,angle:.06,rate:.0011,air:[.37,.28,.19],shell:1.006},
+ Saturn:{mode:0,angle:.11,rate:.0009,air:[.42,.34,.23],shell:1.006},
+ Neptune:{mode:0,angle:.25,rate:.00072,air:[.13,.37,.73],shell:1.009},
+ Sun:{mode:1,angle:0,rate:.00022,air:[0,0,0]}
+});
+export const planetAngle=(name,time)=>{const p=PLANET_VISUALS[name];return ((p.angle+time*p.rate)%1+1)%1;};
+export function planetLOD(projectedRadius,quality=1){return quality<.8?0:projectedRadius>125?2:projectedRadius>40?1:0;}

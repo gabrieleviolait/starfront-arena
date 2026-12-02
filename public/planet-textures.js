@@ -1,0 +1,86 @@
+// Local CC BY 4.0 Solar System Scope imagery. No runtime third-party calls.
+export const PLANET_TEXTURES=Object.freeze({
+ Earth:'earth.jpg',Moon:'moon.jpg',Mars:'mars.jpg',Jupiter:'jupiter.jpg',
+ Saturn:'saturn.jpg',Neptune:'neptune.jpg',Sun:'sun.jpg',
+ Clouds:'earth-clouds.jpg',Night:'earth-night.jpg',Rings:'saturn-rings.png'
+});
+export const textureURL=name=>new URL('./assets/planets/'+PLANET_TEXTURES[name],import.meta.url).href;
+export function textureDimensions(width,height,max=2048){
+ const pot=n=>2**Math.floor(Math.log2(Math.max(1,n)));
+ const scale=Math.min(1,max/Math.max(width,height));
+ return [pot(width*scale),pot(height*scale)];
+}
+export function createPlanetTextures(gl){
+ const records=new Map(),max=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+ function request(name){
+  if(records.has(name))return records.get(name);
+  if(!PLANET_TEXTURES[name])return null;
+  const entry={texture:gl.createTexture(),ready:false,error:false};records.set(name,entry);
+  gl.bindTexture(gl.TEXTURE_2D,entry.texture);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  const image=new Image();
+  image.onload=()=>{
+   try{
+    const [w,h]=textureDimensions(image.width,image.height,Math.min(max,2048));
+    let source=image;
+    if(w!==image.width||h!==image.height){source=document.createElement('canvas');source.width=w;source.height=h;source.getContext('2d').drawImage(image,0,0,w,h);}
+    const active=gl.getParameter(gl.ACTIVE_TEXTURE),prev=gl.getParameter(gl.TEXTURE_BINDING_2D),flip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
+    try{
+     gl.bindTexture(gl.TEXTURE_2D,entry.texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+     gl.generateMipmap(gl.TEXTURE_2D);entry.ready=true;
+    }finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);gl.bindTexture(gl.TEXTURE_2D,prev);gl.activeTexture(active);}
+   }catch{entry.error=true;}
+  };
+  image.onerror=()=>{entry.error=true;};image.src=textureURL(name);
+  return entry;
+ }
+ function bind(name,unit){
+  gl.activeTexture(gl.TEXTURE0+unit);
+  const entry=request(name);
+  gl.bindTexture(gl.TEXTURE_2D,entry?.texture??null);
+  gl.activeTexture(gl.TEXTURE0);
+  return !!entry?.ready;
+ }
+ return {request,bind};
+}
+// A cached image-backed globe for Canvas fallback; never blocks simulation.
+export function createCanvasPlanets(){
+ const maps=new Map(),disks=new Map();
+ function request(name){
+  if(maps.has(name))return maps.get(name);
+  const entry={data:null};maps.set(name,entry);
+  const img=new Image();
+  img.onload=()=>{try{const c=document.createElement('canvas');c.width=512;c.height=256;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,512,256);entry.data=ctx.getImageData(0,0,512,256).data;}catch{}};
+  img.src=textureURL(name);return entry;
+ }
+ return (name,time,solar,axes,screen,ctx)=>{
+  const data=request(name).data;if(!data)return false;
+  const n=screen.r>130?160:96,key=name+':'+n;
+  let cache=disks.get(key);
+  const sig=[...axes.r,...axes.u,...axes.f,...solar,time*.004];
+  if(!cache||sig.some((v,i)=>Math.abs(v-cache.sig[i])>.035)){
+   const canvas=cache?.canvas||document.createElement('canvas');canvas.width=canvas.height=n;
+   const c=canvas.getContext('2d'),image=c.createImageData(n,n),out=image.data;
+   const turn=time*.004;
+   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const a=2*(x+.5)/n-1,b=1-2*(y+.5)/n,rr=a*a+b*b;if(rr>=1)continue;
+    const z=Math.sqrt(1-rr),v=axes.r.map((q,i)=>q*a+axes.u[i]*b-axes.f[i]*z);
+    const u=((Math.atan2(v[2],v[0])/(2*Math.PI)+.5+turn)%1+1)%1;
+    const vv=.5-Math.asin(Math.max(-1,Math.min(1,v[1])))/Math.PI;
+    const k=(Math.min(255,Math.floor(vv*256))*512+Math.floor(u*512))*4,idx=(y*n+x)*4;
+    const day=Math.max(0,v.reduce((s,q,i)=>s+q*solar[i],0)),light=name==='Sun'?1:.07+.93*Math.pow(day,.65);
+    const rim=name==='Earth'?Math.pow(1-z,3)*Math.max(.15,day):0;
+    for(let i=0;i<3;i++)out[idx+i]=Math.min(255,data[k+i]*light+[18,70,165][i]*rim);
+    out[idx+3]=255;
+   }
+   c.putImageData(image,0,0);cache={canvas,sig};disks.set(key,cache);
+  }
+  ctx.drawImage(cache.canvas,screen.x-screen.r,screen.y-screen.r,screen.r*2,screen.r*2);return true;
+ };
+}

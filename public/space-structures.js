@@ -22,18 +22,20 @@ export const SPACE_SURFACE_GLSL=`
   float rim=pow(1.-clamp(dot(normal,view),0.,1.),3.);
   float spec=max(0.,dot(normal,normalize(solar+view)));
   if(uKind==25.){
-   float grain=fb(vLocal*.10), flecks=n(vLocal*.47);
+   float grain=fb(vLocal*.085), flecks=fb(vLocal*.47), pores=n(vLocal*1.23);
    float layers=.5+.5*sin(dot(vLocal,vec3(.17,-.37,.11))+grain*6.);
    float fractures=1.-smoothstep(.008,.066,abs(n(vLocal*.063)-.51));
-   c*=.53+.47*grain+.19*flecks+.16*layers-.21*fractures;
+   c*=.57+.42*grain+.15*flecks+.14*layers-.26*fractures-.10*smoothstep(.72,.93,pores);
    c+=vec3(.16,.095,.044)*smoothstep(.70,.86,grain)*layers;
-   gl_FragColor=vec4(c*(.30+.83*key+.25*fill)+vec3(.10,.15,.22)*rim*.30,1.);
+   gl_FragColor=vec4(c*(.17+.94*key+.19*fill)+vec3(.10,.15,.22)*rim*.23,1.);
   }else if(uKind==26.){
    vec2 track=abs(fract(vLocal.xz*vec2(.87,1.4))-.5);
    float wires=smoothstep(.43,.49,max(track.x,track.y));
    gl_FragColor=vec4(c*(.42+.64*key+.21*fill)*(1.-.37*wires)+vec3(.39,.50,.65)*pow(spec,42.)*.53,1.);
   }else{
-   float wear=n(vLocal*.68)*.22+fb(vLocal*.068)*.27;
+   float wear=n(vLocal*.68)*.19+fb(vLocal*.068)*.27;
+   float scratches=1.-smoothstep(.012,.043,abs(n(vLocal*vec3(.065,.95,.95))-.50));
+   wear-=scratches*.095;
    vec3 reflected=vec3(.12,.19,.30)*(.27+.73*max(0.,reflect(-view,normal).y));
    gl_FragColor=vec4(c*(.34+.77*key+.30*fill)*(.76+wear)+reflected*.35+vec3(.76,.67,.53)*pow(spec,32.)*.35+reflected*rim*.53,1.);
   }
