@@ -21,20 +21,21 @@ export function cockpitWarning(kind,progress=0,beat=0,distance=Infinity){
   return {interval:.43,tones:[tone(790,790,.22,.21),tone(790,790,.085,.16,.29)]};
  case 'incoming':{
   const urgency=Number.isFinite(distance)?1-Math.max(0,Math.min(1,(distance-22)/230)):0;
-  // Same buzzy lock carrier, sustained without gaps; urgency adds a
-  // moderate pitch increase and fast amplitude flutter, never silence.
-  return {interval:Infinity,tones:[],continuous:{frequency:790+90*urgency,amplitude:.31+.075*urgency,flutter:6+4*urgency,depth:.065+.025*urgency}};
+  // Stable lock-family carrier with a distinctly audible second harmonic.
+  // A shallow, fast keyed emphasis signals launch without a siren sweep
+  // or silent gaps; proximity only increases urgency, not musical pitch.
+  return {interval:Infinity,tones:[],continuous:{frequency:790,amplitude:.36+.07*urgency,flutter:4.8+2.7*urgency,depth:.20+.06*urgency}};
  }
  default:return {interval:Infinity,tones:[]};
  }
 }
 export function createAudio(){
- let ac,master,fx,music,noise,engine,enabled=false,audioRequest=0,next=0,beat=0,voices=0;
+ let ac,master,fx,music,musicDuck,noise,engine,enabled=false,audioRequest=0,next=0,beat=0,voices=0;
  let threat=null,nextThreat=0,incomingBeat=0,lockTarget=null,lockConfirmed=false,nextLock=0,alarmVoices=0;
  const alarms=new Set();
  let inboundAlarm=null;
  const levels={fx:.65,music:.24},last=new Map();
- function init(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio non disponibile');ac=new C();master=ac.createGain();master.gain.value=0;const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=8;master.connect(limiter);limiter.connect(ac.destination);fx=ac.createGain();music=ac.createGain();fx.gain.value=levels.fx;music.gain.value=levels.music;fx.connect(master);music.connect(master);noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;initEngine();}
+ function init(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio non disponibile');ac=new C();master=ac.createGain();master.gain.value=0;const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=8;master.connect(limiter);limiter.connect(ac.destination);fx=ac.createGain();music=ac.createGain();fx.gain.value=levels.fx;music.gain.value=levels.music;fx.connect(master);musicDuck=ac.createGain();musicDuck.gain.value=1;music.connect(musicDuck);musicDuck.connect(master);noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;initEngine();}
  function initEngine(){
  const gain=ac.createGain(),whine=ac.createOscillator(),hum=ac.createOscillator(),w=ac.createGain(),h=ac.createGain();
  gain.gain.value=0;
@@ -111,33 +112,38 @@ export function createAudio(){
   carrier.onended=()=>{alarmVoices--;alarms.delete(item);carrier.disconnect();edge.disconnect();edgeGain.disconnect();filter.disconnect();gain.disconnect();};
   for(const oscillator of [carrier,edge]){oscillator.start(t);oscillator.stop(t+duration+.01);}
  }
+ // Original avionics-style warning. A separate modulation stage ensures
+ // the master envelope always fades to silence, even while the alert pulses.
  function stopInbound(t){
   if(!inboundAlarm)return;
   const a=inboundAlarm;inboundAlarm=null;
   a.gain.gain.cancelScheduledValues(t);
-  a.gain.gain.setTargetAtTime(.0001,t,.009);
-  for(const o of [a.carrier,a.edge,a.flutter])try{o.stop(t+.065);}catch{}
+  a.gain.gain.setTargetAtTime(0,t,.008);
+  musicDuck.gain.setTargetAtTime(1,t,.18);
+  for(const o of [a.carrier,a.edge,a.flutter])try{o.stop(t+.055);}catch{}
  }
  function sustainInbound(pattern,t){
   if(!inboundAlarm){
-   const gain=ac.createGain(),filter=ac.createBiquadFilter(),carrier=ac.createOscillator(),edge=ac.createOscillator(),edgeGain=ac.createGain(),flutter=ac.createOscillator(),depth=ac.createGain();
-   carrier.type='triangle';edge.type='square';flutter.type='sine';edgeGain.gain.value=.18;
-   filter.type='lowpass';filter.frequency.value=2750;filter.Q.value=.55;
-   gain.gain.value=.0001;depth.gain.value=0;
+   const gain=ac.createGain(),mod=ac.createGain(),filter=ac.createBiquadFilter(),carrier=ac.createOscillator(),edge=ac.createOscillator(),edgeGain=ac.createGain(),flutter=ac.createOscillator(),depth=ac.createGain();
+   // Clean fundamental + restrained harmonic: dry intercom-like tone,
+   // no sci-fi glissando and no harsh square-wave buzzer.
+   carrier.type='sine';edge.type='sine';flutter.type='triangle';edgeGain.gain.value=.29;
+   filter.type='bandpass';filter.frequency.value=1120;filter.Q.value=.72;
+   gain.gain.value=0;mod.gain.value=1;depth.gain.value=0;
    carrier.connect(filter);edge.connect(edgeGain);edgeGain.connect(filter);
-   flutter.connect(depth);depth.connect(gain.gain);filter.connect(gain);gain.connect(fx);
-   const item={gain,filter,carrier,edge,edgeGain,flutter,depth};inboundAlarm=item;
-   carrier.onended=()=>{for(const n of [carrier,edge,edgeGain,filter,flutter,depth,gain])n.disconnect();};
-   for(const o of [carrier,edge])o.frequency.value=pattern.frequency;
+   flutter.connect(depth);depth.connect(mod.gain);
+   filter.connect(mod);mod.connect(gain);gain.connect(fx);
+   const item={gain,mod,filter,carrier,edge,edgeGain,flutter,depth};inboundAlarm=item;
+   carrier.onended=()=>{for(const n of [carrier,edge,edgeGain,filter,flutter,depth,mod,gain])n.disconnect();};
+   carrier.frequency.value=pattern.frequency;edge.frequency.value=pattern.frequency*2;
    flutter.frequency.value=pattern.flutter;
    for(const o of [carrier,edge,flutter])o.start(t);
+   musicDuck.gain.setTargetAtTime(.42,t,.045);
   }
   const a=inboundAlarm;
-  a.gain.gain.setTargetAtTime(pattern.amplitude,t,.035);
-  a.depth.gain.setTargetAtTime(pattern.depth,t,.04);
-  a.carrier.frequency.setTargetAtTime(pattern.frequency,t,.06);
-  a.edge.frequency.setTargetAtTime(pattern.frequency,t,.06);
-  a.flutter.frequency.setTargetAtTime(pattern.flutter,t,.08);
+  a.gain.gain.setTargetAtTime(pattern.amplitude,t,.012);
+  a.depth.gain.setTargetAtTime(pattern.depth,t,.025);
+  a.flutter.frequency.setTargetAtTime(pattern.flutter,t,.065);
  }
  function clearAlarms(t){
   stopInbound(t);
