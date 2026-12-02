@@ -8,9 +8,9 @@ import {PROFILES} from '../public/ship-radar.js';
 import {PLASMA_PROFILES} from '../public/plasma.js';
 import {readFileSync} from 'node:fs';
 test('Renegade is a seventh independent selectable and networked class',()=>{
- assert.equal(FLIGHT_VERSION,32);assert.equal(Object.keys(SHIPS).length,7);
+ assert.equal(FLIGHT_VERSION,33);assert.equal(Object.keys(SHIPS).length,7);
  const p=spawn(makeWorld(),'r','R','renegade');
- assert.equal(p.ship,'renegade');assert.equal(p.hp,105);assert.equal(p.shield,75);
+ assert.equal(p.ship,'renegade');assert.equal(p.hp,105);assert.equal(p.shield,85);
  assert.ok(SHIPS.renegade.turn>SHIPS.raptor.turn&&SHIPS.renegade.damage<SHIPS.raptor.damage);
  for(const lookup of [SHIP_MATERIALS,COCKPIT_TINTS,PROFILES,PLASMA_PROFILES,ATTACK_RANGES])assert.ok(lookup.renegade);
  for(const mode of ['asset','procedural','canvas']){
@@ -23,3 +23,5 @@ test('Renegade is a seventh independent selectable and networked class',()=>{
  assert.match(renderer,/\['renegade','raven',9.4\]/);
  assert.match(renderer,/if\(legacy\)\{/);
 });
+
+test('Raptor and Renegade revised flight balance',()=>{const r=SHIPS.raptor,n=SHIPS.renegade;assert.deepEqual([r.speed,r.boost,r.turn,r.shield,r.hp,r.damage],[74,144,1.68,70,92,38]);assert.deepEqual([n.speed,n.boost,n.turn,n.shield,n.hp,n.damage],[80,152,1.78,85,105,27]);});
