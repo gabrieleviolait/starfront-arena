@@ -13,7 +13,7 @@ import {SHIPS,makeWorld,spawn,setInput,snapshot,makeMatch,joinMatch,stepMatch,ma
 import {laserSightStatus} from './laser-sight.js?v=21';
 import {setupShipRadar} from './ship-radar.js?v=19';
 import {createTutorial} from './tutorial.js?v=25';
-import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js?v=3';
+import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js?v=4';
 import {createRenderer} from './render.js?v=57';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {advanceParticles,deckBurst,destructionBurst,sparks} from './ship-destruction.js';

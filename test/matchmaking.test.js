@@ -15,3 +15,10 @@ test('matchmaker prefers occupied active rooms, excludes full rooms and prefers 
  assert.ok(rankRooms(r).every(x=>x.map!=='space'));
  assert.equal(rankRooms([r[0],{...r[1],joined:0,connected:1,phase:'waiting'}])[0].map,'arctic');
 });
+
+test('empty arenas retain a random map choice and manual channel constraints',()=>{
+ const empty=roomCandidates('auto','alpha').map(r=>({...r,joined:0,connected:0,phase:'waiting'}));
+ let n=0;assert.equal(rankRooms(empty,()=>++n)[0].map,empty[0].map);
+ n=0;assert.equal(rankRooms(empty,()=>--n)[0].map,empty.at(-1).map);
+ assert.ok(rankRooms(empty).every(r=>r.room==='alpha'));
+});

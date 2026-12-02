@@ -367,3 +367,6 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 .match-table .team-heading th{position:static;text-align:left;color:var(--team-color);background:#142333;border-top:1px solid var(--team-color);padding:7px}.match-table tr[data-team] td:first-child{color:var(--team-color)}
 #scores>div[data-team] span{border-left:2px solid var(--team-color);padding-left:5px}
 @media(max-width:850px){.match-mode-control{width:min(200px,100%)}.match-mode-control select{font-size:10px;padding:5px}.orbit-interface{gap:5px}}
+
+.match-mode-control{touch-action:manipulation}.match-mode-control select{cursor:pointer;touch-action:manipulation}
+@media(max-width:900px){.hangar-orbit{height:clamp(280px,43vh,380px)}}
