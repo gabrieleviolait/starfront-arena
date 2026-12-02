@@ -127,7 +127,7 @@ for(const z of [-850,830]){
   box(x-w,x+w,F+65,F+69,z+s*27-2,z+s*27+2,'gold');
  }
 }
-for(const [x,z] of [[-280,-790],[-280,-50],[170,760],[170,205],[600,900],[600,-850]]){
+for(const [x,z] of [[-280,-790],[-280,-50],[80,760],[260,205],[600,900],[600,-850]]){
  const size=10+random()*5,height=105+random()*42;
  taper(x,z,F,F+9,size*1.65,size*1.65,.85,'limestone');
  taper(x,z,F+9,F+height,size,size,.65,'column');
