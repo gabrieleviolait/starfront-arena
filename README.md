@@ -238,3 +238,6 @@ Recessed glacier and iceberg panels preserve original convex collision bounds an
 
 ### Selva del Sole — anchored sconces and forest/masonry refinement
 Replaced floating temple torches with wall-validated bronze sconces and local light positions generated from the same fixtures. Smooth radial timber normals, multi-scale bark, root moss, connected terminal twigs and porous multi-layer crowns improve close-range forest visuals. Stone uses irregular joints, worn bevels, mineral grain and damp staining. Static batches and collision geometry are retained; all geometry is procedural. Browser/GPU visual confirmation remains necessary.
+
+### Combat assists (protocol 39)
+A pilot earns one assist per victim destroyed within 5 simulation seconds of their most recent actual shield or hull damage. All eligible contributors except the killer qualify, including deaths from terrain impacts and hazards. Protected or zero-damage hits do not count. Damage history clears on death and on player removal; a round reset clears all scores. Live and final standings show K/A/D, ranking by kills, then assists, then fewer deaths. Deploy Worker and Pages together.
