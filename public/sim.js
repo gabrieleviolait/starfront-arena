@@ -3,7 +3,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=3';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=2';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=40;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=41;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:96,boost:182,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:90,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -213,6 +213,14 @@ export function updateBank(p,i,dt,time=0){
   fit(lo);p.bankRate=0;
  }
 }
+// Arcade atmospheric flight: thrust balances gravity/drag along the flight axis.
+export const CLIMB_LOSS=.25, DIVE_GAIN=.30;
+export const hasAtmosphericFlight=map=>map==='city'||map==='arctic'||map==='jungle'||map==='egypt';
+export function gravitySpeedFactor(map,forwardY){
+ if(!hasAtmosphericFlight(map))return 1;
+ const y=clamp(forwardY,-1,1);
+ return 1-y*(y>=0?CLIMB_LOSS:DIVE_GAIN);
+}
 export function drive(p,i,dt,time=0){const s=SHIPS[p.ship];if(p.stopped&&(i.resumeFlight||i.throttle>.35||i.boost))p.stopped=false;if(!p.stopped)updateBank(p,i,dt,time);let b=basis(p.yaw,p.pitch,p.roll);if(p.anchored){p.vel=[0,0,0];p.boosting=false;return b}const cooling=(p.boostOverheat||0)>1e-8;p.boostOverheat=Math.max(0,(p.boostOverheat||0)-dt);if(p.boostOverheat<1e-8)p.boostOverheat=0;let boost=!p.stopped&&i.boost&&!cooling&&p.energy>0&&i.throttle>-.45;p.energy=clamp(p.energy+(boost?-BOOST_DRAIN:BOOST_RECHARGE)*dt,0,100);if(boost&&p.energy<=1e-8){p.energy=0;p.boostOverheat=BOOST_OVERHEAT;boost=false}p.boostLocked=p.boostOverheat>0;p.boosting=boost;const throttle=clamp(.32+i.throttle*.68,0,1),blendTarget=boost?1:0;let blend=clamp(p.boostBlend||0,0,1);blend+=(blendTarget-blend)*(1-Math.exp(-dt*(boost?5.5:2.7)));if(blend<.001)blend=0;p.boostBlend=blend;
 if(p.stopped){
  p.wallReleaseTime=0;p.wallReleaseNormal=null;
@@ -223,7 +231,11 @@ if(p.stopped){
  p.pos=moved.pos;p.vel=moved.vel;return b;
 }
 const normalSpeed=s.speed*throttle,boostSpeed=s.boost*Math.max(.85,throttle),targetSpeed=normalSpeed+(boostSpeed-normalSpeed)*blend;
-let wanted=mul(b.f,Math.max(s.minSpeed,targetSpeed));
+const gravityFactor=gravitySpeedFactor(p.map,b.f[1]);
+// Keep level-flight stats exact. Dive acceleration builds through the existing
+// exponential engine response instead of injecting an instantaneous speed jump.
+const minimum=s.minSpeed*Math.min(1,gravityFactor);
+let wanted=mul(b.f,Math.max(s.minSpeed,targetSpeed)*gravityFactor);
 p.wallReleaseTime=Math.max(0,(p.wallReleaseTime||0)-dt);
 const normal=p.wallReleaseNormal;
 if(!p.wallReleaseTime||!normal||dot(b.f,normal)>.15){p.wallReleaseTime=0;p.wallReleaseNormal=null;}
@@ -235,7 +247,7 @@ if(releasing){
 const response=throttle===0?8:s.response+(s.boostResponse-s.response)*blend;
 p.vel=add(p.vel,mul(sub(wanted,p.vel),1-Math.exp(-dt*response)));
 const forwardSpeed=dot(p.vel,b.f);
-if(!releasing&&forwardSpeed<s.minSpeed)p.vel=add(p.vel,mul(b.f,s.minSpeed-forwardSpeed));
+if(!releasing&&forwardSpeed<minimum)p.vel=add(p.vel,mul(b.f,minimum-forwardSpeed));
 const moved=moveShipOnMap(p,p.pos,p.vel,dt,time);
 p.wallContact=moved.obstacle??moved.hit;
 p.impactSpeed=hasCover(p.map)&&p.wallContact?length(sub(p.vel,moved.vel)):0;
@@ -474,8 +486,9 @@ function botInput(w,p,targetLoads){
     flight.waypoint=null;
   }
   const speed=s.speed*(carrier?.64:.91);
+  const safetySpeed=hasAtmosphericFlight(p.map)?Math.max(speed*gravitySpeedFactor(p.map,forward[1]),length(p.vel)):speed;
   const margin=s.radius+4;
-  const lookahead=speed*(carrier?.75:1)+10;
+  const lookahead=safetySpeed*(carrier?.75:1)+10;
   if(visible&&w.time>=flight.breakUntil){
     const closing=dot(sub(p.vel,target.vel),unit(offset));
     const breakRange=(carrier?30:54)+clamp(closing,0,100)*(carrier?.25:.35);
@@ -506,7 +519,7 @@ function botInput(w,p,targetLoads){
     const route=sub(flight.waypoint,p.pos);
     if(length(route)>0)preferred=unit(route);
   }
-  const passing=botTraffic(w,p,forward,preferred,speed);
+  const passing=botTraffic(w,p,forward,preferred,safetySpeed);
   const course=breaking&&passing===preferred?preferred:clearCourse(p,passing,forward,lookahead,margin,w.time);
 
   // Choose the equivalent Euler branch closest to the bot's current
@@ -527,7 +540,7 @@ function botInput(w,p,targetLoads){
     pitch:clamp(pitch*2,-1,1),
     throttle,
     boost:!carrier&&visible&&!breaking&&coastingClear&&distance>260&&alignment>.97&&p.energy>(p.boosting?22:45)&&
-      flightClear(p,add(p.pos,mul(course,s.boost*.9)),margin,w.time),
+      flightClear(p,add(p.pos,mul(course,s.boost*.9*gravitySpeedFactor(p.map,course[1]))),margin,w.time),
     fire:onAttack&&distance<ATTACK_RANGES[p.ship].laser*.65&&dot(forward,aim)>.998,
     missile:onAttack&&distance<ATTACK_RANGES[p.ship].missile*.9&&p.lockId===target.id,
   };

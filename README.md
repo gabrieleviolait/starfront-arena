@@ -255,3 +255,6 @@ Both species now use their original snowy LOD1 as the sole visual source. The se
 
 ### Combat contact colors
 Forward HUD: yellow hostile/charging/cooldown, red only for the current unprotected fully locked hostile when the missile cooldown has expired, green for allies. Radar, rear view and off-screen threat arrows retain red for incoming lock/tail threats; ordinary contacts are yellow. Incoming missiles and hazard warnings retain their existing colors. Client-only UI change; protocol unchanged.
+
+### Atmospheric speed and gravity (protocol 41)
+Neon Ruins, Fiordo Boreale, Selva del Sole and Sun of Khemet apply a continuous inclination-based arcade gravity/drag factor to cruise, boost and minimum-speed target. Level speed stays at the published ship values; vertical climb targets 75%, vertical dive 130%, using the forward vector's world-Y component (including inverted flight). Existing exponential thrust response prevents sudden dive acceleration. Open Space and enclosed Leviathan are unchanged. STOP remains powered hover, not free fall; collision damage, energy, missile stats and ship values unchanged. Bot lookahead accounts for dive speed and HUD gauge supports the increased maximum. Deploy Worker and Pages together.
