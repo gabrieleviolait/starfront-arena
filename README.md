@@ -223,3 +223,6 @@ Existing astronomical textures preserved. Six geological families have distinct 
 
 ### Titan and Sentinel durability (protocol 36)
 Titan now has 200 hull and 185 shield. Sentinel now has 135 hull and retains 185 shield, with higher speed and agility than Titan. All other ship parameters are unchanged. Deploy Worker and Pages together.
+
+### Interceptor, Scout and Assault fine tuning (protocol 37)
+Viper base/boost speed 96/182 (previously 100/190), Falcon 92/176 (previously 88/168), Raven shield 90 (previously 85). All other ship parameters are unchanged. Deploy Worker and Pages together.
