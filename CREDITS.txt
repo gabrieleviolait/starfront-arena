@@ -1,0 +1,4 @@
+Devil Hawk by ramieous
+Source: https://sketchfab.com/3d-models/devil-hawk-992dbeaf7ef24543bc729f24bc0922c2
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: simplified geometry, centered and rotated, base-color texture sampled into vertex colors; PBR maps removed.
