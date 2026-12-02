@@ -25,7 +25,7 @@ test('radar displays its horizontal diameter and plots contacts up to the radius
   const {size,x,y}=navigationLayout(w,h,touch);
   const contacts=[],labels=[];
   const ctx=new Proxy({
-   fillRect(...rect){if(this.fillStyle==='#ff8b7b')contacts.push(rect)},
+   fillRect(...rect){if(this.fillStyle==='#ffe264')contacts.push(rect)},
    fillText(label){labels.push(label)}
   },{get(target,key){return target[key]??(()=>{})}});
   const me={id:'me',pos:[0,0,0],yaw:0};

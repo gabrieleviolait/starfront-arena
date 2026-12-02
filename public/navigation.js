@@ -1,3 +1,4 @@
+import {CONTACT_COLORS,contactState} from './contact-colors.js?v=1';
 import {SPACE_RADIUS,CARRIER_BOUNDS,VOLUMES,PASSAGES} from './maps.js';
 import {DOME_ROOM} from './carrier-dome.js';
 import {CITY_EXTENT,CITY_BUILDINGS,CITY_BRIDGES} from './city-map.js';
@@ -33,7 +34,7 @@ export function drawNavigation(ctx,me,players,map,w,h,touch,time=0,bottom){
   const dx=p.pos[0]-me.pos[0],dz=p.pos[2]-me.pos[2];
   if(Math.hypot(dx,dz)>range)continue;
   const px=(dx*cos+dz*sin)*scale,py=(-dx*sin+dz*cos)*scale;
-  ctx.fillStyle='#ff8b7b';ctx.fillRect(rx+px-2,ry+py-2,4,4);
+  ctx.fillStyle=CONTACT_COLORS[contactState(me,p)];ctx.fillRect(rx+px-2,ry+py-2,4,4);
  }
  ctx.fillStyle='#b8f5ff';ctx.beginPath();ctx.moveTo(rx,ry-5);ctx.lineTo(rx+3,ry+4);ctx.lineTo(rx-3,ry+4);ctx.closePath();ctx.fill();ctx.fillStyle='#b3d2e6';ctx.fillText('RADAR Ø '+(range*2)+' u',rx,y+size+13,touch?size+5:undefined);
  const gx=x+size+gap;ctx.translate(gx,y);ctx.fillStyle='#071422e8';ctx.fillRect(0,0,size,size);ctx.strokeStyle='#6297b5a0';ctx.strokeRect(.5,.5,size-1,size-1);ctx.save();ctx.beginPath();ctx.rect(1,1,size-2,size-2);ctx.clip();

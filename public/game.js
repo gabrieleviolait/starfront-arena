@@ -2,7 +2,8 @@ import {launchDurations,launchVisual,launchOrbit} from './launch-transition.js';
 import {createShipPresentation} from './ship-presentation.js?v=1';
 const shipPresentation=createShipPresentation();
 import {createAudio} from './audio.js?v=6';
-import {drawNavigation} from './navigation.js?v=10';
+import {drawNavigation} from './navigation.js?v=11';
+import {CONTACT_COLORS,contactState,hudContactState,missileReady} from './contact-colors.js?v=1';
 import {arcticZone} from './arctic-map.js';
 import {jungleZone} from './jungle-map.js';
 import {egyptZone} from './egypt-map.js?v=2';
@@ -590,20 +591,6 @@ function drawLaserReticle(x,y,muzzle,state){
  ctx.restore();
 }
 
-// Contact IFF: green is reserved for explicit future teams; free-for-all remains hostile.
-const CONTACT_COLORS={ally:'#62f5a1',enemy:'#ffe264',threat:'#ff5267'};
-function contactState(me,p){
- const myTeam=me.teamId??me.team,otherTeam=p.teamId??p.team;
- if(myTeam!=null&&myTeam!==''&&otherTeam===myTeam)return 'ally';
- if(p.lockId===me.id&&p.lockTime>0)return 'threat';
- // A close ship behind us, with its nose trained on us, is a probable tail.
- const delta=sub(p.pos,me.pos),dist=length(delta);
- if(!p.stopped&&dist>0&&dist<=180){
-  const direction=mul(delta,1/dist),forward=basis(me.yaw,me.pitch,me.roll).f;
-  if(dot(direction,forward)<-.55&&dot(mul(direction,-1),basis(p.yaw,p.pitch,p.roll).f)>.92)return 'threat';
- }
- return 'enemy';
-}
 function contactProjection(v,pos){
  const p=v.project(pos),pad=touch?25:38;
  return p&&p.x>=pad&&p.x<=v.width-pad&&p.y>=80&&p.y<=v.height-65?p:null;
@@ -611,7 +598,7 @@ function contactProjection(v,pos){
 function drawHud(me,players,v,mapTime,rearView){let w=v.width,h=v.height,dpr=Math.min(devicePixelRatio||1,1.25,Math.sqrt(1500000/(w*h)));if(hud.width!==Math.round(w*dpr)||hud.height!==Math.round(h*dpr)){hud.width=Math.round(w*dpr);hud.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(!flying()||!me||me.id!==myId)return;if(!rearView)drawSpeedLines(me,w,h);const b=basis(me.yaw,me.pitch,me.roll);
  const cx=w/2,cy=h/2;
  ctx.lineWidth=1.5;
- ctx.font='600 12px monospace';ctx.textAlign='center';const authoritative=typeof me.lockTime==='number';const target=rearView||me.stopped?null:authoritative?players.find(p=>p.id===me.lockId&&!p.dead):findLock(players,me,b,mapTime);const progress=authoritative?clamp(me.lockTime,0,1):0;for(const p of players){if(p.id===me.id||p.dead||!mapLineClear(activeMap,v.eye,p.pos,mapTime))continue;let delta=sub(p.pos,me.pos),dist=length(delta),pr=contactProjection(v,p.pos),lock=p.id===target?.id;if(!pr)continue;let size=clamp(3.8*1.38/pr.z*h/2,11,45);const state=contactState(me,p),color=CONTACT_COLORS[state];ctx.strokeStyle=color;ctx.strokeRect(pr.x-size,pr.y-size,size*2,size*2);if(lock&&progress>0){ctx.beginPath();ctx.arc(pr.x,pr.y,size+8,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);ctx.strokeStyle=progress>=1?'#8deaff':'#ffc775';ctx.stroke();}ctx.fillStyle=color;ctx.fillText(p.name+(p.bot?' [BOT]':''),pr.x,pr.y-size-6);ctx.fillText(Math.round(dist)+'u',pr.x,pr.y+size+13);ctx.fillStyle=color;ctx.fillRect(pr.x-size,pr.y+size+3,size*2*clamp(p.hp/SHIPS[p.ship].hp,0,1),2)}
+ ctx.font='600 12px monospace';ctx.textAlign='center';const authoritative=typeof me.lockTime==='number';const target=rearView||me.stopped||me.dead?null:authoritative?players.find(p=>p.id===me.lockId&&!p.dead&&!p.protect&&contactState(me,p)!=='ally'):findLock(players,me,b,mapTime);const ready=missileReady(me,target);const progress=authoritative?clamp(me.lockTime,0,1):0;for(const p of players){if(p.id===me.id||p.dead||!mapLineClear(activeMap,v.eye,p.pos,mapTime))continue;let delta=sub(p.pos,me.pos),dist=length(delta),pr=contactProjection(v,p.pos),lock=p.id===target?.id;if(!pr)continue;let size=clamp(3.8*1.38/pr.z*h/2,11,45);const state=hudContactState(me,p,rearView),color=CONTACT_COLORS[state];ctx.strokeStyle=color;ctx.strokeRect(pr.x-size,pr.y-size,size*2,size*2);if(lock&&progress>0){ctx.beginPath();ctx.arc(pr.x,pr.y,size+8,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);ctx.strokeStyle=ready?CONTACT_COLORS.ready:CONTACT_COLORS.enemy;ctx.stroke();}ctx.fillStyle=color;ctx.fillText(p.name+(p.bot?' [BOT]':''),pr.x,pr.y-size-6);ctx.fillText(Math.round(dist)+'u',pr.x,pr.y+size+13);ctx.fillStyle=color;ctx.fillRect(pr.x-size,pr.y+size+3,size*2*clamp(p.hp/SHIPS[p.ship].hp,0,1),2)}
  if(rearView){
   ctx.save();
   ctx.lineWidth=4;
@@ -636,7 +623,7 @@ function drawHud(me,players,v,mapTime,rearView){let w=v.width,h=v.height,dpr=Mat
    ctx.stroke();
   }
  }
- if(target){ctx.fillStyle=progress>=1?'#8deaff':'#ffcb74';ctx.fillText(authoritative?(progress>=1?'MISSILE LOCK · '+target.name:'LOCKING · '+target.name+' '+Math.round(progress*100)+'%'):'TARGET · '+target.name+' · SERVER V0.1',cx,cy+47)}drawNavigation(ctx,me,players,activeMap,w,h,touch,mapTime,radarBottom);if(hasCover(activeMap)&&me.wallContact){ctx.fillStyle='#ffb566';ctx.fillText(activeMap==='carrier'?'CONTATTO SCAFO · CORREGGI ROTTA':'OSTACOLO · CORREGGI ROTTA',w/2,90)}else if(activeMap==='space'&&(Math.hypot(me.pos[0],me.pos[2])>ARENA-70||Math.abs(me.pos[1])>SPACE_ALTITUDE-70)){ctx.fillStyle='#ffb566';ctx.fillText('LIMITE ARENA · INVERTI ROTTA',w/2,90)}if(hitFlash>0){ctx.strokeStyle=`rgba(255,87,64,${hitFlash*2.7})`;ctx.lineWidth=12;ctx.strokeRect(0,0,w,h)}}
+ if(target){ctx.fillStyle=ready?CONTACT_COLORS.ready:CONTACT_COLORS.enemy;ctx.fillText(authoritative?(ready?'MISSILE READY · '+target.name:progress>=1?'LOCK · '+target.name+' · '+Math.max(0,me.missileCd||0).toFixed(1)+'s':'LOCKING · '+target.name+' '+Math.round(progress*100)+'%'):'TARGET · '+target.name,cx,cy+47)}drawNavigation(ctx,me,players,activeMap,w,h,touch,mapTime,radarBottom);if(hasCover(activeMap)&&me.wallContact){ctx.fillStyle='#ffb566';ctx.fillText(activeMap==='carrier'?'CONTATTO SCAFO · CORREGGI ROTTA':'OSTACOLO · CORREGGI ROTTA',w/2,90)}else if(activeMap==='space'&&(Math.hypot(me.pos[0],me.pos[2])>ARENA-70||Math.abs(me.pos[1])>SPACE_ALTITUDE-70)){ctx.fillStyle='#ffb566';ctx.fillText('LIMITE ARENA · INVERTI ROTTA',w/2,90)}if(hitFlash>0){ctx.strokeStyle=`rgba(255,87,64,${hitFlash*2.7})`;ctx.lineWidth=12;ctx.strokeRect(0,0,w,h)}}
 // Actual incoming missile targets and projected hazard crossing time, not generic enemy proximity.
 let hazardWarningAt=-Infinity;
 function drawThreats(me,players,shots,hazards,v,active,mapTime){

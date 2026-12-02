@@ -252,3 +252,6 @@ A collision now preserves impact damage and attempts a swept, short hull-clear s
 
 ### Fiordo Boreale — consistent snow at distance
 Both species now use their original snowy LOD1 as the sole visual source. The separate LOD0/LOD2 geometries are no longer switched in flight, avoiding different snow coverage and crown shapes. Eight azimuth views per species are baked directly from the same LOD1 texture and lighting. Complementary screen-space dither blends mesh/impostor and adjacent views; mipmapped impostors retain snow color and use alpha-aware filtering. Loading remains incremental and the procedural forest is retained until both complete sets are ready. Collision geometry unchanged. Visual/Frame rate testing remains required.
+
+### Combat contact colors
+Forward HUD: yellow hostile/charging/cooldown, red only for the current unprotected fully locked hostile when the missile cooldown has expired, green for allies. Radar, rear view and off-screen threat arrows retain red for incoming lock/tail threats; ordinary contacts are yellow. Incoming missiles and hazard warnings retain their existing colors. Client-only UI change; protocol unchanged.
