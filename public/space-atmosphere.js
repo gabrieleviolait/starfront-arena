@@ -9,7 +9,7 @@ export function spaceStarField(seed=341){
   let y=band?(rand()+rand()+rand()-1.5)*.25:rand()*2-1;
   const k=Math.sqrt(1-y*y),x=Math.cos(a)*k,z=Math.sin(a)*k;
   // Incline the galactic plane instead of a horizontal stripe.
-  const yy=.86*y-.51*z,zz=.51*y+.86*z;
+  const c=Math.cos(.535),d=Math.sin(.535),yy=c*y-d*z,zz=d*y+c*z;
   const brightness=(band?.045:.09)+Math.pow(rand(),3.4)*(band?.60:.86);
   out.push(x*3000,yy*3000,zz*3000,brightness,rand());
  }
