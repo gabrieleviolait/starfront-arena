@@ -1,10 +1,10 @@
 import {SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js';
 // Authoritative ambient encounters. No hazard positions are accepted from clients.
-export const HAZARD_CONFIG={meteorMinDelay:18,meteorMaxDelay:35,cometMinDelay:45,cometMaxDelay:90,maxActive:2,meteorSpeedMin:55,meteorSpeedMax:80,cometSpeedMin:35,cometSpeedMax:55,spawnDistance:SPACE_RADIUS+200,safeRadiusFromPlayers:220,warningTime:1.5};
+export const HAZARD_CONFIG={meteorMinDelay:7,meteorMaxDelay:14,cometMinDelay:18,cometMaxDelay:32,maxActive:6,maxMeteors:4,maxComets:2,meteorSpeedMin:105,meteorSpeedMax:155,cometSpeedMin:70,cometSpeedMax:105,spawnDistance:SPACE_RADIUS+200,safeRadiusFromPlayers:220,warningTime:1.5};
 const sub=(a,b)=>a.map((x,i)=>x-b[i]),add=(a,b)=>a.map((x,i)=>x+b[i]),mul=(a,k)=>a.map(x=>x*k),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),len=a=>Math.hypot(...a);
 const randomBetween=(a,b,rng)=>a+(b-a)*rng();
-export function createHazards(rng=Math.random){return {objects:[],nextId:1,meteorAt:randomBetween(18,35,rng),cometAt:randomBetween(45,90,rng)}}
-export function spawnHazard(w,kind,rng=Math.random){const h=w.hazards,c=HAZARD_CONFIG;if(w.map!=='space'||w.disableHazards||h.objects.length>=c.maxActive)return null;
+export function createHazards(rng=Math.random){return {objects:[],nextId:1,meteorAt:randomBetween(HAZARD_CONFIG.meteorMinDelay,HAZARD_CONFIG.meteorMaxDelay,rng),cometAt:randomBetween(HAZARD_CONFIG.cometMinDelay,HAZARD_CONFIG.cometMaxDelay,rng)}}
+export function spawnHazard(w,kind,rng=Math.random){const h=w.hazards,c=HAZARD_CONFIG;if(w.map!=='space'||w.disableHazards||h.objects.length>=c.maxActive||h.objects.filter(o=>o.kind===kind).length>=(kind==='comet'?c.maxComets:c.maxMeteors))return null;
 const pilots=[...w.players.values()].filter(p=>!p.dead);if(!pilots.length)return null;
 for(let attempt=0;attempt<12;attempt++){const angle=rng()*Math.PI*2,dir=[Math.cos(angle),0,Math.sin(angle)],side=[-dir[2],0,dir[0]],pilot=pilots[Math.floor(rng()*pilots.length)],offset=Math.max(-SPACE_RADIUS*.75,Math.min(SPACE_RADIUS*.75,dot(pilot.pos,side)+randomBetween(-100,100,rng))),y=Math.max(-SPACE_ALTITUDE+25,Math.min(SPACE_ALTITUDE-25,pilot.pos[1]+randomBetween(-50,50,rng)));const pos=add(add(mul(dir,-c.spawnDistance),mul(side,offset)),[0,y,0]);if(pilots.some(p=>len(sub(p.pos,pos))<c.safeRadiusFromPlayers))continue;
 const speed=kind==='comet'?randomBetween(c.cometSpeedMin,c.cometSpeedMax,rng):randomBetween(c.meteorSpeedMin,c.meteorSpeedMax,rng);const obj={id:h.nextId++,kind,pos,vel:mul(dir,speed),radius:kind==='comet'?randomBetween(8,12,rng):randomBetween(6,10,rng),seed:rng(),age:0,life:2*c.spawnDistance/speed+1};h.objects.push(obj);return obj;}return null;}
