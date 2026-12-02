@@ -11,6 +11,7 @@ Choose Viper, Raven, Titan, Raptor or Sentinel. Training is a private, offline m
 | BLOCCA MOUSE | Capture the pointer during flight |
 | W/S | Throttle / slow to minimum |
 | Space | Boost |
+| A / D | Hold manual left/right bank (up to 86°), release to level |
 | Shift | 360° evasive roll, 5s cooldown |
 | 1 | Repair 25% max hull, 27s cooldown |
 | 2 | Restore 35% max shield, 18s cooldown |
@@ -163,3 +164,6 @@ Selective restoration of the pre-fuselage-refinement geometry (2ffe34d), with th
 
 ### Evasive roll (protocol 17)
 Press either Shift key to roll 360° in 0.6 seconds. Incoming homing missiles immediately lose their lock. The cooldown starts when the roll begins and lasts 5 seconds. The flight HUD shows when the roll is ready. Deploy Worker and Pages together for online play.
+
+### Manual bank (protocol 27)
+Hold A/D to bank left/right while preserving forward thrust. With touch, use the inner steering circle and the outer lateral bank annulus. Release to level; near obstacles, leveling waits for clearance. Collision uses three overlapping swept spheres during manual bank (an arcade approximation, not the exact visual mesh). Deploy Worker and Pages together.

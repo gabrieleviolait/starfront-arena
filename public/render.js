@@ -19,7 +19,7 @@ import {LOWER_DECK_PROPS,lowerDeckArcs} from './carrier-lower-deck.js';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,DOME_GLASS,DOME_FRAMES,DOME_FLOOR} from './carrier-dome.js';
 import {CARGO_ROOT} from './carrier-cargo.js';
 import {CARGO_SCENES} from './carrier-cargo-scene.js';
-import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,wreckClearance} from './sim.js?v=11';
+import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,wreckClearance} from './sim.js?v=27';
 import {laserSightCenter} from './laser-sight.js?v=3';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=2';
 
@@ -35,12 +35,12 @@ const DOME_APPROACH=192;
 
 function chasePose(ship,rearView){
  const heavy=ship.ship==='heavy';
- const b=ship.dead?basis(ship.yaw,0,0):basis(ship.yaw,ship.pitch,ship.roll);
+ const b=ship.dead?basis(ship.yaw,0,0):basis(ship.yaw,ship.pitch,ship.roll*(1-.76*Math.abs(ship.bank||0)));
  const distance=heavy?21:17;
  const offset=ship.dead
   ? add(add(mul(b.f,heavy?-23:-18),mul(b.r,8)),mul(b.u,heavy?8.6:7.3))
   : add(mul(b.f,rearView?distance:-distance),mul(b.u,heavy?6.1:5.3));
- const focus=ship.dead?ship.pos:rearView?add(ship.pos,mul(b.f,-120)):laserSightCenter(ship,b);
+ const focus=ship.dead?ship.pos:rearView?add(ship.pos,mul(b.f,-120)):laserSightCenter(ship,basis(ship.yaw,ship.pitch,ship.roll));
  return {b,desired:add(ship.pos,offset),focus};
 }
 

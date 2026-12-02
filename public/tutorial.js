@@ -5,7 +5,7 @@ export function createTutorial(world,playerId,notify=()=>{},{touch=false}={}){
  world.disableHazards=true;
  let phase=0,done=false,revision=0,movement={accelerate:0,turn:0,pitch:0,brake:0},elapsed=0,repairSuccess=0;
  const stages=[
- ['Controllo del velivolo',touch?"Trascina il joystick per virare e cambiare quota. Tieni premuto + per accelerare o − per frenare.":'Accelera con W, frena con S fino alla velocità minima. Usa la barra spaziatrice per il boost. Sposta il mouse dal centro per virare o cambiare quota, riportalo al centro per volare dritto.'],
+ ['Controllo del velivolo',touch?"Cerchio interno: direzione e quota. Spingi lateralmente nella fascia esterna per inclinarti e attraversare varchi stretti. Tieni premuto + o − per la velocità.":'Accelera con W, frena con S fino alla velocità minima. Usa la barra spaziatrice per il boost. Sposta il mouse dal centro per virare o cambiare quota, riportalo al centro per volare dritto. Tieni A o D per inclinare le ali e rilascia per livellarti.'],
  ['Missile: bersaglio statico',touch?"Tieni il drone nel mirino. Quando MISSILI indica AGGANCIATO, tocca il pulsante.":'Mantieni il drone nel mirino fino a LOCKED. Premi F o click destro per lanciare una salva di due missili. Il laser è disabilitato in questa fase.'],
  ['Laser: bersaglio statico',touch?"Mira al secondo drone e tieni premuto LASER.":'Mira al secondo drone e spara con il clic sinistro. Il missile è disabilitato in questa fase.'],
  ['Riparazione dello scafo',touch?"Tocca HP per ripristinare fino al 25% dello scafo.":`Lo scafo è danneggiato. Premi 1 per ripristinare il 25% dei punti vita massimi. Ricarica di ${HP_COOLDOWN} secondi.`],

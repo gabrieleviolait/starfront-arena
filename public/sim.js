@@ -3,7 +3,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=3';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=26;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=27;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:82,shield:60,minSpeed:30,speed:100,boost:190,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:85,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -36,8 +36,8 @@ export function shipRoll(p){
   const progress=isRolling(p)?(ROLL_COOLDOWN-p.rollCd)/ROLL_DURATION:0;
   return p.roll+Math.PI*2*progress;
 }
-export const neutral=()=>({yaw:0,pitch:0,roll:0,throttle:0,strafe:0,lift:0,boost:false,fire:false,missile:false,repairHp:false,repairShield:false,evasiveRoll:false});
-export function cleanInput(d){const axis=k=>typeof d?.[k]==='number'&&Number.isFinite(d[k])?clamp(d[k],-1,1):0;return {yaw:axis('yaw'),pitch:axis('pitch'),roll:axis('roll'),throttle:axis('throttle'),strafe:axis('strafe'),lift:axis('lift'),boost:d?.boost===true,fire:d?.fire===true,missile:d?.missile===true,repairHp:d?.repairHp===true,repairShield:d?.repairShield===true,evasiveRoll:d?.evasiveRoll===true}}
+export const neutral=()=>({yaw:0,pitch:0,roll:0,bank:0,throttle:0,strafe:0,lift:0,boost:false,fire:false,missile:false,repairHp:false,repairShield:false,evasiveRoll:false});
+export function cleanInput(d){const axis=k=>typeof d?.[k]==='number'&&Number.isFinite(d[k])?clamp(d[k],-1,1):0;return {yaw:axis('yaw'),pitch:axis('pitch'),roll:axis('roll'),bank:axis('bank'),throttle:axis('throttle'),strafe:axis('strafe'),lift:axis('lift'),boost:d?.boost===true,fire:d?.fire===true,missile:d?.missile===true,repairHp:d?.repairHp===true,repairShield:d?.repairShield===true,evasiveRoll:d?.evasiveRoll===true}}
 export const cleanName=(n)=>String(n??'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,20)||'Pilot';
 export function makeWorld(map='space'){return {map:cleanMap(map),time:0,players:new Map(),shots:[],events:[],nextShot:1,hazards:createHazards(),disableHazards:false}}
 function placePilot(w,p,slot,respawn=false){
@@ -67,7 +67,7 @@ function placePilot(w,p,slot,respawn=false){
 export function spawn(w,id,name,ship='assault',bot=false,livery='base',slot=w.players.size){
   if(!Object.hasOwn(SHIPS,ship))ship='assault';
   const s=SHIPS[ship];
-  const p={id,name:cleanName(name),ship,livery:cleanLivery(livery),bot,map:w.map,roll:0,
+  const p={id,name:cleanName(name),ship,livery:cleanLivery(livery),bot,map:w.map,roll:0,bank:0,
     hp:s.hp,shield:s.shield,energy:100,kills:0,deaths:0,dead:0,protect:2,cd:0,missileCd:0,rollCd:0,
     rollRequested:false,damageAgo:99,input:neutral(),lastInput:w.time,seq:0,lockId:null,lockTime:0,
     hpCd:0,shieldCd:0,hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0};
@@ -75,7 +75,61 @@ export function spawn(w,id,name,ship='assault',bot=false,livery='base',slot=w.pl
   w.players.set(id,p);
   return p;
 }
-export function drive(p,i,dt,time=0){const s=SHIPS[p.ship];p.yaw=(p.yaw+i.yaw*s.turn*dt+Math.PI*2)%(Math.PI*2);p.pitch=clamp(p.pitch+i.pitch*s.turn*dt,-1.48,1.48);p.roll+=(-i.yaw*.68-p.roll)*(1-Math.exp(-dt*5));let b=basis(p.yaw,p.pitch,p.roll);if(p.anchored){p.vel=[0,0,0];p.boosting=false;return b}const cooling=(p.boostOverheat||0)>1e-8;p.boostOverheat=Math.max(0,(p.boostOverheat||0)-dt);if(p.boostOverheat<1e-8)p.boostOverheat=0;let boost=i.boost&&!cooling&&p.energy>0&&i.throttle>-.45;p.energy=clamp(p.energy+(boost?-BOOST_DRAIN:BOOST_RECHARGE)*dt,0,100);if(boost&&p.energy<=1e-8){p.energy=0;p.boostOverheat=BOOST_OVERHEAT;boost=false}p.boostLocked=p.boostOverheat>0;p.boosting=boost;const throttle=clamp(.32+i.throttle*.68,0,1),blendTarget=boost?1:0;let blend=clamp(p.boostBlend||0,0,1);blend+=(blendTarget-blend)*(1-Math.exp(-dt*(boost?5.5:2.7)));if(blend<.001)blend=0;p.boostBlend=blend;const normalSpeed=s.speed*throttle,boostSpeed=s.boost*Math.max(.85,throttle),targetSpeed=normalSpeed+(boostSpeed-normalSpeed)*blend;const wanted=mul(b.f,Math.max(s.minSpeed,targetSpeed));const response=throttle===0?8:s.response+(s.boostResponse-s.response)*blend;p.vel=add(p.vel,mul(sub(wanted,p.vel),1-Math.exp(-dt*response)));const forwardSpeed=dot(p.vel,b.f);if(forwardSpeed<s.minSpeed)p.vel=add(p.vel,mul(b.f,s.minSpeed-forwardSpeed));const moved=moveOnMap(p.map,p.pos,p.vel,dt,s.radius,time);p.wallContact=moved.obstacle??moved.hit;p.impactSpeed=hasCover(p.map)&&p.wallContact?length(sub(p.vel,moved.vel)):0;p.pos=moved.pos;p.vel=moved.vel;return b}
+// A manual bank is independent of the evasive 360-degree roll. Positive
+// input lowers the right wing; the nose remains stable with a centered stick.
+export const MAX_BANK=86*Math.PI/180;
+export function bankHull(p){
+ const radius=SHIPS[p.ship].radius;
+ if(Math.abs(p.bank||0)<.0001)return {radius,offsets:[[0,0,0]]};
+ const right=basis(p.yaw,p.pitch,p.roll).r;
+ // Overlapping swept spheres approximate a flattened wing/body capsule.
+ // Outer extent stays within the former spherical collision envelope.
+ return {radius:radius*.64,offsets:[mul(right,-radius*.36),[0,0,0],mul(right,radius*.36)]};
+}
+export function moveShipOnMap(p,pos,vel,dt,time=0){
+ const hull=bankHull(p);
+ if(hull.offsets.length===1)return moveOnMap(p.map,pos,vel,dt,hull.radius,time);
+ const results=hull.offsets.map(offset=>{
+  const result=moveOnMap(p.map,add(pos,offset),vel,dt,hull.radius,time);
+  return {...result,pos:sub(result.pos,offset)};
+ });
+ if(results.every(m=>!m.hit&&!m.obstacle))return results[1];
+ // Accept a slide only if every wing/body probe can follow it.
+ const travel=mul(vel,dt),denom=dot(travel,travel)||1;
+ const valid=dest=>hull.offsets.every(o=>mapFlightClear(p.map,add(pos,o),add(dest,o),hull.radius,time));
+ results.sort((a,b)=>dot(sub(a.pos,pos),travel)-dot(sub(b.pos,pos),travel));
+ for(const m of results)if(valid(m.pos))return {...m,hit:true,obstacle:results.some(r=>r.obstacle)||undefined};
+ // Conservative fallback when probes disagree about a corner: use the
+ // longest clear straight prefix instead of allowing a wing through a wall.
+ let lo=0,hi=1;
+ for(let j=0;j<12;j++){const t=(lo+hi)*.5;if(valid(add(pos,mul(travel,t))))lo=t;else hi=t;}
+ return {pos:add(pos,mul(travel,lo)),vel:mul(vel,lo),hit:true,obstacle:true};
+}
+export function updateBank(p,i,dt,time=0){
+ const s=SHIPS[p.ship],old={yaw:p.yaw,pitch:p.pitch,roll:p.roll,bank:p.bank||0};
+ const command=clamp(Number(i.bank)||0,-1,1);
+ let bank=old.bank+(command-old.bank)*(1-Math.exp(-dt*6.5));
+ if(Math.abs(bank)<.001)bank=0;
+ const yaw=i.yaw||0,pitch=i.pitch||0;
+ // Pitch input can assist a banked turn, but manual banking alone never
+ // drags the pilot sideways away from a narrow opening.
+ const coordinated=pitch*bank*.65;
+ p.yaw=(p.yaw+(yaw+coordinated)*s.turn*dt+Math.PI*2)%(Math.PI*2);
+ p.pitch=clamp(p.pitch+pitch*(1-.65*Math.abs(bank))*s.turn*dt,-1.48,1.48);
+ p.bank=bank;
+ const target=-bank*MAX_BANK-yaw*.68*(1-Math.abs(bank));
+ p.roll+=(target-p.roll)*(1-Math.exp(-dt*7));
+ if(!bank&&!old.bank)return;
+ // Refuse to rotate a wing through nearby cover. While inside a narrow
+ // gap, hold the last clear attitude until there is room to level out.
+ const before=bankHull({...p,...old}),after=bankHull(p);
+ const safe=after.offsets.every((o,j)=>{
+  const prior=before.offsets.length===after.offsets.length?before.offsets[j]:[0,0,0];
+  return mapFlightClear(p.map,add(p.pos,prior),add(p.pos,o),after.radius,time);
+ });
+ if(!safe)Object.assign(p,old);
+}
+export function drive(p,i,dt,time=0){const s=SHIPS[p.ship];updateBank(p,i,dt,time);let b=basis(p.yaw,p.pitch,p.roll);if(p.anchored){p.vel=[0,0,0];p.boosting=false;return b}const cooling=(p.boostOverheat||0)>1e-8;p.boostOverheat=Math.max(0,(p.boostOverheat||0)-dt);if(p.boostOverheat<1e-8)p.boostOverheat=0;let boost=i.boost&&!cooling&&p.energy>0&&i.throttle>-.45;p.energy=clamp(p.energy+(boost?-BOOST_DRAIN:BOOST_RECHARGE)*dt,0,100);if(boost&&p.energy<=1e-8){p.energy=0;p.boostOverheat=BOOST_OVERHEAT;boost=false}p.boostLocked=p.boostOverheat>0;p.boosting=boost;const throttle=clamp(.32+i.throttle*.68,0,1),blendTarget=boost?1:0;let blend=clamp(p.boostBlend||0,0,1);blend+=(blendTarget-blend)*(1-Math.exp(-dt*(boost?5.5:2.7)));if(blend<.001)blend=0;p.boostBlend=blend;const normalSpeed=s.speed*throttle,boostSpeed=s.boost*Math.max(.85,throttle),targetSpeed=normalSpeed+(boostSpeed-normalSpeed)*blend;const wanted=mul(b.f,Math.max(s.minSpeed,targetSpeed));const response=throttle===0?8:s.response+(s.boostResponse-s.response)*blend;p.vel=add(p.vel,mul(sub(wanted,p.vel),1-Math.exp(-dt*response)));const forwardSpeed=dot(p.vel,b.f);if(forwardSpeed<s.minSpeed)p.vel=add(p.vel,mul(b.f,s.minSpeed-forwardSpeed));const moved=moveShipOnMap(p,p.pos,p.vel,dt,time);p.wallContact=moved.obstacle??moved.hit;p.impactSpeed=hasCover(p.map)&&p.wallContact?length(sub(p.vel,moved.vel)):0;p.pos=moved.pos;p.vel=moved.vel;return b}
 function event(w,type,data){w.events.push({type,...data});if(w.events.length>80)w.events.shift()}
 const RESPAWN_DELAY=3, DECK_PAUSE=.65, FALL_ACCELERATION=15, FALL_SPEED=31;
 
@@ -178,7 +232,7 @@ function stepDestroyedShip(w,p,dt){
   botFlights.delete(p);
   const s=SHIPS[p.ship],slot=p.slot??[...w.players.keys()].indexOf(p.id);
   placePilot(w,p,slot+p.deaths,true);
-  Object.assign(p,{roll:0,rollCd:0,rollRequested:false,hp:s.hp,shield:s.shield,energy:100,
+  Object.assign(p,{roll:0,bank:0,rollCd:0,rollRequested:false,hp:s.hp,shield:s.shield,energy:100,
     protect:2,dead:0,cd:.4,missileCd:1.5,hpCd:0,shieldCd:0,hpFx:0,shieldFx:0,
     hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0,
     impactCd:0,impactSpeed:0,lockId:null,lockTime:0,wallContact:false});
@@ -461,7 +515,7 @@ export function step(w,dt=TICK){
   for(const id of evaded)event(w,'evade',{id});
   w.shots=w.shots.filter(s=>s.life>0);
   stepHazards(w,dt,previous,p=>SHIPS[p.ship].radius,(p,h)=>{p.shield=0;event(w,'hazardHit',{id:p.id,kind:h.kind,pos:[...p.pos]});kill(w,p,{name:h.kind==='comet'?'Cometa':'Meteorite',kills:0});});}
-export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,pos,yaw,pitch,roll,vel,hp,shield,energy,kills,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,hpFx,shieldFx})=>({id,name,ship,livery,bot,pos,yaw,pitch,roll,vel,hp,shield,energy,kills,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,hpFx,shieldFx}));const shots=w.shots.map(({id,owner,pos,vel,missile,target})=>({id,owner,pos,vel,missile,target}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
+export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,pos,yaw,pitch,roll,bank,vel,hp,shield,energy,kills,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,hpFx,shieldFx})=>({id,name,ship,livery,bot,pos,yaw,pitch,roll,bank,vel,hp,shield,energy,kills,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,hpFx,shieldFx}));const shots=w.shots.map(({id,owner,pos,vel,missile,target})=>({id,owner,pos,vel,missile,target}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
 
 const MATCH_MS=10*60*1000, INTERMISSION_MS=10*1000;
 const botNames=['Wraith','Orion','Echo','Nova','Spectre','Astra','Draco','Vega','Nyx','Atlas','Sirius','Lyra'];
