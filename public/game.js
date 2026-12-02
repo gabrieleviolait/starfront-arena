@@ -2,7 +2,7 @@ import {FEED_TTL,FEED_CAP,combatFeedEntry,visibleCombatFeed,createFeedRow} from 
 import {launchDurations,launchVisual,launchOrbit} from './launch-transition.js';
 import {createShipPresentation} from './ship-presentation.js?v=1';
 const shipPresentation=createShipPresentation();
-import {createAudio} from './audio.js?v=10';
+import {createAudio} from './audio.js?v=11';
 import {drawNavigation} from './navigation.js?v=21';
 import {CONTACT_COLORS,contactState,hudContactState,missileReady} from './contact-colors.js?v=11';
 import {arcticZone} from './arctic-map.js?v=2';
@@ -54,6 +54,28 @@ soundButton.onclick=()=>{
  setAudio(!sound.enabled);
 };
 for(const kind of ['fx','music'])$('volume-'+kind).oninput=e=>sound.volume(kind,e.target.value/100);
+const settings=$('settings'),settingsToggle=$('settings-toggle'),soundtrackMode=$('soundtrack-mode');
+const soundtrackStorageKey='starfront.soundtrack-mode';
+try{
+ if(localStorage.getItem(soundtrackStorageKey)==='original')soundtrackMode.value='original';
+}catch{}
+const soundtrackMap=()=>soundtrackMode.value==='original'?undefined:mode==='lobby'?'space':activeMap;
+sound.setSoundtrackMap(soundtrackMap());
+soundtrackMode.onchange=()=>{
+ sound.setSoundtrackMap(soundtrackMap());
+ try{localStorage.setItem(soundtrackStorageKey,soundtrackMode.value);}catch{}
+};
+settings.addEventListener('toggle',()=>{
+ if(!settings.open||!flying())return;
+ clearFlightInput();
+ if(mouseLocked())document.exitPointerLock();
+});
+settings.addEventListener('focusout',e=>{
+ if(e.relatedTarget&&!settings.contains(e.relatedTarget))settings.open=false;
+});
+document.addEventListener('click',e=>{
+ if(settings.open&&!settings.contains(e.target))settings.open=false;
+});
 const fullscreenButton=$('full');
 fullscreenButton.hidden=!document.fullscreenEnabled;
 rotateFull.hidden=!document.fullscreenEnabled||!screen.orientation?.lock;
@@ -325,6 +347,15 @@ function clearFlightInput(){
 }
 
 window.addEventListener('keydown',e=>{
+ if(settings.open){
+  if(e.code==='Escape'){
+   e.preventDefault();
+   settings.open=false;
+   settingsToggle.focus();
+  }
+  return;
+ }
+ if(e.target===settingsToggle&&(e.code==='Space'||e.code==='Tab'))return;
  if(!flying()||launchSequence||!rotateScreen.hidden||completed())return;
  if(stopOpen()){
   if(e.code==='Escape'||e.code==='KeyK'){e.preventDefault();if(!e.repeat)closeStop();}
@@ -372,7 +403,7 @@ window.addEventListener('keydown',e=>{
  if(['KeyW','KeyS','KeyF','KeyA','KeyD'].includes(e.code)){keys.add(e.code);e.preventDefault();}
 },true);
 window.addEventListener('keyup',e=>{
- if(e.code==='Space'&&flying())e.preventDefault();
+ if(e.code==='Space'&&flying()&&!settings.open&&e.target!==settingsToggle)e.preventDefault();
  if(e.code==='Tab'){if(flying()&&keys.has('Tab'))e.preventDefault();setScoreboardHeld(false);}
  keys.delete(e.code);
 },true);
@@ -405,7 +436,7 @@ document.addEventListener('pointerlockerror',()=>{
 function aimAt(e){const rect=canvas.getBoundingClientRect();mouse=[e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2]}
 // Keep steering across the HUD, while weapon presses still start on the canvas.
 document.addEventListener('pointermove',e=>{
- if(flying()&&!stopOpen()&&!completed()&&!isStopped()&&!touch&&e.pointerType==='mouse'&&!mouseLocked())aimAt(e);
+ if(flying()&&!settings.open&&!stopOpen()&&!completed()&&!isStopped()&&!touch&&e.pointerType==='mouse'&&!mouseLocked())aimAt(e);
 },true);
 document.addEventListener('pointerout',e=>{
  if(flying()&&!touch&&e.pointerType==='mouse'&&!mouseLocked()&&!e.relatedTarget){
@@ -414,14 +445,14 @@ document.addEventListener('pointerout',e=>{
  }
 },true);
 canvas.addEventListener('mousemove',e=>{
- if(!flying()||stopOpen()||completed()||isStopped()||!mouseLocked())return;
+ if(!flying()||settings.open||stopOpen()||completed()||isStopped()||!mouseLocked())return;
  const x=mouse[0]+e.movementX,y=mouse[1]+e.movementY;
  const scale=Math.min(1,aimRadius()/Math.max(1,Math.hypot(x,y)));
  mouse=[x*scale,y*scale];
 });
 // Mouse events report each button transition, including when another button is held.
 canvas.addEventListener('mousedown',e=>{
- if(!flying()||launchSequence||touch||stopOpen()||completed()||isStopped())return;
+ if(!flying()||settings.open||launchSequence||touch||stopOpen()||completed()||isStopped())return;
  if(!mouseLocked())aimAt(e);
  if(e.button===0||e.button===2){buttons.add(e.button);e.preventDefault()}
 });
@@ -458,7 +489,7 @@ function moveStick(e){
  stickKnob.style.transform='translate('+x*travel+'px,'+y*travel+'px)';
 }
 stickEl.addEventListener('pointerdown',e=>{
- if(stickId!==null||e.button!==0)return;
+ if(settings.open||stickId!==null||e.button!==0)return;
  stickId=e.pointerId;
  stickThrottle=Number(e.target.dataset.throttle)||0;
  if(stickThrottle)stickEl.dataset.throttle=stickThrottle;
@@ -469,12 +500,13 @@ stickEl.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)
 for(const type of releaseEvents)stickEl.addEventListener(type,e=>{if(e.pointerId===stickId)resetStick()});
 
 function queueTouchAction(action){
+ if(settings.open)return;
  if(action in queuedAction)queuedAction[action]=true;
  if(action==='fire'||action==='missile')queuedWeapons.add(action);
 }
 for(const [action,button] of touchButtons){
  button.addEventListener('pointerdown',e=>{
-  if(e.button!==0||touchPresses.has(action))return;
+  if(settings.open||e.button!==0||touchPresses.has(action))return;
   touchPresses.set(action,e.pointerId);
   button.setPointerCapture(e.pointerId);
   queueTouchAction(action);
@@ -490,7 +522,7 @@ for(const [action,button] of touchButtons){
 touchHud.addEventListener('contextmenu',e=>e.preventDefault());
 
 function readInput(dt){
- if(stopOpen()||completed())return neutral();
+ if(settings.open||stopOpen()||completed())return neutral();
  const key=code=>keys.has(code)?1:0;
  filteredAim=smoothAxes(filteredAim,touch?stickAim:mouseAxes(mouse[0],mouse[1],aimRadius()),dt);
  const throttle=clamp(key('KeyW')-key('KeyS')+stickThrottle,-1,1),boost=keys.has('Space')||touchPresses.has('boost');
@@ -887,7 +919,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 function frame(t){
-  sound.tick(mode==='lobby'?'space':activeMap);
+  sound.tick(soundtrackMap());
   now=t/1000;
   const dt=last?Math.min((t-last)/1000,.15):.016;
   last=t;

@@ -338,15 +338,17 @@ export function createAudio(initialMap){
  function percussion(t,dur,amp,f1,f2){
  if(voices>=30)return;const g=voice(score,t,dur,amp,.004);if(!g)return;const n=ac.createBufferSource(),f=ac.createBiquadFilter();n.buffer=noise;f.type='highpass';f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+dur);n.connect(f);f.connect(g);n.onended=()=>{voices--;n.disconnect();f.disconnect();g.disconnect()};n.start(t,Math.random()*.4);n.stop(t+dur+.01);
  }
- function tick(map){
- const nextPlaylist=SOUNDTRACKS.get(map);
- if(nextPlaylist!==playlist){
+ function setSoundtrackMap(map){
+  const nextPlaylist=SOUNDTRACKS.get(map);
+  if(nextPlaylist===playlist)return;
   pauseSoundtrack();
   playlist=nextPlaylist;
   trackIndex=0;
   trackFailed=false;
   syncSoundtrack();
  }
+ function tick(map){
+ setSoundtrackMap(map);
  if(trackPlaying||!audible())return;const t=ac.currentTime;
  if(next<t-.4)next=t+.03;
  while(next<t+.13){
@@ -366,5 +368,5 @@ export function createAudio(initialMap){
   syncSoundtrack();
   if(document.hidden){updateMissiles();updateEngine(false);}
  });
- return {get enabled(){return enabled},enable,volume,play,tick,updateEngine,updateMissiles};
+ return {get enabled(){return enabled},enable,volume,play,tick,setSoundtrackMap,updateEngine,updateMissiles};
 }

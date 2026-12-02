@@ -2,27 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createAudio} from '../public/audio.js';
 
-test('soundtracks rotate in order and single tracks loop',async()=>{
+test('soundtracks rotate, loop and switch back to the original score',async()=>{
  const plays=[];
- let media;
+ let media,oscillators=0;
  class Audio extends EventTarget{
   constructor(){super();media=this;}
   set src(url){this.url=url;this.ended=false;}
   get src(){return this.url;}
-  play(){plays.push(this.src.split('/').at(-1));return Promise.resolve();}
-  pause(){}
+  play(){this.paused=false;plays.push(this.src.split('/').at(-1));return Promise.resolve();}
+  pause(){this.paused=true;}
   end(){this.ended=true;this.dispatchEvent(new Event('ended'));}
  }
  function audioNode(){
-  const param=()=>({value:0,setTargetAtTime(){}});
-  return {gain:param(),frequency:param(),Q:param(),threshold:param(),ratio:param(),connect(){},start(){}};
+  const param=()=>({value:0,setTargetAtTime(){},setValueAtTime(){},exponentialRampToValueAtTime(){}});
+  return {gain:param(),frequency:param(),Q:param(),threshold:param(),ratio:param(),connect(){},start(){},stop(){}};
  }
  class AudioContext{
   state='running';
   sampleRate=16;
   currentTime=1;
   createGain=audioNode;
-  createOscillator=audioNode;
+  createOscillator(){oscillators++;return audioNode();}
   createBiquadFilter=audioNode;
   createBufferSource=audioNode;
   createDynamicsCompressor=audioNode;
@@ -35,7 +35,13 @@ test('soundtracks rotate in order and single tracks loop',async()=>{
  Object.assign(globalThis,{window:{AudioContext},document,Audio,fetch:async()=>({ok:false})});
  try{
   const audio=createAudio('space');
+  audio.setSoundtrackMap();
   await audio.enable(true);
+  audio.tick();
+  assert.equal(media,undefined);
+  assert.ok(oscillators>2);
+
+  audio.setSoundtrackMap('space');
   audio.tick('space');
   assert.equal(media.loop,true);
   assert.deepEqual(plays,['freesound_community-space-traveller-62973.mp3']);
@@ -67,6 +73,15 @@ test('soundtracks rotate in order and single tracks loop',async()=>{
   audio.tick('arctic');
   assert.equal(media.loop,true);
   assert.equal(plays.at(-1),'kulakovka-sci-fi-281087.mp3');
+
+  audio.setSoundtrackMap();
+  assert.equal(media.paused,true);
+  const played=plays.length;
+  audio.tick();
+  assert.equal(plays.length,played);
+  audio.setSoundtrackMap('arctic');
+  assert.equal(media.paused,false);
+  assert.equal(plays.length,played+1);
  }finally{
   Object.assign(globalThis,previous);
  }

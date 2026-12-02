@@ -138,7 +138,19 @@ select{font:inherit;background:#0b1521;border:1px solid #2e4356;color:#eef6ff;bo
 /* Altimeter belongs to cockpit, stacked vertically BELOW the HP/SHD readouts. */
 #cockpit>#alt-gauge{left:50%;top:calc(100% + 10px);transform:translateX(-50%);width:100px;padding:7px;text-align:center}#cockpit>#alt-gauge .alt-track{height:65px;width:14px}#cockpit>#alt-gauge .alt-readout{margin:0}#cockpit>#alt-gauge b{font-size:17px;margin:4px 0}#cockpit>#alt-gauge .alt-scale{grid-template-columns:1fr;justify-items:center;gap:3px}#cockpit>#alt-gauge .alt-track i{height:3px;width:24px;left:-5px;transform:translateY(50%)}#cockpit>#alt-gauge small{font-size:8px}#cockpit>#alt-gauge .alt-heading{font-size:9px}@media(max-width:700px){#overheat-alert{font-size:7px;padding:2px 3px}#overheat-alert b{font-size:7px}#cockpit>#alt-gauge{top:calc(100% + 5px);width:67px;padding:4px}#cockpit>#alt-gauge b{font-size:12px}#cockpit>#alt-gauge .alt-track{height:40px;width:10px}#cockpit>#alt-gauge .alt-track i{width:16px;left:-4px;height:2px}#cockpit>#alt-gauge small,#cockpit>#alt-gauge .alt-heading{font-size:7px}#tutorial-guide{left:145px;width:calc(100% - 155px)}}@media(min-width:701px) and (max-width:900px){#tutorial-guide{left:260px;top:15px;width:calc(100% - 510px);min-width:170px}}@media(min-width:701px) and (max-height:640px){#cockpit>#alt-gauge .alt-track{height:42px}}
 
-.audio-settings{position:relative;font-size:10px;letter-spacing:0}.audio-settings summary{cursor:pointer;color:#a6d9eb}.audio-settings>div{position:absolute;right:0;top:24px;width:170px;padding:12px;background:#07101af5;border:1px solid #53677a}.audio-settings input{width:100%;padding:0;accent-color:#76def6}.audio-settings label{margin:5px 0;color:#d4e5ef}@media(max-width:700px){header{gap:7px}.audio-settings summary{font-size:9px}header .wordmark{font-size:12px}}
+.settings{position:relative;flex:none;letter-spacing:0}
+.settings summary{display:grid;place-items:center;list-style:none;width:36px;height:32px;color:#eef6ff;background:#101b28;border:1px solid #35495b;border-radius:3px}
+.settings summary::-webkit-details-marker{display:none}
+.settings[open] summary,.settings summary:hover,.settings summary:focus-visible{color:var(--cyan);border-color:var(--cyan);background:#192e40}
+.settings-panel{position:absolute;right:0;top:calc(100% + 8px);display:grid;gap:6px;width:min(248px,calc(100vw - 32px));padding:14px;background:#07101afa;border:1px solid #53677a;border-radius:4px;box-shadow:0 10px 24px #0008}
+.settings-panel label{margin:8px 0 0;color:#d4e5ef}
+.settings-panel label:first-child{margin-top:0}
+.settings-panel input,.settings-panel select{width:100%}
+.settings-panel input{padding:0;accent-color:var(--cyan)}
+.settings-panel select{padding:7px 8px}
+.settings-panel select:focus-visible{outline:1px solid var(--cyan)}
+header #net,header #sound{white-space:nowrap}
+@media(max-width:700px){.settings summary{width:32px;height:30px}}
 
 /* Space identity: self-hosted Orbitron, no external font requests. */
 @font-face{font-family:Orbitron;src:url('assets/fonts/Orbitron.ttf') format('truetype');font-style:normal;font-weight:400 900;font-display:swap}
@@ -149,6 +161,7 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 @media(max-width:700px){header .wordmark{gap:4px;font-size:10px;letter-spacing:0}header img.mark{width:22px;height:22px}.launch h1{font-size:clamp(28px,8.3vw,56px)}.launch h1 span{letter-spacing:.23em}}
 @media(max-width:380px){header .wordmark .thin{display:none}}
 @media(max-width:480px){header:has(#exit:not([hidden])){gap:4px;padding-inline:8px}header:has(#exit:not([hidden])) button{padding-inline:4px;font-size:11px;letter-spacing:0}}
+@media(max-width:420px){header:has(#exit:not([hidden])) .wordmark{font-size:0;gap:0}}
 
 /* Six-class hangar: a balanced 2x3 grid. */
 .ships button[data-ship=sentinel]{grid-column:auto}.ships button[data-ship=falcon] i{color:#e2c76f}.ships button[data-ship=falcon][aria-pressed=true]{border-color:#e2c76f;box-shadow:inset 0 -2px #e2c76f}
@@ -221,8 +234,9 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 }
 .touch-device #lobby{top:calc(44px + var(--flight-top))}
 .touch-device .controls-note,
-.touch-device.in-flight :is(.right-hud,.flightbottom,footer,#net,.audio-settings){display:none}
+.touch-device.in-flight :is(.right-hud,.flightbottom,footer,#net){display:none}
 .touch-device.in-flight header button:not([hidden]){min-width:40px;min-height:38px;padding:4px 8px;letter-spacing:0;font-size:11px}
+.touch-device .settings summary{width:40px;height:38px}
 .touch-device #flight-ui{inset:calc(44px + var(--flight-top)) 0 0}
 .touch-device #match-clock{top:3px;min-width:0;padding:4px 10px;display:flex;align-items:center;gap:7px}
 .touch-device #match-clock[hidden]{display:none}
