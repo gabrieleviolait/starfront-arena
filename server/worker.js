@@ -1,10 +1,35 @@
 import {cleanMap,MAPS} from '../public/maps.js';
 import {DurableObject} from 'cloudflare:workers';
-import {makeMatch,joinMatch,leaveMatch,setInput,stepMatch,matchSnapshot,LIMIT,TICK,FLIGHT_VERSION} from '../public/sim.js';
-export default {async fetch(req,env){const u=new URL(req.url);if(u.pathname==='/health')return Response.json({ok:true,service:'starfront-arena',maps:Object.keys(MAPS),flightVersion:FLIGHT_VERSION,roomProtocol:'v'+FLIGHT_VERSION},{headers:{'Cache-Control':'no-store'}});if(u.pathname!=='/socket')return new Response('Not found',{status:404});if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket required',{status:426});const allowed=(env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean);if(allowed.length&&!allowed.includes(req.headers.get('Origin')))return new Response('Origin not allowed',{status:403});let room=u.searchParams.get('room')||'public';if(!['public','alpha','bravo','charlie'].includes(room.toLowerCase()))return new Response('Invalid room',{status:400});const map=u.searchParams.get('map')||'space';if(!Object.hasOwn(MAPS,map))return new Response('Invalid map',{status:400});return env.ARENA_ROOM.get(env.ARENA_ROOM.idFromName('v'+FLIGHT_VERSION+':'+map+':'+room.toLowerCase())).fetch(req)}};
+import {makeMatch,joinMatch,leaveMatch,setInput,stepMatch,matchSnapshot,LIMIT,TICK,FLIGHT_VERSION,cleanMode} from '../public/sim.js';
+export const CHANNELS=['public','alpha','bravo','charlie'];
+export function roomCandidates(map,room){
+ return (map==='auto'?Object.keys(MAPS):[map]).flatMap(map=>(room==='auto'?CHANNELS:[room]).map(room=>({map,room})));
+}
+export function rankRooms(rooms,random=Math.random){
+ return rooms.filter(r=>r.connected<LIMIT).map(r=>({...r,random:random()})).sort((a,b)=>
+  Number(b.joined>0)-Number(a.joined>0)||Number(b.phase==='playing')-Number(a.phase==='playing')||
+  b.joined-a.joined||Number(b.connected>0)-Number(a.connected>0)||
+  (a.joined===0&&b.joined===0?Number(b.room==='public')-Number(a.room==='public'):0)||a.random-b.random);
+}
+const stubFor=(env,mode,map,room)=>env.ARENA_ROOM.get(env.ARENA_ROOM.idFromName('v'+FLIGHT_VERSION+':'+mode+':'+map+':'+room));
+export default {async fetch(req,env){
+ const u=new URL(req.url);
+ if(u.pathname==='/health')return Response.json({ok:true,service:'starfront-arena',maps:Object.keys(MAPS),modes:['ffa','tdm'],flightVersion:FLIGHT_VERSION,roomProtocol:'v'+FLIGHT_VERSION},{headers:{'Cache-Control':'no-store'}});
+ if(u.pathname!=='/socket')return new Response('Not found',{status:404});
+ if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket required',{status:426});
+ const allowed=(env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean);
+ if(allowed.length&&!allowed.includes(req.headers.get('Origin')))return new Response('Origin not allowed',{status:403});
+ const room=(u.searchParams.get('room')||'auto').toLowerCase(),map=u.searchParams.get('map')||'auto',mode=u.searchParams.get('mode')||'tdm';
+ if(!['auto',...CHANNELS].includes(room)||map!=='auto'&&!Object.hasOwn(MAPS,map)||!['ffa','tdm'].includes(mode))return new Response('Invalid matchmaking selection',{status:400});
+ u.searchParams.set('mode',mode);u.searchParams.set('map',map);u.searchParams.set('room',room);
+ if(map!=='auto'&&room!=='auto')return stubFor(env,mode,map,room).fetch(new Request(u,req));
+ u.pathname='/matchmake';
+ return env.ARENA_ROOM.get(env.ARENA_ROOM.idFromName('v'+FLIGHT_VERSION+':matchmaker:'+mode)).fetch(new Request(u,req));
+}};
 export class ArenaRoom extends DurableObject {
   constructor(ctx,env){
     super(ctx,env);
+    this.env=env;this.matchmaking=Promise.resolve();
     this.world=makeMatch();
     this.clients=new Map();
     this.timer=null;
@@ -21,10 +46,34 @@ export class ArenaRoom extends DurableObject {
     }
   }
 
+  async quickJoin(req,u){
+    const mode=cleanMode(u.searchParams.get('mode')),candidates=roomCandidates(u.searchParams.get('map'),u.searchParams.get('room'));
+    const statuses=await Promise.all(candidates.map(async c=>{
+      try{
+        const r=await stubFor(this.env,mode,c.map,c.room).fetch('https://arena.internal/status');
+        if(!r.ok)return null;
+        return {...c,...await r.json()};
+      }catch{return null;}
+    }));
+    for(const c of rankRooms(statuses.filter(Boolean))){
+      const target=new URL(req.url);target.pathname='/socket';target.searchParams.set('map',c.map);target.searchParams.set('room',c.room);
+      const response=await stubFor(this.env,mode,c.map,c.room).fetch(new Request(target,req));
+      if(response.status===101)return response;
+      if(response.status!==503&&response.status!==409)return response;
+    }
+    return new Response('No compatible arena available',{status:503});
+  }
   async fetch(req){
-    const map=req?.url?cleanMap(new URL(req.url).searchParams.get('map')):'space';
-    if(!this.clients.size)this.world=makeMatch(map);
-    if(this.world.map!==map)return new Response('Map mismatch',{status:409});
+    const u=req?.url?new URL(req.url):null;
+    if(u?.pathname==='/status')return Response.json({connected:this.clients.size,joined:[...this.clients.values()].filter(c=>c.joined).length,phase:this.world.match.phase});
+    if(u?.pathname==='/matchmake'){
+      const task=this.matchmaking.then(()=>this.quickJoin(req,u));
+      this.matchmaking=task.then(()=>{},()=>{});
+      return task;
+    }
+    const map=u?cleanMap(u.searchParams.get('map')):'space',mode=u?cleanMode(u.searchParams.get('mode')):'ffa',room=u?.searchParams.get('room')||'public';
+    if(!this.clients.size)this.world=makeMatch(map,LIMIT,mode);
+    if(this.world.map!==map||this.world.match.mode!==mode)return new Response('Arena mismatch',{status:409});
     if(this.clients.size>=LIMIT)return new Response('Room full',{status:503});
 
     const [client,server]=Object.values(new WebSocketPair());
@@ -47,9 +96,9 @@ export class ArenaRoom extends DurableObject {
         entry.last=now;
         const m=JSON.parse(e.data);
         if(m.type==='join'&&!entry.joined){
-          joinMatch(this.world,id,m.name,m.ship,m.livery,now);
+          if(!joinMatch(this.world,id,m.name,m.ship,m.livery,now)){server.close(1013,'Room full');return;}
           entry.joined=true;
-          server.send(JSON.stringify({type:'welcome',id,limit:LIMIT,map:this.world.map,flightVersion:FLIGHT_VERSION}));
+          server.send(JSON.stringify({type:'welcome',id,limit:LIMIT,map:this.world.map,mode:this.world.match.mode,room,flightVersion:FLIGHT_VERSION}));
         }else if(m.type==='input'&&entry.joined){
           const p=this.world.players.get(id);
           if(p)setInput(this.world,p,m.input,m.seq);

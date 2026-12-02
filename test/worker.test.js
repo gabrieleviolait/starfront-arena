@@ -110,7 +110,7 @@ test('online rooms replace bots with pilots and restart together after the final
 
     tick(end+10000);
     const next=state(a);
-    assert.deepEqual(next.match,{round:2,phase:'playing',remainingMs:600000,standings:[]});
+    assert.deepEqual(next.match,{round:2,phase:'playing',mode:'ffa',remainingMs:600000,standings:[]});
     assert.ok(next.players.every(p=>p.kills===0&&p.deaths===0&&p.dead===0));
     assert.equal(next.players.find(p=>p.id===id).livery,'woodland');
     assert.equal(next.shots.length,0);

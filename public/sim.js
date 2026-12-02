@@ -3,7 +3,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=3';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=2';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=42;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=43;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:96,boost:182,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:90,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -46,7 +46,7 @@ export const ASSIST_WINDOW=5;
 // Per-life damage history stays on the server, never in player snapshots.
 const recentDamage=new WeakMap();
 function rememberDamage(w,victim,attacker,amount){
-  if(amount<=0||attacker===victim.id||!w.players.has(attacker))return;
+  if(amount<=0||attacker===victim.id||!w.players.has(attacker)||sameTeam(w.players.get(attacker),victim))return;
   let hits=recentDamage.get(victim);if(!hits){hits=new Map();recentDamage.set(victim,hits);}
   for(const [id,time] of hits)if(w.time-time>ASSIST_WINDOW+1e-8||!w.players.has(id))hits.delete(id);
   hits.set(attacker,w.time);
@@ -56,11 +56,14 @@ function awardAssists(w,victim,killer){
   if(!hits)return;
   for(const [id,time] of hits){
     const pilot=w.players.get(id);
-    if(!pilot||pilot===victim||id===killer?.id||w.time-time>ASSIST_WINDOW+1e-8)continue;
+    if(!pilot||pilot===victim||sameTeam(pilot,victim)||id===killer?.id||w.time-time>ASSIST_WINDOW+1e-8)continue;
     pilot.assists=(pilot.assists||0)+1;
     event(w,'assist',{id:pilot.id,owner:pilot.id,victim:victim.name,victimId:victim.id,pos:[...victim.pos]});
   }
 }
+export const cleanMode=mode=>mode==='tdm'?'tdm':'ffa';
+export const sameTeam=(a,b)=>!!a?.team&&a.team===b?.team;
+export const teamForSlot=slot=>slot%2===0?'blue':'red';
 export function makeWorld(map='space'){return {map:cleanMap(map),time:0,players:new Map(),shots:[],events:[],nextShot:1,hazards:createHazards(),disableHazards:false}}
 function placePilot(w,p,slot,respawn=false){
   const ship=SHIPS[p.ship];
@@ -335,7 +338,10 @@ function kill(w,p,owner){
   }else{
     p.vel=mul(velocity,.48);
   }
-  if(owner&&owner!==p&&owner.id)owner.kills++;
+  if(owner&&owner!==p&&owner.id&&!sameTeam(owner,p)){
+    owner.kills++;
+    if(w.match?.mode==='tdm'&&owner.team)w.match.teamKills[owner.team]++;
+  }
   awardAssists(w,p,owner);
   const frame=basis(p.yaw,p.pitch,p.roll);
   const blast=add(add(p.pos,mul(frame.f,-2.1)),mul(frame.u,1.1));
@@ -367,7 +373,7 @@ function stepDestroyedShip(w,p,dt){
   event(w,'spawn',{id:p.id});
 }
 function hit(w,p,s){
-  if(p.protect>0||p.dead>0)return;
+  if(p.protect>0||p.dead>0||sameTeam(w.players.get(s.owner),p)||(s.team&&s.team===p.team))return;
   const shield=Math.min(p.shield,s.damage), hull=Math.min(p.hp,s.damage-shield);
   p.damageAgo=0;
   p.shield-=shield;
@@ -463,7 +469,7 @@ function botInput(w,p,targetLoads){
 
   let target=null,score=Infinity,visible=false,distance=Infinity,offset;
   for(const other of w.players.values()){
-    if(other===p||other.dead)continue;
+    if(other===p||other.dead||sameTeam(p,other))continue;
     const delta=sub(other.pos,p.pos),range=length(delta);
     const sameTarget=other.id===flight.target;
     const pursuers=(targetLoads.get(other.id)??0)-Number(sameTarget);
@@ -549,7 +555,7 @@ export function findLock(players,p,b=basis(p.yaw,p.pitch,p.roll),time=0){
  const origin=weaponOrigin(p,b),range=ATTACK_RANGES[p.ship].missile,candidates=[];
  if(!mapLineClear(p.map,p.pos,origin,time))return null;
  for(const q of players){
-  if(q.id===p.id||q.dead||q.protect)continue;
+  if(q.id===p.id||q.dead||q.protect||sameTeam(p,q))continue;
   const distance=length(sub(q.pos,p.pos));
   if(distance>range||distance<1e-8)continue;
   const offset=sub(q.pos,origin),alignment=dot(unit(offset),b.f);
@@ -566,10 +572,10 @@ export function findLock(players,p,b=basis(p.yaw,p.pitch,p.roll),time=0){
 }
 export const weaponOrigin=(p,b)=>add(add(p.pos,mul(b.f,4.8)),mul(b.u,-.2));
 
-function shotTarget(players,owner,origin,segment,limit,shot,previous,tickFraction=1,time=0){
+function shotTarget(players,owner,origin,segment,limit,shot,previous,tickFraction=1,time=0,team=null){
   let target=null, fraction=Infinity;
   for(const p of players){
-    if(p.id===owner||p.dead>0||p.protect>0)continue;
+    if(p.id===owner||p.dead>0||p.protect>0||(team&&p.team===team))continue;
     if(shot?.missile&&(shot.evadedTarget===p.id||isRolling(p)))continue;
     const start=previous?.get(p.id)||p.pos;
     const movement=mul(sub(p.pos,start),tickFraction);
@@ -596,7 +602,7 @@ export function laserAim(p,players,b=basis(p.yaw,p.pitch,p.roll),time=0){
   }
   const segment=mul(b.f,ATTACK_RANGES[p.ship].laser);
   const wall=mapWallHit(p.map,origin,add(origin,segment),time);
-  const {target,fraction}=shotTarget(players,p.id,origin,segment,wall,null,null,1,time);
+  const {target,fraction}=shotTarget(players,p.id,origin,segment,wall,null,null,1,time,p.team);
   return {origin,pos:add(origin,mul(segment,fraction)),wall:!target&&wall<1,target};
 }
 
@@ -610,7 +616,7 @@ function shoot(w,p,b,missile,target=null){
   const damages=missile?[Math.ceil(ship.missileDamage/2),Math.floor(ship.missileDamage/2)]:[ship.damage];
   origins.forEach((pos,i)=>{
     const dir=missile?turnTowards(b.f,sub(target.pos,pos),.30):b.f;
-    w.shots.push({id:w.nextShot++,owner:p.id,pos,vel:mul(dir,speed),life,damage:damages[i],missile,target:target?.id||null,speed});
+    w.shots.push({id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(dir,speed),life,damage:damages[i],missile,target:target?.id||null,speed});
   });
   const excess=w.shots.length-350;
   if(excess>0)w.shots.splice(0,excess);
@@ -663,7 +669,7 @@ export function step(w,dt=TICK){
     const old=s.pos,segment=mul(s.vel,elapsed);
     s.pos=add(old,segment);
     const wall=mapWallHit(w.map,old,s.pos,w.time-dt,w.time-dt+elapsed);
-    const {target}=shotTarget(w.players.values(),s.owner,old,segment,wall,s,previous,elapsed/dt,w.time);
+    const {target}=shotTarget(w.players.values(),s.owner,old,segment,wall,s,previous,elapsed/dt,w.time,s.team??w.players.get(s.owner)?.team);
     if(target){hit(w,target,s);s.life=0}
     else if(wall<1){s.life=0;event(w,'wallhit',{pos:add(old,mul(segment,wall))})}
     else if(w.map==='space'&&(Math.hypot(s.pos[0],s.pos[2])>ARENA+60||Math.abs(s.pos[1])>SPACE_ALTITUDE+60))s.life=0;
@@ -671,14 +677,24 @@ export function step(w,dt=TICK){
   for(const id of evaded)event(w,'evade',{id});
   w.shots=w.shots.filter(s=>s.life>0);
   stepHazards(w,dt,previous,p=>SHIPS[p.ship].radius,(p,h)=>{p.shield=0;event(w,'hazardHit',{id:p.id,kind:h.kind,pos:[...p.pos]});kill(w,p,{name:h.kind==='comet'?'Cometa':'Meteorite',kills:0});});}
-export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target})=>({id,owner,pos,vel,missile,target}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
+export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target})=>({id,owner,pos,vel,missile,target}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
 
 const MATCH_MS=10*60*1000, INTERMISSION_MS=10*1000;
 const botNames=['Wraith','Orion','Echo','Nova','Spectre','Astra','Draco','Vega','Nyx','Atlas','Sirius','Lyra'];
 const botShips=Object.keys(SHIPS);
 
-export function makeMatch(map,slots=LIMIT){
-  return {...makeWorld(map),match:{slots,round:0,phase:'waiting',endsAt:0,standings:[]}};
+export function makeMatch(map,slots=LIMIT,mode='ffa'){
+  mode=cleanMode(mode);
+  if(mode==='tdm')slots=Math.max(2,Math.min(LIMIT,Math.ceil(slots/2)*2));
+  return {...makeWorld(map),match:{slots,mode,round:0,phase:'waiting',endsAt:0,standings:[],teamKills:{blue:0,red:0},winner:null}};
+}
+export function teamWinner(kills){return kills.blue===kills.red?'draw':kills.blue>kills.red?'blue':'red';}
+export function chooseReplacement(players,mode){
+ const bots=[...players].filter(p=>p.bot);
+ if(mode!=='tdm')return bots[0]??null;
+ const real={blue:0,red:0};
+ for(const p of players)if(!p.bot&&p.team)real[p.team]++;
+ return bots.sort((a,b)=>real[a.team]-real[b.team]||a.slot-b.slot)[0]??null;
 }
 
 export const SCORE_RULES=Object.freeze({kill:100,assist:20,death:-25});
@@ -692,6 +708,7 @@ export function rankPilots(players){
 function spawnPilot(w,slot,id,name,ship,livery,bot=false){
   const pilot=spawn(w,id,name,ship,bot,livery,slot);
   pilot.slot=slot;
+  pilot.team=w.match.mode==='tdm'?teamForSlot(slot):null;
   return pilot;
 }
 
@@ -716,7 +733,8 @@ function advanceMatch(w,now){
   const match=w.match;
   if(match.phase==='waiting'||now<match.endsAt)return false;
   if(match.phase==='playing'){
-    match.standings=rankPilots(w.players.values()).map(p=>({id:p.id,name:p.name,bot:p.bot,kills:p.kills,assists:p.assists??0,deaths:p.deaths,score:pilotScore(p)}));
+    match.standings=rankPilots(w.players.values()).map(p=>({id:p.id,name:p.name,bot:p.bot,team:p.team??null,kills:p.kills,assists:p.assists??0,deaths:p.deaths,score:pilotScore(p)}));
+    match.winner=match.mode==='tdm'?teamWinner(match.teamKills):null;
     match.phase='intermission';
     match.endsAt=now+INTERMISSION_MS;
   }else{
@@ -725,7 +743,7 @@ function advanceMatch(w,now){
     match.round++;
     match.phase='playing';
     match.endsAt=now+MATCH_MS;
-    match.standings=[];
+    match.standings=[];match.teamKills={blue:0,red:0};match.winner=null;
     for(const {slot,id,name,ship,livery,bot,seq} of players){
       spawnPilot(w,slot,id,name,ship,livery,bot).seq=seq;
     }
@@ -744,7 +762,7 @@ export function joinMatch(w,id,name,ship,livery,now){
     for(let slot=1;slot<match.slots;slot++)spawnBot(w,slot);
     return player;
   }
-  const bot=[...w.players.values()].find(p=>p.bot);
+  const bot=chooseReplacement([...w.players.values()],match.mode);
   if(!bot)return null;
   removePilot(w,bot.id);
   return spawnPilot(w,bot.slot,id,name,ship,livery);
@@ -756,7 +774,7 @@ export function leaveMatch(w,id,now){
   advanceMatch(w,now);
   removePilot(w,id);
   if([...w.players.values()].some(p=>!p.bot))spawnBot(w,player.slot);
-  else Object.assign(w,makeMatch(w.map,w.match.slots));
+  else Object.assign(w,makeMatch(w.map,w.match.slots,w.match.mode));
 }
 
 export function stepMatch(w,now){
@@ -764,6 +782,6 @@ export function stepMatch(w,now){
 }
 
 export function matchSnapshot(w,now){
-  const {round,phase,endsAt,standings}=w.match;
-  return {...snapshot(w),match:{round,phase,remainingMs:Math.max(0,endsAt-now),standings}};
+  const {round,phase,endsAt,standings,mode,teamKills,winner}=w.match;
+  return {...snapshot(w),match:{round,phase,mode,remainingMs:Math.max(0,endsAt-now),standings,...(mode==='tdm'?{teamKills:{...teamKills},winner}: {})}};
 }
