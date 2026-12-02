@@ -1,9 +1,24 @@
 // Visual scale only. Flight physics use the unscaled simulation dimensions.
-export const shipVisualScale=ship=>ship==='sentinel'?1.08:1;
+export const shipVisualScale=ship=>ship==='sentinel'?1.15:1;
 
 // Each nozzle is [x, y, mouthZ, outerRadius, depth] in unscaled hull coordinates.
 const pair=(x,y,z,radius,depth)=>[[-x,y,z,radius,depth],[x,y,z,radius,depth]];
+
 export const SHIP_NOZZLES={
+ assault:{
+  procedural:[[0,-.045,-4.23,.71,.83],...pair(1.35,-.035,-3.85,.37,.70)],
+  canvas:[[0,-.035,-3.79,.65,.79],...pair(1.34,.025,-3.53,.34,.55)]
+ },
+ falcon:{
+  procedural:[[0,-.06,-4.18,.56,.70],...pair(1.12,-.035,-3.75,.29,.58)],
+  canvas:[[0,-.05,-3.75,.54,.73],...pair(1.12,.025,-3.53,.27,.54)]
+ },
+ interceptor:{
+  // Both imported LODs share the same fuselage and wingtip mounting points.
+  asset:[[0,-.19,-1.89,.22,.52],...pair(.43,-.23,-1.87,.17,.52),...pair(4.61,-.24,-1.13,.19,.42)],
+  procedural:[[0,-.07,-4.04,.25,.46],...pair(.40,-.08,-4.03,.15,.41),...pair(2.63,-.28,-3.65,.17,.42)],
+  canvas:[[0,-.03,-3.68,.24,.63],...pair(.39,-.06,-3.19,.15,.65),...pair(2.64,-.17,-3.65,.17,.42)]
+ },
  sentinel:{
   asset:pair(.59,-.24,-3.65,.46,1.02),
   procedural:pair(2.7145,.05,-4.90,.71,.67),
@@ -31,16 +46,17 @@ const PROFILE=[
 ];
 
 export function nozzleFaces(nozzles,sides=16){
- const angles=Array.from({length:sides},(_,i)=>i*Math.PI*2/sides);
  const faces=[];
  for(const [x,y,z,radius,depth] of nozzles){
+  const segments=radius<.25?Math.min(sides,8):sides;
+  const angles=Array.from({length:segments},(_,i)=>i*Math.PI*2/segments);
   const rings=PROFILE.map(([offset,width])=>angles.map(a=>[
    x+Math.cos(a)*radius*width,y+Math.sin(a)*radius*width,z+offset*depth
   ]));
   for(let i=1;i<rings.length;i++){
    const a=rings[i-1],b=rings[i],color=PROFILE[i][2];
-   for(let j=0;j<sides;j++){
-    const next=(j+1)%sides;
+   for(let j=0;j<segments;j++){
+    const next=(j+1)%segments;
     // Alternating metal segments give the casing seams and the liner visible tiles.
     const shade=(color===steel||color===liner)&&j%2===0?.73:1;
     faces.push({points:[a[j],b[j],b[next],a[next]],color:color.map(v=>v*shade)});

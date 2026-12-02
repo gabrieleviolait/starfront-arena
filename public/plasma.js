@@ -26,8 +26,8 @@ export function plasmaDimensions(ship,state,nozzle=.30){
  return {radius:r*profile.width*(.98+.16*s+.48*boost),length:(.88+2.30*s+6.80*boost)*profile.length*Math.sqrt(r/.30),boost,speed:s,color:profile.color};
 }
 // Axis is -Z. Concentric core and diffuse envelope share a single vertex buffer.
-export function plasmaGeometry(){
- const out=[],segments=12,sides=20;
+export function plasmaGeometry(segments=12,sides=20){
+ const out=[];
  const radius=t=>Math.max(.006,(1-t)**.70*(.85+.22*Math.sin(Math.PI*t)));
  for(const core of [false,true]){
   const scale=core?.42:1.0,marker=core?1:.22;

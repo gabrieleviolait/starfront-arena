@@ -1,4 +1,4 @@
-import {add,sub,mul,dot,laserAim,weaponOrigin} from './sim.js?v=11';
+import {add,sub,mul,dot,laserAim,weaponOrigin} from './sim.js?v=23';
 
 const SIGHT_DISTANCE=120;
 

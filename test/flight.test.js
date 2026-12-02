@@ -4,7 +4,23 @@ import {SPACE_RADIUS,SPACE_ALTITUDE,altitudeLimits,moveSpace,clearPosition} from
 import {makeWorld,spawn,drive,neutral,SHIPS,basis,cross,sub,dot,length} from '../public/sim.js';
 import {mouseAxes,smoothAxes} from '../public/flight-controls.js';
 import {laserSightCenter,laserSightStatus} from '../public/laser-sight.js';
-test('expanded arena and local altitude limits',()=>{assert.equal(SPACE_RADIUS,900);assert.equal(SPACE_ALTITUDE,350);const m=moveSpace([890,340,0],[190,190,20],1,4.5);assert.ok(m.hit);assert.ok(Math.hypot(m.pos[0],m.pos[2])<=895.5+1e-8);assert.equal(m.pos[1],345.5);assert.equal(m.vel[1],0);const range=altitudeLimits('space',[0,0,0],4.5);assert.equal(range[0],-345.5);assert.equal(range[1],345.5);assert.ok(Math.abs(altitudeLimits('carrier',[-200,0,-200],4.5)[1]-50.5)<.01);assert.ok(Math.abs(altitudeLimits('carrier',[0,0,-200],4.5)[1]-27.5)<.01)});
+test('expanded arena and local altitude limits',()=>{
+ assert.equal(SPACE_RADIUS,1500);
+ assert.equal(SPACE_ALTITUDE,550);
+ assert.equal(moveSpace([890,340,0],[190,190,20],1,4.5).hit,false);
+ const m=moveSpace([1490,540,0],[190,190,20],1,4.5);
+ assert.ok(m.hit);
+ assert.ok(Math.abs(Math.hypot(m.pos[0],m.pos[2])-1495.5)<1e-8);
+ assert.equal(m.pos[1],545.5);
+ assert.equal(m.vel[1],0);
+ assert.deepEqual(altitudeLimits('space',[0,0,0],4.5),[-545.5,545.5]);
+ assert.deepEqual(altitudeLimits('carrier',[-200,0,-200],4.5),[-50.5,50.5]);
+ assert.deepEqual(altitudeLimits('carrier',[50,0,-200],4.5),[-27.5,27.5]);
+ assert.deepEqual(altitudeLimits('carrier',[60,150,0],4.5),[98.5,199.5]);
+ assert.deepEqual(altitudeLimits('carrier',[60,0,0],4.5),[-60.5,60.5]);
+ assert.deepEqual(altitudeLimits('carrier',[0,80,-200],4.5),[-27.5,199.5]);
+ assert.deepEqual(altitudeLimits('carrier',[0,80,0],4.5),[-60.5,199.5]);
+});
 test('forward only: brake to minimum, no reverse thrust or obsolete axes',()=>{const p=spawn(makeWorld(),'a','A','assault');Object.assign(p,{pos:[0,0,0],vel:[0,0,0],yaw:0,pitch:0,roll:0});for(let i=0;i<20;i++)drive(p,{...neutral(),strafe:1,lift:1,roll:1,throttle:1},.05);assert.equal(p.vel[0],0);assert.equal(p.vel[1],0);assert.equal(p.roll,0);for(let i=0;i<80;i++){drive(p,{...neutral(),throttle:-1,boost:true},.05);assert.ok(dot(p.vel,basis(p.yaw,p.pitch).f)>=-1e-9)}assert.ok(Math.abs(length(p.vel)-SHIPS.assault.minSpeed)<.01);const pos=[...p.pos];for(let i=0;i<20;i++)drive(p,{...neutral(),throttle:-1},.05);assert.ok(p.pos[2]<pos[2]-8);for(let i=0;i<20;i++)drive(p,{...neutral(),yaw:.4,pitch:.4,throttle:1},.05);assert.ok(p.pos[0]>0&&p.pos[1]>0&&p.roll<0)});
 test('freehand cursor dead zone, direction, saturation and time-independent response',()=>{assert.equal(mouseAxes(2,2,100)[0],0);const aim=mouseAxes(80,-80,100);assert.ok(aim[0]>0&&aim[1]>0&&Math.hypot(...aim)<=1+1e-9);let a=[0,0],b=[0,0];for(let i=0;i<60;i++)a=smoothAxes(a,aim,1/60);for(let i=0;i<30;i++)b=smoothAxes(b,aim,1/30);assert.ok(Math.abs(a[0]-b[0])<1e-8);assert.ok(a[0]>.6)});
 
@@ -16,7 +32,7 @@ test('all classes use faster minimum forward speeds',()=>{assert.deepEqual(
   {interceptor:30,assault:24,heavy:18,raptor:21,sentinel:20,falcon:27})
 });
 
-test('laser sight changes state at every range and keeps the camera focused along the weapon axis',()=>{
+test('laser sight marks targets within firing range and keeps the camera focused along the weapon axis',()=>{
   const w=makeWorld(),p=spawn(w,'a','A'),target=spawn(w,'b','B');
   Object.assign(p,{pos:[0,0,0],yaw:0,pitch:0,roll:0});
   Object.assign(target,{pos:[0,-.2,-28],protect:1});
@@ -32,6 +48,9 @@ test('laser sight changes state at every range and keeps the camera focused alon
     assert.deepEqual(hit,{origin:idle.origin,state:'target'});
     assert.deepEqual(laserSightCenter(p,straight),focus);
   }
+
+  target.pos=[0,-.2,-650];
+  assert.equal(laserSightStatus(p,w.players.values(),straight).state,'clear');
 
   p.map='carrier';
   assert.deepEqual(laserSightStatus(p,w.players.values(),straight),{origin:idle.origin,state:'wall'});

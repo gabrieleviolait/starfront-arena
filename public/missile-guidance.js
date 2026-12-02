@@ -1,7 +1,7 @@
 // Game-only missile steering with finite turn speed and seeker lock.
 export const MISSILE_RULES={
  launchSpeed:132,acceleration:235,maxSpeed:300,turnRate:3.2,terminalTurnRate:6.4,
- seekerAngle:Math.PI*.61,lostAfter:.55,life:6.3,fuse:2.6
+ seekerAngle:Math.PI*.61,lostAfter:.55,life:6.6,fuse:2.6
 };
 
 const dot=(a,b)=>a.reduce((sum,value,i)=>sum+value*b[i],0);

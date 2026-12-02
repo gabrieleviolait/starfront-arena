@@ -1,24 +1,25 @@
-import {spawn,neutral,setInput,step,TICK,SHIPS,HP_COOLDOWN,SHIELD_COOLDOWN} from './sim.js?v=9';
+import {spawn,neutral,setInput,step,TICK,SHIPS,HP_COOLDOWN,SHIELD_COOLDOWN} from './sim.js?v=23';
 // Tutorial is strictly local; the multiplayer protocol is unchanged.
-export function createTutorial(world,playerId,notify=()=>{}){
+const MISSILE_DRONE_DISTANCE=360, LASER_DRONE_DISTANCE=80;
+export function createTutorial(world,playerId,notify=()=>{},{touch=false}={}){
  world.disableHazards=true;
  let phase=0,done=false,revision=0,movement={accelerate:0,turn:0,pitch:0,brake:0},elapsed=0,repairSuccess=0;
  const stages=[
- ['Controllo del velivolo','Accelera con W, frena con S fino alla velocità minima. Usa la barra spaziatrice per il boost (BOOST su touch). Sposta il mouse dal centro per virare o cambiare quota, riportalo al centro per volare dritto. Su touch usa trascinamento e joystick verticale.'],
- ['Missile: bersaglio statico','Mantieni il drone nel mirino fino a LOCKED. Premi F o click destro (MISSILE su touch) per lanciare una salva di due missili. Il laser è disabilitato in questa fase.'],
- ['Laser: bersaglio statico','Mira al secondo drone e spara con il clic sinistro (FIRE su touch). Il missile è disabilitato in questa fase.'],
- ['Riparazione dello scafo',`Lo scafo è danneggiato. Premi 1 (HP su touch) per ripristinare il 25% dei punti vita massimi. Ricarica di ${HP_COOLDOWN} secondi.`],
- ['Rigenerazione scudo',`Lo scudo è danneggiato. Premi 2 (SHD su touch) per ripristinare il 35% dello scudo massimo. Ricarica di ${SHIELD_COOLDOWN} secondi.`],
- ['Duello: nemico attivo','Distruggi il pilota avversario. Ora si muove, ti insegue e può sparare: usa laser, missili, boost e manovre. Se compare MISSILE IN ARRIVO, premi Shift per una rollata evasiva. Puoi usarla ogni 5 secondi. Anche una virata brusca con il boost può farti perdere l’aggancio.'],
+ ['Controllo del velivolo',touch?"Trascina il joystick per virare e cambiare quota. Tieni premuto + per accelerare o − per frenare.":'Accelera con W, frena con S fino alla velocità minima. Usa la barra spaziatrice per il boost. Sposta il mouse dal centro per virare o cambiare quota, riportalo al centro per volare dritto.'],
+ ['Missile: bersaglio statico',touch?"Tieni il drone nel mirino. Quando MISSILI indica AGGANCIATO, tocca il pulsante.":'Mantieni il drone nel mirino fino a LOCKED. Premi F o click destro per lanciare una salva di due missili. Il laser è disabilitato in questa fase.'],
+ ['Laser: bersaglio statico',touch?"Mira al secondo drone e tieni premuto LASER.":'Mira al secondo drone e spara con il clic sinistro. Il missile è disabilitato in questa fase.'],
+ ['Riparazione dello scafo',touch?"Tocca HP per ripristinare fino al 25% dello scafo.":`Lo scafo è danneggiato. Premi 1 per ripristinare il 25% dei punti vita massimi. Ricarica di ${HP_COOLDOWN} secondi.`],
+ ['Rigenerazione scudo',touch?"Tocca SCUDO per ripristinare fino al 35% dello scudo.":`Lo scudo è danneggiato. Premi 2 per ripristinare il 35% dello scudo massimo. Ricarica di ${SHIELD_COOLDOWN} secondi.`],
+ ['Duello: nemico attivo',touch?'Distruggi il pilota avversario. Se compare MISSILE IN ARRIVO, tocca SCHIVA. Usa BOOST per accelerare.':'Distruggi il pilota avversario. Ora si muove, ti insegue e può sparare: usa laser, missili, boost e manovre. Se compare MISSILE IN ARRIVO, premi Shift per una rollata evasiva. Puoi usarla ogni 5 secondi. Anche una virata brusca con il boost può farti perdere l’aggancio.'],
  ['Tutorial completato','Hai completato il volo, gli esercizi di tiro e rigenerazione e il duello contro un bot. Ora puoi passare all’addestramento libero o al multiplayer.']
  ];
- function publish(progress=0){notify({phase,done,revision,title:stages[phase][0],text:repairSuccess>0&&(phase===3||phase===4)?'Rigenerazione riuscita. Osserva il cooldown nel quadrante.':phase===0?stages[0][1]+' '+[['W / accelera','accelerate'],['S / frena','brake'],['Mouse / virata','turn'],['Mouse / quota','pitch']].map(([label,key])=>(movement[key]>=.599?'✓ ':'○ ')+label).join(' · '):stages[phase][1],progress:done?1:progress})}
+ function publish(progress=0){notify({phase,done,revision,title:stages[phase][0],text:repairSuccess>0&&(phase===3||phase===4)?'Rigenerazione riuscita.':phase===0?stages[0][1]+' '+[[touch?'+':'W / accelera','accelerate'],[touch?'−':'S / frena','brake'],[touch?'Virata':'Mouse / virata','turn'],[touch?'Quota':'Mouse / quota','pitch']].map(([label,key])=>(movement[key]>=.599?'✓ ':'○ ')+label).join(' · '):stages[phase][1],progress:done?1:progress})}
  function reset(index=phase){
   phase=Math.max(0,Math.min(index,5));done=false;revision++;elapsed=0;repairSuccess=0;movement={accelerate:0,turn:0,pitch:0,brake:0};
   const old=world.players.get(playerId),ship=old?.ship||'assault',name=old?.name||'Pilot';
   world.players.clear();world.shots=[];world.events=[];
   const p=spawn(world,playerId,name,ship,false,old?.livery);Object.assign(p,{pos:[0,0,0],vel:[0,0,0],yaw:0,pitch:0,roll:0,protect:phase===5?2:0,cd:0,missileCd:0});
-  if(phase===1||phase===2){let target=spawn(world,'tutorial-target',phase===1?'Drone missile':'Drone laser','assault');Object.assign(target,{pos:[0,0,phase===1?-92:-80],vel:[0,0,0],yaw:0,pitch:0,roll:0,anchored:true,hp:phase===1?Math.min(35,SHIPS[ship].missileDamage):48,shield:0,protect:0,damageAgo:0});}
+  if(phase===1||phase===2){let target=spawn(world,'tutorial-target',phase===1?'Drone missile':'Drone laser','assault');Object.assign(target,{pos:[0,0,-(phase===1?MISSILE_DRONE_DISTANCE:LASER_DRONE_DISTANCE)],vel:[0,0,0],yaw:0,pitch:0,roll:0,anchored:true,hp:phase===1?Math.min(35,SHIPS[ship].missileDamage):48,shield:0,protect:0,damageAgo:0});}
   if(phase===3)p.hp=Math.round(SHIPS[ship].hp*.45);
   if(phase===4){p.shield=Math.round(SHIPS[ship].shield*.35);p.damageAgo=0;}
   if(phase===5){let target=spawn(world,'tutorial-target','Wraith','assault',true);Object.assign(target,{pos:[30,5,-150],vel:[0,0,0],yaw:Math.PI,pitch:0,roll:0,protect:0,cd:1,missileCd:2});}
@@ -37,7 +38,7 @@ export function createTutorial(world,playerId,notify=()=>{}){
   if(phase!==3&&phase!==5)i.repairHp=false;if(phase!==4&&phase!==5)i.repairShield=false;
   if(phase===3||phase===4){i.fire=false;i.missile=false;if(phase===4)p.damageAgo=0;}
   const target=world.players.get('tutorial-target');
-  if(target&&(phase===1||phase===2)){target.pos=[0,0,phase===1?-92:-80];target.vel=[0,0,0];target.damageAgo=0;setInput(world,target,{...neutral(),throttle:-1});}
+  if(target&&(phase===1||phase===2)){target.pos=[0,0,-(phase===1?MISSILE_DRONE_DISTANCE:LASER_DRONE_DISTANCE)];target.vel=[0,0,0];target.damageAgo=0;setInput(world,target,{...neutral(),throttle:-1});}
   setInput(world,p,i);step(world,dt);
   if(phase===0){const progress=Object.values(movement).reduce((a,b)=>a+b,0)/2.4;publish(progress);if(progress>=.999)reset(1);return;}
   if(phase===3||phase===4){const cd=phase===3?p.hpCd:p.shieldCd;if(cd>0){repairSuccess+=dt;publish(1);if(repairSuccess>=1.2)reset(phase+1)}return;}

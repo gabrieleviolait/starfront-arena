@@ -1,9 +1,9 @@
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js';
-import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=2';
+import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=3';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=21;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=23;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:82,shield:60,minSpeed:30,speed:100,boost:190,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:85,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -12,7 +12,7 @@ export const SHIPS={
   sentinel:{name:'Sentinel',role:'Guardian',hp:125,shield:185,minSpeed:20,speed:68,boost:135,turn:1.60,damage:25,rate:.28,missileDamage:50,response:3.3,boostResponse:4.4,radius:4.2,color:[.34,.72,.95]},
   falcon:{name:'Falcon',role:'Scout',hp:98,shield:70,minSpeed:27,speed:88,boost:168,turn:2.08,damage:17,rate:.21,missileDamage:44,response:4.1,boostResponse:5.3,radius:2.9,color:[.76,.63,.24]}
 };
-export const BOOST_OVERHEAT=3, BOOST_DRAIN=20, BOOST_RECHARGE=20;
+export const BOOST_OVERHEAT=3, BOOST_DRAIN=10, BOOST_RECHARGE=20;
 export const REPAIR_HP=.25, REPAIR_SHIELD=.35, HP_COOLDOWN=27, SHIELD_COOLDOWN=18;
 export const ROLL_COOLDOWN=5, ROLL_DURATION=.6;
 export const LOCK_DOT=.92, LOCK_TIME=.65, LASER_SPEED=500;
@@ -25,7 +25,7 @@ export const ATTACK_RANGES=Object.fromEntries(Object.entries(SHIPS).map(([id,s])
   const dps=(s.damage/s.rate)/maxDps, attack=s.missileDamage/maxAttack, agility=s.turn/maxAgility;
   return [id,{
     laser:Math.round(410+200*(.58*dps+.42*agility)),
-    missile:Math.round(240+180*(.50*attack+.20*dps+.30*agility))
+    missile:Math.round(440+240*(.50*attack+.20*dps+.30*agility))
   }];
 }));
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -53,7 +53,9 @@ function placePilot(w,p,slot,respawn=false){
     }
     if(distance<=bestDistance)continue;
     const departure=add(pos,mul(basis(yaw,pitch).f,ship.minSpeed));
-    if(!mapFlightClear(w.map,pos,departure,ship.radius+2,w.time))continue;
+    const clearance=ship.radius+2;
+    if(!mapFlightClear(w.map,pos,pos,clearance,w.time)||
+      !mapFlightClear(w.map,pos,departure,clearance,w.time))continue;
     best=candidate;
     bestDistance=distance;
     if(!enemies.length)break;

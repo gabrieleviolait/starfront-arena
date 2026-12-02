@@ -3,7 +3,7 @@
 Browser third-person space dogfight — alpha 0.7.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
 
 ## Gameplay
-Choose Viper, Raven, Titan, Raptor or Sentinel. Training is a private, offline match against six bots. Guided tutorial: six sequential exercises, playable offline. Online free-for-all starts with bots filling the 12 slots in each room. Joining pilots replace bots, and bots return when pilots leave. Four predefined rooms (public, alpha, bravo, charlie). Online and training matches last 10 minutes, then show the final kill/death standings for 10 seconds before restarting automatically. Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
+Choose Viper, Raven, Titan, Raptor or Sentinel. Training is a private, offline match against six bots. Guided tutorial: six sequential exercises, playable offline. Online free-for-all starts with bots filling the 12 slots in each room. Joining pilots replace bots, and bots return when pilots leave. Four predefined rooms (public, alpha, bravo, charlie). Online and training matches last 10 minutes, then show the final kill/death standings for 10 seconds before restarting automatically. Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch flight requires landscape orientation.
 
 | Control | Action |
 |---|---|
@@ -66,7 +66,7 @@ Worker deployment was confirmed by Wrangler output. Pages deployment and live tw
 ## Alpha 0.3 — flight performance & guided tutorial
 - Automatic render resolution scaling, explicit Fluida/Dettagliata quality modes, FPS indicator, view-frustum culling, fewer background triangles and draw calls, simpler distant effects. The graphics settings do not change game physics or multiplayer rules.
 - Local simulation runs at the same fixed 20 Hz; render positions extrapolate between ticks for smoother motion. Scoreboard and feed rebuild only when their content changes.
-- Flight reference is visible in the upper-right on desktop; H toggles it. Mobile has a collapsible touch-control guide.
+- Flight reference is visible in the upper-right on desktop; H toggles it. On touch devices, the left joystick steers and changes altitude. Hold + or − on it to adjust speed. The action buttons and status readouts are on the right, with both radars centered along the bottom. Rotating to portrait pauses local play and suspends the controls during online play.
 - Guided tutorial: demonstrate acceleration, braking, turning and strafing; destroy a stationary missile drone (laser disabled); destroy a stationary laser drone (missile disabled); defeat an active combat bot. The retry button resets the current exercise. The final bot is AI, not an online opponent.
 - No Worker redeployment needed for this revision; all changes are to the static client and tests. Real-world FPS and visual quality need to be verified on actual hardware.
 

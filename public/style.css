@@ -1,4 +1,4 @@
-:root{color-scheme:dark;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:#040910;color:#eef6ff;--cyan:#76def6;--line:#25394b}*{box-sizing:border-box}body{margin:0;overflow:hidden}button,input{font:inherit}button{cursor:pointer;color:inherit;background:#101b28;border:1px solid #35495b;border-radius:3px;padding:10px 14px}button:hover,button:focus-visible{border-color:var(--cyan);outline:0;background:#192e40}button:disabled{opacity:.5;cursor:default}a{color:inherit}#game{position:relative;width:100%;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 75% 30%,#1b3450,#060d18 65%,#03060a)}#scene,#hud{position:absolute;inset:0;width:100%;height:100%;display:block}#hud{pointer-events:none}header{position:absolute;inset:0 0 auto;z-index:5;height:60px;padding:0 clamp(14px,3vw,40px);display:flex;align-items:center;gap:12px;background:linear-gradient(#050a13e8,#050a1300);font:600 12px/1.3 monospace;letter-spacing:1px}header .wordmark{font-size:15px;text-decoration:none;white-space:nowrap;margin-right:auto}header .mark{color:#8ce5ff;font-size:23px;margin-right:6px;vertical-align:middle}.thin{font-weight:400;color:#9daabd}#net{color:#9edff2;font-size:10px}header button{padding:7px 10px;font-size:12px}#exit{white-space:nowrap}.lobby{position:absolute;inset:60px 0 0;display:flex;justify-content:space-between;align-items:center;gap:30px;padding:28px clamp(22px,6vw,92px) 40px;background:linear-gradient(90deg,#050b15fa 0,#050b15e8 26%,#050b1577 56%,transparent 100%);overflow:auto}.launch{width:min(550px,100%);flex-shrink:0}.eyebrow{font:600 10px/1.4 monospace;letter-spacing:2px;color:var(--cyan)}h1{font-size:clamp(50px,7vw,102px);font-weight:900;letter-spacing:-.08em;line-height:.84;margin:16px 0 22px;transform:skewX(-7deg);color:#e6effc}h1 span{display:block;color:#81d9ee;font-size:.57em;letter-spacing:.13em;margin-top:8px}.tag{font-size:22px;font-weight:650;margin:0 0 7px}.intro{font-size:14px;color:#aabed2;max-width:380px;margin:0 0 24px}label{display:block;font:600 10px monospace;letter-spacing:1.3px;color:#95aec4;margin:13px 0 6px}input{width:100%;background:#0b1521d9;border:1px solid #2e4356;border-radius:3px;color:#fff;padding:10px 12px}input:focus{outline:1px solid var(--cyan)}.ships{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ships button[data-ship=raptor][aria-pressed=true]{border-color:#f53652;box-shadow:inset 0 -2px #f53652}.ships button[data-ship=raptor] i{color:#ff8494}.ships button[data-ship=sentinel] i{color:#83d6ff}.ships button[data-ship=sentinel]{grid-column:1/-1}.ships button{text-align:left;padding:11px 9px;background:#101b29c9}.ships button[aria-pressed=true]{border-color:#76def6;background:#142b3b;box-shadow:inset 0 -2px #76def6}.ships b{font:700 12px monospace;display:block}.ships span,.ships i{font-size:10px;color:#a9c1d5;display:block;margin-top:5px;font-style:normal}.ships i{color:#80c8e0;font:10px monospace}.actions{display:grid;grid-template-columns:1.1fr 1fr;gap:8px;margin-top:18px}.actions button{font:700 12px monospace;display:flex;justify-content:space-between;align-items:center;padding:13px 14px;letter-spacing:.4px}.primary{background:#83deed;color:#07141d;border-color:#a1edf8}.primary:hover{background:#c2f5fc;color:#07141d}.room-label{margin-top:16px}#room{width:180px;padding:7px 10px}#message{font-size:12px;color:#9fbed2;margin:8px 0;min-height:18px}details{font-size:11px;color:#879caf}details p{margin:5px 0}summary{cursor:pointer}.tiny{font:10px monospace;letter-spacing:.6px;color:#9db1c5}.controls-note{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:18px;max-width:510px;color:#8099ad;font:10px monospace}.launch-side{align-self:flex-end;text-align:right;font:12px monospace;color:#a9c4db;letter-spacing:2px}.launch-side span{font-size:100px;font-weight:900;color:#b9dbe43d;line-height:1}.launch-side p{font-size:11px;line-height:1.8}footer{position:absolute;bottom:7px;right:15px;font:10px monospace;color:#839aaf;z-index:4}#flight-ui{position:absolute;inset:60px 0 30px;pointer-events:none}#flight-ui[hidden],#touch[hidden],#death[hidden],#lobby[hidden]{display:none!important}.stats{position:absolute;left:22px;top:15px;width:190px;display:grid;gap:8px}.readout{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;font:11px monospace;color:#a5bdd0;text-shadow:0 1px 3px #000}.readout b{color:#fff;font-size:14px}.meter{grid-column:span 2;height:4px;background:#25343f}.meter i{height:100%;width:100%;display:block;background:#8ce0a7;transition:width .12s}.meter.blue i{background:#71c5ff}.meter.amber i{background:#f5c46e}.score{position:absolute;right:22px;top:15px;min-width:148px;text-shadow:0 1px 3px #000;background:#040b15a0;padding:10px 12px;border-top:1px solid #4d768a}.score .eyebrow{font-size:9px}#scores{font:11px monospace;margin-top:6px;display:grid;gap:4px}#scores div{display:flex;gap:15px;justify-content:space-between}#scores .me{color:#90e6ff}#feed{position:absolute;right:22px;top:155px;text-align:right;font:11px monospace;color:#c3d6e8;max-width:300px}#feed div{margin-bottom:5px;text-shadow:0 1px 3px #000}.flightbottom{position:absolute;bottom:28px;left:22px;right:22px;display:flex;align-items:end;justify-content:space-between;gap:10px;font:13px monospace;text-shadow:0 1px 4px #000}.flightbottom b{display:block;font-size:20px}.flighthelp{font-size:10px;color:#abc2d7;text-align:center}#death{position:absolute;inset:12% 0 auto;margin-inline:auto;width:max-content;max-width:85vw;text-align:center;text-shadow:0 2px 6px #000;background:#1a080cd9;border-top:1px solid #f38576;padding:8px 20px}#death b{color:#ffa092;display:block;font-size:clamp(14px,2.4vw,20px)}#death span{color:white}#touch{position:absolute;inset:0;pointer-events:none}#stick{position:absolute;bottom:58px;left:24px;width:110px;height:110px;border:1px solid #88c1db77;background:#10273d55;border-radius:50%;touch-action:none;pointer-events:auto;display:grid;place-items:center}#stick i{width:35px;height:35px;border:1px solid #c0e8ff;border-radius:50%;background:#8ad7ff55;pointer-events:none}.touch-right{position:absolute;bottom:62px;right:18px;display:grid;grid-template-columns:repeat(2,70px);gap:8px;pointer-events:auto}.touch-right button{touch-action:none;font:11px monospace;padding:14px 5px;background:#0b243f9c}.touch-right [data-touch=fire]{grid-column:span 2;background:#682d2d9c}.touch-right button.on{background:#497b9b} @media(max-width:700px){header{height:46px;padding:0 12px;gap:7px}header .wordmark{font-size:12px}header .mark{font-size:18px}#net{max-width:95px;overflow:hidden;text-overflow:ellipsis}header button{padding:6px}.lobby{inset:46px 0 0;padding:18px 16px 45px;align-items:flex-start;background:#050b15be}.launch{width:100%}.launch-side{display:none}h1{font-size:58px;margin:14px 0 17px}.intro{margin-bottom:15px}.ships button{padding:8px 6px}.ships b{font-size:10px}.actions button{font-size:10px;padding:12px 8px}.stats{left:10px;top:0;width:115px;gap:5px}.score{right:10px;top:0;min-width:115px;max-width:160px;padding:6px}#feed{right:10px;top:120px}.flightbottom{bottom:0;left:10px;right:10px}.flightbottom b{font-size:15px}.flighthelp{display:none}footer{font-size:9px}}
+:root{color-scheme:dark;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:#040910;color:#eef6ff;--cyan:#76def6;--line:#25394b}*{box-sizing:border-box}body{margin:0;overflow:hidden}button,input{font:inherit}button{cursor:pointer;color:inherit;background:#101b28;border:1px solid #35495b;border-radius:3px;padding:10px 14px}button:hover,button:focus-visible{border-color:var(--cyan);outline:0;background:#192e40}button:disabled{opacity:.5;cursor:default}a{color:inherit}#game{position:relative;width:100%;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 75% 30%,#1b3450,#060d18 65%,#03060a)}#scene,#hud{position:absolute;inset:0;width:100%;height:100%;display:block}#hud{pointer-events:none}header{position:absolute;inset:0 0 auto;z-index:5;height:60px;padding:0 clamp(14px,3vw,40px);display:flex;align-items:center;gap:12px;background:linear-gradient(#050a13e8,#050a1300);font:600 12px/1.3 monospace;letter-spacing:1px}header .wordmark{font-size:15px;text-decoration:none;white-space:nowrap;margin-right:auto}header .mark{color:#8ce5ff;font-size:23px;margin-right:6px;vertical-align:middle}.thin{font-weight:400;color:#9daabd}#net{color:#9edff2;font-size:10px}header button{padding:7px 10px;font-size:12px}#exit{white-space:nowrap}.lobby{position:absolute;inset:60px 0 0;display:flex;justify-content:space-between;align-items:center;gap:30px;padding:28px clamp(22px,6vw,92px) 40px;background:linear-gradient(90deg,#050b15fa 0,#050b15e8 26%,#050b1577 56%,transparent 100%);overflow:auto}.launch{width:min(550px,100%);flex-shrink:0}.eyebrow{font:600 10px/1.4 monospace;letter-spacing:2px;color:var(--cyan)}h1{font-size:clamp(50px,7vw,102px);font-weight:900;letter-spacing:-.08em;line-height:.84;margin:16px 0 22px;transform:skewX(-7deg);color:#e6effc}h1 span{display:block;color:#81d9ee;font-size:.57em;letter-spacing:.13em;margin-top:8px}.tag{font-size:22px;font-weight:650;margin:0 0 7px}.intro{font-size:14px;color:#aabed2;max-width:380px;margin:0 0 24px}label{display:block;font:600 10px monospace;letter-spacing:1.3px;color:#95aec4;margin:13px 0 6px}input{width:100%;background:#0b1521d9;border:1px solid #2e4356;border-radius:3px;color:#fff;padding:10px 12px}input:focus{outline:1px solid var(--cyan)}.ships{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ships button[data-ship=raptor][aria-pressed=true]{border-color:#f53652;box-shadow:inset 0 -2px #f53652}.ships button[data-ship=raptor] i{color:#ff8494}.ships button[data-ship=sentinel] i{color:#83d6ff}.ships button[data-ship=sentinel]{grid-column:1/-1}.ships button{text-align:left;padding:11px 9px;background:#101b29c9}.ships button[aria-pressed=true]{border-color:#76def6;background:#142b3b;box-shadow:inset 0 -2px #76def6}.ships b{font:700 12px monospace;display:block}.ships span,.ships i{font-size:10px;color:#a9c1d5;display:block;margin-top:5px;font-style:normal}.ships i{color:#80c8e0;font:10px monospace}.actions{display:grid;grid-template-columns:1.1fr 1fr;gap:8px;margin-top:18px}.actions button{font:700 12px monospace;display:flex;justify-content:space-between;align-items:center;padding:13px 14px;letter-spacing:.4px}.primary{background:#83deed;color:#07141d;border-color:#a1edf8}.primary:hover{background:#c2f5fc;color:#07141d}.room-label{margin-top:16px}#room{width:180px;padding:7px 10px}#message{font-size:12px;color:#9fbed2;margin:8px 0;min-height:18px}details{font-size:11px;color:#879caf}details p{margin:5px 0}summary{cursor:pointer}.tiny{font:10px monospace;letter-spacing:.6px;color:#9db1c5}.controls-note{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:18px;max-width:510px;color:#8099ad;font:10px monospace}.launch-side{align-self:flex-end;text-align:right;font:12px monospace;color:#a9c4db;letter-spacing:2px}.launch-side span{font-size:100px;font-weight:900;color:#b9dbe43d;line-height:1}.launch-side p{font-size:11px;line-height:1.8}footer{position:absolute;bottom:7px;right:15px;font:10px monospace;color:#839aaf;z-index:4}#flight-ui{position:absolute;inset:60px 0 30px;pointer-events:none}#flight-ui[hidden],#touch[hidden],#death[hidden],#lobby[hidden]{display:none!important}.stats{position:absolute;left:22px;top:15px;width:190px;display:grid;gap:8px}.readout{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;font:11px monospace;color:#a5bdd0;text-shadow:0 1px 3px #000}.readout b{color:#fff;font-size:14px}.meter{grid-column:span 2;height:4px;background:#25343f}.meter i{height:100%;width:100%;display:block;background:#8ce0a7;transition:width .12s}.meter.blue i{background:#71c5ff}.meter.amber i{background:#f5c46e}.score{position:absolute;right:22px;top:15px;min-width:148px;text-shadow:0 1px 3px #000;background:#040b15a0;padding:10px 12px;border-top:1px solid #4d768a}.score .eyebrow{font-size:9px}#scores{font:11px monospace;margin-top:6px;display:grid;gap:4px}#scores div{display:flex;gap:15px;justify-content:space-between}#scores .me{color:#90e6ff}#feed{position:absolute;right:22px;top:155px;text-align:right;font:11px monospace;color:#c3d6e8;max-width:300px}#feed div{margin-bottom:5px;text-shadow:0 1px 3px #000}.flightbottom{position:absolute;bottom:28px;left:22px;right:22px;display:flex;align-items:end;justify-content:space-between;gap:10px;font:13px monospace;text-shadow:0 1px 4px #000}.flightbottom b{display:block;font-size:20px}.flighthelp{font-size:10px;color:#abc2d7;text-align:center}#death{position:absolute;inset:12% 0 auto;margin-inline:auto;width:max-content;max-width:85vw;text-align:center;text-shadow:0 2px 6px #000;background:#1a080cd9;border-top:1px solid #f38576;padding:8px 20px}#death b{color:#ffa092;display:block;font-size:clamp(14px,2.4vw,20px)}#death span{color:white} @media(max-width:700px){header{height:46px;padding:0 12px;gap:7px}header .wordmark{font-size:12px}header .mark{font-size:18px}#net{max-width:95px;overflow:hidden;text-overflow:ellipsis}header button{padding:6px}.lobby{inset:46px 0 0;padding:18px 16px 45px;align-items:flex-start;background:#050b15be}.launch{width:100%}.launch-side{display:none}h1{font-size:58px;margin:14px 0 17px}.intro{margin-bottom:15px}.ships button{padding:8px 6px}.ships b{font-size:10px}.actions button{font-size:10px;padding:12px 8px}.stats{left:10px;top:0;width:115px;gap:5px}.score{right:10px;top:0;min-width:115px;max-width:160px;padding:6px}#feed{right:10px;top:120px}.flightbottom{bottom:0;left:10px;right:10px}.flightbottom b{font-size:15px}.flighthelp{display:none}footer{font-size:9px}}
 
 #scene{touch-action:none}@media(max-width:700px){#game{min-height:320px}}
 
@@ -15,7 +15,6 @@ select{font:inherit;background:#0b1521;border:1px solid #2e4356;color:#eef6ff;bo
 #control-guide dt{font:600 10px monospace;color:#e3f5ff}
 #control-guide dd{margin:0;font:11px/1.3 system-ui;color:#b5c8d8}
 #control-guide p{font-size:10px;line-height:1.35;color:#9eb8cb;margin:7px 0 0}
-#control-guide .touch-commands{display:none}
 .graphics{display:flex;align-items:center;gap:6px;padding:5px 7px;background:#07101bd9;border:1px solid #35495b}
 .graphics label{margin:0;font-size:9px;letter-spacing:.3px}
 .graphics select{font-size:11px;padding:3px;min-width:0}
@@ -31,7 +30,6 @@ select{font:inherit;background:#0b1521;border:1px solid #2e4356;color:#eef6ff;bo
 #tutorial-actions[hidden],#tutorial-guide[hidden]{display:none!important}
 @media(max-width:900px){#tutorial-guide{top:128px;left:12px;transform:none;width:min(300px,calc(100% - 260px))}}
 @media(max-width:700px){.right-hud{top:0;right:10px;width:175px;max-height:calc(100% - 195px);gap:5px}.right-hud .score{display:none}#control-guide dl div{grid-template-columns:78px 1fr}#control-guide dt,#control-guide dd{font-size:9px}#control-guide p{font-size:9px}.graphics label{display:none}#tutorial-guide{top:112px;left:10px;width:calc(100% - 200px);padding:7px}#tutorial-guide strong{font-size:12px}#tutorial-guide p{font-size:10px}#tutorial-guide .eyebrow{font-size:9px;letter-spacing:.5px}}
-@media(pointer:coarse){#control-guide .desktop-commands{display:none}#control-guide .touch-commands{display:grid}}
 
 /* Alpha 0.4 — circular flight instrument and recovery systems */
 .cockpit{position:absolute;left:22px;top:15px;width:220px;aspect-ratio:220/250;font:600 11px/1.1 monospace;pointer-events:none;color:#edf8ff;font-variant-numeric:tabular-nums}
@@ -52,7 +50,7 @@ select{font:inherit;background:#0b1521;border:1px solid #2e4356;color:#eef6ff;bo
 .flight-mode b{font-size:14px;color:#a4e7f6}.flightbottom{left:22px}
 #tutorial-guide{width:min(380px,calc(100% - 540px))}
 @media(max-width:900px){#tutorial-guide{top:275px;width:min(300px,calc(100% - 260px))}}
-@media(max-width:700px){.cockpit{width:128px;left:8px;top:0}.dial-speed b{font-size:19px}.dial-speed small,.cockpit small{font-size:7px}.dial-hp b,.dial-shield b{font-size:10px}.dial-energy b,.dial-energy small{font-size:7px}.repair-bar{gap:2px}.repair-bar>div{padding:3px 2px;gap:2px;font-size:7px}.repair-bar kbd,.repair-bar b{font-size:7px}.repair-bar kbd{padding:1px}.flightbottom{left:10px}#tutorial-guide{top:155px;width:calc(100% - 200px)}.touch-right{gap:4px}.touch-right button{padding:9px 3px}.touch-right [data-touch=repairHp]{color:#ff8b99}.touch-right [data-touch=repairShield]{color:#7ac8ff}}
+@media(max-width:700px){.cockpit{width:128px;left:8px;top:0}.dial-speed b{font-size:19px}.dial-speed small,.cockpit small{font-size:7px}.dial-hp b,.dial-shield b{font-size:10px}.dial-energy b,.dial-energy small{font-size:7px}.repair-bar{gap:2px}.repair-bar>div{padding:3px 2px;gap:2px;font-size:7px}.repair-bar kbd,.repair-bar b{font-size:7px}.repair-bar kbd{padding:1px}.flightbottom{left:10px}#tutorial-guide{top:155px;width:calc(100% - 200px)}}
 @media(prefers-reduced-motion:reduce){.flight-dial [id$="-ring"]{transition:none}}
 
 /* Alpha 0.5 — translucent hangar telemetry */
@@ -178,3 +176,107 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 .match-table :is(th,td):nth-child(2){width:100%;text-align:left;overflow-wrap:anywhere}
 .match-table th{position:sticky;top:0;background:#08131f;color:#a9c1d5}
 .match-table .me{color:var(--cyan);background:#142b3b}
+
+/* Touch cockpit */
+#rotate-screen[hidden]{display:none}
+#rotate-screen{
+ position:absolute;inset:0;z-index:10;display:grid;place-items:center;overflow:auto;
+ padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+ background:radial-gradient(ellipse at 50% 25%,#142a3a,#050b15 70%);text-align:center;
+}
+.rotate-panel{width:min(100%,340px);padding:24px;border:1px solid #416378;border-radius:10px;background:#08121e;outline:none}
+.rotate-icon{position:relative;display:grid;place-items:center;width:58px;height:58px;margin:0 auto 12px;color:var(--cyan);font-size:24px}
+.rotate-icon::before{content:"";position:absolute;width:37px;height:24px;border:2px solid currentColor;border-radius:5px;transform:rotate(-18deg)}
+.rotate-panel h2{margin:0;font-size:23px}
+.rotate-panel p{margin:8px 0;color:#b1c8d9;font-size:13px}
+.rotate-panel button{display:block;width:100%;margin-top:8px;min-height:44px;font-size:13px}
+.rotate-panel button[hidden]{display:none}
+.touch-device :is(.actions button,.rotate-panel button,#touch){-webkit-tap-highlight-color:transparent}
+#rotate-full{margin-top:18px;border-color:#6297b5;color:var(--cyan)}
+#game.touch-device{
+ --flight-left:max(12px,env(safe-area-inset-left));
+ --flight-right:max(12px,env(safe-area-inset-right));
+ --flight-bottom:max(12px,env(safe-area-inset-bottom));
+ --flight-top:env(safe-area-inset-top,0px);
+ min-height:0;
+}
+.touch-device header{
+ height:calc(44px + var(--flight-top));padding:var(--flight-top) var(--flight-right) 0 var(--flight-left);gap:6px;
+}
+.touch-device #lobby{top:calc(44px + var(--flight-top))}
+.touch-device .controls-note,
+.touch-device.in-flight :is(.right-hud,.flightbottom,footer,#net,.audio-settings){display:none}
+.touch-device.in-flight header button:not([hidden]){min-width:40px;min-height:38px;padding:4px 8px;letter-spacing:0;font-size:11px}
+.touch-device #flight-ui{inset:calc(44px + var(--flight-top)) 0 0}
+.touch-device #match-clock{top:3px;min-width:0;padding:4px 10px;display:flex;align-items:center;gap:7px}
+.touch-device #match-clock[hidden]{display:none}
+.touch-device #match-clock .eyebrow{font-size:8px;letter-spacing:.5px}
+.touch-device #match-time{font-size:14px}
+.touch-device #cockpit{
+ left:var(--flight-left);top:3px;display:grid;gap:3px;width:max-content;aspect-ratio:auto;
+ padding:6px 8px;border:1px solid #3c6176;border-radius:5px;background:#071422e8;
+}
+.touch-device #cockpit :is(.flight-dial,.dial-hp,.dial-shield,.dial-energy,.repair-bar,#overheat-alert){display:none}
+.touch-device #cockpit .dial-speed,.touch-device #cockpit>#alt-gauge{
+ position:static;transform:none;width:auto;display:flex;align-items:baseline;gap:5px;padding:0;border:0;background:none;
+}
+.touch-device #cockpit .dial-speed b,.touch-device #cockpit>#alt-gauge b{margin:0;font:700 12px/1.2 monospace}
+.touch-device #cockpit .dial-speed small,.touch-device #cockpit>#alt-gauge .alt-heading{font:600 8px/1.2 monospace;letter-spacing:0}
+.touch-device #cockpit>#alt-gauge .alt-readout{display:flex;align-items:baseline;gap:5px}
+.touch-device #cockpit>#alt-gauge :is(.alt-scale,small){display:none}
+.touch-device #flight-ui #threat-alert,
+.touch-device #flight-ui:has(#tutorial-guide:not([hidden])) #threat-alert{
+ top:38px;left:50%;right:auto;width:max-content;max-width:34vw;min-width:0;transform:translateX(-50%);padding:4px 6px;
+}
+.touch-device #threat-alert :is(strong,small){font-size:9px}
+.touch-device #death{top:65px;font-size:11px}
+.touch-device #tutorial-guide{
+ top:3px;right:var(--flight-right);left:auto;transform:none;width:min(34vw,260px);min-width:0;
+ max-height:calc(100% - var(--flight-bottom) - 145px);overflow:auto;padding:6px;pointer-events:auto;
+}
+.touch-device #tutorial-guide .eyebrow{font-size:8px;letter-spacing:.6px}
+.touch-device #tutorial-guide strong{font-size:12px;line-height:1.2;margin:3px 0}
+.touch-device #tutorial-guide p{font-size:10px;line-height:1.25;margin-bottom:4px}
+.touch-device #tutorial-actions{margin-top:4px}
+.touch-device #tutorial-actions button{min-height:32px;padding:4px}
+.touch-device #match-results{padding:4px var(--flight-right) var(--flight-bottom) var(--flight-left)}
+#touch{
+ position:absolute;inset:0 0 var(--flight-bottom);z-index:3;pointer-events:none;user-select:none;-webkit-touch-callout:none;
+}
+#stick{
+ position:absolute;bottom:0;left:var(--flight-left);width:clamp(92px,29dvh,124px);aspect-ratio:1;
+ display:grid;place-items:center;border:1px solid #6bacc6a0;border-radius:50%;
+ background:#0b1c2bc9 radial-gradient(circle,transparent 45%,#6bacc652 46%,transparent 48%);
+ touch-action:none;pointer-events:auto;
+}
+#stick i{
+ width:34%;aspect-ratio:1;border:1px solid #9de3f9;border-radius:50%;background:#1b4358;
+ box-shadow:0 0 10px #62b9d23b;pointer-events:none;
+}
+.stick-throttle{
+ position:absolute;left:27%;right:27%;height:28%;display:grid;place-items:center;touch-action:none;
+ color:#a5dcf2;font:700 17px/1 monospace;
+}
+.stick-faster{top:0;border-radius:70% 70% 20% 20%}
+.stick-slower{bottom:0;border-radius:20% 20% 70% 70%}
+#stick[data-throttle="1"] .stick-faster,#stick[data-throttle="-1"] .stick-slower{background:#366987;color:#fff}
+.touch-right{
+ position:absolute;right:var(--flight-right);bottom:0;display:grid;
+ grid-template-columns:repeat(2,clamp(59px,10vw,83px));gap:4px;pointer-events:auto;
+}
+.touch-right button{
+ --action:#c0e0ef;
+ touch-action:none;display:grid;align-content:center;justify-items:center;gap:2px;
+ min-height:44px;padding:3px;border-radius:7px;border-color:#45677d;background:#0b1b2bed;
+ color:var(--action);font:700 10px/1.15 monospace;
+}
+.touch-right small{font:500 9px/1 monospace;color:#c1d5e0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.touch-right [data-touch=repairHp]{--action:#ffadba}
+.touch-right [data-touch=repairShield]{--action:#8ed4ff}
+.touch-right [data-touch=missile]{--action:#ffdaa0}
+.touch-right [data-touch=fire]{--action:#ffc0a6;border-color:#ae6c5e;background:#381d24eb}
+.touch-right button[data-state=active],
+.touch-right button[data-state=locked]{border-color:#91f5b5;background:#17382f}
+.touch-right button[data-state=active] small,.touch-right button[data-state=locked] small{color:#a7f7c5}
+.touch-right button[data-state=charging] small{color:#ffda90}
+.touch-right button.on,.touch-right button:active{border-color:var(--action);background:#315774;box-shadow:inset 0 0 0 1px var(--action)}

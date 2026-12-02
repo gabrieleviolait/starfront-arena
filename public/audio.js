@@ -1,49 +1,121 @@
 // Original procedural audio. No external audio, samples, downloads or copyrighted melodies.
 export function engineTarget(active,boosting,speed,cruise,boostMax){
- const ratio=Math.max(0,Math.min(1,(Number(speed)||0)/(boostMax||1))),thrust=Math.max(0,Math.min(1,(Number(speed)||0)/(cruise||1)));
- return {gain:active?(boosting?.075+.025*ratio:.006+.009*thrust):0,pitch:boosting?190-55*ratio:55+15*thrust,cutoff:boosting?440-120*ratio:180};
+ const ratio=Math.max(0,Math.min(1,(Number(speed)||0)/(boostMax||1)));
+ const thrust=Math.max(0,Math.min(1,(Number(speed)||0)/(cruise||1)));
+ return {
+  gain:active?(boosting?.004:.006+.009*thrust):0,
+  pitch:55+15*thrust,
+  windGain:active&&boosting?.12+.06*ratio:0,
+  windCutoff:900+700*ratio
+ };
 }
 export function createAudio(){
- let ac,master,fx,music,noise,engine,enabled=false,next=0,beat=0,voices=0,lastBoost=false;
+ let ac,master,fx,music,noise,engine,enabled=false,audioRequest=0,next=0,beat=0,voices=0;
+ let threat=null,nextThreat=0,incomingBeat=0,lockTarget=null,lockConfirmed=false,nextLock=0;
  const levels={fx:.65,music:.24},last=new Map();
  function init(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio non disponibile');ac=new C();master=ac.createGain();master.gain.value=0;const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=8;master.connect(limiter);limiter.connect(ac.destination);fx=ac.createGain();music=ac.createGain();fx.gain.value=levels.fx;music.gain.value=levels.music;fx.connect(master);music.connect(master);noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;initEngine();}
  function initEngine(){
- const gain=ac.createGain(),filter=ac.createBiquadFilter(),whine=ac.createOscillator(),hum=ac.createOscillator(),w=ac.createGain(),h=ac.createGain();
- gain.gain.value=0;filter.type='lowpass';filter.frequency.value=180;filter.Q.value=.35;
- // Pure, soft harmonics instead of a continuous noise/airflow loop.
- whine.type='sine';whine.frequency.value=120;hum.type='sine';hum.frequency.value=55;w.gain.value=.13;h.gain.value=.65;
- whine.connect(w);w.connect(filter);hum.connect(h);h.connect(filter);filter.connect(gain);gain.connect(fx);whine.start();hum.start();engine={gain,filter,whine,hum};
+ const gain=ac.createGain(),whine=ac.createOscillator(),hum=ac.createOscillator(),w=ac.createGain(),h=ac.createGain();
+ gain.gain.value=0;
+ whine.type='sine';whine.frequency.value=120;hum.type='sine';hum.frequency.value=55;
+ w.gain.value=.13;h.gain.value=.65;
+ whine.connect(w);w.connect(gain);hum.connect(h);h.connect(gain);gain.connect(fx);
+ whine.start();hum.start();
+
+ const wind=ac.createBufferSource(),highpass=ac.createBiquadFilter(),windFilter=ac.createBiquadFilter(),windGain=ac.createGain();
+ wind.buffer=noise;wind.loop=true;
+ highpass.type='highpass';highpass.frequency.value=180;highpass.Q.value=.5;
+ windFilter.type='lowpass';windFilter.frequency.value=900;windFilter.Q.value=.5;
+ windGain.gain.value=0;
+ wind.connect(highpass);highpass.connect(windFilter);windFilter.connect(windGain);windGain.connect(fx);
+ wind.start();
+ engine={gain,whine,hum,windFilter,windGain};
  }
+ function audible(){return enabled&&ac?.state==='running'&&!document.hidden}
  function updateEngine(active,boosting,speed,cruise,boostMax){
- if(!ac||!engine)return;const on=enabled&&active&&!document.hidden&&ac.state==='running',boost=on&&boosting===true,t=ac.currentTime,target=engineTarget(on,boost,speed,cruise,boostMax);
- engine.gain.gain.setTargetAtTime(target.gain,t,boost?.095:.18);
- engine.filter.frequency.setTargetAtTime(target.cutoff,t,.14);engine.whine.frequency.setTargetAtTime(target.pitch*1.5,t,.18);engine.hum.frequency.setTargetAtTime(target.pitch*.5,t,.20);
- if(boost&&!lastBoost)play('boostIgnition');if(!boost&&lastBoost&&on)play('boostRelease');lastBoost=boost;
+ if(!engine)return;
+ const on=active&&audible(),boost=on&&boosting===true,t=ac.currentTime;
+ const target=engineTarget(on,boost,speed,cruise,boostMax);
+ engine.gain.gain.setTargetAtTime(target.gain,t,.18);
+ engine.whine.frequency.setTargetAtTime(target.pitch*1.5,t,.18);
+ engine.hum.frequency.setTargetAtTime(target.pitch*.5,t,.20);
+ engine.windGain.gain.setTargetAtTime(target.windGain,t,boost?.12:.17);
+ engine.windFilter.frequency.setTargetAtTime(target.windCutoff,t,.18);
  }
  function volume(kind,value){levels[kind]=Math.max(0,Math.min(1,Number(value)||0));if(ac)(kind==='fx'?fx:music).gain.setTargetAtTime(levels[kind],ac.currentTime,.04)}
- async function enable(on){enabled=!!on;if(!enabled){if(ac){master.gain.setTargetAtTime(0,ac.currentTime,.05);engine?.gain.gain.setTargetAtTime(0,ac.currentTime,.05)}lastBoost=false;return false}try{init();await ac.resume();if(!enabled)return false;master.gain.setTargetAtTime(.8,ac.currentTime,.05);next=ac.currentTime+.04;return true}catch{enabled=false;return false}}
+ async function enable(on){
+ if(on&&enabled&&ac?.state==='running')return;
+ const request=++audioRequest;
+ enabled=!!on;
+ if(!enabled){
+  if(master)master.gain.setTargetAtTime(0,ac.currentTime,.025);
+  updateEngine(false);
+  updateMissiles();
+  return;
+ }
+ try{
+  init();
+  if(ac.state!=='running')await ac.resume();
+  if(request!==audioRequest)return;
+  master.gain.setTargetAtTime(.8,ac.currentTime,.05);
+  next=ac.currentTime+.04;
+ }catch{
+  if(request===audioRequest)enabled=false;
+ }
+ }
  function voice(bus,t,dur,amp,attack=.008){if(voices>=38)return null;voices++;const gain=ac.createGain();gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,amp),t+attack);gain.gain.exponentialRampToValueAtTime(.0001,t+dur);gain.connect(bus);return gain}
  function osc(bus,type,a,b,dur,amp,t,attack=.008){const g=voice(bus,t,dur,amp,attack);if(!g)return;const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),t+dur);o.connect(g);o.onended=()=>{voices--;o.disconnect();g.disconnect()};o.start(t);o.stop(t+dur+.01)}
  function hiss(t,dur,amp,f1,f2,type='lowpass'){const g=voice(fx,t,dur,amp);if(!g)return;const n=ac.createBufferSource(),filter=ac.createBiquadFilter();n.buffer=noise;filter.type=type;filter.Q.value=.85;filter.frequency.setValueAtTime(f1,t);filter.frequency.exponentialRampToValueAtTime(f2,t+dur);n.connect(filter);filter.connect(g);n.onended=()=>{voices--;n.disconnect();filter.disconnect();g.disconnect()};n.start(t,Math.random()*.4);n.stop(t+dur+.01)}
- // One-shot passing-air effect: a broad filtered gust, swelling then rapidly receding.
- function whoosh(t,level=1,release=false){
- const dur=release?.28:.65,peak=release?.045:.115,attack=release?.035:.105;
- const g=voice(fx,t,dur,peak*level,attack);if(!g)return;
- const n=ac.createBufferSource(),hp=ac.createBiquadFilter(),lp=ac.createBiquadFilter();
- n.buffer=noise;n.loop=false;hp.type='highpass';hp.Q.value=.45;lp.type='lowpass';lp.Q.value=.45;
- hp.frequency.setValueAtTime(release?280:180,t);hp.frequency.exponentialRampToValueAtTime(90,t+dur);
- lp.frequency.setValueAtTime(release?1450:650,t);lp.frequency.exponentialRampToValueAtTime(release?1750:3600,t+attack);lp.frequency.exponentialRampToValueAtTime(260,t+dur);
- n.connect(hp);hp.connect(lp);lp.connect(g);
- n.onended=()=>{voices--;n.disconnect();hp.disconnect();lp.disconnect();g.disconnect()};
- n.start(t,Math.random()*.5);n.stop(t+dur+.01);
+ function updateMissiles(incoming=false,hostileProgress=0,target=null,progress=0){
+ if(!audible()){
+  threat=lockTarget=null;
+  return;
  }
- function play(kind,level=1){if(!enabled||ac?.state!=='running')return;const t=ac.currentTime,limit={laser:.085,enemyLaser:.18,wall:.3,damage:.10,hit:.08,recharge:.7,shieldCharge:.7}[kind]||.12;if(t-(last.get(kind)??-10)<limit)return;last.set(kind,t);const v=Math.max(.08,Math.min(1,level)),o=(type,a,b,dur,amp,delay=0)=>osc(fx,type,a,b,dur,amp*v,t+delay),n=(dur,amp,a,b,delay=0,type)=>hiss(t+delay,dur,amp*v,a,b,type);
+ const t=ac.currentTime,warning=incoming?'incoming':hostileProgress>=1?'locked':hostileProgress>0?'locking':null;
+ if(warning!==threat){
+  threat=warning;
+  nextThreat=0;
+  incomingBeat=0;
+ }
+ if(threat&&t>=nextThreat){
+  switch(threat){
+  case 'incoming':{
+   const long=incomingBeat===0;
+   osc(fx,'triangle',930,long?680:790,long?.17:.085,long?.19:.15,t);
+   nextThreat=t+[.21,.13,.35][incomingBeat];
+   incomingBeat=(incomingBeat+1)%3;
+   break;
+  }
+  case 'locked':
+   osc(fx,'triangle',510,390,.15,.13,t);
+   nextThreat=t+.28;
+   break;
+  case 'locking':
+   osc(fx,'triangle',420,380,.095,.105,t);
+   nextThreat=t+.46-.18*hostileProgress;
+   break;
+  }
+ }
+
+ const confirmed=progress>=1;
+ if(target!==lockTarget||confirmed!==lockConfirmed){
+  lockTarget=target;
+  lockConfirmed=confirmed;
+  nextLock=0;
+ }
+ if(incoming||!target||progress<=0||t<nextLock)return;
+ if(confirmed){
+  osc(fx,'sine',760,760,.09,.09,t);
+  osc(fx,'sine',1060,1060,.16,.095,t+.075);
+  nextLock=Infinity;
+ }else{
+  const pitch=620+140*progress;
+  osc(fx,'sine',pitch,pitch,.07,.07,t);
+  nextLock=t+.23-.11*progress;
+ }
+ }
+ function play(kind,level=1){if(!audible())return;const t=ac.currentTime,limit={laser:.085,enemyLaser:.18,wall:.3,damage:.10,hit:.08,recharge:.7,shieldCharge:.7}[kind]||.12;if(t-(last.get(kind)??-10)<limit)return;last.set(kind,t);const v=Math.max(.08,Math.min(1,level)),o=(type,a,b,dur,amp,delay=0)=>osc(fx,type,a,b,dur,amp*v,t+delay),n=(dur,amp,a,b,delay=0,type)=>hiss(t+delay,dur,amp*v,a,b,type);
  switch(kind){
- case 'boostIgnition':
- // Fast cinematic fly-by, with a quiet descending tonal accent rather than a dominant whistle.
- whoosh(t,v);o('sine',720,1000,.09,.019);o('sine',1000,190,.34,.031,.07);
- o('sine',130,48,.43,.031,.17);break;
- case 'boostRelease':whoosh(t,v,true);o('sine',170,86,.26,.014);break;
  case 'laser':case 'enemyLaser':o('sawtooth',1320,170,.13,.115);o('sine',710,95,.17,.13);break;
  case 'missile':n(.45,.23,2500,260);o('triangle',110,46,.42,.18);o('sine',360,120,.18,.07);break;
  case 'hit':o('triangle',1050,600,.08,.11);o('sine',1650,1200,.08,.09,.045);break;
@@ -52,14 +124,13 @@ export function createAudio(){
  case 'kill':n(.55,.18,1600,130);o('sine',104,42,.5,.18);[392,523,659].forEach((a,i)=>o('triangle',a,a,.16,.12,.13+i*.11));break;
  case 'death':n(1.05,.32,2100,70);o('sine',100,26,.95,.25);o('triangle',260,55,.65,.13);break;
  case 'wall':n(.24,.23,2300,260);o('triangle',125,42,.24,.20);break;
- case 'lock':o('square',540,540,.09,.065);o('sine',810,810,.10,.10,.16);break;
- case 'incoming':o('triangle',940,680,.15,.17);o('triangle',940,680,.15,.17,.24);break;
  case 'hazard':o('triangle',350,350,.15,.12);o('triangle',490,490,.17,.12,.20);break;
- case 'evade':case 'boostReady':o('sine',440,660,.19,.11);o('sine',660,880,.19,.09,.13);break;
- case 'overheat':o('square',230,110,.25,.075);o('triangle',180,90,.32,.13,.24);break;
+ case 'evade':o('sine',440,660,.19,.11);o('sine',660,880,.19,.09,.13);break;
+ case 'boostReady':o('sine',440,640,.18,.05);break;
+ case 'overheat':o('sine',300,170,.26,.085);break;
  case 'repair':o('sine',200,450,.35,.15);o('triangle',330,660,.30,.09,.13);break;
  case 'shieldRepair':n(.45,.08,1200,5200,0,'bandpass');o('sine',420,1200,.4,.12);o('triangle',630,1600,.3,.07,.14);break;
- case 'recharge':o('sine',310,460,.27,.055);break;
+ case 'recharge':o('sine',310,460,.20,.035);break;
  case 'shieldCharge':o('sine',490,740,.35,.065);break;
  case 'full':o('sine',660,660,.12,.075);o('sine',880,880,.23,.09,.12);break;
  case 'spawn':o('sine',130,390,.45,.10);break;
@@ -75,7 +146,7 @@ export function createAudio(){
  if(voices>=30)return;const g=voice(music,t,dur,amp,.004);if(!g)return;const n=ac.createBufferSource(),f=ac.createBiquadFilter();n.buffer=noise;f.type='highpass';f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+dur);n.connect(f);f.connect(g);n.onended=()=>{voices--;n.disconnect();f.disconnect();g.disconnect()};n.start(t,Math.random()*.4);n.stop(t+dur+.01);
  }
  function tick(){
- if(!enabled||ac?.state!=='running'||document.hidden)return;const t=ac.currentTime;
+ if(!audible())return;const t=ac.currentTime;
  if(next<t-.4)next=t+.03;
  while(next<t+.13){
  const bar=Math.floor(beat/16)%progression.length,i=beat%16,chord=progression[bar],root=chord[0],mel=chord.slice(1);
@@ -90,5 +161,5 @@ export function createAudio(){
  next+=step;beat++;
  }
  }
- return {enable,volume,play,tick,updateEngine};
+ return {get enabled(){return enabled},enable,volume,play,tick,updateEngine,updateMissiles};
 }

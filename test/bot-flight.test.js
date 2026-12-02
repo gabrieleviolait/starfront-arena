@@ -1,6 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {length, makeWorld, spawn, step, sub} from '../public/sim.js';
+import {zoneName} from '../public/maps.js';
+
+test('a carrier bot climbs through the forward shaft to reach the upper deck', () => {
+  const world = makeWorld('carrier');
+  const bot = spawn(world, 'bot', 'Bot', 'heavy', true);
+  const target = spawn(world, 'target', 'Target', 'heavy');
+  Object.assign(bot, {pos: [-200, 0, -200], yaw: Math.PI / 2, vel: [0, 0, 0], protect: 100});
+  Object.assign(target, {pos: [40, 149, -215], vel: [0, 0, 0], anchored: true, protect: 100});
+
+  const zones = new Set();
+  for (let tick = 0; tick < 600 && !zones.has('Sala osservazione'); tick++) {
+    step(world);
+    zones.add(zoneName(bot.pos));
+  }
+  assert.ok(zones.has('Pozzo di prua'));
+  assert.ok(zones.has('Sala osservazione'));
+});
 
 test('carrier bots break away from a head-on pass and stay in flight', () => {
   const world = makeWorld('carrier');
@@ -44,4 +61,27 @@ test('a lone heavy bot turns ahead of the carrier hull and resumes cruising', ()
   }
   assert.ok(length(bot.vel) > 25);
   assert.ok(bot.pos[0] > -170);
+});
+
+test('bots split up when a second target is nearly as close', () => {
+  function turnWithWingman(hasWingman) {
+    const world = makeWorld('space');
+    const primary = spawn(world, 'primary', 'Primary');
+    const alternate = spawn(world, 'alternate', 'Alternate');
+    Object.assign(primary, {pos: [0, 0, -120], anchored: true, vel: [0, 0, 0], protect: 0});
+    Object.assign(alternate, {pos: [160, 0, -156], anchored: true, vel: [0, 0, 0], protect: 0});
+
+    if (hasWingman) {
+      const wingman = spawn(world, 'wingman', 'Wingman', 'assault', true);
+      Object.assign(wingman, {pos: [-130, 0, 120], yaw: 0, pitch: 0, vel: [0, 0, -24]});
+    }
+    const bot = spawn(world, 'bot', 'Bot', 'assault', true);
+    Object.assign(bot, {pos: [130, 0, 120], yaw: 0, pitch: 0, vel: [0, 0, -24]});
+
+    step(world);
+    return Math.sin(bot.yaw);
+  }
+
+  assert.ok(turnWithWingman(false) < 0);
+  assert.ok(turnWithWingman(true) > 0);
 });
