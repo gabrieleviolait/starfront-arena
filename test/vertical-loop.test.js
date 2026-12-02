@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SHIPS,makeWorld,spawn,drive,neutral,basis,dot,length,angleDelta,wrapAngle} from '../public/sim.js';
+import {SHIPS,TICK,makeWorld,spawn,drive,neutral,basis,dot,length,angleDelta,wrapAngle} from '../public/sim.js';
 import {chaseFrame} from '../public/render.js';
+import {blendSteering,smoothAxes} from '../public/flight-controls.js';
 
 test('all six classes complete vertical loops in both directions with continuous orientation',()=>{
  for(const type of Object.keys(SHIPS))for(const direction of [-1,1]){
@@ -34,6 +35,31 @@ test('neutral input holds inverted pitch and network correction uses shortest ar
  assert.ok(basis(p.yaw,p.pitch,p.roll).u[1]<-.99);
  assert.ok(Math.abs(angleDelta(-Math.PI+.02,Math.PI-.02)-.04)<1e-9);
  assert.ok(Math.abs(wrapAngle(2*Math.PI+.2)-.2)<1e-9);
+});
+test('changing pitch remains continuous when display frames cross fixed flight ticks',()=>{
+ for(const hz of [30,60,144]){
+  const ship=spawn(makeWorld(),'loop','Loop','assault');
+  Object.assign(ship,{yaw:0,pitch:Math.PI-.02,roll:0,bank:0,anchored:true});
+  const dt=1/hz;
+  let elapsed=0,aim=[0,0],previous=ship.pitch,steering=neutral();
+  for(let frame=1;frame<=hz*3;frame++){
+   aim=smoothAxes(aim,[0,Math.sin(frame*dt*6)*.85],dt);
+   const input={...neutral(),pitch:aim[1]};
+   let remaining=dt;
+   while(elapsed+remaining>=TICK){
+    const slice=TICK-elapsed;
+    drive(ship,blendSteering(steering,input,elapsed,slice),TICK);
+    remaining=Math.max(0,remaining-slice);
+    elapsed=0;
+   }
+   steering=blendSteering(steering,input,elapsed,remaining);
+   elapsed+=remaining;
+   const displayed={...ship};
+   drive(displayed,steering,elapsed);
+   assert.ok(Math.abs(angleDelta(displayed.pitch,previous)-input.pitch*SHIPS.assault.turn*dt)<1e-10);
+   previous=displayed.pitch;
+  }
+ }
 });
 test('camera axes stay finite and orthonormal throughout a loop, including clipped sight',()=>{
  for(let i=0;i<=360;i++){
