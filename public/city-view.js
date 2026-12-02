@@ -1,5 +1,5 @@
 import {
- CITY_MOON,CITY_STARS,CITY_LIGHT_COLORS,cityBeaconIntensity,createCityScene,CITY_SKY_GLSL,CITY_SURFACE_GLSL
+ CITY_MOON,CITY_STARS,CITY_LIGHT_COLORS,cityBeaconIntensity,CITY_LED_RATE,cityLedIntensity,createCityScene,CITY_SKY_GLSL,CITY_SURFACE_GLSL
 } from './city-scene.js';
 import {CITY_BEACONS,CITY_FLOOR} from './city-map.js';
 import {CITY_FACADES,FACADE_TEXTURE_SIZE,createFacadePattern,paintFacade} from './city-facades.js';
@@ -70,6 +70,8 @@ export function createCityGL(gl,program,uniforms,precision){
    varying vec3 vPanel;
    uniform vec3 uEye;
    uniform float uTime;
+   uniform float uLedPhase;
+   uniform vec2 uFacadeGrid;
    uniform sampler2D uFacade;
    uniform vec2 uFacadeScale;
    ${CITY_SURFACE_GLSL}
@@ -81,7 +83,10 @@ export function createCityGL(gl,program,uniforms,precision){
      vec2 wall=vec2(dot(vWorld.xz,vec2(n.z,-n.x)),-vWorld.y);
      vec2 uv=wall*uFacadeScale+vSurface.z*vec2(1.,.61);
      vec3 tile=texture2D(uFacade,uv).rgb;
-     color=cityFacade(tile,n,toEye/max(.001,d),vColor,vPanel,vSurface.w,d);
+     color=cityFacade(tile,n,toEye/max(.001,d),vColor,vPanel,vSurface.w,d,floor(uv*uFacadeGrid),uLedPhase,floor(vSurface.z*8.));
+    }else if(vSurface.x>5.5){
+     float power=vSurface.x<6.5?1.:ledPower(uLedPhase,vSurface.y);
+     color=mix(vec3(.025,.028,.034),vColor,power);
     }else{
      color=citySurface(vWorld,n,vColor,vSurface.x,vSurface.y,uTime,toEye/max(.001,d),d);
     }
@@ -91,7 +96,7 @@ export function createCityGL(gl,program,uniforms,precision){
    }`
  );
  const skyUniform=uniforms(sky,'uEye uRight uUp uForward uAspect uFocal uDepth uTime');
- const surfaceUniform=uniforms(surface,'uEye uRight uUp uForward uAspect uFocal uDepth uTime uFacade uFacadeScale');
+ const surfaceUniform=uniforms(surface,'uEye uRight uUp uForward uAspect uFocal uDepth uTime uFacade uFacadeScale uLedPhase uFacadeGrid');
  const skyAttr=gl.getAttribLocation(sky,'aPoint');
  const surfaceAttrs=['aPos','aNormal','aColor','aSurface','aPanel'].map(name=>gl.getAttribLocation(surface,name));
  const skyBuffer=gl.createBuffer(),surfaceBuffer=gl.createBuffer();
@@ -134,6 +139,7 @@ export function createCityGL(gl,program,uniforms,precision){
   gl.useProgram(surface);
   setCamera(surfaceUniform);
   gl.uniform1f(surfaceUniform.uTime,t*2.4%(2*Math.PI));
+  gl.uniform1f(surfaceUniform.uLedPhase,t*CITY_LED_RATE%(2*Math.PI));
   gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(surfaceUniform.uFacade,0);
   gl.bindBuffer(gl.ARRAY_BUFFER,surfaceBuffer);
@@ -148,7 +154,8 @@ export function createCityGL(gl,program,uniforms,precision){
   gl.enable(gl.CULL_FACE);
   let start=counts[0];
   for(let i=0;i<textures.length;i++){
-   const {span,rise}=CITY_FACADES[i];
+   const {span,rise,columns,floors}=CITY_FACADES[i];
+   gl.uniform2f(surfaceUniform.uFacadeGrid,columns,floors);
    gl.bindTexture(gl.TEXTURE_2D,textures[i]);
    gl.uniform2f(surfaceUniform.uFacadeScale,1/span,1/rise);
    gl.drawArrays(gl.TRIANGLES,start,counts[i+1]);
@@ -178,7 +185,7 @@ function cssColor(v){
 }
 
 function facadeWindows({points,normal,facade},windows){
- const {span,rise}=CITY_FACADES[facade.style];
+ const {span,rise,columns,floors}=CITY_FACADES[facade.style];
  const origin=points[0],edge=sub(points[1],origin),height=points[3][1]-origin[1];
  const u0=(normal[2]*origin[0]-normal[0]*origin[2])/span+facade.phase;
  const u1=u0+Math.hypot(...edge)/span;
@@ -190,18 +197,20 @@ function facadeWindows({points,normal,facade},windows){
  ];
  const glass=new Map();
  for(let row=Math.floor(v0);row<v1;row++)for(let col=Math.floor(u0);col<u1;col++){
-  for(const {x,y,w,h,color} of windows){
+  for(const {x,y,w,h,color,animated} of windows){
    const left=Math.max(u0,col+x),right=Math.min(u1,col+x+w);
    const top=Math.max(v0,row+y),bottom=Math.min(v1,row+y+h);
    if(right<=left||bottom<=top)continue;
-   if(!glass.has(color))glass.set(color,[]);
-   glass.get(color).push([point(left,top),point(right,top),point(right,bottom),point(left,bottom)]);
+   const group=((col*columns+Math.floor(x*columns)+3*(row*floors+Math.floor(y*floors))+Math.floor(facade.phase*8))%8+8)%8;
+   const key=animated?'led:'+group:color;
+   if(!glass.has(key))glass.set(key,[]);
+   glass.get(key).push([point(left,top),point(right,top),point(right,bottom),point(left,bottom)]);
   }
  }
  if(facade.trim){
   const left=u0+2.4/span,right=u1-2.4/span;
   const top=v0+3.9/rise,bottom=v0+6.2/rise;
-  glass.set('#488592',[[point(left,top),point(right,top),point(right,bottom),point(left,bottom)]]);
+  glass.set('#ffffff',[[point(left,top),point(right,top),point(right,bottom),point(left,bottom)]]);
  }
  return glass;
 }
@@ -304,7 +313,7 @@ export function createCityCanvas(ctx){
   for(const {i,polygon,depth} of visible){
    const {center,normal,color,mode,seed}=faces[i];
    const fog=(1-Math.exp(-Math.max(0,depth)*.00057))*.91;
-   const strength=mode===4?cityBeaconIntensity(t,seed):mode===5?.67:roughness[i];
+   const strength=mode===4?cityBeaconIntensity(t,seed):mode===5?.67:mode===6?1:mode===7?cityLedIntensity(t,seed):roughness[i];
    ctx.fillStyle=cssColor(color.map((v,c)=>v*strength*(1-fog)+atmosphere[c]*fog));
    ctx.beginPath();path(polygon);ctx.fill();
    if(!panes[i])continue;
@@ -313,9 +322,11 @@ export function createCityCanvas(ctx){
    const panePixels=scale/Math.max(1,depth)*Math.sqrt(facing)*7*quality;
    const fade=clamp((panePixels-.9)/2.6,0,1);
    if(!fade)continue;
-   ctx.globalAlpha=fade*(1-fog)*.73;
+   ctx.globalAlpha=fade*(1-fog);
    for(const [paint,rects] of panes[i]){
-    ctx.fillStyle=paint;
+    const intensity=paint.startsWith('led:')?cityLedIntensity(t,Number(paint.slice(4))):null;
+    if(intensity!==null&&intensity<.001)continue;
+    ctx.fillStyle=intensity===null?paint:cssColor([intensity,intensity,intensity]);
     ctx.beginPath();
     for(const rect of rects){
      const corners=clipNear(rect.map(toCamera));

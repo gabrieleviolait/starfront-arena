@@ -1,9 +1,15 @@
 import {CITY_SOLIDS,CITY_BUILDINGS,CITY_BRIDGES,CITY_BEACONS,CITY_FLOOR} from './city-map.js';
 
 export const CITY_MOON = [.292,.302,-.907];
-const steel=[.105,.151,.202], blue=[.06,.56,1], red=[1,.085,.16], white=[.75,.9,1];
+const steel=[.105,.151,.202], blue=[.06,.56,1], red=[1,.085,.16], white=[1,1,1];
 export const CITY_LIGHT_COLORS={blue,red,white};
 export const cityBeaconIntensity=(t,phase)=>.52+.48*Math.pow(.5+.5*Math.cos(t*2.4+phase*2.7),6);
+// Slow, phased architectural lights, independent of safety beacons.
+export const CITY_LED_RATE=.32;
+export const cityLedIntensity=(t,group=0)=>{
+ const x=Math.max(0,Math.min(1,(.5+.5*Math.cos(t*CITY_LED_RATE+group*Math.PI/4)-.12)/.76));
+ return x*x*(3-2*x);
+};
 
 function randomGenerator(seed){
  return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -18,9 +24,9 @@ export const CITY_STARS = (() => {
 })();
 
 const colors={
- facade:[[.123,.192,.245],[.166,.174,.224],[.103,.196,.21]],
- crown:[[.143,.211,.26],[.18,.187,.241],[.118,.22,.23]],
- podium:[[.123,.153,.177],[.136,.14,.18],[.08,.149,.174]],
+ facade:[[.027,.030,.037],[.035,.037,.043],[.025,.032,.036]],
+ crown:[[.047,.052,.061],[.055,.052,.061],[.039,.048,.052]],
+ podium:[[.056,.060,.069],[.063,.059,.069],[.049,.061,.067]],
  concrete:[[.18,.181,.2],[.16,.145,.16],[.125,.164,.178]],
  deck:[[.146,.172,.211],[.14,.161,.193],[.145,.171,.194]],
  steel:[steel,steel,steel],
@@ -105,7 +111,7 @@ export function createCityScene(){
    const d=1570+ring*865+rand()*450;
    const x=Math.cos(a)*d,z=Math.sin(a)*d,h=96+rand()*482;
    const w=30+rand()*71,depth=30+rand()*65;
-   const tint=[[.083,.116,.176],[.095,.118,.185],[.089,.135,.188]][i%3];
+   const tint=[[.029,.035,.045],[.035,.038,.049],[.026,.038,.045]][i%3];
    box([x,CITY_FLOOR+h/2,z],[w,h/2,depth],tint,1,i+55*ring,axes,{style:i%3,trim:0});
    box([x,CITY_FLOOR+h+12,z],[w*.73,12,depth*.72],tint,1,i,axes,{style:i%3,trim:1});
    if(i%4===0){
@@ -118,7 +124,7 @@ export function createCityScene(){
  for(const {top,style,damage,seed,sections} of CITY_BUILDINGS){
   const crown=sections.at(damage?-2:-1);
   const [x,,z]=crown.center,[w,,d]=crown.half;
-  const roof=[.143,.174,.205];
+  const roof=[.054,.061,.073];
   for(const side of [-1,1]){
    box([x,top+1.15,z+side*(d-1.25)],[w,1.15,1.25],roof,2,seed);
    box([x+side*(w-1.25),top+1.15,z],[1.25,1.15,d-2.5],roof,2,seed);
@@ -131,6 +137,51 @@ export function createCityScene(){
    edge([mastX,top,mastZ],[mastX,top+towerHeight,mastZ],2.7,steel,2,seed);
    edge([mastX-9,top+13,mastZ],[mastX+9,top+13,mastZ],1.6,steel,2,seed);
    box([mastX,top+towerHeight+1.1,mastZ],[2.5,1.1,2.5],red,5,seed);
+  }
+  // Flush white architectural LEDs on the existing facade planes.
+  for(const section of sections){
+   if(!towerProfiles.has(section))continue;
+   const [cx,cy,cz]=section.center,[hw,hh,hd]=section.half;
+   const y0=cy-hh,y1=cy+hh;
+   if(hh<8)continue;
+   for(const side of [-1,1]){
+    for(const edgeSide of [-1,1]){
+     const xx=cx+edgeSide*hw*.88;
+     panel(2,cz+side*(hd+.055),xx-.37,xx+.37,y0+2,y1-2,white,6,seed);
+     const zz=cz+edgeSide*hd*.87;
+     panel(0,cx+side*(hw+.055),zz-.32,zz+.32,y0+2,y1-2,white,6,seed);
+    }
+    const rows=style===1?2:1;
+    for(let i=0;i<rows;i++){
+     const yy=y1-3.1-i*5.7,mode=(seed+i)%3===0?7:6;
+     panel(2,cz+side*(hd+.08),cx-hw*.79,cx+hw*.79,yy,yy+.58,white,mode,(seed+i+side+8)%8);
+     panel(0,cx+side*(hw+.08),cz-hd*.79,cz+hd*.79,yy,yy+.58,white,mode,(seed+i+side+8)%8);
+    }
+    if(style===2&&hh>19){
+     const yy=cy+hh*.12;
+     panel(2,cz+side*(hd+.09),cx-hw*.38,cx+hw*.38,yy,yy+.78,white,7,(seed+side+8)%8);
+    }
+   }
+  }
+  // Slim radio arrays and phased rooftop transmitters; purely decorative.
+  if(!damage&&(style===2||seed%3===0)){
+   const ax=x+w*.32,az=z+d*.25,h=14+seed%5*2;
+   box([ax,top+1.1,az],[2.5,1.1,2.5],roof,2,seed);
+   edge([ax,top+2,az],[ax,top+h,az],.95,steel,2,seed);
+   for(const k of [.43,.71]){
+    edge([ax-4.1,top+h*k,az],[ax+4.1,top+h*k,az],.72,steel,2,seed);
+    for(const side of [-1,1])box([ax+side*3.9,top+h*k,az],[.42,.85,.42],white,6,seed);
+   }
+   box([ax,top+h+.6,az],[.7,.6,.7],white,7,seed%8);
+   if(style===2){
+    const rx=x-w*.22,rz=z-d*.26;
+    box([rx,top+1.5,rz],[5.3,1.5,2.2],roof,2,seed);
+    for(const side of [-1,1]){
+     edge([rx+side*3.4,top+3,rz],[rx+side*3.4,top+10,rz],1.3,steel,2,seed);
+     box([rx+side*3.4,top+10.5,rz],[.68,.5,.68],white,7,(seed+side+8)%8);
+    }
+    edge([rx-3.4,top+8,rz],[rx+3.4,top+8,rz],.85,steel,2,seed);
+   }
   }
   if(!damage)continue;
   const base=sections[1], broken=sections.at(-1), lower=broken.min[1],side=seed%2?1:-1;
@@ -274,18 +325,27 @@ float roadNoise(vec2 p){
 float band(float x,float edge,float width){
  return 1.-smoothstep(width,width+.05,abs(x-edge));
 }
-vec3 cityFacade(vec3 glass,vec3 n,vec3 view,vec3 base,vec3 panel,float trim,float dist){
+float ledPower(float phase,float group){
+ return smoothstep(.12,.88,.5+.5*cos(phase+group*.7853981634));
+}
+vec3 cityFacade(vec3 glass,vec3 n,vec3 view,vec3 base,vec3 panel,float trim,float dist,vec2 cell,float phase,float group){
  float moon=max(0.,dot(n,normalize(vec3(.29,.30,-.91))));
  float grazing=pow(1.-clamp(dot(n,view),0.,1.),3.);
- vec3 color=glass*(.70+.18*moon)+base*.14;
- color+=vec3(.060,.105,.15)*(.18+.82*grazing);
- float corner=smoothstep(1.0,2.4,min(panel.x,panel.y-panel.x));
- color=mix(base*(.66+.22*moon),color,corner);
+ vec3 dark=base*(.62+.23*moon)+min(glass,vec3(.11))*.39;
+ dark+=vec3(.024,.031,.042)*(.18+.82*grazing);
+ float corner=smoothstep(.45,1.4,min(panel.x,panel.y-panel.x));
+ dark=mix(base*.62,dark,corner);
  float coping=1.-smoothstep(1.8,3.8,panel.z);
- color=mix(color,base*(.94+.28*moon),coping*trim);
- float rail=(smoothstep(3.1,4.7,panel.z)-smoothstep(5.5,7.1,panel.z))*corner;
- color=mix(color,vec3(.26,.55,.63),rail*trim*(1.-smoothstep(240.,1300.,dist))*.72);
- return color;
+ dark=mix(dark,base*.93,coping*trim);
+ // White texels are permanent lights; neutral grey texels pulse slowly.
+ float value=dot(glass,vec3(.299,.587,.114));
+ float fixedLight=smoothstep(.67,.92,value);
+ float litMask=smoothstep(.17,.43,value);
+ float pulse=ledPower(phase,mod(cell.x+3.*cell.y+group,8.));
+ float emission=max(fixedLight,litMask*pulse)*corner;
+ float trimLight=(smoothstep(3.1,3.65,panel.z)-smoothstep(4.5,5.1,panel.z))*corner*trim;
+ emission=max(emission,trimLight*(1.-smoothstep(850.,2400.,dist)));
+ return mix(dark,vec3(1.),emission);
 }
 vec3 citySurface(vec3 world,vec3 n,vec3 base,float mode,float seed,float time,vec3 view,float dist){
  vec3 lit=base*(.74+.34*max(0.,dot(n,normalize(vec3(.28,.65,-.55)))));
