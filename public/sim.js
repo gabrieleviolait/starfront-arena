@@ -3,7 +3,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=3';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=28;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=29;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:100,boost:190,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:85,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -30,6 +30,8 @@ export const ATTACK_RANGES=Object.fromEntries(Object.entries(SHIPS).map(([id,s])
 }));
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,n)=>a.map(v=>v*n),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],length=a=>Math.hypot(...a),unit=a=>mul(a,1/(length(a)||1));
+export const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+export const angleDelta=(target,current)=>wrapAngle(target-current);
 export function basis(y,p,r=0){const f=[Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p)],rr=[Math.cos(y),0,Math.sin(y)],u=cross(rr,f);return {f,r:add(mul(rr,Math.cos(r)),mul(u,Math.sin(r))),u:add(mul(u,Math.cos(r)),mul(rr,-Math.sin(r)))}}
 export const isRolling=p=>!p.dead&&p.rollCd>ROLL_COOLDOWN-ROLL_DURATION+1e-8;
 export function shipRoll(p){
@@ -114,8 +116,11 @@ export function updateBank(p,i,dt,time=0){
  // Pitch input can assist a banked turn, but manual banking alone never
  // drags the pilot sideways away from a narrow opening.
  const coordinated=pitch*bank*.65;
- p.yaw=(p.yaw+(yaw+coordinated)*s.turn*dt+Math.PI*2)%(Math.PI*2);
- p.pitch=clamp(p.pitch+pitch*(1-.65*Math.abs(bank))*s.turn*dt,-1.48,1.48);
+ // Pitch is a full circle, not an elevation clamped at the poles.
+ // The local right direction reverses relative to world yaw when inverted.
+ const inverted=Math.cos(p.pitch)<0?-1:1;
+ p.yaw=(p.yaw+(yaw+coordinated)*inverted*s.turn*dt+Math.PI*2)%(Math.PI*2);
+ p.pitch=wrapAngle(p.pitch+pitch*(1-.65*Math.abs(bank))*s.turn*dt);
  p.bank=bank;
  const target=-bank*MAX_BANK-yaw*.68*(1-Math.abs(bank));
  p.roll+=(target-p.roll)*(1-Math.exp(-dt*7));
@@ -388,9 +393,13 @@ function botInput(w,p,targetLoads){
   const passing=botTraffic(w,p,forward,preferred,speed);
   const course=breaking&&passing===preferred?preferred:clearCourse(p,passing,forward,lookahead,margin,w.time);
 
-  const yawError=yawOf(course)-p.yaw;
-  const turn=Math.atan2(Math.sin(yawError),Math.cos(yawError));
-  const pitch=pitchOf(course)-p.pitch;
+  // Choose the equivalent Euler branch closest to the bot's current
+  // attitude, including inverted flight; never chase a 360° angle error.
+  const inverted=Math.cos(p.pitch)<0;
+  const targetYaw=yawOf(course)+(inverted?Math.PI:0);
+  const targetPitch=inverted?Math.PI-pitchOf(course):pitchOf(course);
+  const turn=angleDelta(targetYaw,p.yaw)*(inverted?-1:1);
+  const pitch=angleDelta(targetPitch,p.pitch);
   const coastingClear=flightClear(p,add(p.pos,mul(p.vel,carrier?.65:.45)),s.radius+1,w.time);
   const alignment=dot(forward,course);
   const desiredSpeed=speed*(.45+.55*clamp(alignment,0,1));

@@ -170,3 +170,6 @@ Hold A/D to bank left/right while preserving forward thrust. With touch, use the
 
 ### Viper durability adjustment (protocol 28)
 Viper: 70 hull HP, 50 shield. All other class attributes unchanged. Deploy Worker and Pages together.
+
+### Full vertical loops (protocol 29)
+Hold pitch up/down with mouse or touch to fly through the vertical, inverted and back to level without a pitch stop. Releasing holds the current attitude. Inverted yaw remains screen-relative; network pitch reconciliation uses the shortest angular arc. Redeploy Worker and Pages together.
