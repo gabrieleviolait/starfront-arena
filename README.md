@@ -241,3 +241,6 @@ Replaced floating temple torches with wall-validated bronze sconces and local li
 
 ### Combat assists (protocol 39)
 A pilot earns one assist per victim destroyed within 5 simulation seconds of their most recent actual shield or hull damage. All eligible contributors except the killer qualify, including deaths from terrain impacts and hazards. Protected or zero-damage hits do not count. Damage history clears on death and on player removal; a round reset clears all scores. Live and final standings show K/A/D, ranking by kills, then assists, then fewer deaths. Deploy Worker and Pages together.
+
+### Fiordo Boreale — textured CC0 forest
+Pinned Tevy snowy spruce and pine GLBs, Meshopt/KTX2 support via lazy Three r180 decoders, four distance tiers (LOD0/1/2 + runtime-baked billboard), per-instance transforms and wind with ANGLE instancing where available, bounded near/medium model counts, cached terrain contact shadow, smoothed mountain lighting normals and optional triplanar granite color/normal texture. Procedural WebGL and Canvas fallback retained. Local assets preferred; pinned remote source used until copied into public/assets/arctic via `node scripts/fetch-arctic-assets.mjs`. Five supplied GLB hashes pinned. No gameplay/physics changes. Actual browser asset/decoder load, WebGL visuals and FPS require verification.

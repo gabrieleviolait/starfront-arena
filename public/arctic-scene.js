@@ -1,6 +1,8 @@
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js';
 import {icePanels,orientedNormal,mountainProfile,coastFoam} from './arctic-detail.js?v=1';
+import {createArcticForest,forestShadow} from './arctic-forest.js?v=1';
+import {readRock,uploadRGBA} from './arctic-assets.js?v=1';
 
 const colors={
   snow:[.80,.90,.96], glacier:[.27,.64,.76], floe:[.42,.78,.85],
@@ -328,16 +330,17 @@ function tunnelDetails(){
 }
 
 function trees(){
-  const faces=[],coarse=[],random=arcticRandom(1297);
+  const faces=[],coarse=[],instances=[],random=arcticRandom(1297);
   for(const side of [-1,1]){
     const groups=[-887,-762,-574,-427,-225,-109,102,192,365,539,710,836,935];
     for(const belt of groups){
-      for(let i=0;i<31;i++){
+      for(let i=0;i<38;i++){
         const z=belt+(random()-.5)*116,x=arcticCoast(z,side)+side*(56+random()*173);
         const y=arcticHeight(x,z);
         if(y<8||y>88||Math.abs(z-FJORD_BRIDGE.z)<55||
           ICE_TUNNELS.some(a=>Math.abs(x-a.x)<a.width+34&&z>a.z0-35&&z<a.z1+35))continue;
         const h=7+random()**1.25*20,angle=random()*6.28,spread=h*(.23+random()*.10);
+        instances.push({pos:[x,y-.3,z],h,angle,species:Math.sin(x*.021+z*.017+angle)>.12?'pine':'spruce'});
         // Dark trunk visible below the irregular snow-laden branch tiers.
         beam(faces,[x,y,z],[x+Math.cos(angle)*h*.025,y+h*.68,z+Math.sin(angle)*h*.025],h*.024,[.19,.15,.12]);
         const color=colors.pine.map(c=>c*(.77+random()*.46));
@@ -362,7 +365,7 @@ function trees(){
       }
     }
   }
-  return {faces,coarse};
+  return {faces,coarse,instances};
 }
 
 function distantPeaks(){
@@ -433,16 +436,18 @@ export function arcticScene(){
   }
   const water=[makeFace([[-5900,-.03,-5900],[-5900,-.03,5900],[5900,-.03,5900],[5900,-.03,-5900]],colors.water)];
   scene={water,horizon,land,coarse,ice,iceCoarse,road:arcticApproachRoad(),roadSupport:infra.support,roadInterior:infra.interior,pack:brokenIce(),bridge:[...bridge,...bridgeDetails()],markers:tunnelDetails(),
-    forest:forest.faces,forestCoarse:forest.coarse,
+    forest:forest.faces,forestCoarse:forest.coarse,treeInstances:forest.instances,
     floes:ICE_FLOES.map(floe=>({floe,faces:arcticSolidFaces(floe.shape),coarse:arcticSolidFaces(floe.shape,false)}))};
   return scene;
 }
 
-export function arcticVertices(faces){
-  const data=[];
+export function arcticVertices(faces,smoothNormals=false){
+  const data=[],normals=new Map(),key=p=>p.map(v=>v.toFixed(4)).join(',');
+  if(smoothNormals)for(const {points,normal} of faces)for(const p of points){const k=key(p);if(!normals.has(k))normals.set(k,[]);normals.get(k).push(normal);}
+  const smooth=(p,n)=>{if(!smoothNormals)return n;const list=normals.get(key(p)).filter(q=>dot(n,q)>.48);return unit(n.map((v,k)=>v+list.reduce((s,q)=>s+q[k],0)));};
   for(const {points,color,normal} of faces){
     for(let j=1;j<points.length-1;j++){
-      for(const p of [points[0],points[j],points[j+1]])data.push(...p,...normal,...color);
+      for(const p of [points[0],points[j],points[j+1]])data.push(...p,...smooth(p,normal),...color);
     }
   }
   return data;
@@ -495,6 +500,17 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   float snow=smoothstep(.24,.76,normal.y+drift*.22);
   float rock=smoothstep(.46,.79,fb(p*vec3(.075,.035,.067)))*(1.-snow);
   vec3 stone=mix(vec3(.19,.24,.29),vec3(.43,.48,.51),detail);
+  if(uRockReady>.5){
+   vec3 w=pow(abs(normal),vec3(4.));w/=max(.001,w.x+w.y+w.z);
+   vec3 q=p*.075;
+   vec3 granite=texture2D(uRock,q.yz).rgb*w.x+texture2D(uRock,q.xz).rgb*w.y+texture2D(uRock,q.xy).rgb*w.z;
+   stone=mix(stone,granite*vec3(.76,.83,.91),.73);
+   if(detailMode>0.){
+    vec3 gx=texture2D(uRockNormal,q.yz).rgb*2.-1.,gy=texture2D(uRockNormal,q.xz).rgb*2.-1.,gz=texture2D(uRockNormal,q.xy).rgb*2.-1.;
+    vec3 bump=vec3(0.,gx.x,gx.y)*w.x+vec3(gy.x,0.,gy.y)*w.y+vec3(gz.x,gz.y,0.)*w.z;
+    diffuse=max(0.,dot(normalize(normal+bump*.34),sun));
+   }
+  }
   c=mix(c,stone,rock*.85);
   float powder=smoothstep(.35,.76,wind)*snow;
   vec3 snowLight=mix(vec3(.47,.61,.76),vec3(.93,.95,.97),.45+.55*diffuse);
@@ -507,6 +523,9 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
    c+=glitter*nearFade*snow*.20;
   }
   c+=vec3(.12,.19,.24)*fresnel*.10;
+  vec2 uv=p.xz/2048.+.5;
+  float shadowEdge=smoothstep(0.,.04,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
+  c*=1.-texture2D(uTreeShadow,clamp(uv,0.,1.)).r*shadowEdge*.68;
  } else if(kind==23.) {
   float variation=n(local*vec3(.052,.126,.055));
   float layers=local.y*.29+local.x*.019+local.z*.013+variation*2.7;
@@ -613,7 +632,12 @@ void main(){
 }
 
 export function createArcticGL(gl,program,precision){
-  const scene=arcticScene();
+  const scene=arcticScene(),drawForest=createArcticForest(gl,program,precision,scene.treeInstances);
+  let pendingRock=null,rockTextures=null;
+  readRock().then(r=>pendingRock=r).catch(e=>console.warn('Arctic rock material',e));
+  const shadow=gl.createTexture(),savedActive=gl.getParameter(gl.ACTIVE_TEXTURE);gl.activeTexture(gl.TEXTURE0);const savedTex=gl.getParameter(gl.TEXTURE_BINDING_2D);
+  gl.bindTexture(gl.TEXTURE_2D,shadow);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,forestShadow(scene.treeInstances));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.bindTexture(gl.TEXTURE_2D,savedTex);gl.activeTexture(savedActive);
   const sky=program(ARCTIC_SKY_VERTEX,arcticSkyFragment(precision));
   const terrain=program(`
 attribute vec3 aPos,aNormal,aColor;
@@ -633,7 +657,8 @@ precision ${precision} float;
 varying ${precision} vec3 vWorld,vLocal;
 varying mediump vec3 vNormal,vColor;
 uniform ${precision} vec3 uEye;
-uniform float uTime,uKind,uDetail;
+uniform float uTime,uKind,uDetail,uRockReady;
+uniform sampler2D uRock,uRockNormal,uTreeShadow;
 float hashIce(vec3 p){
  p=fract(p*.3183099+vec3(.11,.37,.69))*8.;
  return fract(p.x*p.y*p.z*(p.x+p.y+p.z));
@@ -658,11 +683,11 @@ void main(){
   const quad=upload([-1,-1,3,-1,-1,3]);
   const lookup=(p,names)=>Object.fromEntries(names.map(name=>[name,gl.getUniformLocation(p,name)]));
   const camera=['uEye','uRight','uUp','uForward','uAspect','uFocal','uDepth','uTime'];
-  const skyLoc=lookup(sky,camera),terrainLoc=lookup(terrain,[...camera,'uKind','uOffset','uDetail']);
+  const skyLoc=lookup(sky,camera),terrainLoc=lookup(terrain,[...camera,'uKind','uOffset','uDetail','uRockReady','uRock','uRockNormal','uTreeShadow']);
   const skyAttr=gl.getAttribLocation(sky,'aPos');
   const attrs=['aPos','aNormal','aColor'].map(name=>gl.getAttribLocation(terrain,name));
   const batch=(faces,kind)=>{
-    const data=arcticVertices(faces);
+    const data=arcticVertices(faces,kind===22);
     return {buffer:upload(data),count:data.length/9,kind};
   };
   const water=batch(scene.water,21),horizon=batch(scene.horizon,22),
@@ -672,10 +697,19 @@ void main(){
   const floes=scene.floes.map(({floe,faces,coarse})=>({floe,mesh:batch(faces,23),low:batch(coarse,23)}));
   const pack=scene.pack.map(({side,faces})=>({side,mesh:batch(faces,23)}));
   const origin=[0,0,0];
-  return ({t,time,quality,setCamera,visible})=>{
+  return ({t,time,quality,eye,setCamera,visible})=>{
+    const realForest=drawForest({t,quality,eye,setCamera,visible});
+    const previousActive=gl.getParameter(gl.ACTIVE_TEXTURE),previousTextures=[];
+    for(let i=0;i<3;i++){gl.activeTexture(gl.TEXTURE0+i);previousTextures.push(gl.getParameter(gl.TEXTURE_BINDING_2D));}
+    gl.activeTexture(gl.TEXTURE0);
+    if(pendingRock){try{rockTextures=pendingRock.map(t=>uploadRGBA(gl,t,1024,true));}catch(e){console.warn('Arctic texture upload',e);}pendingRock=null;}
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadow);
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,rockTextures?.[0]||shadow);
+    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,rockTextures?.[1]||shadow);
     gl.enable(gl.DEPTH_TEST);
     gl.useProgram(terrain);
     setCamera(terrainLoc);
+    gl.uniform1i(terrainLoc.uTreeShadow,0);gl.uniform1i(terrainLoc.uRock,1);gl.uniform1i(terrainLoc.uRockNormal,2);gl.uniform1f(terrainLoc.uRockReady,+!!rockTextures);
     gl.uniform1f(terrainLoc.uTime,t%240);
     gl.uniform1f(terrainLoc.uDetail,quality>=.8?1:0);
     attrs.forEach(a=>gl.enableVertexAttribArray(a));
@@ -693,7 +727,7 @@ void main(){
     draw(bridge);
     draw(markers);
     draw(quality<.8?iceCoarse:ice);
-    draw(quality<.8?forestCoarse:forest);
+    if(!realForest)draw(quality<.8?forestCoarse:forest);
     draw(quality<.8?coarse:land);
     draw(road);
     draw(roadSupport);
@@ -702,6 +736,7 @@ void main(){
     draw(horizon);
     draw(water);
     attrs.forEach(a=>gl.disableVertexAttribArray(a));
+    for(let i=0;i<3;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,previousTextures[i]);}gl.activeTexture(previousActive);
     // At far depth the sky shader only runs where no opaque surface was drawn.
     gl.useProgram(sky);
     gl.depthFunc(gl.LEQUAL);
