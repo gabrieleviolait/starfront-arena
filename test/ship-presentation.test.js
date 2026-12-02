@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createShipPresentation} from '../public/ship-presentation.js';
+const make=(yaw=0,x=0,extra={})=>({id:"bot",ship:"assault",map:"space",deaths:0,dead:0,pos:[x,0,0],vel:[20,0,0],yaw,pitch:0,roll:0,bank:0,bankRate:0,boostBlend:0,...extra});
+const frame=(s,p,time,age,dt=.01,delay=.05,allow=()=>true)=>{s.beginFrame(time,age,dt,delay);return s.present(p,{...p,pos:[p.pos[0]+p.vel[0]*age,0,0]},dt,allow)};
+test("20 Hz attitude interpolates continuously across ticks",()=>{const s=createShipPresentation(),a=make(),b=make(.1,1),c=make(.2,2);s.capture({time:0,players:[a]});s.capture({time:.05,players:[b]});const first=frame(s,b,.05,.04);s.capture({time:.1,players:[c]});const second=frame(s,c,.1,0);assert.ok(Math.abs(first.yaw-.08)<1e-8);assert.ok(Math.abs(second.yaw-.1)<1e-8);assert.ok(Math.abs(second.pos[0]-2)<.01);});
+test("shortest path across angular seam",()=>{const s=createShipPresentation(),a=make(Math.PI-.05),b=make(-Math.PI+.05,1);s.capture({time:0,players:[a]});s.capture({time:.05,players:[b]});assert.ok(Math.abs(Math.abs(frame(s,b,.05,.025).yaw)-Math.PI)<1e-8);});
+test("respawn and teleport never interpolate old orientation",()=>{const s=createShipPresentation(),a=make(),b=make(2,200,{deaths:1});s.capture({time:0,players:[a]});s.capture({time:.05,players:[b]});const p=frame(s,b,.05,0);assert.ok(p.yaw===2&&p.pos[0]===200);});
+test("wall contact stops angular extrapolation",()=>{const s=createShipPresentation(),a=make(),b=make(.1,1,{wallContact:true});s.capture({time:0,players:[a]});s.capture({time:.05,players:[b]});assert.ok(Math.abs(frame(s,b,.05,.15).yaw-.1)<1e-8);});
+test("position correction bounded and can be vetoed",()=>{const s=createShipPresentation(),a=make(),b=make(.1,1);s.capture({time:0,players:[a]});s.capture({time:.05,players:[b]});frame(s,b,.05,.02);const c=make(.2,3);s.capture({time:.1,players:[c]});assert.ok(frame(s,c,.1,0,.01,.05,()=>false).pos[0]===3);const d=make(.3,5);s.capture({time:.15,players:[d]});assert.ok(Math.abs(frame(s,d,.15,0).pos[0]-5)<=.650001);});
+test("reset clears snapshot history",()=>{const s=createShipPresentation(),a=make(),b=make(2,1);s.capture({time:0,players:[a]});s.reset();s.capture({time:.05,players:[b]});assert.ok(frame(s,b,.05,0).yaw===2);});
+test("late packet angular prediction is bounded",()=>{const s=createShipPresentation(),a=make(),b=make(.1,1);s.capture({time:0,players:[a]});s.capture({time:.05,players:[b]});assert.ok(frame(s,b,.05,.3,.01,.1).yaw<=.200001);});
