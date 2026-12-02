@@ -1,14 +1,15 @@
 import {titanGeometry,TITAN_MOUNTS,TITAN_BARRELS} from './titan-geometry.js?v=1';
 import {shipLamps,shipLedIntensity} from './ship-lights.js';
-import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=3';
+import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=4';
 import {SUN,CELESTIAL,stationPosition,SATELLITES,satellitePosition} from './space-scene.js';
 import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js';
 import {loadAsset} from './asset-loader.js';
 import {orbitFrame} from './hangar-orbit.js';
 import {cockpitGeometry} from './fuselage.js';
+import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=2';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
-import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=5';
+import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=6';
 import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js';
@@ -205,7 +206,7 @@ const sv=`precision mediump float;attribute vec3 p;attribute vec2 extra;uniform 
 const sf=`precision mediump float;varying float alpha;void main(){float a=1.-smoothstep(.1,.5,length(gl_PointCoord-.5));vec3 tint=mix(vec3(.72,.83,1.),vec3(1.,.92,.78),smoothstep(.48,1.,alpha));gl_FragColor=vec4(tint,alpha*a);}`;
 function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 function program(v,f){const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,v));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
-const main=program(vert,frag),carrierProgram=program(carrierVert,carrierFrag),starsProgram=program(sv,sf);const uniforms=(p,n)=>Object.fromEntries(n.split(' ').map(k=>[k,gl.getUniformLocation(p,k)]));const u=uniforms(main,'uCenter uR uU uF uScale uEye uRight uUp uForward uAspect uFocal uDepth uTint uKind uTime uHull uFinish uAccent uGlassTint uWoodland uUrban uTotalBlack uShipLed uPlasma uFx'),su=uniforms(starsProgram,'eye right up forward aspect focal t dpr');const attrs=['aPos','aNormal','aColor'].map(n=>gl.getAttribLocation(main,n)),sa=[gl.getAttribLocation(starsProgram,'p'),gl.getAttribLocation(starsProgram,'extra')];
+const main=program(vert,frag),carrierProgram=program(carrierVert,carrierFrag),starsProgram=program(sv,sf);const uniforms=(p,n)=>Object.fromEntries(n.split(' ').map(k=>[k,gl.getUniformLocation(p,k)]));const u=uniforms(main,'uCenter uR uU uF uScale uEye uRight uUp uForward uAspect uFocal uDepth uTint uKind uTime uHull uFinish uAccent uGlassTint uShipDetail uWoodland uUrban uTotalBlack uShipLed uPlasma uFx'),su=uniforms(starsProgram,'eye right up forward aspect focal t dpr');const attrs=['aPos','aNormal','aColor'].map(n=>gl.getAttribLocation(main,n)),sa=[gl.getAttribLocation(starsProgram,'p'),gl.getAttribLocation(starsProgram,'extra')];
 const cu = uniforms(carrierProgram, 'uEye uRight uUp uForward uAspect uFocal uDepth uFlowOffset');
 const carrierAttrs = ['aPos','aColor','aSurface'].map(name => gl.getAttribLocation(carrierProgram, name));
 const spaceFar=8500,spaceNear=.48;
@@ -299,17 +300,18 @@ const domeMeshes=(()=>{
  for(const {points,normal} of DOME_GLASS)carrierFace(glass,points,normal,[1,1,1],6);
  return {solid:makeCarrierMesh(solid),glass:makeCarrierMesh(glass)};
 })();
-function engineModel(nozzles){
+function engineModel(nozzles,detailed=false){
  const vertices=[];
- appendFaces(vertices,nozzleFaces(nozzles));
+ appendFaces(vertices,nozzleFaces(nozzles,16,detailed));
  return {mesh:mesh(vertices),mounts:nozzlePlumes(nozzles)};
 }
 const rearEngines=Object.fromEntries(Object.entries(SHIP_NOZZLES).map(([ship,models])=>[
- ship,{asset:models.asset&&engineModel(models.asset),procedural:engineModel(models.procedural)}
+ ship,{asset:models.asset&&engineModel(models.asset,ship!=='interceptor'),procedural:engineModel(models.procedural,ship!=='interceptor')}
 ]));
 const plasmaMesh=mesh(plasmaGeometry()),viperPlasmaMesh=mesh(plasmaGeometry(6,8)),plasmaFrames=new Map();
 const ships=Object.fromEntries(Object.keys(SHIPS).map(ship=>{
  const vertices=shipVertices(ship);
+ if(ship!=='interceptor')for(const v of hullDetailVertices(vertices,ship))vertices.push(v);
  appendShipLamps(vertices,ship,'procedural');
  return [ship,mesh(vertices)];
 })),missile=missileMesh(),planet=sphere(24,32),planetLow=sphere(15,20),rock=asteroidMesh(1,8,12),rockVariants=[asteroidMesh(2),asteroidMesh(5),asteroidMesh(9)],ball=sphere(5,8),cube=(()=>{let a=[];box(a,[0,0,0],[1,1,1],[1,1,1]);return mesh(a)})();
@@ -337,6 +339,7 @@ function loadSpecialShips(){if(!assetLoading){const viperLOD=Promise.allSettled(
   for(const side of [-1,1])appendSentinelShieldPod(vertices,side*2.1);
   appendFaces(vertices,cannonPairFaces(1.72,1.04,-1.45));
  }
+ for(const v of hullDetailVertices(vertices,type))vertices.push(v);
  appendShipLamps(vertices,type,'asset');
  specialShips[type]={mesh:mesh(vertices),engine:data.engine};
  })).then(async()=>{const viperReady=await viperLOD;return !!(specialShips.raptor&&specialShips.sentinel&&viperReady)});}return assetLoading}
@@ -406,7 +409,7 @@ const rocks=Array.from({length:44},()=>{let a=random()*Math.PI*2,d=SPACE_RADIUS+
 function size(){width=canvas.clientWidth||1;height=canvas.clientHeight||1;dpr=Math.min(devicePixelRatio||1,quality<.8?.85:1.25,Math.sqrt((quality<.8?900000:1600000)/(width*height)))*autoDpr;aspect=width/height;const w=Math.round(width*dpr),h=Math.round(height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}}
 function project(p){const d=sub(p,eye),z=dot(d,forward);return z>.1?{x:(.5+dot(d,right)*focal/(z*aspect)*.5)*width,y:(.5-dot(d,up)*focal/z*.5)*height,z}:null}
 function visible(p,r){const dx=p[0]-eye[0],dy=p[1]-eye[1],dz=p[2]-eye[2],z=dx*forward[0]+dy*forward[1]+dz*forward[2];if(z+r<.1)return false;const x=dx*right[0]+dy*right[1]+dz*right[2],y=dx*up[0]+dy*up[1]+dz*up[2];return Math.abs(x)<Math.max(0,z)*aspect/focal+r*(1+aspect/focal)&&Math.abs(y)<Math.max(0,z)/focal+r*(1+1/focal)}
-function draw(m,p,b,s,c,kind=0,material=null,glassTint=null,livery='base'){if(material){gl.uniform1i(u.uWoodland,livery==='woodland');gl.uniform1i(u.uUrban,livery==='urban');gl.uniform1i(u.uTotalBlack,livery==='total-black');gl.uniform3fv(u.uGlassTint,glassTint||COCKPIT_TINTS.assault);gl.uniform3fv(u.uHull,material.hull);gl.uniform3fv(u.uFinish,material.finish);gl.uniform3fv(u.uAccent,material.accent);}if(boundMesh!==m){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)});boundMesh=m;}gl.uniform3fv(u.uCenter,p);gl.uniform3fv(u.uR,b.r);gl.uniform3fv(u.uU,b.u);gl.uniform3fv(u.uF,b.f);gl.uniform3fv(u.uScale,typeof s==='number'?[s,s,s]:s);gl.uniform3fv(u.uTint,c);gl.uniform1f(u.uKind,kind);gl.drawArrays(gl.TRIANGLES,0,m.count)}
+function draw(m,p,b,s,c,kind=0,material=null,glassTint=null,livery='base'){if(material){gl.uniform1i(u.uWoodland,livery==='woodland');gl.uniform1i(u.uUrban,livery==='urban');gl.uniform1i(u.uTotalBlack,livery==='total-black');gl.uniform3fv(u.uGlassTint,glassTint||COCKPIT_TINTS.assault);gl.uniform1f(u.uShipDetail,material.detail||0);gl.uniform3fv(u.uHull,material.hull);gl.uniform3fv(u.uFinish,material.finish);gl.uniform3fv(u.uAccent,material.accent);}if(boundMesh!==m){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)});boundMesh=m;}gl.uniform3fv(u.uCenter,p);gl.uniform3fv(u.uR,b.r);gl.uniform3fv(u.uU,b.u);gl.uniform3fv(u.uF,b.f);gl.uniform3fv(u.uScale,typeof s==='number'?[s,s,s]:s);gl.uniform3fv(u.uTint,c);gl.uniform1f(u.uKind,kind);gl.drawArrays(gl.TRIANGLES,0,m.count)}
 function cameraUniforms(loc, depth) {
  gl.uniform3fv(loc.uEye, eye);
  gl.uniform3fv(loc.uRight, right);
@@ -967,9 +970,9 @@ function drawCarrier(t) {
   drawLowerDeckArcs(t);
  }
 }
-const cpuPlasmaFrames=new Map();
+const cpuPlasmaFrames=new Map(),cpuHullDetails=new Map();
 const cpuRearEngines=Object.fromEntries(Object.entries(SHIP_NOZZLES).map(([ship,{canvas}])=>[
- ship,{faces:nozzleFaces(canvas,8),mounts:nozzlePlumes(canvas)}
+ ship,{faces:nozzleFaces(canvas,8,ship!=='interceptor'),mounts:nozzlePlumes(canvas)}
 ]));
 const cpuLights=Object.fromEntries(Object.keys(SHIPS).map(ship=>[ship,shipLamps(ship,'canvas')]));
 const cpuCannons={
@@ -1012,10 +1015,12 @@ function drawWreckShadow(p){
  function drawShip(p,t,dt,map){let b=basis(p.yaw,p.pitch,shipRoll(p)),k=p.ship==='heavy'?1.32:(p.ship==='interceptor'||p.ship==='falcon')?.83:1;
 const scale=shipVisualScale(p.ship),engines=cpuRearEngines[p.ship];
 const accent=SHIPS[p.ship]?.color||[.8,.5,.3],faces=[];
+let source=p.ship!=='interceptor'&&!cpuHullDetails.has(p.ship)?[]:null;
 const totalBlack=p.livery==='total-black',urban=p.livery==='urban',ledIntensity=shipLedIntensity(t);
 const palette=CAMOUFLAGE_PALETTES.get(p.livery);
 const transform=([x,y,z])=>add(p.pos,add(add(mul(b.r,x*scale),mul(b.u,y*scale)),mul(b.f,z*scale)));
 function face(points,color,engine=false){
+ if(source)faceSource(points,color,source);
  const vs=points.map(transform),pr=vs.map(project);
  if(pr.some(v=>!v))return;
  const windingNormal=unit(cross(sub(vs[1],vs[0]),sub(vs[2],vs[0])));
@@ -1028,7 +1033,9 @@ function face(points,color,engine=false){
   const shade=(.12+.15*ash)*light;
   color=cssColor([shade,shade*.9,shade*.82]);
  }else if(Array.isArray(color)){
-  if(color[0]===-3){
+  if(color[0]===-4){
+   color=totalBlack?'#30363b':cssColor(SHIP_MATERIALS[p.ship].accent.map(v=>Math.min(1,.16+v*.93)));
+  }else if(color[0]===-3){
    const lightColor=SHIP_LIGHT_COLORS[color[1]];
    color=cssColor(color[1]===2?lightColor.map(v=>v*ledIntensity):lightColor);
   }else if(color[0]===-2)color=canvasCannonColor(color[1],normal);
@@ -1056,6 +1063,15 @@ const nose=[0,0,(p.ship==='interceptor'||p.ship==='falcon')?5:p.ship==='heavy'?3
  const mirrored=(p.ship==='assault'||falcon)&&sign>0;
  face(mirrored?reverseQuad(perimeter):perimeter,'#7e93a6');
  face([[x*2.88,-.08,-1.98],[x*3.33,-.16,-2.71],[x*2.76,-.07,-2.61],[x*2.48,-.02,-2.12]],accent);face([[x*.81,.32,-1.9],[x*1.08,1.15,-3],[x*.98,.25,-3.22]],accent);face([[x*.96,-.3,-3.3],[x*1.72,-.3,-3.3],[x*1.72,.35,-3.3],[x*.96,.35,-3.3]],'#243a4b')}
+}
+if(source){
+ cpuHullDetails.set(p.ship,detailFaces(hullDetailVertices(source,p.ship,{underside:false,maxTriangles:1050})));
+ source=null;
+}
+for(const {points,color} of cpuHullDetails.get(p.ship)??[]){
+ // Use the ordinary metallic paint path for non-emissive detail.
+ const c=color[0]<0?color:'#'+color.map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('');
+ face(points,c);
 }
 for(const {points,color} of cpuCannons[p.ship]??[])face(points,color);
 if(engines)for(const {points,color} of engines.faces)face(points,color,true);

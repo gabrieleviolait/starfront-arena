@@ -4,11 +4,11 @@ import {CAMOUFLAGE_PALETTES} from './ship-liveries.js?v=2';
 // hull RGB; finish = roughness, metallic, reflectivity. No texture fetches.
 export const SHIP_MATERIALS=Object.freeze({
  interceptor:{hull:[.40,.47,.54],finish:[.25,.84,.91],accent:[.19,.67,.91]},
- assault:{hull:[.47,.51,.55],finish:[.34,.77,.82],accent:[.86,.42,.13]},
- heavy:{hull:[.37,.42,.46],finish:[.49,.72,.72],accent:[.62,.65,.38]},
- raptor:{hull:[.32,.37,.43],finish:[.29,.83,.88],accent:[.80,.13,.20]},
- sentinel:{hull:[.49,.56,.63],finish:[.38,.79,.84],accent:[.17,.54,.88]},
- falcon:{hull:[.63,.67,.70],finish:[.24,.86,.92],accent:[.76,.61,.27]}
+ assault:{hull:[.49,.53,.58],finish:[.31,.79,.87],accent:[.86,.42,.13],detail:1},
+ heavy:{hull:[.35,.40,.45],finish:[.45,.78,.79],accent:[.62,.65,.38],detail:1},
+ raptor:{hull:[.30,.34,.40],finish:[.28,.84,.90],accent:[.80,.13,.20],detail:1},
+ sentinel:{hull:[.47,.53,.59],finish:[.35,.81,.88],accent:[.17,.54,.88],detail:1},
+ falcon:{hull:[.63,.67,.70],finish:[.24,.86,.92],accent:[.76,.61,.27],detail:1}
 });
 // Negative red is reserved for fixed finishes and emissive details in the vertex colors.
 export const cannonSteel = shade => [-2,shade,0];
@@ -21,7 +21,7 @@ const urbanColors = glslPalette('urban');
 export const SHIP_SURFACE_GLSL=`
 uniform vec3 uHull,uFinish,uAccent,uGlassTint;
 uniform bool uWoodland,uUrban,uTotalBlack;
-uniform float uShipLed;
+uniform float uShipLed,uShipDetail;
 float n(vec3 p);
 
 vec3 camouflagePaint(vec3 local){
@@ -47,6 +47,7 @@ vec3 cockpitGlass(vec3 N,vec3 V){
  vec3 tint=uGlassTint*(.34+.42*sky);
  vec3 reflection=mix(vec3(.08,.14,.21),vec3(.39,.60,.77),sky);
  vec3 c=tint+reflection*(.15+.65*fresnel)+vec3(.59,.79,.92)*soft*.48+vec3(.88,.95,1.)*sharp*.62+vec3(.16,.24,.34)*horizon*.12;
+ c+=uShipDetail*(vec3(.64,.77,.87)*sharp*.18+vec3(.11,.17,.22)*horizon*.14);
  if(uTotalBlack)c=vec3(dot(c,vec3(.2126,.7152,.0722))*.54);
  return clamp(c/(1.+c*.25),0.,1.);
 }
@@ -58,6 +59,7 @@ vec3 cannonSurface(float shade,vec3 N,vec3 V){
  return vec3(shade*(.48+.42*light+.16*edge)+.24*spec*light);
 }
 vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
+ if(paint.r<-3.5)return uTotalBlack?vec3(.11,.12,.13):min(vec3(1.),uAccent*.95+vec3(.13));
  if(paint.r<-2.5){
   if(paint.g<.5)return vec3(${SHIP_LIGHT_COLORS[0].join(',')});
   if(paint.g<1.5)return vec3(${SHIP_LIGHT_COLORS[1].join(',')});
@@ -89,6 +91,14 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
   markings=0.;
  }
  float rough=mix(blackPaint?.53:camouflage?.77:uFinish.x,.14,glass);
+ // Non-repeating microfinish: subtle alloy variation and directional wear.
+ if(uShipDetail>.5&&!blackTrim){
+  float fine=n(local*vec3(19.,24.,5.5));
+  float wear=n(local*vec3(2.4,3.8,2.1)+vec3(2.3,8.1,4.7));
+  float mask=(1.-glass)*(1.-markings*.8);
+  base*=1.+(fine-.5)*.11*mask+(wear-.5)*.13*mask;
+  rough=clamp(rough+(wear-.5)*.13*mask,.12,.85);
+ }
  float metallic=mix(blackPaint?.48:camouflage?.13:uFinish.y,.18,max(glass,markings*.60));
  vec3 key=normalize(vec3(-.48,.76,-.44));
  vec3 fill=normalize(vec3(.63,.37,.66));

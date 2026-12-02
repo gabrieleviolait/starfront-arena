@@ -45,7 +45,7 @@ const PROFILE=[
  [.37,.53,throat],[.44,.50,chamber]
 ];
 
-export function nozzleFaces(nozzles,sides=16){
+export function nozzleFaces(nozzles,sides=16,detailed=false){
  const faces=[];
  for(const [x,y,z,radius,depth] of nozzles){
   const segments=radius<.25?Math.min(sides,8):sides;
@@ -63,6 +63,15 @@ export function nozzleFaces(nozzles,sides=16){
    }
   }
   faces.push({points:[...rings.at(-1)].reverse(),color:chamber});
+  if(detailed){
+   // Recessed mouth fasteners and dark expansion joints within the existing rim.
+   const point=(a,r,zz)=>[x+Math.cos(a)*radius*r,y+Math.sin(a)*radius*r,zz];
+   for(let j=0;j<8;j++){
+    const a=j*Math.PI/4,w=.068,zz=z-.009;
+    faces.push({points:[point(a-w,.78,zz),point(a-w,.91,zz),point(a+w,.91,zz),point(a+w,.78,zz)].reverse(),color:[.20,.23,.26]});
+    faces.push({points:[point(a-w*.55,.80,zz-.004),point(a-w*.55,.89,zz-.004),point(a+w*.55,.89,zz-.004),point(a+w*.55,.80,zz-.004)].reverse(),color:flange});
+   }
+  }
  }
  return faces;
 }

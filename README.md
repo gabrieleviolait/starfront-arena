@@ -176,3 +176,6 @@ Hold pitch up/down with mouse or touch to fly through the vertical, inverted and
 
 ### Smooth manual banking (protocol 30)
 Critically damped A/D and touch banking, continuous angular velocity during reversals, smoothly changing collision envelope, partial safe rotation near obstacles and frame-rate independent chase camera. Deploy Worker and Pages together.
+
+### Five-class military hull detail pass
+Raven, Titan, Raptor, Sentinel and Falcon retain original hull meshes, imported CC0 geometry, flight stats and nozzle anchors. Added class-specific clipped surface armor panels, bevel/gasket layers, fasteners, vents, role accents, restrained alloy microfinish and nozzle fasteners. Viper remains unchanged. WebGL meshes are batched at load; Canvas uses a simplified cached detail pass. No physics/protocol change. Concept-inspired, not a pixel-identical rendering.
