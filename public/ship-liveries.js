@@ -1,15 +1,15 @@
 export const CAMOUFLAGE_PALETTES = new Map([
   ['woodland', [
-    [.29, .35, .17], // Olive
-    [.13, .235, .105], // Forest green
-    [.365, .27, .15], // Earth
-    [.073, .107, .045] // Dark olive
+    [.261, .315, .153], // Olive
+    [.117, .212, .095], // Forest green
+    [.329, .243, .135], // Earth
+    [.066, .096, .041] // Dark olive
   ]],
   ['urban', [
-    [.39, .39, .39], // Concrete gray
-    [.19, .19, .19], // Charcoal
-    [.52, .52, .52], // Light gray
-    [.065, .065, .065] // Black
+    [.351, .351, .351], // Concrete gray
+    [.171, .171, .171], // Charcoal
+    [.468, .468, .468], // Light gray
+    [.059, .059, .059] // Black
   ]]
 ]);
 

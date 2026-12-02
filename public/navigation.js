@@ -1,9 +1,19 @@
-import {SPACE_RADIUS,VOLUMES} from './maps.js';
+import {SPACE_RADIUS,CARRIER_BOUNDS,VOLUMES,PASSAGES} from './maps.js';
+import {CITY_EXTENT,CITY_BUILDINGS,CITY_BRIDGES} from './city-map.js';
+import {ARCTIC_EXTENT,FJORD_BRIDGE,ICE_TUNNELS,ICE_FLOES,arcticCoast,floePosition} from './arctic-map.js';
+import {JUNGLE_EXTENT,JUNGLE_LANDMARKS,jungleRiver} from './jungle-map.js';
 // North-up map: +X east, -Z north. Altitude is shown separately.
-export function globalPoint(pos,map,size){const extent=map==='carrier'?300:SPACE_RADIUS;const k=size/2-5;return [size/2+pos[0]/extent*k,size/2+pos[2]/extent*k]}
+const carrierExtent=Math.max(CARRIER_BOUNDS.max[0]-CARRIER_BOUNDS.min[0],CARRIER_BOUNDS.max[2]-CARRIER_BOUNDS.min[2])/2;
+const carrierShafts=PASSAGES.filter(p=>p.id.endsWith('-shaft'));
+export function globalPoint(pos,map,size){
+ const extent=map==='jungle'?JUNGLE_EXTENT:map==='arctic'?ARCTIC_EXTENT:map==='carrier'?carrierExtent:map==='city'?CITY_EXTENT:SPACE_RADIUS;
+ const center=map==='carrier'?CARRIER_BOUNDS.center:[0,0,0];
+ const k=(size/2-5)/extent;
+ return [size/2+(pos[0]-center[0])*k,size/2+(pos[2]-center[2])*k];
+}
 export function navigationLayout(w,h,touch){const size=Math.min(touch?76:h<640?96:124,Math.max(44,Math.floor((w-52)/2)));return {size,x:touch?Math.max(8,(w-size*2-12)/2,h<650?112:8):h<740?Math.min(250,w-size*2-24):24,y:touch?Math.max(160,h-size-245):Math.max(65,h-size-128),gap:12}}
-export function drawNavigation(ctx,me,players,map,w,h,touch){
- const {size,x,y,gap}=navigationLayout(w,h,touch),radius=size/2,rx=x+radius,ry=y+radius,range=map==='carrier'?230:450;
+export function drawNavigation(ctx,me,players,map,w,h,touch,time=0){
+ const {size,x,y,gap}=navigationLayout(w,h,touch),radius=size/2,rx=x+radius,ry=y+radius,range=map==='carrier'?230:map==='city'?540:450;
  ctx.save();ctx.lineWidth=1;ctx.font=(touch?'8':'10')+'px monospace';ctx.textAlign='center';
  ctx.fillStyle='#071422e8';ctx.strokeStyle='#6297b5a0';ctx.beginPath();ctx.arc(rx,ry,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
  for(let i=1;i<3;i++){ctx.beginPath();ctx.arc(rx,ry,radius*i/3,0,Math.PI*2);ctx.stroke()}
@@ -13,7 +23,77 @@ export function drawNavigation(ctx,me,players,map,w,h,touch){
  ctx.fillStyle='#b8f5ff';ctx.beginPath();ctx.moveTo(rx,ry-5);ctx.lineTo(rx+3,ry+4);ctx.lineTo(rx-3,ry+4);ctx.closePath();ctx.fill();ctx.fillStyle='#b3d2e6';ctx.fillText('RADAR · '+range+'u',rx,y+size+13);
  const gx=x+size+gap;ctx.translate(gx,y);ctx.fillStyle='#071422e8';ctx.fillRect(0,0,size,size);ctx.strokeStyle='#6297b5a0';ctx.strokeRect(.5,.5,size-1,size-1);ctx.save();ctx.beginPath();ctx.rect(1,1,size-2,size-2);ctx.clip();
  ctx.strokeStyle='#34546970';for(let i=1;i<4;i++){const v=size*i/4;ctx.beginPath();ctx.moveTo(v,0);ctx.lineTo(v,size);ctx.moveTo(0,v);ctx.lineTo(size,v);ctx.stroke()}
- if(map==='carrier'){for(const v of VOLUMES){const a=globalPoint(v.min,map,size),b=globalPoint(v.max,map,size);ctx.fillStyle='#25475b';ctx.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1])}}else{ctx.strokeStyle='#6bafcbbb';ctx.beginPath();ctx.arc(radius,radius,radius-5,0,Math.PI*2);ctx.stroke()}
+ if(map==='carrier'){
+  for(const onDeck of [false,true]){
+   ctx.fillStyle=onDeck?'#38677e':'#192e3d';
+   for(const v of VOLUMES){
+    if((me.pos[1]>=v.min[1]&&me.pos[1]<=v.max[1])!==onDeck)continue;
+    const [left,top]=globalPoint(v.min,map,size),[right,bottom]=globalPoint(v.max,map,size);
+    ctx.fillRect(left,top,right-left,bottom-top);
+   }
+  }
+  ctx.strokeStyle='#e6ac58';
+  for(const shaft of carrierShafts){
+   const [sx,sy]=globalPoint(shaft.center,map,size);
+   ctx.strokeRect(sx-2.5,sy-2.5,5,5);
+  }
+ }else if(map==='city'){
+  for(const {x,z,w,d,top} of CITY_BUILDINGS){
+   const a=globalPoint([x-w/2,0,z-d/2],map,size),b=globalPoint([x+w/2,0,z+d/2],map,size);
+   ctx.fillStyle=top>=me.pos[1]?'#335f78':'#213646';ctx.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);
+  }
+  ctx.fillStyle='#627082';
+  for(const {spans} of CITY_BRIDGES)for(const span of spans){
+   const a=globalPoint(span.min,map,size),b=globalPoint(span.max,map,size);
+   ctx.fillRect(a[0],a[1],b[0]-a[0],Math.max(1,b[1]-a[1]));
+  }
+ }else if(map==='arctic'){
+  drawFjord(ctx,size,time);
+ }else if(map==='jungle'){
+  drawJungle(ctx,size);
+ }else{ctx.strokeStyle='#6bafcbbb';ctx.beginPath();ctx.arc(radius,radius,radius-5,0,Math.PI*2);ctx.stroke()}
  ctx.fillStyle='#a1bed1';ctx.fillText('N',radius,10);
  const [px,py]=globalPoint(me.pos,map,size);ctx.translate(px,py);ctx.rotate(me.yaw);ctx.strokeStyle='#7edff5';ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(0,-13);ctx.stroke();ctx.fillStyle='#e3fbff';ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4,5);ctx.lineTo(0,3);ctx.lineTo(-4,5);ctx.closePath();ctx.fill();ctx.restore();ctx.fillStyle='#b3d2e6';ctx.fillText('MAPPA GLOBALE',radius,size+13);ctx.restore();
+}
+
+function drawJungle(ctx,size){
+ const point=(x,z)=>globalPoint([x,0,z],'jungle',size);
+ const a=point(-JUNGLE_EXTENT,-JUNGLE_EXTENT),b=point(JUNGLE_EXTENT,JUNGLE_EXTENT);
+ ctx.fillStyle='#213e30';ctx.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);
+ ctx.strokeStyle='#64a7a5';ctx.lineWidth=(b[0]-a[0])*52/JUNGLE_EXTENT;
+ ctx.beginPath();ctx.moveTo(...point(jungleRiver(-JUNGLE_EXTENT),-JUNGLE_EXTENT));
+ for(let z=-JUNGLE_EXTENT+56;z<=JUNGLE_EXTENT;z+=56)ctx.lineTo(...point(jungleRiver(z),z));
+ ctx.stroke();
+ ctx.fillStyle='#d5bc79';
+ for(const {x,z,w,d} of JUNGLE_LANDMARKS){
+  const [left,top]=point(x-w/2,z-d/2),[right,bottom]=point(x+w/2,z+d/2);
+  ctx.fillRect(left,top,right-left,Math.max(1.4,bottom-top));
+ }
+}
+
+function drawFjord(ctx,size,time){
+ const point=(x,z)=>globalPoint([x,0,z],'arctic',size);
+ const a=point(-ARCTIC_EXTENT,-ARCTIC_EXTENT),b=point(ARCTIC_EXTENT,ARCTIC_EXTENT);
+ ctx.fillStyle='#15394e';ctx.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);
+ for(const side of [-1,1]){
+  ctx.beginPath();
+  ctx.moveTo(...point(side*ARCTIC_EXTENT,-ARCTIC_EXTENT));
+  for(let z=-ARCTIC_EXTENT;z<=ARCTIC_EXTENT;z+=84)ctx.lineTo(...point(arcticCoast(z,side),z));
+  ctx.lineTo(...point(side*ARCTIC_EXTENT,ARCTIC_EXTENT));
+  ctx.closePath();ctx.fillStyle='#3d6170';ctx.fill();ctx.strokeStyle='#6b9bae';ctx.stroke();
+ }
+ const bridge=FJORD_BRIDGE;
+ ctx.beginPath();ctx.moveTo(...point(bridge.minX,bridge.z));ctx.lineTo(...point(bridge.maxX,bridge.z));
+ ctx.strokeStyle='#f0bd85';ctx.lineWidth=1.5;ctx.stroke();
+ ctx.strokeStyle='#9ce1eb';ctx.lineWidth=2;
+ for(const tunnel of ICE_TUNNELS){
+  ctx.beginPath();ctx.moveTo(...point(tunnel.x,tunnel.z0));ctx.lineTo(...point(tunnel.x,tunnel.z1));ctx.stroke();
+ }
+ ctx.fillStyle='#96c9d6';
+ for(const floe of ICE_FLOES){
+  const [x,,z]=floePosition(floe,time);
+  const [px,py]=point(x,z);
+  const scale=(size*.5-5)/ARCTIC_EXTENT*.75;
+  ctx.beginPath();ctx.ellipse(px,py,floe.rx*scale,floe.rz*scale,0,0,Math.PI*2);ctx.fill();
+ }
 }

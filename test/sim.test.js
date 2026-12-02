@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {makeWorld,spawn,setInput,step,snapshot,cleanInput,SHIPS,ATTACK_RANGES,LASER_SPEED,ARENA,length,TICK,laserAim,findLock,add,sub,mul,unit,isRolling,shipRoll} from '../public/sim.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {makeWorld,spawn,setInput,step,snapshot,cleanInput,SHIPS,ATTACK_RANGES,LASER_SPEED,ARENA,length,TICK,makeMatch,joinMatch,stepMatch,matchSnapshot,laserAim,findLock,add,sub,mul,unit,isRolling,shipRoll} from '../public/sim.js';
 test('input validation and ship whitelist',()=>{let w=makeWorld(),p=spawn(w,'a','<Pilot>','constructor');assert.equal(p.ship,'assault');assert.equal(p.name,'Pilot');assert.equal(cleanInput({yaw:99,pitch:NaN,fire:'yes'}).yaw,1);assert.equal(cleanInput({pitch:NaN}).pitch,0);assert.equal(cleanInput({fire:'yes'}).fire,false)});
 test('authoritative projectile damage, kills, respawn',()=>{const w=makeWorld(),a=spawn(w,'a','A','assault'),b=spawn(w,'b','B','interceptor');Object.assign(a,{pos:[0,0,0],yaw:0,anchored:true,protect:0});Object.assign(b,{pos:[0,0,-45],yaw:0,anchored:true,protect:0,hp:1,shield:0,damageAgo:0});setInput(w,a,{fire:true,throttle:-.47});for(let i=0;i<10;i++)step(w,TICK);assert.equal(a.kills,1);assert.equal(b.deaths,1);assert.ok(b.dead>0);assert.equal(snapshot(w).events.find(e=>e.type==='hit').amount,1);for(let i=0;i<70;i++)step(w,TICK);assert.equal(b.hp,SHIPS.interceptor.hp);assert.equal(b.dead,0);assert.ok(b.protect>0)});
 test('missile hit reports the amount actually removed from shield and hull',()=>{
@@ -175,3 +175,25 @@ test('missile requires continuous lock and follows assigned target',()=>{const w
 
 test('manual recovery: separate cooldowns, no overheal, no held-key repeats',()=>{const w=makeWorld(),p=spawn(w,'a','A','assault');const tick=(input={},n=1)=>{for(let j=0;j<n;j++){setInput(w,p,{throttle:-.32/.68,...input});step(w,TICK)}};tick({repairHp:true,repairShield:true});assert.equal(p.hpCd,0);assert.equal(p.shieldCd,0);tick();p.hp=35;p.shield=10;p.damageAgo=0;tick({repairHp:true,repairShield:true});assert.equal(p.hp,64);assert.equal(p.shield,40);assert.equal(p.hpCd,27);assert.equal(p.shieldCd,18);assert.equal(snapshot(w).events.filter(x=>x.type==='repair').length,2);tick();tick({repairHp:true,repairShield:true});assert.equal(p.hp,64);assert.equal(p.shield,40);tick({repairHp:true,repairShield:true},610);assert.equal(p.hp,64);assert.equal(p.hpCd,0);tick();p.hp=110;p.shield=80;p.damageAgo=0;tick({repairHp:true,repairShield:true});assert.equal(p.hp,115);assert.equal(p.shield,85);assert.equal(p.hpCd,27);assert.equal(p.shieldCd,18);const state=snapshot(w).players[0];assert.equal(state.hpCd,27);assert.equal(state.shieldCd,18);assert.equal(cleanInput({repairHp:1,repairShield:'true'}).repairHp,false);assert.equal(cleanInput({repairShield:'true'}).repairShield,false)});
 test('boost lasts five seconds, then overheats for three seconds despite key cycling',()=>{const w=makeWorld(),p=spawn(w,'a','A','interceptor');Object.assign(p,{pos:[0,0,0],yaw:0,vel:[0,0,0]});const tick=(input,n)=>{for(let j=0;j<n;j++){setInput(w,p,input);step(w,TICK)}};tick({boost:true},20);assert.ok(length(p.vel)>SHIPS.interceptor.speed);assert.ok(p.energy<100);const ticksToOverheat=5/TICK;tick({boost:true},ticksToOverheat-21);assert.equal(p.boosting,true);assert.equal(p.boostOverheat,0);tick({boost:true},1);assert.equal(p.boostOverheat,3);assert.equal(p.energy,0);assert.equal(p.boosting,false);assert.equal(snapshot(w).players[0].boostOverheat,3);for(let i=0;i<60;i++){tick({boost:i%2===0},1);assert.equal(p.boosting,false)}assert.equal(p.boostOverheat,0);assert.ok(Math.abs(p.energy-60)<1e-6);tick({boost:true},1);assert.equal(p.boosting,true);assert.ok(p.energy<60);tick({},1);assert.equal(p.boostOverheat,0);assert.ok(p.energy>58);p.dead=.01;step(w,TICK);assert.equal(p.boostOverheat,0);assert.equal(p.energy,100)});
+
+test('private training keeps its own six bots and starts the next match at 0/0',()=>{
+  const training=makeMatch('carrier',7);
+  const player=joinMatch(training,'local','Private pilot','raptor','woodland',100);
+  const otherTraining=makeMatch('space',7);
+  joinMatch(otherTraining,'local','Other pilot','sentinel','base',300);
+  assert.equal(training.players.size,7);
+  assert.equal([...training.players.values()].filter(p=>p.bot).length,6);
+  player.kills=2;
+  stepMatch(training,600099);
+  assert.equal(matchSnapshot(training,600099).match.phase,'playing');
+  stepMatch(training,600100);
+  assert.equal(matchSnapshot(training,600100).match.standings[0].kills,2);
+  assert.equal(matchSnapshot(otherTraining,600100).match.remainingMs,200);
+  stepMatch(training,610100);
+  const restarted=matchSnapshot(training,610100);
+  assert.equal(restarted.match.round,2);
+  assert.equal(restarted.players.length,7);
+  assert.ok(restarted.players.every(p=>p.kills===0&&p.deaths===0));
+  assert.equal(restarted.map,'carrier');
+  assert.equal(restarted.players.find(p=>p.id==='local').livery,'woodland');
+});

@@ -8,10 +8,13 @@ import {cockpitGeometry} from './fuselage.js';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
 import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=5';
-import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=2';
-import {clipCamera,lineClear} from './maps.js';
+import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
+import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js';
+import {createJungleGL,createJungleCanvas} from './jungle-scene.js';
+import {createCityGL,createCityCanvas,cityLights} from './city-view.js';
+import {createArcticGL,drawArcticCanvas} from './arctic-scene.js';
 import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED} from './carrier-interior.js';
-import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,wreckClearance} from './sim.js?v=9';
+import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,wreckClearance} from './sim.js?v=11';
 import {laserSightCenter} from './laser-sight.js?v=3';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=2';
 
@@ -149,8 +152,12 @@ const main=program(vert,frag),carrierProgram=program(carrierVert,carrierFrag),st
 const cu = uniforms(carrierProgram, 'uEye uRight uUp uForward uAspect uFocal uDepth uFlowOffset');
 const carrierAttrs = ['aPos','aColor','aSurface'].map(name => gl.getAttribLocation(carrierProgram, name));
 const spaceDepth = [1.00002, -.1600016];
-// The clipped indoor camera stays inside the hull, whose diagonal is under 831 units.
-const far = 850, near = CARRIER_NEAR;
+const cityFar=7600,cityNear=.5;
+const cityDepth=[(cityFar+cityNear)/(cityFar-cityNear),-2*cityFar*cityNear/(cityFar-cityNear)];
+let drawCity,drawArctic;
+let drawJungle;
+// The clipped indoor camera stays inside the hull.
+const far = CARRIER_FAR, near = CARRIER_NEAR;
 const carrierDepth = [(far + near) / (far - near), -2 * far * near / (far - near)];
 function mesh(data){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return {b,count:data.length/9}}
 function tri(a,b,c,col,data){let n=unit(cross(sub(b,a),sub(c,a)));for(const p of [a,b,c])data.push(...p,...n,...col)}
@@ -287,7 +294,7 @@ const satelliteModels={relay:satelliteMesh('relay'),probe:satelliteMesh('probe')
 function stationMesh(){let a=[];const white=[.74,.78,.81],metal=[.38,.43,.48],solar=[.065,.16,.37],frame=[.48,.48,.43];box(a,[0,0,0],[4.8,.14,.15],metal);for(let i=-4;i<=4;i++)box(a,[i,0,0],[.055,.33,.32],white);for(let i=-2;i<=2;i++){tube(a,0,0,i*.74-.35,i*.74+.35,.38,.38,white);box(a,[0,0,i*.74],[.43,.08,.08],metal)}box(a,[0,.40,0],[.28,.6,.28],white);box(a,[0,-.55,-.7],[.32,.42,.31],white);for(const side of [-1,1])for(const x of [1.8,3.8]){box(a,[side*x,0,0],[.12,.12,.55],frame);for(const z of [-1,1]){box(a,[side*x,0,z*1.45],[.70,.045,.95],solar);for(let j=-3;j<=3;j++)box(a,[side*x+j*.18,.052,z*1.45],[.012,.012,.95],frame);for(let j=-2;j<=2;j++)box(a,[side*x,.052,z*1.45+j*.36],[.70,.012,.012],frame)}}return mesh(a)}const station=stationMesh(),haloMesh=(()=>{let a=[];quad([-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0],[1,1,1],a);return mesh(a)})();
 function ringMesh(){let a=[];for(let i=0;i<96;i++){const x=i*Math.PI/48,y=(i+1)*Math.PI/48;for(const [lo,hi,c] of [[1.28,1.48,[.52,.43,.32]],[1.53,1.86,[.63,.56,.45]],[1.93,2.18,[.38,.34,.29]]]){const p=(r,t)=>[r*Math.cos(t),0,r*Math.sin(t)];quad(p(lo,x),p(hi,x),p(hi,y),p(lo,y),c,a)}}return mesh(a)}const rings=ringMesh();
 let seed=341;function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}const starData=[];for(let i=0;i<2800;i++){const a=random()*Math.PI*2,y=i%3===0?(random()+random()+random()-1.5)*.24:random()*2-1,k=Math.sqrt(1-y*y),brightness=.12+Math.pow(random(),2.5)*.88;starData.push(Math.cos(a)*k*3000,y*3000,Math.sin(a)*k*3000,brightness,1)}const sb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(starData),gl.STATIC_DRAW);
-const rocks=Array.from({length:44},()=>{let a=random()*Math.PI*2,d=930+random()*650;return {p:[Math.cos(a)*d,(random()-.5)*650,Math.sin(a)*d],r:5+random()*26,spin:random(),type:Math.floor(random()*3)}});let quality=1,autoDpr=1,boundMesh=null;let width=1,height=1,dpr=1,aspect=1,focal=1.38,eye=[0,0,0],right=[1,0,0],up=[0,1,0],forward=[0,0,-1];const identity={r:[1,0,0],u:[0,1,0],f:[0,0,1]};
+const rocks=Array.from({length:44},()=>{let a=random()*Math.PI*2,d=SPACE_RADIUS+50+random()*650;return {p:[Math.cos(a)*d,(random()-.5)*650,Math.sin(a)*d],r:5+random()*26,spin:random(),type:Math.floor(random()*3)}});let quality=1,autoDpr=1,boundMesh=null;let width=1,height=1,dpr=1,aspect=1,focal=1.38,eye=[0,0,0],right=[1,0,0],up=[0,1,0],forward=[0,0,-1];const identity={r:[1,0,0],u:[0,1,0],f:[0,0,1]};
 function size(){width=canvas.clientWidth||1;height=canvas.clientHeight||1;dpr=Math.min(devicePixelRatio||1,quality<.8?.85:1.25,Math.sqrt((quality<.8?900000:1600000)/(width*height)))*autoDpr;aspect=width/height;const w=Math.round(width*dpr),h=Math.round(height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}}
 function project(p){const d=sub(p,eye),z=dot(d,forward);return z>.1?{x:(.5+dot(d,right)*focal/(z*aspect)*.5)*width,y:(.5-dot(d,up)*focal/z*.5)*height,z}:null}
 function visible(p,r){const dx=p[0]-eye[0],dy=p[1]-eye[1],dz=p[2]-eye[2],z=dx*forward[0]+dy*forward[1]+dz*forward[2];if(z+r<.1)return false;const x=dx*right[0]+dy*right[1]+dz*right[2],y=dx*up[0]+dy*up[1]+dz*up[2];return Math.abs(x)<Math.max(0,z)*aspect/focal+r*(1+aspect/focal)&&Math.abs(y)<Math.max(0,z)/focal+r*(1+1/focal)}
@@ -363,14 +370,23 @@ const wreckSmoke=createWreckSmoke();
   gl.depthMask(true);
   gl.disable(gl.BLEND);
  }
- let cam=null,camId=null,camDead=false;function render(me,players,shots,t,dt,particles=[],map='space',hazards=[],orbit=null){size();const {b,desired,focus}=chasePose(me);
+ let cam=null,camId=null,camDead=false;function render(me,players,shots,t,dt,particles=[],map='space',hazards=[],orbit=null,mapTime=me.mapTime??0){size();const {b,desired,focus}=chasePose(me);
   if(!cam||camId!==me.id||(camDead&&!me.dead)||length(sub(cam,desired))>85){cam=desired;camId=me.id}
   else cam=add(cam,mul(sub(desired,cam),Math.min(1,dt*9)));
-  camDead=!!me.dead;if(orbit&&me.id==='preview'){({eye,forward,right,up}=orbitFrame(me,orbit,width,height,focal));}else{eye=map==='carrier'?clipCamera(me.pos,cam):cam;forward=unit(sub(focus,eye));right=unit(cross(forward,b.u));up=unit(cross(right,forward));}gl.clearColor(.008,.015,.031,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const indoors = map === 'carrier';
- const depth = indoors ? carrierDepth : spaceDepth;
+  camDead=!!me.dead;if(orbit&&me.id==='preview'){({eye,forward,right,up}=orbitFrame(me,orbit,width,height,focal));}else{eye=mapCamera(map,me.pos,cam,mapTime);forward=unit(sub(focus,eye));right=unit(cross(forward,b.u));up=unit(cross(right,forward));}gl.clearColor(.008,.015,.031,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const indoors = map === 'carrier';
+ const depth=indoors?carrierDepth:map==='space'?spaceDepth:cityDepth;
  if (indoors) {
   gl.enable(gl.DEPTH_TEST);
   drawCarrier(t);
+ } else if(map==='city'){
+  drawCity??=createCityGL(gl,program,uniforms,fragmentPrecision);
+  drawCity(t,loc=>cameraUniforms(loc,cityDepth));
+ } else if(map==='arctic'){
+  drawArctic??=createArcticGL(gl,program,fragmentPrecision);
+  drawArctic({t,time:mapTime,quality,setCamera:loc=>cameraUniforms(loc,depth),visible});
+ } else if(map==='jungle'){
+  drawJungle??=createJungleGL(gl,program,fragmentPrecision);
+  drawJungle(t,depth,{eye,right,up,forward,focal,aspect},quality,visible);
  } else {
   drawStars(t);
  }
@@ -379,11 +395,19 @@ const wreckSmoke=createWreckSmoke();
  cameraUniforms(u, depth);
  gl.uniform1f(u.uTime, t);
  gl.uniform1f(u.uShipLed, shipLedIntensity(t));
- if(!indoors){const planetMesh=quality<.8?planetLow:planet;
+ if(map==='city'){
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
+  const billboard={r:right,u:up,f:forward};
+  for(const {pos,color,intensity} of cityLights(t)){
+   if(intensity>.3&&visible(pos,14))draw(haloMesh,pos,billboard,13,color.map(c=>c*.72),13);
+  }
+  gl.depthMask(true);gl.disable(gl.BLEND);
+ }
+ if(map==='space'){const planetMesh=quality<.8?planetLow:planet;
 if(visible(SUN,1000)){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);draw(haloMesh,SUN,{r:right,u:up,f:forward},850,[1,.68,.26],13);gl.depthMask(true);gl.disable(gl.BLEND);draw(planetMesh,SUN,identity,340,[1,1,1],3)}
 for(const p of CELESTIAL){if(!visible(p.pos,p.radius*(p.rings?2.2:1)))continue;const tilt=p.rings?{r:[1,0,0],u:[0,.906,.423],f:[0,-.423,.906]}:identity;draw(planetMesh,p.pos,tilt,p.radius,p.color,p.kind);if(p.rings)draw(rings,p.pos,tilt,p.radius,[1,1,1],6)}
 const sp=stationPosition(t);if(visible(sp,85))draw(station,sp,basis(.5+t*.018,.16,.1),12,[1,1,1],0);
-for(const sat of SATELLITES){const p=satellitePosition(sat,t);if(visible(p,24))draw(satelliteModels[sat.type],p,basis(sat.phase+t*.014,.22*Math.sin(t*.013+sat.phase),.13),sat.scale,[1,1,1],0)}if(cc0Environment['crystal-rock'])for(const [i,p] of [[0,[-1090,-90,450]],[1,[520,120,1120]],[2,[-670,80,-1090]]])if(visible(p,35))draw(cc0Environment['crystal-rock'],p,basis(t*.04+i,.2+i*.4,t*.02),22+i*6,[.65,.78,.85]);for(let j=0;j<(quality<.8?22:rocks.length);j++){const r=rocks[j];if(visible(r.p,r.r))draw(quality<.8?rock:rockVariants[r.type],r.p,basis(t*.025+r.spin,t*.013+r.spin,t*.017),r.r,[[.54,.50,.47],[.57,.39,.28],[.39,.49,.59]][r.type],4)}}
+for(const sat of SATELLITES){const p=satellitePosition(sat,t);if(visible(p,24))draw(satelliteModels[sat.type],p,basis(sat.phase+t*.014,.22*Math.sin(t*.013+sat.phase),.13),sat.scale,[1,1,1],0)}if(cc0Environment['crystal-rock'])for(const [i,p] of [[0,[-1540,-90,650]],[1,[700,120,1530]],[2,[-895,80,-1480]]])if(visible(p,35))draw(cc0Environment['crystal-rock'],p,basis(t*.04+i,.2+i*.4,t*.02),22+i*6,[.65,.78,.85]);for(let j=0;j<(quality<.8?22:rocks.length);j++){const r=rocks[j];if(visible(r.p,r.r))draw(quality<.8?rock:rockVariants[r.type],r.p,basis(t*.025+r.spin,t*.013+r.spin,t*.017),r.r,[[.54,.50,.47],[.57,.39,.28],[.39,.49,.59]][r.type],4)}}
 if(map==='space')for(const h of hazards){if(!visible(h.pos,h.radius*9))continue;const comet=h.kind==='comet',f=unit(h.vel),rr=unit(cross([0,1,0],f)),bb={r:rr,u:cross(f,rr),f};draw(rockVariants[Math.floor(h.seed*3)%3],h.pos,basis(t*.4+h.seed,t*.21,t*.17),h.radius,comet?[.57,.75,.88]:[.67,.43,.28],4);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);for(let j=1;j<=(comet?5:3);j++){const spread=h.radius*(.65+j*.17);draw(ball,add(h.pos,mul(f,-h.radius*j*1.7)),bb,[spread,spread,h.radius*(comet?3.5:1.6)],comet?[.16,.58,.90]:[.8,.29,.07],8)}gl.depthMask(true);gl.disable(gl.BLEND)}
 const trail=wreckSmoke.advance(players,dt,map);
  prunePlasma(plasmaFrames,players);for(const p of players){if(!visible(p.pos,10))continue;const near=p.id===me.id||length(sub(p.pos,eye))<95;const b=basis(p.yaw,p.pitch,shipRoll(p));const asset=specialShips[p.ship]||null,imported=asset?.low&&p.id!==me.id&&length(sub(p.pos,eye))>=95?asset.low:asset,heavyOriginal=p.ship==='heavy'&&!imported;
@@ -433,7 +457,8 @@ return {render,project,loadSpecialShips,setQuality(v){quality=v},setScale(v){aut
 function createFallback(canvas){
 const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas non disponibile');let quality=1,autoDpr=1,neb=null,nebW=0,nebH=0;let width=1,height=1,dpr=1,eye=[0,0,0],right=[1,0,0],up=[0,1,0],forward=[0,0,-1],focal=1.38,cam=null,id=null,camDead=false;
  const wreckSmoke=createWreckSmoke();
-let seed=17;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}const stars=Array.from({length:650},()=>{let y=rnd()*2-1,a=rnd()*Math.PI*2,k=Math.sqrt(1-y*y);return {p:[Math.cos(a)*k*3000,y*3000,Math.sin(a)*k*3000],r:.35+rnd()*1.25,phase:rnd()*6,alpha:.25+rnd()*.65}});const rocks=Array.from({length:35},()=>{let a=rnd()*Math.PI*2,d=1080+rnd()*520;return {p:[Math.cos(a)*d,(rnd()-.5)*650,Math.sin(a)*d],r:5+rnd()*26}});
+ let drawCity,drawJungle;
+let seed=17;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}const stars=Array.from({length:650},()=>{let y=rnd()*2-1,a=rnd()*Math.PI*2,k=Math.sqrt(1-y*y);return {p:[Math.cos(a)*k*3000,y*3000,Math.sin(a)*k*3000],r:.35+rnd()*1.25,phase:rnd()*6,alpha:.25+rnd()*.65}});const rocks=Array.from({length:35},()=>{let a=rnd()*Math.PI*2,d=SPACE_RADIUS+180+rnd()*520;return {p:[Math.cos(a)*d,(rnd()-.5)*650,Math.sin(a)*d],r:5+rnd()*26}});
 function project(p){const d=sub(p,eye),z=dot(d,forward);return z>.1?{x:width/2+dot(d,right)*focal/z*height/2,y:height/2-dot(d,up)*focal/z*height/2,z}:null}
 function drawMissile(s){
  const {f,r,u}=projectileBasis(s.vel);
@@ -658,14 +683,13 @@ for(const f of faces){
 const mounts=engines?.mounts??(p.ship==='heavy'?TITAN_MOUNTS:[[-k*1.35,0,-3.83],[k*1.35,0,-3.83]]);
  if(p.dead){wreckSmoke.emit(p,mounts,b,scale,dt,map);return}
  const state=plasmaState(cpuPlasmaFrames,p,dt);for(const [x,y,z,nozzle=.30] of mounts){const d=plasmaDimensions(p.ship,state,nozzle),a=project(transform([x,y,z-.045])),b=project(transform([x,y,z-.045-d.length]));if(!a||!b)continue;const r=Math.max(.65,d.radius*scale*focal/a.z*height/2),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),color=d.color.map(v=>Math.round(v*255)).join(',');ctx.save();ctx.globalCompositeOperation='lighter';const halo=r*(engines?1.8:2.7),glow=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,halo);glow.addColorStop(0,engines?'rgba(226,250,255,.62)':'rgba(226,250,255,.82)');glow.addColorStop(.38,'rgba('+color+',.32)');glow.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(a.x,a.y,halo,0,Math.PI*2);ctx.fill();if(len>.5){const nx=-dy/len,ny=dx/len,pulse=.94+.06*Math.sin(t*7.85);for(const core of [false,true]){const w=r*(core?.39:1.0)*pulse,g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,core?'rgba(234,252,255,.92)':'rgba('+color+',.35)');g.addColorStop(.34,core?'rgba('+color+',.67)':'rgba('+color+',.23)');g.addColorStop(1,'rgba(35,75,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a.x+nx*w,a.y+ny*w);ctx.quadraticCurveTo(a.x+dx*.42+nx*w*.7,a.y+dy*.42+ny*w*.7,b.x,b.y);ctx.quadraticCurveTo(a.x+dx*.42-nx*w*.7,a.y+dy*.42-ny*w*.7,a.x-nx*w,a.y-ny*w);ctx.closePath();ctx.fill()}}ctx.restore()}}
-function drawParticles(particles,map){
-  const indoors=map==='carrier';
+function drawParticles(particles,map,mapTime){
   const visible=particles.map(p=>({p,center:project(p.pos)})).filter(({center})=>
    center&&center.x>-100&&center.x<width+100&&center.y>-100&&center.y<height+100);
   visible.sort((a,b)=>b.center.z-a.center.z);
   ctx.save();
   for(const {p,center:a} of visible){
-   if(indoors&&!lineClear(eye,p.pos))continue;
+   if(!mapLineClear(map,eye,p.pos,mapTime))continue;
    const {radius,opacity,color}=particleVisual(p);
    const size=Math.max(.35,radius*focal/a.z*height/2);
    const tint=color.map(v=>Math.round(v*255)).join(',');
@@ -710,10 +734,10 @@ function drawParticles(particles,map){
   }
   ctx.restore();
  }
- function render(me,players,shots,t,dt,particles=[],map='space',hazards=[],orbit=null){width=canvas.clientWidth||1;height=canvas.clientHeight||1;dpr=Math.min(devicePixelRatio||1,quality<.8?.75:1,Math.sqrt(1000000/(width*height)))*autoDpr;if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);const {b,desired,focus}=chasePose(me);
+ function render(me,players,shots,t,dt,particles=[],map='space',hazards=[],orbit=null,mapTime=me.mapTime??0){width=canvas.clientWidth||1;height=canvas.clientHeight||1;dpr=Math.min(devicePixelRatio||1,quality<.8?.75:1,Math.sqrt(1000000/(width*height)))*autoDpr;if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);const {b,desired,focus}=chasePose(me);
  if(!cam||id!==me.id||(camDead&&!me.dead)||length(sub(cam,desired))>85){cam=desired;id=me.id}
  else cam=add(cam,mul(sub(desired,cam),Math.min(1,dt*9)));
- camDead=!!me.dead;if(orbit&&me.id==='preview'){({eye,forward,right,up}=orbitFrame(me,orbit,width,height,focal));}else{eye=map==='carrier'?clipCamera(me.pos,cam):cam;forward=unit(sub(focus,eye));right=unit(cross(forward,b.u));up=unit(cross(right,forward));}if(!neb||nebW!==width||nebH!==height){neb=ctx.createRadialGradient(width*.72,height*.38,0,width*.72,height*.38,width*.75);neb.addColorStop(0,'#182c49');neb.addColorStop(.45,'#0b172a');neb.addColorStop(1,'#03060c');nebW=width;nebH=height;}ctx.fillStyle=neb;ctx.fillRect(0,0,width,height);if(map==='carrier')drawCarrier(t);else{for(let j=0;j<(quality<.8?300:stars.length);j++){const s=stars[j],z=dot(s.p,forward);if(z<=.1)continue;let p={x:width/2+dot(s.p,right)*focal/z*height/2,y:height/2-dot(s.p,up)*focal/z*height/2};if(!p||p.x<0||p.x>width||p.y<0||p.y>height)continue;ctx.globalAlpha=s.alpha*(.72+.28*Math.sin(t*.9+s.phase));ctx.fillStyle='#c8e2ff';ctx.fillRect(p.x,p.y,s.r,s.r)}ctx.globalAlpha=1;const sun=project(SUN);if(sun){const radius=340*focal/sun.z*height/2,glow=ctx.createRadialGradient(sun.x,sun.y,radius*.35,sun.x,sun.y,radius*2.7);glow.addColorStop(0,'#fff5ce');glow.addColorStop(.38,'#ffb64f66');glow.addColorStop(1,'#ff9b2400');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sun.x,sun.y,radius*2.7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff4c9';ctx.beginPath();ctx.arc(sun.x,sun.y,radius,0,Math.PI*2);ctx.fill()}for(const p of CELESTIAL)sphere(p.pos,p.radius,...p.cpu);const sp=project(stationPosition(t));if(sp){const k=Math.max(1,12*focal/sp.z*height/2);ctx.save();ctx.translate(sp.x,sp.y);ctx.rotate(.2+t*.018);ctx.fillStyle='#9daebd';ctx.fillRect(-5*k,-.17*k,10*k,.34*k);ctx.fillRect(-.4*k,-2*k,.8*k,4*k);ctx.fillStyle='#285b9d';for(const x of [-4,-2,2,4])ctx.fillRect((x-.65)*k,-2*k,1.3*k,4*k);ctx.restore()}for(const sat of SATELLITES){const p=project(satellitePosition(sat,t));if(!p)continue;const k=sat.scale*focal/p.z*height/2;if(k<.35)continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(sat.phase+t*.014);ctx.fillStyle='#8098ad';ctx.fillRect(-3.1*k,-.05*k,6.2*k,.1*k);for(const side of [-1,1]){ctx.fillStyle='#284d84';ctx.fillRect((side*2.08-1.02)*k,-.57*k,2.04*k,1.14*k);ctx.strokeStyle='#7b94b8';ctx.lineWidth=.5;ctx.strokeRect((side*2.08-1.02)*k,-.57*k,2.04*k,1.14*k)}ctx.fillStyle=sat.type==='relay'?'#bfa55a':'#d3d9df';ctx.fillRect(-.57*k,-.75*k,1.14*k,1.5*k);if(sat.type==='relay'){ctx.fillStyle='#b8c5cc';ctx.beginPath();ctx.ellipse(0,-1.55*k,.87*k,.32*k,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#a1aeb8';ctx.beginPath();ctx.moveTo(0,-.75*k);ctx.lineTo(0,-1.9*k);ctx.stroke()}else{ctx.fillStyle='#284759';ctx.fillRect(-.34*k,-1.35*k,.68*k,.6*k)}ctx.restore()}for(let j=0;j<(quality<.8?16:rocks.length);j++){const r=rocks[j];sphere(r.p,r.r,'#716154','#a99a85')}for(const h of hazards){const a=project(h.pos),b=project(add(h.pos,mul(unit(h.vel),-h.radius*(h.kind==='comet'?10:4))));if(a&&b){const comet=h.kind==='comet',rr=Math.max(2,h.radius*focal/a.z*height/2),g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,comet?'#9ae5ff':'#e98b55');g.addColorStop(1,'#00000000');ctx.strokeStyle=g;ctx.lineWidth=Math.min(36,rr);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();sphere(h.pos,h.radius,comet?'#5c8ca4':'#775441',comet?'#d8f6ff':'#e6b38b')}}}const trail=wreckSmoke.advance(players,dt,map);prunePlasma(cpuPlasmaFrames,players);for(const p of [...players].filter(p=>{if(map==='carrier'&&!lineClear(eye,p.pos))return false;const s=project(p.pos);return s&&s.x>-100&&s.x<width+100&&s.y>-100&&s.y<height+100}).sort((a,b)=>dot(sub(b.pos,eye),forward)-dot(sub(a.pos,eye),forward))){if(p.wreckGrounded)drawWreckShadow(p);drawShip(p,t,dt,map);if(p.dead)continue;if(p.hpFx>0||p.shieldFx>0){const a=project(p.pos);if(a){const rr=SHIPS[p.ship].radius*focal/a.z*height/2;ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle=p.shieldFx>0?'#64cfff':'#ff5369';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(a.x,a.y,rr*1.35,rr*.8,0,0,Math.PI*2);ctx.stroke();if(p.shieldFx>0){ctx.beginPath();for(let j=0;j<8;j++){const ang=t*6+j*.4,x=a.x+Math.cos(ang)*rr*(j%2?1.2:1.4),y=a.y+Math.sin(ang)*rr*.8;j?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}ctx.restore()}}}for(const s of shots){if(map==='carrier'&&!lineClear(eye,s.pos))continue;if(s.missile){drawMissile(s);continue}
+ camDead=!!me.dead;if(orbit&&me.id==='preview'){({eye,forward,right,up}=orbitFrame(me,orbit,width,height,focal));}else{eye=mapCamera(map,me.pos,cam,mapTime);forward=unit(sub(focus,eye));right=unit(cross(forward,b.u));up=unit(cross(right,forward));}if(!neb||nebW!==width||nebH!==height){neb=ctx.createRadialGradient(width*.72,height*.38,0,width*.72,height*.38,width*.75);neb.addColorStop(0,'#182c49');neb.addColorStop(.45,'#0b172a');neb.addColorStop(1,'#03060c');nebW=width;nebH=height;}ctx.fillStyle=neb;ctx.fillRect(0,0,width,height);if(map==='carrier')drawCarrier(t);else if(map==='jungle'){drawJungle??=createJungleCanvas(ctx,project,projectWall,fillWall);drawJungle({eye,forward,width,height,time:t});}else if(map==='city'){drawCity??=createCityCanvas(ctx);drawCity({width,height,eye,right,up,forward,focal,t,quality});}else if(map==='arctic'){drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,quality,time:mapTime,project,projectWall,fillWall});}else if(map==='space'){for(let j=0;j<(quality<.8?300:stars.length);j++){const s=stars[j],z=dot(s.p,forward);if(z<=.1)continue;let p={x:width/2+dot(s.p,right)*focal/z*height/2,y:height/2-dot(s.p,up)*focal/z*height/2};if(!p||p.x<0||p.x>width||p.y<0||p.y>height)continue;ctx.globalAlpha=s.alpha*(.72+.28*Math.sin(t*.9+s.phase));ctx.fillStyle='#c8e2ff';ctx.fillRect(p.x,p.y,s.r,s.r)}ctx.globalAlpha=1;const sun=project(SUN);if(sun){const radius=340*focal/sun.z*height/2,glow=ctx.createRadialGradient(sun.x,sun.y,radius*.35,sun.x,sun.y,radius*2.7);glow.addColorStop(0,'#fff5ce');glow.addColorStop(.38,'#ffb64f66');glow.addColorStop(1,'#ff9b2400');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sun.x,sun.y,radius*2.7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff4c9';ctx.beginPath();ctx.arc(sun.x,sun.y,radius,0,Math.PI*2);ctx.fill()}for(const p of CELESTIAL)sphere(p.pos,p.radius,...p.cpu);const sp=project(stationPosition(t));if(sp){const k=Math.max(1,12*focal/sp.z*height/2);ctx.save();ctx.translate(sp.x,sp.y);ctx.rotate(.2+t*.018);ctx.fillStyle='#9daebd';ctx.fillRect(-5*k,-.17*k,10*k,.34*k);ctx.fillRect(-.4*k,-2*k,.8*k,4*k);ctx.fillStyle='#285b9d';for(const x of [-4,-2,2,4])ctx.fillRect((x-.65)*k,-2*k,1.3*k,4*k);ctx.restore()}for(const sat of SATELLITES){const p=project(satellitePosition(sat,t));if(!p)continue;const k=sat.scale*focal/p.z*height/2;if(k<.35)continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(sat.phase+t*.014);ctx.fillStyle='#8098ad';ctx.fillRect(-3.1*k,-.05*k,6.2*k,.1*k);for(const side of [-1,1]){ctx.fillStyle='#284d84';ctx.fillRect((side*2.08-1.02)*k,-.57*k,2.04*k,1.14*k);ctx.strokeStyle='#7b94b8';ctx.lineWidth=.5;ctx.strokeRect((side*2.08-1.02)*k,-.57*k,2.04*k,1.14*k)}ctx.fillStyle=sat.type==='relay'?'#bfa55a':'#d3d9df';ctx.fillRect(-.57*k,-.75*k,1.14*k,1.5*k);if(sat.type==='relay'){ctx.fillStyle='#b8c5cc';ctx.beginPath();ctx.ellipse(0,-1.55*k,.87*k,.32*k,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#a1aeb8';ctx.beginPath();ctx.moveTo(0,-.75*k);ctx.lineTo(0,-1.9*k);ctx.stroke()}else{ctx.fillStyle='#284759';ctx.fillRect(-.34*k,-1.35*k,.68*k,.6*k)}ctx.restore()}for(let j=0;j<(quality<.8?16:rocks.length);j++){const r=rocks[j];sphere(r.p,r.r,'#716154','#a99a85')}for(const h of hazards){const a=project(h.pos),b=project(add(h.pos,mul(unit(h.vel),-h.radius*(h.kind==='comet'?10:4))));if(a&&b){const comet=h.kind==='comet',rr=Math.max(2,h.radius*focal/a.z*height/2),g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,comet?'#9ae5ff':'#e98b55');g.addColorStop(1,'#00000000');ctx.strokeStyle=g;ctx.lineWidth=Math.min(36,rr);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();sphere(h.pos,h.radius,comet?'#5c8ca4':'#775441',comet?'#d8f6ff':'#e6b38b')}}}const trail=wreckSmoke.advance(players,dt,map);prunePlasma(cpuPlasmaFrames,players);for(const p of [...players].filter(p=>{if(!mapLineClear(map,eye,p.pos,mapTime))return false;const s=project(p.pos);return s&&s.x>-100&&s.x<width+100&&s.y>-100&&s.y<height+100}).sort((a,b)=>dot(sub(b.pos,eye),forward)-dot(sub(a.pos,eye),forward))){if(p.wreckGrounded)drawWreckShadow(p);drawShip(p,t,dt,map);if(p.dead)continue;if(p.hpFx>0||p.shieldFx>0){const a=project(p.pos);if(a){const rr=SHIPS[p.ship].radius*focal/a.z*height/2;ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle=p.shieldFx>0?'#64cfff':'#ff5369';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(a.x,a.y,rr*1.35,rr*.8,0,0,Math.PI*2);ctx.stroke();if(p.shieldFx>0){ctx.beginPath();for(let j=0;j<8;j++){const ang=t*6+j*.4,x=a.x+Math.cos(ang)*rr*(j%2?1.2:1.4),y=a.y+Math.sin(ang)*rr*.8;j?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}ctx.restore()}}}for(const s of shots){if(!mapLineClear(map,eye,s.pos,mapTime))continue;if(s.missile){drawMissile(s);continue}
  const own=s.owner===me.id,a=project(s.pos),b=project(add(s.pos,mul(unit(s.vel),own?-15:-7)));
  if(!a||!b||a.x<-30||a.x>width+30||a.y<-30||a.y>height+30)continue;
  ctx.strokeStyle='#7dff79';
@@ -726,4 +750,4 @@ function drawParticles(particles,map){
  ctx.stroke();
  ctx.shadowBlur=0;
  if(own){ctx.strokeStyle='#d8ffe1';ctx.lineWidth=1.5;ctx.stroke()}
- }drawParticles([...particles,...trail],map);return {project,eye,forward,right,up,width,height};}return {render,project,fallback:true,setQuality(v){quality=v},setScale(v){autoDpr=v}};}
+ }drawParticles([...particles,...trail],map,mapTime);return {project,eye,forward,right,up,width,height};}return {render,project,fallback:true,setQuality(v){quality=v},setScale(v){autoDpr=v}};}

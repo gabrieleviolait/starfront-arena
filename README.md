@@ -3,7 +3,7 @@
 Browser third-person space dogfight — alpha 0.7.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
 
 ## Gameplay
-Choose Viper, Raven, Titan, Raptor or Sentinel. Training: five explicitly labelled bots. Guided tutorial: six sequential exercises, playable offline. Online: free-for-all with up to 12 human players per room, no registration. Four predefined rooms (public, alpha, bravo, charlie). Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
+Choose Viper, Raven, Titan, Raptor or Sentinel. Training is a private, offline match against six bots. Guided tutorial: six sequential exercises, playable offline. Online free-for-all starts with bots filling the 12 slots in each room. Joining pilots replace bots, and bots return when pilots leave. Four predefined rooms (public, alpha, bravo, charlie). Online and training matches last 10 minutes, then show the final kill/death standings for 10 seconds before restarting automatically. Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch controls are preliminary.
 
 | Control | Action |
 |---|---|

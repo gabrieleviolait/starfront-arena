@@ -1,0 +1,468 @@
+import {ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
+  arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js';
+
+const colors={
+  snow:[.80,.90,.96], glacier:[.27,.64,.76], floe:[.42,.78,.85],
+  deck:[.30,.42,.49], steel:[.38,.26,.23], footing:[.22,.35,.42],
+  pine:[.10,.24,.24], wire:[.25,.25,.28], lamp:[1,.62,.23], water:[.10,.25,.35]
+};
+const SUN=[-.66,.20,-.73];
+const HAZE=[.58,.69,.76];
+const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=v=>{const len=Math.hypot(...v);return v.map(x=>x/len);};
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const makeFace=(points,color,normal=unit(cross(sub(points[1],points[0]),sub(points[2],points[0]))))=>({points,color,normal});
+
+function box(faces,min,max,material){
+  const {faces:sides,normals}=arcticBox(min,max,material);
+  sides.forEach((face,i)=>faces.push(makeFace(face,colors[material],normals[i])));
+}
+
+function beam(faces,a,b,r,color){
+  const dir=unit(sub(b,a));
+  const right=unit(cross(dir,Math.abs(dir[1])>.9?[0,0,1]:[0,1,0]));
+  const up=cross(dir,right);
+  const ring=p=>Array.from({length:4},(_,i)=>p.map((x,j)=>x+r*((i===0||i===3?1:-1)*right[j]+(i<2?1:-1)*up[j])));
+  const start=ring(a),end=ring(b);
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4;
+    faces.push(makeFace([start[i],start[j],end[j],end[i]],color));
+  }
+}
+
+export function arcticSolidFaces(solid){
+  return solid.faces.flatMap((points,i)=>{
+    if(solid.hiddenFaces?.includes(i))return [];
+    const normal=solid.normals[i];
+    let color=colors[solid.material];
+    if(solid.material==='floe'||solid.material==='glacier'){
+      const snow=Math.max(0,normal[1])**2;
+      color=mix(color,colors.snow,snow*.86);
+      color=color.map(v=>v*(.90+.10*Math.sin(i*9.78+1.6)));
+    }
+    return [makeFace(points,color,normal)];
+  });
+}
+
+function groundFaces(step){
+  const faces=[];
+  const rocks=[.30,.41,.50],blueIce=[.51,.74,.83];
+  for(let iz=0;iz<ARCTIC_GRID_CELLS;iz+=step){
+    for(let ix=0;ix<ARCTIC_GRID_CELLS;ix+=step){
+      const a=arcticGridPoint(ix,iz),b=arcticGridPoint(ix+step,iz),
+        c=arcticGridPoint(ix,iz+step),d=arcticGridPoint(ix+step,iz+step);
+      for(const points of [[a,c,b],[b,c,d]]){
+        if(points.every(p=>p[1]===0))continue;
+        const n=unit(cross(sub(points[1],points[0]),sub(points[2],points[0])));
+        const [x,y,z]=points[0];
+        const streak=.5+.5*Math.sin(z*.031+x*.043+Math.cos(z*.051));
+        const base=mix(rocks,blueIce,streak*.65+.26);
+        const coverage=Math.min(1,Math.max(0,(n[1]-.31)*1.75+y*.0009));
+        faces.push(makeFace(points,mix(base,colors.snow,coverage),n));
+      }
+    }
+  }
+  return faces;
+}
+
+function bridgeDetails(){
+  const faces=[];
+  const {minX,maxX,z,y,halfWidth,towers:[left,right]}=FJORD_BRIDGE;
+  for(const side of [-1,1]){
+    const rail=z+side*(halfWidth-1.6);
+    box(faces,[minX,y+5,rail-1.4],[maxX,y+9.3,rail+1.4],'steel');
+    box(faces,[minX,y+9.3,rail-1.4],[maxX,y+9.7,rail+1.4],'snow');
+    const cable=x=>x<left?99+(x-minX)/(left-minX)*109:
+      x>right?99+(maxX-x)/(maxX-right)*109:108+100*(x/right)**2;
+    for(let x=minX;x<maxX;x+=17.125){
+      const next=Math.min(x+17.125,maxX);
+      beam(faces,[x,cable(x),rail],[next,cable(next),rail],.69,colors.wire);
+      if(cable(x)>112)beam(faces,[x,cable(x),rail],[x,y+8,rail],.22,colors.wire);
+    }
+    for(let x=minX+12;x<maxX;x+=38){
+      box(faces,[x-1.9,y+7,rail-side*.8-1],[x+1.9,y+9.1,rail-side*.8+1],'lamp');
+      box(faces,[x-2.1,y-4,rail-side*1.6-1],[x+2.1,y-2.2,rail-side*1.6+1],'lamp');
+    }
+    for(const x of [left,right]){
+      box(faces,[x-4,209,rail-3],[x+4,210,rail+3],'snow');
+      box(faces,[x-1.6,210,rail-1.8],[x+1.6,212.7,rail+1.8],'lamp');
+    }
+  }
+  for(let x=minX+16;x<maxX;x+=24){
+    box(faces,[x,y+5.025,z-.52],[x+11,y+5.067,z+.52],'snow');
+  }
+  return faces;
+}
+
+function tunnelDetails(){
+  const faces=[],random=arcticRandom(3401);
+  for(const a of ICE_TUNNELS){
+    for(let z=a.z0+5;z<a.z1;z+=19){
+      for(const side of [-1,1]){
+        const x=a.x+side*(a.width+2);
+        box(faces,[x-1.5,a.floor+8,z-1.8],[x+1.5,a.floor+12,z+1.8],'footing');
+        box(faces,[x-1.5,a.floor+12,z-1.7],[x+1.5,a.floor+13,z+1.7],'lamp');
+      }
+    }
+    for(const z of [a.z0+.2,a.z1-.2]){
+      for(let i=0;i<15;i++){
+        const x=a.x+(random()-.5)*a.width*1.28;
+        const y=a.floor+a.height*(1-.37*(Math.abs(x-a.x)/a.width)**1.2)+2;
+        const tip=[x+.4,y-4-random()*10,z],r=.75+random()*1.25;
+        const p=[x-r,y,z-.8],q=[x+r,y,z-.8],j=[x,y,z+.9];
+        for(const [u,v] of [[p,q],[q,j],[j,p]])faces.push(makeFace([u,v,tip],colors.glacier));
+      }
+    }
+  }
+  return faces;
+}
+
+function trees(){
+  const faces=[],coarse=[],random=arcticRandom(1297);
+  for(const side of [-1,1]){
+    const groups=[-887,-762,-574,-427,-225,-109,102,192,365,539,710,836,935];
+    for(const belt of groups){
+      for(let i=0;i<31;i++){
+        const z=belt+(random()-.5)*116,x=arcticCoast(z,side)+side*(56+random()*173);
+        const y=arcticHeight(x,z);
+        if(y<8||y>88||Math.abs(z-FJORD_BRIDGE.z)<55||
+          ICE_TUNNELS.some(a=>Math.abs(x-a.x)<a.width+34&&z>a.z0-35&&z<a.z1+35))continue;
+        const h=7+random()**1.25*20,angle=random()*6.28,spread=h*(.23+random()*.10);
+        const color=colors.pine.map(c=>c*(.77+random()*.46));
+        const tip=[x+Math.cos(angle)*h*.06,y+h,z+Math.sin(angle)*h*.06];
+        for(const [i,t] of [.15,.34,.52,.67].entries()){
+          const r=spread*(1-t)*1.25,baseY=y+h*t;
+          const apex=i===3?tip:[x+(tip[0]-x)*t,baseY+h*.41,z+(tip[2]-z)*t];
+          const ring=Array.from({length:6},(_,j)=>{
+            const theta=angle+j*Math.PI/3,rr=r*(.75+random()*.32);
+            return [x+Math.cos(theta)*rr,baseY+random()*h*.045,z+Math.sin(theta)*rr];
+          });
+          for(let j=0;j<ring.length;j++){
+            const a=ring[j],b=ring[(j+1)%ring.length];
+            const c=mix(apex,a,.72),d=mix(apex,b,.72);
+            faces.push(makeFace([b,a,c,d],color),makeFace([d,c,apex],mix(color,colors.snow,.66+random()*.29)));
+            if(i%2===0&&j%2===0){
+              const next=ring[(j+2)%ring.length];
+              coarse.push(makeFace([next,a,i?tip:apex],mix(color,colors.snow,.5)));
+            }
+          }
+        }
+      }
+    }
+  }
+  return {faces,coarse};
+}
+
+function distantPeaks(){
+  const faces=[],random=arcticRandom(27753);
+  for(const [scale,height] of [[2720,490],[1660,375]]){
+    for(const side of [-1,1]){
+      for(let j=-5;j<=5;j++){
+        const x=side*(scale+random()*300),z=j*462+random()*224;
+        const ridge=[x+side*(random()-.5)*220,height*(.38+random()*.92),z+(random()-.5)*180];
+        const corners=[[x-400,-10,z-260],[x+520,-10,z-200],[x+370,-10,z+510],[x-490,-10,z+470]];
+        for(let i=0;i<4;i++)faces.push(makeFace([corners[(i+1)%4],corners[i],ridge],
+          mix([.42,.55,.69],[.72,.80,.88],.2+random()*.7)));
+      }
+    }
+  }
+  return faces;
+}
+
+function brokenIce(){
+  const random=arcticRandom(37);
+  return [-1,1].map(side=>{
+    const faces=[];
+    for(let i=0;i<136;i++){
+      const z=(random()-.5)*1900;
+      const x=arcticCoast(z,side)-side*(20+random()**1.55*167);
+      if(Math.abs(z-FJORD_BRIDGE.z)<35||arcticHeight(x,z)>.25)continue;
+      const radius=1.6+random()**2*9,angle=random()*6.28,y=.15+random()*.32;
+      const points=Array.from({length:6},(_,j)=>{
+        const theta=angle+j*Math.PI/3,r=radius*(.66+random()*.33);
+        return [x+Math.cos(theta)*r,y,z+Math.sin(theta)*r*.69];
+      });
+      faces.push(makeFace(points,mix(colors.floe,colors.snow,.51+random()*.42),[0,1,0]));
+    }
+    return {faces,side};
+  });
+}
+
+function packDrift(side,t){
+  return [side*Math.sin(t*.078)*3.4,0,Math.sin(t*.104+side)*5.5];
+}
+
+let scene;
+export function arcticScene(){
+  if(scene)return scene;
+  const forest=trees();
+  const land=groundFaces(1), coarse=groundFaces(2), horizon=distantPeaks();
+  const ice=[],bridge=[];
+  for(const solid of ARCTIC_STRUCTURES){
+    (solid.material==='glacier'?ice:bridge).push(...arcticSolidFaces(solid));
+  }
+  const water=[makeFace([[-5900,-.03,-5900],[-5900,-.03,5900],[5900,-.03,5900],[5900,-.03,-5900]],colors.water)];
+  scene={water,horizon,land,coarse,ice,pack:brokenIce(),bridge:[...bridge,...bridgeDetails()],markers:tunnelDetails(),
+    forest:forest.faces,forestCoarse:forest.coarse,
+    floes:ICE_FLOES.map(floe=>({floe,faces:arcticSolidFaces(floe.shape)}))};
+  return scene;
+}
+
+export function arcticVertices(faces){
+  const data=[];
+  for(const {points,color,normal} of faces){
+    for(let j=1;j<points.length-1;j++){
+      for(const p of [points[0],points[j],points[j+1]])data.push(...p,...normal,...color);
+    }
+  }
+  return data;
+}
+
+// Separate surfaces keep water and ice lighting independent of ship materials.
+export const ARCTIC_SURFACE_GLSL=`
+vec3 fjordHaze(vec3 direction) {
+ float sun=max(0.,dot(direction,normalize(vec3(-.66,.20,-.73))));
+ return mix(vec3(.54,.67,.76),vec3(.85,.76,.70),pow(sun,5.)*.72);
+}
+vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,float t,float detailMode) {
+ vec3 sun=normalize(vec3(-.66,.20,-.73));
+ float diffuse=max(0.,dot(normal,sun));
+ float fresnel=pow(1.-abs(dot(normal,view)),3.);
+ if(kind==21.) {
+  float a=dot(p.xz,vec2(.064,.094))+t*1.02;
+  float b=dot(p.xz,vec2(-.112,.045))-t*1.34;
+  float d=dot(p.xz,vec2(.31,-.27))+t*1.88;
+  vec3 wave=normalize(vec3(cos(a)*.045-cos(b)*.029+cos(d)*.016,1.,cos(a)*.043+sin(b)*.05+cos(d)*.018));
+  float reflectance=pow(1.-max(0.,dot(view,wave)),4.);
+  float glint=pow(max(0.,dot(reflect(-sun,wave),view)),156.);
+  float shore=361.+43.*sin(p.z*.006+sign(p.x)*1.35)+26.*cos(p.z*.012-sign(p.x));
+  shore+=sign(p.x)*(36.*sin(p.z*.004)+20.*sin(p.z*.009+.8));
+  float shelf=1.-smoothstep(0.,56.,abs(abs(p.x)-shore));
+  vec3 deep=mix(vec3(.050,.147,.219),vec3(.09,.32,.37),shelf);
+  vec3 sky=fjordHaze(-view)*vec3(.80,.89,1.);
+  c=mix(deep,sky,.10+reflectance*.67);
+  c+=vec3(.25,.32,.32)*(.005+pow(.5+.5*cos(a+b),6.)*.05+shelf*.07);
+  c+=vec3(1.,.80,.61)*glint*.64;
+ } else if(kind==22.) {
+  float detail=n(vec3(p.x*.081,p.y*.16,p.z*.083));
+  float glitter=0.;
+  if(detailMode>0.)glitter=pow(hashIce(floor(p*.88)),9.);
+  float drift=fb(vec3(p.x*.022,p.y*.041,p.z*.035));
+  c*=.81+.24*diffuse+.19*drift+.08*detail;
+  c+=vec3(.12,.19,.24)*fresnel*.14+glitter*.11;
+ } else if(kind==23.) {
+  float variation=n(local*vec3(.052,.126,.055));
+  float band=.5+.5*sin(local.y*.62+variation*8.+local.x*.026);
+  float shard=detailMode>0.?fb(local*vec3(.25,.025,.27)):n(local*vec3(.25,.025,.27));
+  float vein=(1.-smoothstep(.007,.045,abs(shard+.13*variation-.51)));
+  float ice=1.-smoothstep(.60,.91,normal.y);
+  c*=.68+.37*diffuse+.19*variation;
+  c=mix(c,c*(.66+.37*band)+vec3(.015,.04,.055),ice*.66);
+  c+=ice*(vein*.11+fresnel*.15)*vec3(.52,.92,1.);
+ } else {
+  float speck=n(p*.37);
+  c*=.74+.28*diffuse+.11*speck;
+  c+=vec3(.055,.078,.096)*fresnel*.20;
+  if(c.r>.78&&c.g<c.r*.78)c*=1.33;
+ }
+ float distanceToEye=length((p-uEye)*.001);
+ float fog=1.-exp(-distanceToEye*(kind==21.?.64:.43));
+ return mix(c,fjordHaze(-view),fog*.91);
+}
+`;
+
+export const ARCTIC_SKY_VERTEX=`
+attribute vec2 aPos;
+varying mediump vec2 vScreen;
+void main(){vScreen=aPos;gl_Position=vec4(aPos,1.,1.);}
+`;
+
+export function arcticSkyFragment(precision){
+  return `
+precision ${precision} float;
+varying mediump vec2 vScreen;
+uniform vec3 uRight,uUp,uForward;
+uniform float uAspect,uFocal,uTime;
+float hashSky(vec2 p){
+ vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));
+ q+=dot(q,q.yzx+19.19);
+ return fract((q.x+q.y)*q.z);
+}
+float noiseSky(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hashSky(i),hashSky(i+vec2(1,0)),f.x),mix(hashSky(i+vec2(0,1)),hashSky(i+1.),f.x),f.y);
+}
+void main(){
+ vec3 d=normalize(uForward+(uRight*vScreen.x*uAspect+uUp*vScreen.y)/uFocal);
+ vec3 sun=normalize(vec3(-.66,.20,-.73));
+ float solar=max(0.,dot(sun,d));
+ float sky=smoothstep(-.06,.70,d.y);
+ vec3 horizon=mix(vec3(.54,.67,.76),vec3(.85,.76,.70),pow(solar,5.)*.72);
+ vec3 color=mix(horizon,vec3(.105,.205,.35),sky);
+ color=mix(color,vec3(.28,.44,.55),smoothstep(.0,.44,-d.y));
+ float angle=atan(d.x,-d.z);
+ vec2 cloud=vec2(angle*8.+uTime*.009,d.y*27.);
+ float cloudDensity=noiseSky(cloud)*.68+noiseSky(cloud*2.7)*.32;
+ float clouds=smoothstep(.47,.80,cloudDensity)*smoothstep(-.03,.10,d.y)*(1.-smoothstep(.34,.75,d.y));
+ color=mix(color,mix(vec3(.37,.48,.61),vec3(.85,.73,.68),pow(solar,6.)),clouds*.52);
+ float latitude=.37+.068*sin(angle*4.4+uTime*.07)+.053*sin(angle*9.8-uTime*.08);
+ float curtain=d.y-latitude;
+ float ribbon=exp(-abs(curtain)*31.)*.51+exp(-abs(curtain-.083)*20.)*.23;
+ float folds=.36+.64*noiseSky(vec2(angle*67.+uTime*.036,d.y*3.));
+ float north=smoothstep(-.30,.95,-d.z);
+ vec3 aurora=mix(vec3(.17,.48,.68),vec3(.16,.76,.56),1.-smoothstep(-.08,.03,curtain));
+ color+=aurora*ribbon*folds*north*(1.-clouds*.57)*.62;
+ float halo=pow(solar,42.);
+ color+=vec3(.26,.17,.10)*halo+vec3(.8,.60,.38)*smoothstep(.99945,.99980,solar);
+ gl_FragColor=vec4(color,1.);
+}`;
+}
+
+export function createArcticGL(gl,program,precision){
+  const scene=arcticScene();
+  const sky=program(ARCTIC_SKY_VERTEX,arcticSkyFragment(precision));
+  const terrain=program(`
+attribute vec3 aPos,aNormal,aColor;
+uniform vec3 uOffset,uRight,uUp,uForward;
+uniform ${precision} vec3 uEye;
+uniform float uAspect,uFocal;
+uniform vec2 uDepth;
+varying ${precision} vec3 vWorld,vLocal;
+varying mediump vec3 vNormal,vColor;
+void main(){
+ vWorld=aPos+uOffset;vLocal=aPos;vNormal=aNormal;vColor=aColor;
+ vec3 d=vWorld-uEye;
+ float z=dot(d,uForward);
+ gl_Position=vec4(dot(d,uRight)*uFocal/uAspect,dot(d,uUp)*uFocal,dot(vec2(z,1.),uDepth),z);
+}`,`
+precision ${precision} float;
+varying ${precision} vec3 vWorld,vLocal;
+varying mediump vec3 vNormal,vColor;
+uniform ${precision} vec3 uEye;
+uniform float uTime,uKind,uDetail;
+float hashIce(vec3 p){
+ p=fract(p*.3183099+vec3(.11,.37,.69))*8.;
+ return fract(p.x*p.y*p.z*(p.x+p.y+p.z));
+}
+float n(vec3 p){
+ vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(mix(hashIce(i),hashIce(i+vec3(1,0,0)),f.x),mix(hashIce(i+vec3(0,1,0)),hashIce(i+vec3(1,1,0)),f.x),f.y),
+  mix(mix(hashIce(i+vec3(0,0,1)),hashIce(i+vec3(1,0,1)),f.x),mix(hashIce(i+vec3(0,1,1)),hashIce(i+1.),f.x),f.y),f.z);
+}
+float fb(vec3 p){return n(p)*.62+n(p*2.03)*.26+n(p*4.11)*.12;}
+${ARCTIC_SURFACE_GLSL}
+void main(){
+ vec3 direction=uEye-vWorld;
+ gl_FragColor=vec4(fjordSurface(vColor,vWorld,vLocal,normalize(vNormal),normalize(direction*.01),uKind,uTime,uDetail),1.);
+}`);
+  const upload=data=>{
+    const buffer=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+    return buffer;
+  };
+  const quad=upload([-1,-1,3,-1,-1,3]);
+  const lookup=(p,names)=>Object.fromEntries(names.map(name=>[name,gl.getUniformLocation(p,name)]));
+  const camera=['uEye','uRight','uUp','uForward','uAspect','uFocal','uDepth','uTime'];
+  const skyLoc=lookup(sky,camera),terrainLoc=lookup(terrain,[...camera,'uKind','uOffset','uDetail']);
+  const skyAttr=gl.getAttribLocation(sky,'aPos');
+  const attrs=['aPos','aNormal','aColor'].map(name=>gl.getAttribLocation(terrain,name));
+  const batch=(faces,kind)=>{
+    const data=arcticVertices(faces);
+    return {buffer:upload(data),count:data.length/9,kind};
+  };
+  const water=batch(scene.water,21),horizon=batch(scene.horizon,22),
+    land=batch(scene.land,22),coarse=batch(scene.coarse,22),ice=batch(scene.ice,23),
+    forest=batch(scene.forest,24),forestCoarse=batch(scene.forestCoarse,24),
+    bridge=batch([...scene.bridge,...scene.markers],24);
+  const floes=scene.floes.map(({floe,faces})=>({floe,mesh:batch(faces,23)}));
+  const pack=scene.pack.map(({side,faces})=>({side,mesh:batch(faces,23)}));
+  const origin=[0,0,0];
+  return ({t,time,quality,setCamera,visible})=>{
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(terrain);
+    setCamera(terrainLoc);
+    gl.uniform1f(terrainLoc.uTime,t%240);
+    gl.uniform1f(terrainLoc.uDetail,quality>=.8?1:0);
+    attrs.forEach(a=>gl.enableVertexAttribArray(a));
+    const draw=({buffer,count,kind},offset=origin)=>{
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      attrs.forEach((a,i)=>gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12));
+      gl.uniform3fv(terrainLoc.uOffset,offset);
+      gl.uniform1f(terrainLoc.uKind,kind);
+      gl.drawArrays(gl.TRIANGLES,0,count);
+    };
+    for(const {floe,mesh} of floes){
+      const pos=floePosition(floe,time);
+      if(visible(pos,Math.max(floe.rx,floe.rz)+floe.h*.5))draw(mesh,pos);
+    }
+    draw(bridge);
+    draw(ice);
+    draw(quality<.8?forestCoarse:forest);
+    draw(quality<.8?coarse:land);
+    for(const {side,mesh} of pack)draw(mesh,packDrift(side,time));
+    draw(horizon);
+    draw(water);
+    attrs.forEach(a=>gl.disableVertexAttribArray(a));
+    // At far depth the sky shader only runs where no opaque surface was drawn.
+    gl.useProgram(sky);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(false);
+    setCamera(skyLoc);
+    gl.uniform1f(skyLoc.uTime,t%240);
+    gl.bindBuffer(gl.ARRAY_BUFFER,quad);
+    gl.enableVertexAttribArray(skyAttr);
+    gl.vertexAttribPointer(skyAttr,2,gl.FLOAT,false,0,0);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.disableVertexAttribArray(skyAttr);
+    gl.depthMask(true);
+    gl.depthFunc(gl.LESS);
+  };
+}
+
+export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,quality,time,project,projectWall,fillWall}){
+  const {water,horizon,land,coarse,ice,bridge,markers,forestCoarse,floes,pack}=arcticScene();
+  const span=height*.5*focal, center=[width*.5,height*.5];
+  const gradient=ctx.createLinearGradient(center[0]+right[1]*span,center[1]-up[1]*span,
+    center[0]-right[1]*span,center[1]+up[1]*span+1e-3);
+  const horizonAt=Math.max(.08,Math.min(.92,.5+forward[1]*.5));
+  gradient.addColorStop(0,'#274661');
+  gradient.addColorStop(horizonAt*.69,'#608aa5');
+  gradient.addColorStop(horizonAt,'#9bb2bf');
+  gradient.addColorStop(1,'#36586b');
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
+  const sun=project(eye.map((v,i)=>v+SUN[i]*650));
+  if(sun){
+    const r=height*.17, glow=ctx.createRadialGradient(sun.x,sun.y,0,sun.x,sun.y,r);
+    glow.addColorStop(0,'#ffe9c9');
+    glow.addColorStop(.13,'#ffe3bdab');
+    glow.addColorStop(1,'#ffd8b100');
+    ctx.fillStyle=glow;ctx.fillRect(sun.x-r,sun.y-r,r*2,r*2);
+  }
+  const waterOutline=projectWall(water[0].points);
+  if(waterOutline)fillWall(waterOutline,'#345e76');
+  const surfaces=[];
+  const collect=(faces,offset=null)=>{
+    for(const {points,normal,color} of faces){
+      const world=offset?points.map(p=>p.map((v,i)=>v+offset[i])):points;
+      const toEye=sub(eye,world[0]);
+      if(dot(normal,toEye)<=0)continue;
+      const polygon=projectWall(world);
+      if(!polygon)continue;
+      const depth=polygon.reduce((sum,p)=>sum+p.z,0)/polygon.length;
+      const fog=1-Math.exp(-depth*.00039);
+      const shade=.79+.27*Math.max(0,dot(normal,SUN));
+      const tint=mix(color.map(v=>Math.min(1,v*shade)),HAZE,fog);
+      surfaces.push({polygon,depth,color:'rgb('+tint.map(v=>Math.round(v*255)).join(',')+')'});
+    }
+  };
+  collect(horizon);
+  collect(quality>=.8?land:coarse);
+  for(const {side,faces} of pack)collect(faces,packDrift(side,time));
+  collect(ice);collect(bridge);collect(markers);collect(forestCoarse);
+  for(const {floe,faces} of floes)collect(faces,floePosition(floe,time));
+  surfaces.sort((a,b)=>b.depth-a.depth);
+  for(const {polygon,color} of surfaces)fillWall(polygon,color);
+}

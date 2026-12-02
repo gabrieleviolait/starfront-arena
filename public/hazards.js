@@ -1,6 +1,6 @@
 import {SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js';
 // Authoritative ambient encounters. No hazard positions are accepted from clients.
-export const HAZARD_CONFIG={meteorMinDelay:18,meteorMaxDelay:35,cometMinDelay:45,cometMaxDelay:90,maxActive:2,meteorSpeedMin:55,meteorSpeedMax:80,cometSpeedMin:35,cometSpeedMax:55,spawnDistance:1100,safeRadiusFromPlayers:220,warningTime:1.5};
+export const HAZARD_CONFIG={meteorMinDelay:18,meteorMaxDelay:35,cometMinDelay:45,cometMaxDelay:90,maxActive:2,meteorSpeedMin:55,meteorSpeedMax:80,cometSpeedMin:35,cometSpeedMax:55,spawnDistance:SPACE_RADIUS+200,safeRadiusFromPlayers:220,warningTime:1.5};
 const sub=(a,b)=>a.map((x,i)=>x-b[i]),add=(a,b)=>a.map((x,i)=>x+b[i]),mul=(a,k)=>a.map(x=>x*k),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),len=a=>Math.hypot(...a);
 const randomBetween=(a,b,rng)=>a+(b-a)*rng();
 export function createHazards(rng=Math.random){return {objects:[],nextId:1,meteorAt:randomBetween(18,35,rng),cometAt:randomBetween(45,90,rng)}}

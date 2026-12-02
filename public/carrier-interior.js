@@ -8,7 +8,12 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function flowIntensity(position,time){const phase=((position-time*FLOW_SPEED)%FLOW_PERIOD+FLOW_PERIOD)%FLOW_PERIOD;const s=clamp(1-Math.abs(phase-24)/11,0,1);return .22+.78*s*s*(3-2*s)}
 const contains=(v,p)=>p.every((x,i)=>x>=v.min[i]&&x<=v.max[i]);
 const zoneAt=w=>{const p=[...w.center];p[w.axis]+=w.normal*.1;return CHAMBERS.find(v=>contains(v,p))||PASSAGES.find(v=>contains(v,p))};
-const palette={nw:[.31,.37,.43],ne:[.30,.38,.43],sw:[.38,.36,.33],se:[.34,.35,.40],hub:[.31,.40,.46]};
+const palette={
+ nw:[.31,.37,.43],ne:[.30,.38,.43],sw:[.38,.36,.33],se:[.34,.35,.40],hub:[.31,.40,.46],
+ 'bow-port':[.42,.34,.26],'bow-starboard':[.28,.41,.38],
+ 'upper-command':[.30,.37,.50],'upper-observation':[.32,.32,.47],
+ 'central-shaft':[.42,.35,.26],'forward-shaft':[.42,.35,.26],
+};
 function surface(list,w,offset,axis,a0,a1,b0,b1,color){
  const other=axis===w.u?w.v:w.u;
  a0=Math.max(a0,w.min[axis]);a1=Math.min(a1,w.max[axis]);
@@ -27,10 +32,14 @@ for(const w of WALLS){
  if(w.axis!==1){
   const h=w.axis===0?2:0,lo=w.min[h],hi=w.max[h];
   // Longitudinal recessed conduit rails and continuous shoulder lighting.
-  for(const y of [-22,22]){
+  for(const offset of [-22,22]){
+   const y=(zone?.center[1]??0)+offset;
    surface(INTERIOR.trim,w,.018,h,lo,hi,y-1.6,y+1.6,[.085,.115,.15]);
    surface(INTERIOR.trim,w,.024,h,lo,hi,y-1.55,y-1.12,[.47,.53,.58]);
    surface(INTERIOR[h===0?'flowX':'flowZ'],w,.035,h,lo,hi,y-.33,y+.33,[.14,.72,1]);
+  }
+  if(zone?.id.endsWith('-shaft')){
+   bands(w,h,24,0,.8,(a,b)=>surface(INTERIOR.staticLights,w,.036,h,a,b,w.min[1],w.max[1],[.96,.62,.22]));
   }
   // Large bulkhead ribs; broad metal edges, not a tiled square grid.
   bands(w,h,44,0,3.8,(a,b,c)=>{
