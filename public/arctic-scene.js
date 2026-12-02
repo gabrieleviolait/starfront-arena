@@ -1,4 +1,4 @@
-import {ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
+import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js';
 
 const colors={
@@ -114,6 +114,64 @@ function bridgeDetails(){
   return faces;
 }
 
+// The existing flat landing corridor is shared by the high/low terrain meshes.
+// Continue the deck to both map limits; the short raised transitions are visual
+// embankments only and do not add collision volumes to the authoritative map.
+export function arcticRoadProfile(side,distance){
+  const {minX,maxX,z,y,halfWidth}=FJORD_BRIDGE;
+  const start=side<0?-minX:maxX;
+  const d=Math.max(0,Math.min(ARCTIC_EXTENT-start,distance));
+  const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+  const u=ease(d/116);
+  const x=side*(start+d),center=z+3*Math.sin(d*.014)*ease(d/105);
+  const width=halfWidth+(20-halfWidth)*ease(d/76);
+  // 76 is the existing flattened bridge landing height in arctic-map.js.
+  const elevation=(y+5)*(1-u)+76.16*u;
+  return {x,z:center,y:elevation,halfWidth:width};
+}
+
+export function arcticApproachRoad(){
+  const faces=[],{minX,maxX}=FJORD_BRIDGE;
+  const asphalt=[.11,.145,.177],edgePaint=[.83,.90,.96],snow=[.70,.80,.87];
+  const modulo=(x,m)=>((x%m)+m)%m;
+  for(const side of [-1,1]){
+    const start=side<0?-minX:maxX,end=ARCTIC_EXTENT-start;
+    const stops=new Set([0,end]);
+    for(let d=4;d<end;d+=4)stops.add(d);
+    // Keep the bridge's 24-unit centerline rhythm, including dash endpoints.
+    for(let x=-ARCTIC_EXTENT;x<=ARCTIC_EXTENT;x++){
+      const d=x*side-start;
+      if(d>0&&d<end&&(modulo(x-minX-16,24)===0||modulo(x-minX-16,24)===11))stops.add(d);
+    }
+    const distances=[...stops].sort((a,b)=>a-b);
+    const point=(p,offset)=>[p.x,p.y,p.z+offset];
+    const bands=p=>[-p.halfWidth,-p.halfWidth+2.7,-p.halfWidth+3.3,-.52,.52,p.halfWidth-3.3,p.halfWidth-2.7,p.halfWidth];
+    for(let i=1;i<distances.length;i++){
+      const a=arcticRoadProfile(side,distances[i-1]),b=arcticRoadProfile(side,distances[i]);
+      const aa=bands(a),bb=bands(b),mid=(a.x+b.x)*.5;
+      const dash=modulo(mid-minX-16,24)<11;
+      const drift=.84+.16*Math.sin(mid*.12+side);
+      const palette=[snow.map(v=>v*drift),edgePaint,asphalt,dash?edgePaint:asphalt,asphalt,edgePaint,snow.map(v=>v*drift)];
+      for(let j=0;j<palette.length;j++){
+        const points=[point(a,aa[j]),point(a,aa[j+1]),point(b,bb[j+1]),point(b,bb[j])];
+        faces.push(makeFace(side>0?points:points.reverse(),palette[j]));
+      }
+      // Taper the snow-covered fill into the existing terrain, rather than
+      // leaving a road ribbon visibly floating over the bridge approaches.
+      for(const bank of [-1,1]){
+        const q=point(a,bank*a.halfWidth),r=point(b,bank*b.halfWidth);
+        const gq=[q[0],Math.min(q[1]-.02,arcticHeight(q[0],q[2])),q[2]];
+        const gr=[r[0],Math.min(r[1]-.02,arcticHeight(r[0],r[2])),r[2]];
+        if(q[1]-gq[1]>.22||r[1]-gr[1]>.22){
+          const wall=[q,r,gr,gq];
+          faces.push(makeFace(side*bank>0?wall:wall.reverse(),[.53,.65,.73]));
+        }
+      }
+    }
+  }
+  return faces;
+}
+
 function tunnelDetails(){
   const faces=[],random=arcticRandom(3401);
   for(const a of ICE_TUNNELS){
@@ -222,7 +280,7 @@ export function arcticScene(){
     (solid.material==='glacier'?ice:bridge).push(...arcticSolidFaces(solid));
   }
   const water=[makeFace([[-5900,-.03,-5900],[-5900,-.03,5900],[5900,-.03,5900],[5900,-.03,-5900]],colors.water)];
-  scene={water,horizon,land,coarse,ice,pack:brokenIce(),bridge:[...bridge,...bridgeDetails()],markers:tunnelDetails(),
+  scene={water,horizon,land,coarse,ice,road:arcticApproachRoad(),pack:brokenIce(),bridge:[...bridge,...bridgeDetails()],markers:tunnelDetails(),
     forest:forest.faces,forestCoarse:forest.coarse,
     floes:ICE_FLOES.map(floe=>({floe,faces:arcticSolidFaces(floe.shape)}))};
   return scene;
@@ -284,6 +342,14 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   float fissure=(1.-smoothstep(.006,.028,abs(n(local*vec3(.095,.29,.09))-.49)))*ice;
   c*=1.-fissure*.20;
   c+=ice*(vein*.13+fresnel*.20)*vec3(.52,.92,1.);
+ } else if(kind==26.) {
+  float grain=n(p*vec3(.70,.40,.70));
+  float slush=fb(p*vec3(.08,.14,.21));
+  float marking=smoothstep(.48,.82,c.r);
+  float roadIce=smoothstep(.58,.82,slush)*(1.-marking);
+  c*=.81+.22*diffuse+.15*grain;
+  c=mix(c,vec3(.23,.33,.41),roadIce*.46);
+  c+=vec3(.11,.18,.23)*fresnel*roadIce*.39;
  } else if(kind==25.) {
   float speck=n(p*.37);
   float frost=fb(p*vec3(.075,.21,.095));
@@ -410,7 +476,7 @@ void main(){
   const water=batch(scene.water,21),horizon=batch(scene.horizon,22),
     land=batch(scene.land,22),coarse=batch(scene.coarse,22),ice=batch(scene.ice,23),
     forest=batch(scene.forest,24),forestCoarse=batch(scene.forestCoarse,24),
-    bridge=batch(scene.bridge,25),markers=batch(scene.markers,24);
+    bridge=batch(scene.bridge,25),road=batch(scene.road,26),markers=batch(scene.markers,24);
   const floes=scene.floes.map(({floe,faces})=>({floe,mesh:batch(faces,23)}));
   const pack=scene.pack.map(({side,faces})=>({side,mesh:batch(faces,23)}));
   const origin=[0,0,0];
@@ -437,6 +503,7 @@ void main(){
     draw(ice);
     draw(quality<.8?forestCoarse:forest);
     draw(quality<.8?coarse:land);
+    draw(road);
     for(const {side,mesh} of pack)draw(mesh,packDrift(side,time));
     draw(horizon);
     draw(water);
@@ -458,7 +525,7 @@ void main(){
 }
 
 export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,quality,time,project,projectWall,fillWall}){
-  const {water,horizon,land,coarse,ice,bridge,markers,forestCoarse,floes,pack}=arcticScene();
+  const {water,horizon,land,coarse,ice,bridge,road,markers,forestCoarse,floes,pack}=arcticScene();
   const span=height*.5*focal, center=[width*.5,height*.5];
   const gradient=ctx.createLinearGradient(center[0]+right[1]*span,center[1]-up[1]*span,
     center[0]-right[1]*span,center[1]+up[1]*span+1e-3);
@@ -496,7 +563,7 @@ export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,qu
   collect(horizon);
   collect(quality>=.8?land:coarse);
   for(const {side,faces} of pack)collect(faces,packDrift(side,time));
-  collect(ice);collect(bridge);collect(markers);collect(forestCoarse);
+  collect(ice);collect(bridge);collect(road);collect(markers);collect(forestCoarse);
   for(const {floe,faces} of floes)collect(faces,floePosition(floe,time));
   surfaces.sort((a,b)=>b.depth-a.depth);
   for(const {polygon,color} of surfaces)fillWall(polygon,color);
