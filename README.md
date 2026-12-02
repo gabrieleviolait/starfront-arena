@@ -229,3 +229,6 @@ Viper base/boost speed 96/182 (previously 100/190), Falcon 92/176 (previously 88
 
 ### Falcon fire rate (protocol 38)
 Falcon laser DPS is now 90 (17 damage per shot, 17/90 seconds between shots, approximately 0.189 s). Other ship and missile parameters unchanged. Deploy Worker and Pages together.
+
+### Selva del Sole — Tropical realism pass
+Original procedural bark recesses on the existing solid trunk/root/branch faces, richer layered crowns, palm-like fronds, ground seedlings and vine leaves, karst ridge silhouettes, and weathered mossy limestone. A cached 256×256 canopy light-space texture provides approximate dappled shadows and atmospheric scattering; the river uses animated wave normals, Fresnel sky/vegetation approximation, sun glints and bank foam. Canvas uses simplified foliage, ridges and animated water. Existing spatial GPU batches and near-detail culling retained; no hardware instancing or external assets required. Physics, flight passages, map data, and multiplayer protocol unchanged by this pass. Browser visual quality and FPS require live testing.

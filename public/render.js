@@ -18,7 +18,7 @@ import {markImportedCockpit,isGlassColor} from './cockpit.js';
 import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=10';
 import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=2';
-import {createJungleGL,createJungleCanvas} from './jungle-scene.js';
+import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=2';
 import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=3';
 import {createCityGL,createCityCanvas,cityLights} from './city-view.js';
 import {createArcticGL,drawArcticCanvas} from './arctic-scene.js';

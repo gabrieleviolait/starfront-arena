@@ -63,11 +63,20 @@ export const sceneFrag=`
 uniform vec3 uEye;
 uniform float uTime;
 uniform bool uLow;
+uniform sampler2D uCanopyShadow;
 varying highp vec3 vPoint,vNormal,vColor;
 varying mediump float vMaterial;
 ${noiseSource}
+float canopyShadow(vec3 p){
+ vec2 projected=p.xz-sun.xz/sun.y*(p.y+76.);
+ vec2 uv=projected/3072.+.5;
+ float edge=smoothstep(0.,.04,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
+ return texture2D(uCanopyShadow,clamp(uv,0.,1.)).r*edge*(1.-smoothstep(110.,355.,p.y));
+}
 void main(){
  vec3 p=vPoint,n=normalize(vNormal),color=vColor;
+ vec3 view=normalize(uEye-p);
+ float shadow=canopyShadow(p);
  float material=vMaterial;
  float light=.48+.55*max(dot(sun,n),0.)+.12*max(n.y,0.);
  float mottling=noise(p.xz*.035+p.y*.023);
@@ -95,10 +104,20 @@ void main(){
   color=mix(color,color*.68,damp*.52);
   color+=vec3(.16,.19,.15)*glint*.38;
   if(water>0.){
-   float ripples=noise(vec2(p.x*.17+mottling,p.z*.07+uTime*.71));
-   float flashes=smoothstep(.67,.89,ripples+.13*noise(p.xz*.23+uTime*.44));
-   vec3 stream=mix(vec3(.055,.269,.25),vec3(.181,.53,.42),mottling*.8+shore*.13)+vec3(.22,.29,.19)*flashes;
-   stream=mix(stream,vec3(.64,.77,.71),pow(1.-abs(normalize(uEye-p).y),5.)*.46);
+   float w1=p.x*.15+p.z*.083-uTime*1.85,w2=-p.x*.11+p.z*.21-uTime*2.4;
+   float w3=p.x*.37-p.z*.29+uTime*2.1;
+   vec3 wn=normalize(vec3(.075*cos(w1)-.047*cos(w2)+.018*cos(w3),1.,.049*cos(w1)+.072*cos(w2)-.018*cos(w3)));
+   float fresnel=.025+.78*pow(1.-max(0.,dot(wn,view)),5.);
+   vec3 reflected=reflect(-view,wn);
+   vec3 sky=mix(vec3(.54,.70,.65),vec3(.20,.48,.68),clamp(reflected.y,0.,1.));
+   sky=mix(sky,vec3(.10,.24,.13),shadow*.64);
+   float glint=pow(max(0.,dot(reflect(-sun,wn),view)),uLow?48.:112.);
+   float shallows=1.-smoothstep(0.,16.,channel-bank);
+   vec3 stream=mix(vec3(.045,.20,.17),vec3(.23,.37,.23),shallows*.74+mottling*.18);
+   stream=mix(stream,sky,fresnel)+vec3(1.,.86,.55)*glint*(1.-shadow)*.62;
+   float foam=smoothstep(.67,.83,noise(vec2(p.x*.37,p.z*.26-uTime*.62))+.12*sin(w2));
+   foam*=smoothstep(channel-9.,channel-2.,bank)*(1.-smoothstep(channel-1.,channel+1.,bank));
+   stream=mix(stream,vec3(.70,.77,.59),foam*.53);
    color=mix(color,stream,water);
   }
   light=1.;
@@ -112,10 +131,21 @@ void main(){
   float tint=.83+.24*hash(floor(block)+2.1);
   float lichen=smoothstep(.49,.74,.66*mottling+.34*noise(p.xz*.165+p.y*.14)+.13*max(n.y,0.));
   color=mix(color*tint,vec3(.26,.35,.13),lichen*.76)*(.55+.45*joint);
-  color*=.85+.22*noise(p.xz*.54+p.y*.46);
+  color*=.82+.25*noise(p.xz*.54+p.y*.46);
+  if(!uLow){
+   vec2 surface=mix(vec2(lane,p.y),p.xz,horizontal);
+   float erosion=noise(surface*.24),fissure=abs(noise(surface*.085+vec2(erosion*1.3,0.))-.5);
+   float crack=(1.-smoothstep(.012,.036,fissure))*smoothstep(.44,.77,erosion);
+   float pit=smoothstep(.71,.91,noise(surface*1.65));
+   float moss=smoothstep(.51,.77,noise(surface*.11)*.72+.28*mottling+shadow*.17);
+   color=mix(color,vec3(.17,.25,.085)*(.76+.42*erosion),moss*.62);
+   color*=1.-crack*.38-pit*.10;
+  }
  }else if(material<2.5){
   float bark=noise(p.xz*.37+p.y*.02)+.34*noise(p.xz*.86+p.y*.08);
-  color*=.58+bark*.47;
+  float grain=abs(sin((p.x+p.z)*.58+noise(p.xz*.09+p.y*.025)*6.+p.y*.04));
+  float groove=1.-smoothstep(.04,.31,grain);
+  color*= (.59+bark*.47)*(1.-groove*(uLow?.13:.31));
   color=mix(color,vec3(.22,.31,.11),mottling*max(n.y,0.)*.63);
  }else if(material<3.5){
   light=.60+.54*abs(dot(n,sun));
@@ -130,12 +160,15 @@ void main(){
    color+=vec3(.17,.21,.13)*wet*.24;
   }
  }else if(material<4.5){
-  color*=.82+.24*mottling;
+  float strata=noise(p.xz*.018+p.y*.015);
+  float exposed=smoothstep(.59,.82,strata)*(1.-smoothstep(.28,.65,n.y));
+  color=mix(color*(.72+.37*mottling),vec3(.39,.40,.32),exposed*.58);
  }else{
   light=1.;
  }
  float inside=(1.-smoothstep(119.,165.,abs(p.x)))*(1.-smoothstep(113.,153.,abs(p.z+230.)))*(1.-smoothstep(-4.,20.,p.y));
- color*=light*mix(.81+.20*grove,.39,inside);
+ color*=light*mix(.84+.16*grove,.39,inside);
+ if(material<3.5)color*=1.-shadow*(material<.5?.38:.31)*(1.-inside);
  if(inside>0.){
   float lamp=max(exp(-length(vec3(abs(p.x)-25.,p.y+27.,abs(p.z+230.)-56.))*.065),exp(-length(vec3(abs(p.x)-60.,p.y+24.,p.z+230.))*.05));
   float flicker=.90+.064*sin(uTime*9.3)+.036*sin(uTime*15.3+p.z*.22);
@@ -147,6 +180,15 @@ void main(){
  float mist=smoothstep(165.,6600.,distanceToEye)*.76+smoothstep(180.,1550.,distanceToEye)*.16;
  mist=min(.95,mist+lowHaze*smoothstep(100.,1400.,distanceToEye)*.11);
  vec3 fog=haze+vec3(.02,.07,.085)*clamp((p.y+80.)*.002,0.,1.);
- gl_FragColor=vec4(mix(color,fog,mist),1.);
+ vec3 litFog=fog;
+ if(!uLow&&inside<.1){
+  // Approximate single scattering through gaps in the projected canopy.
+  vec3 ray=normalize(p-uEye);
+  float open=1.-.5*(canopyShadow(mix(uEye,p,.32))+canopyShadow(mix(uEye,p,.65)));
+  float beam=pow(max(dot(ray,sun),0.),7.)*open*open;
+  float humidity=(1.-smoothstep(40.,320.,(p.y+uEye.y)*.5))*smoothstep(45.,580.,distanceToEye);
+  litFog+=vec3(.33,.25,.09)*beam*humidity*.63;
+ }
+ gl_FragColor=vec4(mix(color,litFog,mist),1.);
 }
 `;
