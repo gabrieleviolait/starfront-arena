@@ -1,5 +1,6 @@
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js';
+import {icePanels,orientedNormal,mountainProfile,coastFoam} from './arctic-detail.js?v=1';
 
 const colors={
   snow:[.80,.90,.96], glacier:[.27,.64,.76], floe:[.42,.78,.85],
@@ -32,7 +33,7 @@ function beam(faces,a,b,r,color){
   }
 }
 
-export function arcticSolidFaces(solid){
+export function arcticSolidFaces(solid,detailed=true){
   return solid.faces.flatMap((points,i)=>{
     if(solid.hiddenFaces?.includes(i))return [];
     const normal=solid.normals[i];
@@ -42,7 +43,8 @@ export function arcticSolidFaces(solid){
       color=mix(color,colors.snow,snow*.86);
       color=color.map(v=>v*(.90+.10*Math.sin(i*9.78+1.6)));
     }
-    return [makeFace(points,color,normal)];
+    if(!detailed||!['floe','glacier'].includes(solid.material))return [makeFace(points,color,normal)];
+    return icePanels(points,normal,solid.planes,i+.31).map((panel,j)=>makeFace(panel,color.map(v=>v*(.94+.10*(.5+.5*Math.sin(i*2.7+j*3.9)))),orientedNormal(panel,normal)));
   });
 }
 
@@ -336,13 +338,15 @@ function trees(){
         if(y<8||y>88||Math.abs(z-FJORD_BRIDGE.z)<55||
           ICE_TUNNELS.some(a=>Math.abs(x-a.x)<a.width+34&&z>a.z0-35&&z<a.z1+35))continue;
         const h=7+random()**1.25*20,angle=random()*6.28,spread=h*(.23+random()*.10);
+        // Dark trunk visible below the irregular snow-laden branch tiers.
+        beam(faces,[x,y,z],[x+Math.cos(angle)*h*.025,y+h*.68,z+Math.sin(angle)*h*.025],h*.024,[.19,.15,.12]);
         const color=colors.pine.map(c=>c*(.77+random()*.46));
         const tip=[x+Math.cos(angle)*h*.06,y+h,z+Math.sin(angle)*h*.06];
         for(const [i,t] of [.15,.34,.52,.67].entries()){
           const r=spread*(1-t)*1.25,baseY=y+h*t;
           const apex=i===3?tip:[x+(tip[0]-x)*t,baseY+h*.41,z+(tip[2]-z)*t];
-          const ring=Array.from({length:6},(_,j)=>{
-            const theta=angle+j*Math.PI/3,rr=r*(.75+random()*.32);
+          const ring=Array.from({length:10},(_,j)=>{
+            const theta=angle+j*Math.PI/5,rr=r*(.70+random()*.40);
             return [x+Math.cos(theta)*rr,baseY+random()*h*.045,z+Math.sin(theta)*rr];
           });
           for(let j=0;j<ring.length;j++){
@@ -367,12 +371,20 @@ function distantPeaks(){
     for(const side of [-1,1]){
       for(let j=-5;j<=5;j++){
         const x=side*(scale+random()*300),z=j*462+random()*224;
-        const ridge=[x+side*(random()-.5)*220,height*(.38+random()*.92),z+(random()-.5)*180];
-        const corners=[[x-400,-10,z-260],[x+520,-10,z-200],[x+370,-10,z+510],[x-490,-10,z+470]];
-        for(let i=0;i<4;i++){
-          const tint=mix([.42,.55,.69],[.72,.80,.88],.2+random()*.7);
-          if(scale===1660&&j>=-1&&j<=0)continue;
-          faces.push(makeFace([corners[(i+1)%4],corners[i],ridge],tint));
+        const seed=random(),h=height*(.65+random()*.78),sides=18;
+        if(scale===1660&&j>=-1&&j<=0)continue;
+        const rings=[0,.30,.62,.86].map((t,k)=>Array.from({length:sides},(_,i)=>{
+          const a=i*Math.PI*2/sides,r=mountainProfile(a,seed)*(1-t*.88);
+          return [x+Math.cos(a)*515*r+side*t*95,-10+h*t*(.87+.13*Math.cos(a*4+seed*17)),z+Math.sin(a)*440*r+t*65];
+        }));
+        const peak=[x+side*95,h,z+65];
+        for(let k=0;k<rings.length;k++)for(let i=0;i<sides;i++){
+          const next=(i+1)%sides,base=rings[k],upper=rings[k+1];
+          const points=upper?[base[i],upper[i],upper[next],base[next]]:[base[i],peak,base[next]];
+          const reference=[Math.cos(i*Math.PI*2/sides),.4,Math.sin(i*Math.PI*2/sides)];
+          const n=orientedNormal(points,reference);
+          const snow=Math.max(0,Math.min(1,n[1]*1.3+k*.14));
+          faces.push(makeFace(points,mix([.29,.40,.50],[.82,.88,.92],snow),n));
         }
       }
     }
@@ -393,7 +405,13 @@ function brokenIce(){
         const theta=angle+j*Math.PI/3,r=radius*(.66+random()*.33);
         return [x+Math.cos(theta)*r,y,z+Math.sin(theta)*r*.69];
       });
-      faces.push(makeFace(points,mix(colors.floe,colors.snow,.51+random()*.42),[0,1,0]));
+      const tint=mix(colors.floe,colors.snow,.51+random()*.42);
+      faces.push(makeFace(points,tint,[0,1,0]));
+      // Thin visible fractured edges, under the snow cap.
+      for(let j=0;j<points.length;j++){
+       const a=points[j],b=points[(j+1)%points.length],q=[a[0],-.08,a[2]],r=[b[0],-.08,b[2]];
+       faces.push(makeFace([a,q,r,b],mix(tint,[.26,.48,.56],.55)));
+      }
     }
     return {faces,side};
   });
@@ -408,14 +426,15 @@ export function arcticScene(){
   if(scene)return scene;
   const forest=trees();
   const land=groundFaces(1), coarse=groundFaces(2), infra=arcticRoadInfrastructure(), horizon=[...distantPeaks(),...arcticScenicBanks(),...infra.mountain];
-  const ice=[],bridge=[];
+  const ice=[],iceCoarse=[],bridge=[];
   for(const solid of ARCTIC_STRUCTURES){
     (solid.material==='glacier'?ice:bridge).push(...arcticSolidFaces(solid));
+    if(solid.material==='glacier')iceCoarse.push(...arcticSolidFaces(solid,false));
   }
   const water=[makeFace([[-5900,-.03,-5900],[-5900,-.03,5900],[5900,-.03,5900],[5900,-.03,-5900]],colors.water)];
-  scene={water,horizon,land,coarse,ice,road:arcticApproachRoad(),roadSupport:infra.support,roadInterior:infra.interior,pack:brokenIce(),bridge:[...bridge,...bridgeDetails()],markers:tunnelDetails(),
+  scene={water,horizon,land,coarse,ice,iceCoarse,road:arcticApproachRoad(),roadSupport:infra.support,roadInterior:infra.interior,pack:brokenIce(),bridge:[...bridge,...bridgeDetails()],markers:tunnelDetails(),
     forest:forest.faces,forestCoarse:forest.coarse,
-    floes:ICE_FLOES.map(floe=>({floe,faces:arcticSolidFaces(floe.shape)}))};
+    floes:ICE_FLOES.map(floe=>({floe,faces:arcticSolidFaces(floe.shape),coarse:arcticSolidFaces(floe.shape,false)}))};
   return scene;
 }
 
@@ -443,38 +462,71 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   float a=dot(p.xz,vec2(.064,.094))+t*1.02;
   float b=dot(p.xz,vec2(-.112,.045))-t*1.34;
   float d=dot(p.xz,vec2(.31,-.27))+t*1.88;
-  vec3 wave=normalize(vec3(cos(a)*.045-cos(b)*.029+cos(d)*.016,1.,cos(a)*.043+sin(b)*.05+cos(d)*.018));
-  float reflectance=pow(1.-max(0.,dot(view,wave)),4.);
-  float glint=pow(max(0.,dot(reflect(-sun,wave),view)),156.);
-  float shore=361.+43.*sin(p.z*.006+sign(p.x)*1.35)+26.*cos(p.z*.012-sign(p.x));
-  shore+=sign(p.x)*(36.*sin(p.z*.004)+20.*sin(p.z*.009+.8));
-  float shelf=1.-smoothstep(0.,56.,abs(abs(p.x)-shore));
-  vec3 deep=mix(vec3(.050,.147,.219),vec3(.09,.32,.37),shelf);
-  vec3 sky=fjordHaze(-view)*vec3(.80,.89,1.);
-  c=mix(deep,sky,.10+reflectance*.67);
-  c+=vec3(.25,.32,.32)*(.005+pow(.5+.5*cos(a+b),6.)*.05+shelf*.07);
-  c+=vec3(1.,.80,.61)*glint*.64;
+  float e=dot(p.xz,vec2(-.51,-.39))-t*2.73;
+  float fine=detailMode>0.?1.:0.;
+  float fade=1.-smoothstep(400.,2400.,length(p-uEye));
+  vec3 wave=normalize(vec3(cos(a)*.051-cos(b)*.037+(cos(d)*.019+cos(e)*.009*fine)*fade,1.,cos(a)*.045+sin(b)*.053+(cos(d)*.024-sin(e)*.009*fine)*fade));
+  float reflectance=.025+.88*pow(1.-max(0.,dot(view,wave)),5.);
+  vec3 reflected=reflect(-view,wave);
+  float glint=pow(max(0.,dot(reflect(-sun,wave),view)),92.);
+  float broad=pow(max(0.,dot(reflect(-sun,wave),view)),13.);
+  float side=p.x<0.?-1.:1.;
+  float shore=361.+43.*sin(p.z*.006+side*1.35)+26.*cos(p.z*.012-side);
+  shore+=side*(36.*sin(p.z*.004)+20.*sin(p.z*.009+.8));
+  float coastal=shore-abs(p.x);
+  float shelf=1.-smoothstep(0.,80.,abs(coastal));
+  vec3 deep=mix(vec3(.023,.081,.133),vec3(.08,.27,.29),shelf*.86);
+  vec3 sky=mix(fjordHaze(reflected),vec3(.11,.23,.39),smoothstep(.05,.75,reflected.y));
+  // Approximate dark mountain silhouettes in the reflected environment.
+  float az=atan(reflected.z,reflected.x);
+  float ridge=.11+.06*sin(az*5.)+.035*sin(az*13.+1.2);
+  float mountain=(1.-smoothstep(ridge-.025,ridge+.025,reflected.y))*smoothstep(.36,.83,abs(reflected.x));
+  sky=mix(sky,vec3(.17,.27,.34),mountain*.78);
+  c=mix(deep,sky,reflectance);
+  c+=vec3(1.,.77,.49)*(glint*.83+broad*.065);
+  float bank=(1.-smoothstep(3.,27.,abs(coastal)));
+  float foam=bank*smoothstep(.57,.84,n(vec3(p.x*.22,p.z*.14-t*.27,2.))+sin(a+b)*.13);
+  float cap=smoothstep(.89,.99,.5+.25*sin(a)+.25*sin(b))*fade*.12;
+  c=mix(c,vec3(.65,.77,.79),foam*.66+cap);
  } else if(kind==22.) {
   float detail=n(vec3(p.x*.081,p.y*.16,p.z*.083));
-  float glitter=0.;
-  if(detailMode>0.)glitter=pow(hashIce(floor(p*.88)),9.);
   float drift=fb(vec3(p.x*.022,p.y*.041,p.z*.035));
-  c*=.81+.24*diffuse+.19*drift+.08*detail;
   float wind=fb(p*vec3(.034,.12,.17));
-  float powder=smoothstep(.42,.75,wind)*max(normal.y,0.);
-  c=mix(c,vec3(.84,.91,.96)*(.82+.18*diffuse),powder*.42);
-  c+=vec3(.12,.19,.24)*fresnel*.18+glitter*.11;
+  float snow=smoothstep(.24,.76,normal.y+drift*.22);
+  float rock=smoothstep(.46,.79,fb(p*vec3(.075,.035,.067)))*(1.-snow);
+  vec3 stone=mix(vec3(.19,.24,.29),vec3(.43,.48,.51),detail);
+  c=mix(c,stone,rock*.85);
+  float powder=smoothstep(.35,.76,wind)*snow;
+  vec3 snowLight=mix(vec3(.47,.61,.76),vec3(.93,.95,.97),.45+.55*diffuse);
+  c=mix(c*(.77+.22*diffuse+.17*drift),snowLight,powder*.76);
+  if(detailMode>0.){
+   float nearFade=1.-smoothstep(170.,720.,length(p-uEye));
+   float sastrugi=sin(p.x*.43+p.z*.14+wind*5.);
+   c*=1.+sastrugi*nearFade*powder*.06;
+   float glitter=pow(hashIce(floor(p*.88)),12.)*pow(max(0.,dot(normal,normalize(sun+view))),8.);
+   c+=glitter*nearFade*snow*.20;
+  }
+  c+=vec3(.12,.19,.24)*fresnel*.10;
  } else if(kind==23.) {
   float variation=n(local*vec3(.052,.126,.055));
-  float band=.5+.5*sin(local.y*.62+variation*8.+local.x*.026);
+  float layers=local.y*.29+local.x*.019+local.z*.013+variation*2.7;
+  float band=.5+.5*sin(layers);
+  float compressed=smoothstep(.72,.96,band);
   float shard=detailMode>0.?fb(local*vec3(.25,.025,.27)):n(local*vec3(.25,.025,.27));
-  float vein=(1.-smoothstep(.007,.045,abs(shard+.13*variation-.51)));
-  float ice=1.-smoothstep(.60,.91,normal.y);
-  c*=.68+.37*diffuse+.19*variation;
-  c=mix(c,c*(.66+.37*band)+vec3(.015,.04,.055),ice*.66);
-  float fissure=(1.-smoothstep(.006,.028,abs(n(local*vec3(.095,.29,.09))-.49)))*ice;
-  c*=1.-fissure*.20;
-  c+=ice*(vein*.13+fresnel*.20)*vec3(.52,.92,1.);
+  float vein=1.-smoothstep(.009,.052,abs(shard+.13*variation-.51));
+  float snow=smoothstep(.43,.92,normal.y+variation*.13);
+  float ice=1.-snow;
+  vec3 blue=mix(vec3(.045,.22,.35),vec3(.43,.72,.81),variation);
+  blue=mix(blue,vec3(.71,.83,.88),compressed*.42);
+  float fissure=(1.-smoothstep(.009,.039,abs(n(local*vec3(.12,.035,.12))-.49)))*ice;
+  float crossCrack=(1.-smoothstep(.006,.025,abs(n(local*vec3(.045,.23,.055))-.51)))*ice;
+  blue*=1.-fissure*.47-crossCrack*.18;
+  float scatter=pow(max(0.,dot(-normal,sun)),2.)*.18;
+  blue+=vec3(.12,.42,.54)*scatter+vec3(.48,.80,.91)*vein*.13;
+  vec3 snowCap=mix(vec3(.54,.69,.79),vec3(.92,.95,.97),.45+.55*diffuse);
+  c=mix(blue*(.69+.38*diffuse),snowCap,snow);
+  float gloss=pow(max(0.,dot(reflect(-sun,normal),view)),48.);
+  c+=vec3(.51,.76,.87)*(fresnel*.13+gloss*.26)*ice;
  } else if(kind==27.) {
   c*=.84+.16*diffuse;
   return c;
@@ -504,7 +556,8 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   if(c.r>.78&&c.g<c.r*.78)c*=1.33;
  }
  float distanceToEye=length((p-uEye)*.001);
- float fog=1.-exp(-distanceToEye*(kind==21.?.64:.43));
+ float lowMist=exp(-max(0.,p.y)*.009);
+ float fog=1.-exp(-distanceToEye*(kind==21.?.48:.35)-distanceToEye*lowMist*.24);
  return mix(c,fjordHaze(-view),fog*.91);
 }
 `;
@@ -541,15 +594,18 @@ void main(){
  float angle=atan(d.x,-d.z);
  vec2 cloud=vec2(angle*8.+uTime*.009,d.y*27.);
  float cloudDensity=noiseSky(cloud)*.68+noiseSky(cloud*2.7)*.32;
- float clouds=smoothstep(.47,.80,cloudDensity)*smoothstep(-.03,.10,d.y)*(1.-smoothstep(.34,.75,d.y));
- color=mix(color,mix(vec3(.37,.48,.61),vec3(.85,.73,.68),pow(solar,6.)),clouds*.52);
+ float clouds=smoothstep(.43,.76,cloudDensity)*smoothstep(-.03,.10,d.y)*(1.-smoothstep(.36,.78,d.y));
+ float cloudEdge=noiseSky(cloud+vec2(.16,.09));
+ vec3 cloudColor=mix(vec3(.29,.40,.53),vec3(.85,.76,.70),smoothstep(.34,.76,cloudEdge+pow(solar,6.)*.23));
+ color=mix(color,cloudColor,clouds*.68);
  float latitude=.37+.068*sin(angle*4.4+uTime*.07)+.053*sin(angle*9.8-uTime*.08);
  float curtain=d.y-latitude;
  float ribbon=exp(-abs(curtain)*31.)*.51+exp(-abs(curtain-.083)*20.)*.23;
  float folds=.36+.64*noiseSky(vec2(angle*67.+uTime*.036,d.y*3.));
  float north=smoothstep(-.30,.95,-d.z);
  vec3 aurora=mix(vec3(.17,.48,.68),vec3(.16,.76,.56),1.-smoothstep(-.08,.03,curtain));
- color+=aurora*ribbon*folds*north*(1.-clouds*.57)*.62;
+ // Aurora stays subtle in twilight; clouds partially obscure the curtain.
+ color+=aurora*ribbon*folds*north*(1.-clouds*.78)*.43;
  float halo=pow(solar,42.);
  color+=vec3(.26,.17,.10)*halo+vec3(.8,.60,.38)*smoothstep(.99945,.99980,solar);
  gl_FragColor=vec4(color,1.);
@@ -610,10 +666,10 @@ void main(){
     return {buffer:upload(data),count:data.length/9,kind};
   };
   const water=batch(scene.water,21),horizon=batch(scene.horizon,22),
-    land=batch(scene.land,22),coarse=batch(scene.coarse,22),ice=batch(scene.ice,23),
+    land=batch(scene.land,22),coarse=batch(scene.coarse,22),ice=batch(scene.ice,23),iceCoarse=batch(scene.iceCoarse,23),
     forest=batch(scene.forest,24),forestCoarse=batch(scene.forestCoarse,24),
     bridge=batch(scene.bridge,25),road=batch(scene.road,26),roadSupport=batch(scene.roadSupport,25),roadInterior=batch(scene.roadInterior,27),markers=batch(scene.markers,24);
-  const floes=scene.floes.map(({floe,faces})=>({floe,mesh:batch(faces,23)}));
+  const floes=scene.floes.map(({floe,faces,coarse})=>({floe,mesh:batch(faces,23),low:batch(coarse,23)}));
   const pack=scene.pack.map(({side,faces})=>({side,mesh:batch(faces,23)}));
   const origin=[0,0,0];
   return ({t,time,quality,setCamera,visible})=>{
@@ -630,13 +686,13 @@ void main(){
       gl.uniform1f(terrainLoc.uKind,kind);
       gl.drawArrays(gl.TRIANGLES,0,count);
     };
-    for(const {floe,mesh} of floes){
+    for(const {floe,mesh,low} of floes){
       const pos=floePosition(floe,time);
-      if(visible(pos,Math.max(floe.rx,floe.rz)+floe.h*.5))draw(mesh,pos);
+      if(visible(pos,Math.max(floe.rx,floe.rz)+floe.h*.5))draw(quality<.8?low:mesh,pos);
     }
     draw(bridge);
     draw(markers);
-    draw(ice);
+    draw(quality<.8?iceCoarse:ice);
     draw(quality<.8?forestCoarse:forest);
     draw(quality<.8?coarse:land);
     draw(road);
@@ -663,7 +719,7 @@ void main(){
 }
 
 export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,quality,time,project,projectWall,fillWall}){
-  const {water,horizon,land,coarse,ice,bridge,road,roadSupport,roadInterior,markers,forestCoarse,floes,pack}=arcticScene();
+  const {water,horizon,land,coarse,ice,iceCoarse,bridge,road,roadSupport,roadInterior,markers,forestCoarse,floes,pack}=arcticScene();
   const span=height*.5*focal, center=[width*.5,height*.5];
   const gradient=ctx.createLinearGradient(center[0]+right[1]*span,center[1]-up[1]*span,
     center[0]-right[1]*span,center[1]+up[1]*span+1e-3);
@@ -682,7 +738,20 @@ export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,qu
     ctx.fillStyle=glow;ctx.fillRect(sun.x-r,sun.y-r,r*2,r*2);
   }
   const waterOutline=projectWall(water[0].points);
-  if(waterOutline)fillWall(waterOutline,'#345e76');
+  if(waterOutline){
+    fillWall(waterOutline,'#28495f');
+    // Cheap directional glints and shore foam on the Canvas fallback.
+    for(let z=-1100;z<1100;z+=44){
+     for(const side of [-1,1]){
+      const x=arcticCoast(z,side)-side*12,alpha=coastFoam(x,z,time,arcticCoast)*.47;
+      const line=projectWall([[x-side*4,.015,z],[x+side*2,.015,z+6],[x+side*2,.015,z+25],[x-side*4,.015,z+19]]);
+      if(line)fillWall(line,'rgba(188,214,220,'+alpha.toFixed(3)+')');
+     }
+     const x=Math.sin(z*.019+time*.37)*220;
+     const glint=projectWall([[x-25,.015,z],[x+25,.015,z+3],[x+25,.015,z+5],[x-25,.015,z+2]]);
+     if(glint)fillWall(glint,'rgba(153,185,203,.16)');
+    }
+  }
   const surfaces=[];
   const collect=(faces,offset=null)=>{
     for(const {points,normal,color} of faces){
@@ -701,8 +770,8 @@ export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,qu
   collect(horizon);
   collect(quality>=.8?land:coarse);
   for(const {side,faces} of pack)collect(faces,packDrift(side,time));
-  collect(ice);collect(bridge);collect(road);collect(roadSupport);collect(roadInterior);collect(markers);collect(forestCoarse);
-  for(const {floe,faces} of floes)collect(faces,floePosition(floe,time));
+  collect(quality>=.8?ice:iceCoarse);collect(bridge);collect(road);collect(roadSupport);collect(roadInterior);collect(markers);collect(forestCoarse);
+  for(const {floe,faces,coarse} of floes)collect(quality>=.8?faces:coarse,floePosition(floe,time));
   surfaces.sort((a,b)=>b.depth-a.depth);
   for(const {polygon,color} of surfaces)fillWall(polygon,color);
 }
