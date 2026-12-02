@@ -28,3 +28,5 @@ test('strike damage advantage stays limited while each class retains its special
 test('Falcon and Sentinel retain distinct roles',()=>{const {interceptor:v,assault:a,heavy:h,sentinel:s,falcon:f}=SHIPS;assert.ok(v.speed>f.speed&&f.speed>a.speed);assert.ok(v.turn>f.turn&&f.turn>a.turn);assert.ok(f.hp>v.hp&&f.hp<a.hp);assert.ok(s.speed>h.speed&&s.boost>h.boost&&s.turn>h.turn);assert.ok(s.shield>h.shield);assert.ok(s.speed>=68&&s.boost>=135&&s.turn>=1.6)});
 
 test('Titan reinforced shields retain Sentinel shield specialty',()=>{assert.equal(SHIPS.heavy.shield,165);assert.ok(SHIPS.heavy.shield<SHIPS.sentinel.shield);assert.ok(SHIPS.heavy.hp+SHIPS.heavy.shield>SHIPS.sentinel.hp+SHIPS.sentinel.shield);const p=spawn(makeWorld(),'t','Titan','heavy');assert.equal(p.shield,165)});
+
+test('Viper has 70 hull and 50 shield while retaining its interceptor speed',()=>{const v=SHIPS.interceptor;assert.equal(v.hp,70);assert.equal(v.shield,50);assert.equal(v.speed,100);assert.equal(v.boost,190);});

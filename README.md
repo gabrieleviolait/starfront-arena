@@ -167,3 +167,6 @@ Press either Shift key to roll 360° in 0.6 seconds. Incoming homing missiles im
 
 ### Manual bank (protocol 27)
 Hold A/D to bank left/right while preserving forward thrust. With touch, use the inner steering circle and the outer lateral bank annulus. Release to level; near obstacles, leveling waits for clearance. Collision uses three overlapping swept spheres during manual bank (an arcade approximation, not the exact visual mesh). Deploy Worker and Pages together.
+
+### Viper durability adjustment (protocol 28)
+Viper: 70 hull HP, 50 shield. All other class attributes unchanged. Deploy Worker and Pages together.
