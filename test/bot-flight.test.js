@@ -38,6 +38,44 @@ test('carrier bots break away from a head-on pass and stay in flight', () => {
   assert.ok(world.events.some(event => event.type === 'fire'));
 });
 
+test('carrier bots use the lower tunnel and its shafts to reach targets', () => {
+  for (const [start, targetPos, passage] of [
+    [[-200, 0, 230], [-180, -154, 245], 'Pozzo inferiore di poppa'],
+    [[-200, -154, 263], [-180, -154, -455], 'Tunnel di servizio'],
+    [[-200, -154, -465], [-180, 0, -445], 'Pozzo inferiore di prua'],
+  ]) {
+    const world = makeWorld('carrier');
+    const bot = spawn(world, 'bot', 'Bot', 'heavy', true);
+    const target = spawn(world, 'target', 'Target', 'heavy');
+    Object.assign(bot, {pos: start, yaw: 0, vel: [0, 0, 0], protect: 100});
+    Object.assign(target, {pos: targetPos, vel: [0, 0, 0], anchored: true, protect: 100});
+
+    const destination = zoneName(targetPos);
+    const visited = new Set();
+    for (let tick = 0; tick < 1000 && !visited.has(destination); tick++) {
+      step(world);
+      visited.add(zoneName(bot.pos));
+    }
+    assert.ok(visited.has(passage));
+    assert.ok(visited.has(destination));
+  }
+});
+
+test('a carrier bot climbs from the bridge to the crown observatory', () => {
+  const world = makeWorld('carrier');
+  const bot = spawn(world, 'bot', 'Bot', 'heavy', true);
+  const target = spawn(world, 'target', 'Target', 'heavy');
+  Object.assign(bot, {pos: [0, 149, 10], yaw: 0, vel: [0, 0, 0], protect: 100});
+  Object.assign(target, {pos: [-10, 359, -180], vel: [0, 0, 0], anchored: true, protect: 100});
+  const visited = new Set();
+  for (let tick = 0; tick < 600 && !visited.has('Osservatorio della Corona'); tick++) {
+    step(world);
+    visited.add(zoneName(bot.pos));
+  }
+  assert.ok(visited.has('Pozzo della Corona'));
+  assert.ok(visited.has('Osservatorio della Corona'));
+});
+
 test('bots separate even when they start at the same position and heading', () => {
   const world = makeWorld('carrier');
   const first = spawn(world, 'first', 'First', 'assault', true);

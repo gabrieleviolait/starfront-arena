@@ -1,15 +1,15 @@
 import {createAudio} from './audio.js?v=2';
-import {drawNavigation} from './navigation.js?v=7';
+import {drawNavigation} from './navigation.js?v=10';
 import {arcticZone} from './arctic-map.js';
 import {jungleZone} from './jungle-map.js';
 import {mouseAxes,smoothAxes} from './flight-controls.js';
 import {MAPS,cleanMap,zoneName,hasCover,mapLineClear,moveOnMap,altitudeLimits,SPACE_ALTITUDE} from './maps.js';
-import {SHIPS,makeWorld,spawn,setInput,snapshot,makeMatch,joinMatch,stepMatch,matchSnapshot,rankPilots,drive,basis,add,sub,mul,dot,length,unit,clamp,neutral,TICK,ARENA,findLock,FLIGHT_VERSION,isRolling,predictWreck} from './sim.js?v=23';
-import {laserSightStatus} from './laser-sight.js?v=5';
-import {setupShipRadar} from './ship-radar.js?v=3';
-import {createTutorial} from './tutorial.js?v=9';
+import {SHIPS,makeWorld,spawn,setInput,snapshot,makeMatch,joinMatch,stepMatch,matchSnapshot,rankPilots,drive,basis,add,sub,mul,dot,length,unit,clamp,neutral,TICK,ARENA,findLock,FLIGHT_VERSION,isRolling,predictWreck} from './sim.js?v=26';
+import {laserSightStatus} from './laser-sight.js?v=6';
+import {setupShipRadar} from './ship-radar.js?v=4';
+import {createTutorial} from './tutorial.js?v=10';
 import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js';
-import {createRenderer} from './render.js?v=18';import {SERVER_URL} from './config.js';
+import {createRenderer} from './render.js?v=21';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {advanceParticles,deckBurst,destructionBurst,sparks} from './ship-destruction.js';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
@@ -504,7 +504,7 @@ function drawHud(me,players,v,mapTime){let w=v.width,h=v.height,dpr=Math.min(dev
    ctx.stroke();
   }
  }
- if(target){ctx.fillStyle=progress>=1?'#8bff90':'#ffcb74';ctx.fillText(authoritative?(progress>=1?'MISSILE LOCK · '+target.name:'LOCKING · '+target.name+' '+Math.round(progress*100)+'%'):'TARGET · '+target.name+' · SERVER V0.1',cx,cy+47)}drawNavigation(ctx,me,players,activeMap,w,h,touch,mapTime,radarBottom);if(hasCover(activeMap)){if(me.wallContact){ctx.fillStyle='#ffb566';ctx.fillText(activeMap==='carrier'?'CONTATTO SCAFO · CORREGGI ROTTA':'OSTACOLO · CORREGGI ROTTA',w/2,90)}}else if(Math.hypot(me.pos[0],me.pos[2])>ARENA-70||Math.abs(me.pos[1])>SPACE_ALTITUDE-70){ctx.fillStyle='#ffb566';ctx.fillText('LIMITE ARENA · INVERTI ROTTA',w/2,90)}if(hitFlash>0){ctx.strokeStyle=`rgba(255,87,64,${hitFlash*2.7})`;ctx.lineWidth=12;ctx.strokeRect(0,0,w,h)}}
+ if(target){ctx.fillStyle=progress>=1?'#8bff90':'#ffcb74';ctx.fillText(authoritative?(progress>=1?'MISSILE LOCK · '+target.name:'LOCKING · '+target.name+' '+Math.round(progress*100)+'%'):'TARGET · '+target.name+' · SERVER V0.1',cx,cy+47)}drawNavigation(ctx,me,players,activeMap,w,h,touch,mapTime,radarBottom);if(hasCover(activeMap)&&me.wallContact){ctx.fillStyle='#ffb566';ctx.fillText(activeMap==='carrier'?'CONTATTO SCAFO · CORREGGI ROTTA':'OSTACOLO · CORREGGI ROTTA',w/2,90)}else if(activeMap==='space'&&(Math.hypot(me.pos[0],me.pos[2])>ARENA-70||Math.abs(me.pos[1])>SPACE_ALTITUDE-70)){ctx.fillStyle='#ffb566';ctx.fillText('LIMITE ARENA · INVERTI ROTTA',w/2,90)}if(hitFlash>0){ctx.strokeStyle=`rgba(255,87,64,${hitFlash*2.7})`;ctx.lineWidth=12;ctx.strokeRect(0,0,w,h)}}
 // Actual incoming missile targets and projected hazard crossing time, not generic enemy proximity.
 let hazardWarningAt=-Infinity;
 function drawThreats(me,players,shots,hazards,v,active){

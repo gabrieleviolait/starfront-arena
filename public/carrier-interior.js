@@ -1,8 +1,9 @@
 import {WALLS,wallQuad,PASSAGES,CHAMBERS} from './maps.js';
+import {CARGO_ROOT,CARGO_MOUTHS,CARGO_MOUTH_HEIGHT} from './carrier-cargo.js';
 // Client-only decoration. All surfaces are flush with the collision hull.
 // Continuous world-coordinate bands clip against the exposed wall rectangles;
 // no decorative polygons cross a tunnel mouth.
-export const INTERIOR={shell:[],trim:[],staticLights:[],flowX:[],flowZ:[]};
+export const INTERIOR={shell:[],trim:[],staticLights:[],flowX:[],flowZ:[],window:[]};
 export const FLOW_PERIOD=48,FLOW_SPEED=19;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function flowIntensity(position,time){const phase=((position-time*FLOW_SPEED)%FLOW_PERIOD+FLOW_PERIOD)%FLOW_PERIOD;const s=clamp(1-Math.abs(phase-24)/11,0,1);return .22+.78*s*s*(3-2*s)}
@@ -13,6 +14,9 @@ const palette={
  'bow-port':[.42,.34,.26],'bow-starboard':[.28,.41,.38],
  'upper-command':[.30,.37,.50],'upper-observation':[.32,.32,.47],
  'central-shaft':[.42,.35,.26],'forward-shaft':[.42,.35,.26],
+ 'lower-aft-shaft':[.35,.27,.20],'lower-bow-shaft':[.30,.30,.34],
+ 'lower-engines':[.30,.24,.21],'lower-tunnel':[.18,.23,.27],'lower-command':[.21,.30,.40],
+ 'crown-shaft':[.21,.33,.41],
 };
 function surface(list,w,offset,axis,a0,a1,b0,b1,color){
  const other=axis===w.u?w.v:w.u;
@@ -25,6 +29,11 @@ function surface(list,w,offset,axis,a0,a1,b0,b1,color){
 function bands(w,axis,step,offset,width,fn){
  const lo=w.min[axis],hi=w.max[axis];for(let a=Math.floor((lo-offset)/step)*step+offset;a-width/2<hi;a+=step)if(a+width/2>lo)fn(a-width/2,a+width/2,a);
 }
+const command=CHAMBERS.find(room=>room.id==='lower-command');
+export const COMMAND_VIEW_Z=command.min[2];
+export const COMMAND_PLANET={pos:[-222,-136,-861],radius:82};
+export const COMMAND_MOON={pos:[-88,-96,-880],radius:22};
+
 for(const w of WALLS){
  const zone=zoneAt(w),floor=w.axis===1&&w.normal>0,ceiling=w.axis===1&&w.normal<0,base=palette[zone?.id]||[.30,.36,.41];
  const color=base.map(x=>x*(floor?.74:ceiling?1.08:1));
@@ -36,7 +45,8 @@ for(const w of WALLS){
    const y=(zone?.center[1]??0)+offset;
    surface(INTERIOR.trim,w,.018,h,lo,hi,y-1.6,y+1.6,[.085,.115,.15]);
    surface(INTERIOR.trim,w,.024,h,lo,hi,y-1.55,y-1.12,[.47,.53,.58]);
-   surface(INTERIOR[h===0?'flowX':'flowZ'],w,.035,h,lo,hi,y-.33,y+.33,[.14,.72,1]);
+   surface(INTERIOR[h===0?'flowX':'flowZ'],w,.035,h,lo,hi,y-.33,y+.33,
+    zone?.id==='lower-engines'?[1,.34,.11]:[.14,.72,1]);
   }
   if(zone?.id.endsWith('-shaft')){
    bands(w,h,24,0,.8,(a,b)=>surface(INTERIOR.staticLights,w,.036,h,a,b,w.min[1],w.max[1],[.96,.62,.22]));
@@ -51,6 +61,30 @@ for(const w of WALLS){
   const y=zone?.min[1]??-32;
   surface(INTERIOR.trim,w,.015,h,lo,hi,y+1,y+7,[.13,.18,.22]);
   bands(w,h,88,22,6,(a,b)=>{surface(INTERIOR.staticLights,w,.036,h,a,b,y+3,y+3.45,[.92,.57,.21]);});
+  if(w.axis===0&&Math.abs(w.plane)===CARGO_ROOT){
+   const height=CARGO_MOUTH_HEIGHT,accent=w.plane<0?[.97,.59,.22]:[.22,.81,.94];
+   for(const [left,right] of CARGO_MOUTHS){
+    for(const [low,high] of [[-height-3,-height-1],[height+1,height+3]]){
+     surface(INTERIOR.staticLights,w,.036,2,left-3,right+3,low,high,accent);
+    }
+    for(const [a,b] of [[left-3,left-1],[right+1,right+3]]){
+     surface(INTERIOR.staticLights,w,.036,2,a,b,-height,height,accent);
+    }
+   }
+  }
+  if(zone?.id==='lower-tunnel'){
+   bands(w,h,48,20,9,(a,b)=>{
+    surface(INTERIOR.trim,w,.028,h,a-.7,b+.7,-176,-166,[.10,.13,.16]);
+    surface(INTERIOR.staticLights,w,.036,h,a,b,-172,-170,[1,.51,.17]);
+   });
+  }
+  if(zone===command&&w.axis===2&&w.plane===COMMAND_VIEW_Z){
+   surface(INTERIOR.trim,w,.027,0,-286,-114,-189,-113,[.11,.16,.22]);
+   for(const [left,right] of [[-281,-250],[-247,-153],[-150,-119]]){
+    surface(INTERIOR.window,w,.036,0,left,right,-184,-118,[.03,.07,.15]);
+   }
+   surface(INTERIOR.staticLights,w,.036,0,-281,-119,-190,-189,[.19,.69,1]);
+  }
  }else{
   // Orient deck and ceiling tracks along the passage axis. Chambers use broad X lanes.
   const along=zone&&PASSAGES.includes(zone)&&zone.max[2]-zone.min[2]>zone.max[0]-zone.min[0]?2:0;

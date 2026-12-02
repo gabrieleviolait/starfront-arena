@@ -22,7 +22,7 @@ function solid(a,b,material,visible=()=>true){
  const faces=[...rings,a,b].map((face,i)=>{
   let normal=unit(cross(sub(face[1],face[0]),sub(face[2],face[0])));
   if(dot(normal,sub(face[0],center))<0){normal=mul(normal,-1);face=[face[1],face[0],...face.slice(2).reverse()];}
-  return {points:face,normal,d:dot(normal,face[0]),material:visible(i,a.length)};
+  return {points:face,normal,d:dot(normal,face[0]),visible:visible(i,a.length)};
  });
  return {...bounds(points),faces,material};
 }
@@ -129,10 +129,10 @@ function asteroid(seed,size,wide){
  const profile=Array.from({length:count},(_,i)=>{
   const angle=(i+(random()-.5)*.49)*Math.PI*2/count;
   const x=Math.cos(angle),y=Math.sin(angle)*.83;
-  const r=size*(.81+.28*random()),hole=size*(.31+.12*random());
+  const r=size*(.81+.28*random()),hole=size*(.34+.14*random());
   return {outer:[x*r*wide,y*r],inner:[x*hole*wide,y*hole]};
  });
- const rings=[[-.59,.78,-.13,.08],[-.31,1,.04,-.04],[.13,1.08,-.04,0],[.44,.88,.08,.03],[.65,.57,.16,-.02]]
+ const rings=[[-.59,.78,-.13,.08],[-.31,1,.04,-.04],[.13,1.08,-.04,0],[.44,.88,.08,.03],[.65,.62,.105,-.02]]
   .map(([z,s,dx,dy])=>profile.map(({inner,outer})=>[inner,outer].map(([x,y])=>[x*s+dx*size,y*s+dy*size,z*size])));
  for(let j=1;j<rings.length;j++)for(let i=0;i<count;i++){
   const next=(i+1)%count;
@@ -154,7 +154,7 @@ function landmark(type,origin,[yaw,pitch,roll],parts){
 }
 
 export const SPACE_OBSTACLES=[
- landmark('ship',[302,26,-604],[.65,.15,-.24],ship(false)),
+ landmark('ship',[302,62,-604],[.65,.15,-.24],ship(false)),
  landmark('ship',[-868,-173,-311],[-.94,-.11,.25],ship(true)),
  landmark('station',[193,-152,668],[.18,.32,.37],station(false)),
  landmark('station',[727,228,-409],[-.48,-.42,-.45],station(true)),
@@ -170,7 +170,7 @@ function clipsBox({min,max},a,b,r){
 
 // Clip against each convex piece. The ring wedges leave the tunnel unfilled.
 export function spaceObstacleTrace(a,b,r=0){
- let t=1,normal=null;
+ let t=1,normal=null,obstacle=null;
  for(const shape of SPACE_OBSTACLES){
   if(!clipsBox(shape,a,b,r*2))continue;
   const start=rotate(shape.axes,sub(a,shape.origin)),end=rotate(shape.axes,sub(b,shape.origin));
@@ -190,11 +190,13 @@ export function spaceObstacleTrace(a,b,r=0){
    }
    if(enter>=exit)continue;
    t=enter;
-   normal=face?spaceLocalPoint({...shape,origin:[0,0,0]},face):null;
-   if(!t)return {t,normal};
+   obstacle=shape;
+   const {r:right,u:up,f}=shape.axes;
+   normal=face?right.map((x,i)=>x*face[0]+up[i]*face[1]+f[i]*face[2]):null;
+   if(!t)return {t,normal,obstacle};
   }
  }
- return {t,normal};
+ return {t,normal,obstacle};
 }
 
 export function spaceObstacleHit(a,b,r=0){return spaceObstacleTrace(a,b,r).t;}

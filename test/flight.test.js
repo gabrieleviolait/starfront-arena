@@ -19,7 +19,9 @@ test('expanded arena and local altitude limits',()=>{
  assert.deepEqual(altitudeLimits('carrier',[60,150,0],4.5),[98.5,199.5]);
  assert.deepEqual(altitudeLimits('carrier',[60,0,0],4.5),[-60.5,60.5]);
  assert.deepEqual(altitudeLimits('carrier',[0,80,-200],4.5),[-27.5,199.5]);
- assert.deepEqual(altitudeLimits('carrier',[0,80,0],4.5),[-60.5,199.5]);
+ const [shaftFloor,domeRoof]=altitudeLimits('carrier',[0,80,0],4.5);
+ assert.equal(shaftFloor,-60.5);
+ assert.ok(domeRoof>450);
 });
 test('forward only: brake to minimum, no reverse thrust or obsolete axes',()=>{const p=spawn(makeWorld(),'a','A','assault');Object.assign(p,{pos:[0,0,0],vel:[0,0,0],yaw:0,pitch:0,roll:0});for(let i=0;i<20;i++)drive(p,{...neutral(),strafe:1,lift:1,roll:1,throttle:1},.05);assert.equal(p.vel[0],0);assert.equal(p.vel[1],0);assert.equal(p.roll,0);for(let i=0;i<80;i++){drive(p,{...neutral(),throttle:-1,boost:true},.05);assert.ok(dot(p.vel,basis(p.yaw,p.pitch).f)>=-1e-9)}assert.ok(Math.abs(length(p.vel)-SHIPS.assault.minSpeed)<.01);const pos=[...p.pos];for(let i=0;i<20;i++)drive(p,{...neutral(),throttle:-1},.05);assert.ok(p.pos[2]<pos[2]-8);for(let i=0;i<20;i++)drive(p,{...neutral(),yaw:.4,pitch:.4,throttle:1},.05);assert.ok(p.pos[0]>0&&p.pos[1]>0&&p.roll<0)});
 test('freehand cursor dead zone, direction, saturation and time-independent response',()=>{assert.equal(mouseAxes(2,2,100)[0],0);const aim=mouseAxes(80,-80,100);assert.ok(aim[0]>0&&aim[1]>0&&Math.hypot(...aim)<=1+1e-9);let a=[0,0],b=[0,0];for(let i=0;i<60;i++)a=smoothAxes(a,aim,1/60);for(let i=0;i<30;i++)b=smoothAxes(b,aim,1/30);assert.ok(Math.abs(a[0]-b[0])<1e-8);assert.ok(a[0]>.6)});

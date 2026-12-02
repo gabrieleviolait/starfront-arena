@@ -7,8 +7,11 @@ test('global navigation uses actual map coordinates and fixed north',()=>{
  assert.equal(globalPoint([0,30,0],'space',124)[0],62);
  assert.equal(globalPoint([SPACE_RADIUS,0,0],'space',124)[0],119);
  assert.equal(globalPoint([0,0,-SPACE_RADIUS],'space',124)[1],5);
- assert.equal(globalPoint(CARRIER_BOUNDS.min,'carrier',124)[1],5);
- assert.equal(globalPoint(CARRIER_BOUNDS.max,'carrier',124)[1],119);
+ assert.equal(globalPoint(CARRIER_BOUNDS.min,'carrier',124)[0],5);
+ assert.equal(globalPoint(CARRIER_BOUNDS.max,'carrier',124)[0],119);
+ const [,bow]=globalPoint(CARRIER_BOUNDS.min,'carrier',124);
+ const [,stern]=globalPoint(CARRIER_BOUNDS.max,'carrier',124);
+ assert.ok(bow>5&&bow<62&&stern>62&&stern<119);
  assert.deepEqual(globalPoint(CARRIER_BOUNDS.center,'carrier',124),[62,62]);
  for(const [w,h,touch] of [[1440,900,false],[1024,600,false],[390,844,true],[320,480,true]]){
   const p=navigationLayout(w,h,touch);
