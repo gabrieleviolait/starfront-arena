@@ -3,7 +3,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=3';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=2';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=43;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=44;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:96,boost:182,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:90,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -95,7 +95,7 @@ export function spawn(w,id,name,ship='assault',bot=false,livery='base',slot=w.pl
   const p={id,name:cleanName(name),ship,livery:cleanLivery(livery),bot,map:w.map,roll:0,bank:0,bankRate:0,
     hp:s.hp,shield:s.shield,energy:100,kills:0,assists:0,deaths:0,dead:0,protect:2,cd:0,missileCd:0,rollCd:0,
     rollRequested:false,stopped:false,damageAgo:99,input:neutral(),lastInput:w.time,seq:0,lockId:null,lockTime:0,
-    wallReleaseTime:0,wallReleaseNormal:null,hpCd:0,shieldCd:0,hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0};
+    wallReleaseTime:0,wallReleaseNormal:null,hpCd:0,shieldCd:0,hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0,gravityFactor:1};
   placePilot(w,p,slot);
   w.players.set(id,p);
   return p;
@@ -217,15 +217,23 @@ export function updateBank(p,i,dt,time=0){
  }
 }
 // Arcade atmospheric flight: thrust balances gravity/drag along the flight axis.
-export const CLIMB_LOSS=.25, DIVE_GAIN=.30;
+export const CLIMB_LOSS=.25, DIVE_GAIN=.30, GRAVITY_RESPONSE=4.2;
 export const hasAtmosphericFlight=map=>map==='city'||map==='arctic'||map==='jungle'||map==='egypt';
 export function gravitySpeedFactor(map,forwardY){
  if(!hasAtmosphericFlight(map))return 1;
  const y=clamp(forwardY,-1,1);
  return 1-y*(y>=0?CLIMB_LOSS:DIVE_GAIN);
 }
-export function drive(p,i,dt,time=0){const s=SHIPS[p.ship];if(p.stopped&&(i.resumeFlight||i.throttle>.35||i.boost))p.stopped=false;if(!p.stopped)updateBank(p,i,dt,time);let b=basis(p.yaw,p.pitch,p.roll);if(p.anchored){p.vel=[0,0,0];p.boosting=false;return b}const cooling=(p.boostOverheat||0)>1e-8;p.boostOverheat=Math.max(0,(p.boostOverheat||0)-dt);if(p.boostOverheat<1e-8)p.boostOverheat=0;let boost=!p.stopped&&i.boost&&!cooling&&p.energy>0&&i.throttle>-.45;p.energy=clamp(p.energy+(boost?-BOOST_DRAIN:BOOST_RECHARGE)*dt,0,100);if(boost&&p.energy<=1e-8){p.energy=0;p.boostOverheat=BOOST_OVERHEAT;boost=false}p.boostLocked=p.boostOverheat>0;p.boosting=boost;const throttle=clamp(.32+i.throttle*.68,0,1),blendTarget=boost?1:0;let blend=clamp(p.boostBlend||0,0,1);blend+=(blendTarget-blend)*(1-Math.exp(-dt*(boost?5.5:2.7)));if(blend<.001)blend=0;p.boostBlend=blend;
+// Time-based low-pass filter: identical response for server ticks and render frames.
+export function smoothGravityFactor(map,current,forwardY,dt){
+ if(!hasAtmosphericFlight(map))return 1;
+ const start=Number.isFinite(current)?clamp(current,1-CLIMB_LOSS,1+DIVE_GAIN):1;
+ const target=gravitySpeedFactor(map,forwardY);
+ return start+(target-start)*(-Math.expm1(-Math.max(0,dt)*GRAVITY_RESPONSE));
+}
+export function drive(p,i,dt,time=0){const s=SHIPS[p.ship];if(p.stopped&&(i.resumeFlight||i.throttle>.35||i.boost))p.stopped=false;if(!p.stopped)updateBank(p,i,dt,time);let b=basis(p.yaw,p.pitch,p.roll);if(p.anchored){p.vel=[0,0,0];p.boosting=false;p.gravityFactor=1;return b}const cooling=(p.boostOverheat||0)>1e-8;p.boostOverheat=Math.max(0,(p.boostOverheat||0)-dt);if(p.boostOverheat<1e-8)p.boostOverheat=0;let boost=!p.stopped&&i.boost&&!cooling&&p.energy>0&&i.throttle>-.45;p.energy=clamp(p.energy+(boost?-BOOST_DRAIN:BOOST_RECHARGE)*dt,0,100);if(boost&&p.energy<=1e-8){p.energy=0;p.boostOverheat=BOOST_OVERHEAT;boost=false}p.boostLocked=p.boostOverheat>0;p.boosting=boost;const throttle=clamp(.32+i.throttle*.68,0,1),blendTarget=boost?1:0;let blend=clamp(p.boostBlend||0,0,1);blend+=(blendTarget-blend)*(1-Math.exp(-dt*(boost?5.5:2.7)));if(blend<.001)blend=0;p.boostBlend=blend;
 if(p.stopped){
+ p.gravityFactor=smoothGravityFactor(p.map,p.gravityFactor,0,dt);
  p.wallReleaseTime=0;p.wallReleaseNormal=null;
  p.vel=mul(p.vel,Math.exp(-dt*5.5));
  if(length(p.vel)<.5)p.vel=[0,0,0];
@@ -234,7 +242,7 @@ if(p.stopped){
  p.pos=moved.pos;p.vel=moved.vel;return b;
 }
 const normalSpeed=s.speed*throttle,boostSpeed=s.boost*Math.max(.85,throttle),targetSpeed=normalSpeed+(boostSpeed-normalSpeed)*blend;
-const gravityFactor=gravitySpeedFactor(p.map,b.f[1]);
+const gravityFactor=p.gravityFactor=smoothGravityFactor(p.map,p.gravityFactor,b.f[1],dt);
 // Keep level-flight stats exact. Dive acceleration builds through the existing
 // exponential engine response instead of injecting an instantaneous speed jump.
 const minimum=s.minSpeed*Math.min(1,gravityFactor);
@@ -367,7 +375,7 @@ function stepDestroyedShip(w,p,dt){
   placePilot(w,p,slot+p.deaths,true);
   Object.assign(p,{roll:0,bank:0,bankRate:0,rollCd:0,rollRequested:false,stopped:false,hp:s.hp,shield:s.shield,energy:100,
     protect:2,dead:0,cd:.4,missileCd:1.5,hpCd:0,shieldCd:0,hpFx:0,shieldFx:0,
-    hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0,
+    hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0,gravityFactor:1,
     impactCd:0,impactSpeed:0,lockId:null,lockTime:0,wallContact:false,wallReleaseTime:0,wallReleaseNormal:null});
   delete p.wreckGrounded;
   event(w,'spawn',{id:p.id});
@@ -677,7 +685,7 @@ export function step(w,dt=TICK){
   for(const id of evaded)event(w,'evade',{id});
   w.shots=w.shots.filter(s=>s.life>0);
   stepHazards(w,dt,previous,p=>SHIPS[p.ship].radius,(p,h)=>{p.shield=0;event(w,'hazardHit',{id:p.id,kind:h.kind,pos:[...p.pos]});kill(w,p,{name:h.kind==='comet'?'Cometa':'Meteorite',kills:0});});}
-export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target})=>({id,owner,pos,vel,missile,target}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
+export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target})=>({id,owner,pos,vel,missile,target}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
 
 const MATCH_MS=10*60*1000, INTERMISSION_MS=10*1000;
 const botNames=['Wraith','Orion','Echo','Nova','Spectre','Astra','Draco','Vega','Nyx','Atlas','Sirius','Lyra'];

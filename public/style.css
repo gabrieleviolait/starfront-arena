@@ -370,3 +370,52 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 
 .match-mode-control{touch-action:manipulation}.match-mode-control select{cursor:pointer;touch-action:manipulation}
 @media(max-width:900px){.hangar-orbit{height:clamp(280px,43vh,380px)}}
+
+/* Flight HUD refinement — no external fonts or full-screen blur. */
+#control-guide[hidden]{display:none!important}
+#control-toggle{justify-self:end;padding:4px 8px;min-height:23px;background:#07121c88;border:1px solid #6ab9d33d;border-radius:0;color:#c3e6f4;font:600 10px/1.3 monospace;letter-spacing:.045em}
+#control-toggle:hover,#control-toggle:focus-visible{background:#152c3bd9;border-color:var(--cyan)}
+#live-scoreboard{background:rgba(3,9,17,.14);padding:34px 12px 45px}
+#match-results{background:rgba(3,9,17,.30);padding:14px 12px 42px}
+#live-scoreboard .match-panel,#match-results .match-panel{
+ position:relative;width:min(100%,720px);max-height:100%;min-height:0;
+ padding:clamp(10px,2vh,20px);border:1px solid #7ccce675;border-radius:0;
+ background:linear-gradient(145deg,rgba(8,24,39,.85),rgba(4,12,23,.72) 58%,rgba(9,24,36,.83));
+ box-shadow:0 12px 40px #0005,inset 0 0 24px #57c5f00c;
+ text-shadow:0 1px 3px #0009;
+}
+#live-scoreboard .match-panel::before,#match-results .match-panel::before,
+#live-scoreboard .match-panel::after,#match-results .match-panel::after{
+ content:"";position:absolute;width:24px;height:12px;pointer-events:none;
+}
+.match-panel::before{left:-1px;top:-1px;border-top:2px solid #a6eaff;border-left:2px solid #a6eaff}
+.match-panel::after{right:-1px;bottom:-1px;border-bottom:2px solid #a6eaff;border-right:2px solid #a6eaff}
+.match-panel h2{font:800 clamp(16px,2.4vw,25px)/1.2 Orbitron,monospace;letter-spacing:.055em;text-transform:uppercase;color:#e3f7ff;margin:3px 0 7px}
+.score-mode{color:#8ac8df;font:650 10px/1.4 Orbitron,monospace;letter-spacing:.12em}
+.duel-banner[hidden]{display:none!important}
+.duel-banner{display:grid;grid-template-columns:1fr 40px 1fr;align-items:center;margin:2px 0 6px}
+.duel-team{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 10px;border-bottom:1px solid var(--team-color);color:var(--team-color);background:linear-gradient(90deg,rgba(69,142,208,.18),rgba(12,30,47,.15))}
+.duel-team[data-team=red]{background:linear-gradient(270deg,rgba(230,85,101,.18),rgba(38,15,24,.15));flex-direction:row-reverse}
+.duel-team span{font:650 clamp(8px,1.3vw,11px)/1.3 Orbitron,monospace;letter-spacing:.035em}
+.duel-team strong{font:800 clamp(18px,3vw,30px)/1.15 Orbitron,monospace;font-variant-numeric:tabular-nums}
+.duel-vs{font:700 11px Orbitron,monospace;text-align:center;color:#b5c6d6}
+.match-panel .score-rules{display:flex;flex-wrap:wrap;gap:5px 14px;margin:3px 0 8px;font:600 10px/1.4 monospace;color:#c4dbe8;letter-spacing:.045em}
+.score-rules span:nth-child(3){color:#e6a3a9}
+.match-panel .next-round{margin:0 0 5px}
+.match-table table{font:12px/1.2 monospace;background:rgba(5,13,23,.14)}
+.match-table thead th{background:#12283add;color:#b9e8fa;font:650 10px/1.2 Orbitron,monospace;letter-spacing:.025em;text-transform:uppercase;border-bottom-color:#5786a1a0}
+.match-table th,.match-table td{padding:5px 8px;border-bottom-color:#8bb9d026}
+.match-table tr:nth-child(even):not(.team-heading){background:#a5c9e708}
+.match-table tr.me{background:#61d6f426;color:#d9faff}
+.match-table .team-heading th{position:static;background:#10263abd;color:var(--team-color);border-top:1px solid var(--team-color);text-align:left;font:700 10px/1.2 Orbitron,monospace;letter-spacing:.08em;padding:6px 8px}
+.match-table .team-heading[data-team=red] th{background:#351b29b8}
+.match-table .score-points{font-weight:800;color:#ffd793}
+.match-table .me .score-points{color:#b4f4ff}
+.live-score-panel .score-release{margin:7px 0 0;color:#b8d5e5;font:600 10px/1.3 monospace;letter-spacing:.08em;text-transform:uppercase}
+#match-results[data-winner=blue] h2{color:#82caff}
+#match-results[data-winner=red] h2{color:#ff93a1}
+#match-clock{background:#07121bc2;border-radius:0}
+#match-time,#match-next,.team-count{font-family:Orbitron,monospace;font-variant-numeric:tabular-nums}
+@media(min-width:901px){#match-clock:has(#team-score:not([hidden]))~.cockpit #threat-alert{top:105px}}
+@media(max-height:650px){#live-scoreboard{padding:16px 8px 26px}.match-panel h2{font-size:16px;margin:2px 0 4px}.duel-banner{margin:1px 0 3px}.duel-team{padding:2px 7px}.duel-team strong{font-size:19px}.match-panel .score-rules{margin:2px 0 4px}.match-table td,.match-table th,#live-scoreboard .match-table td,#live-scoreboard .match-table th{padding:3px 5px;font-size:10px}.score-mode,.live-score-panel .score-release{font-size:9px}}
+@media(max-width:550px){.match-table th,.match-table td{padding:3px 4px;font-size:10px}.duel-banner{grid-template-columns:1fr 24px 1fr}.duel-team{padding:3px 5px}}
