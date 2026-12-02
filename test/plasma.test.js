@@ -6,7 +6,7 @@ test('all six classes have a compact idle plume and a longer boost plume',()=>{
  const idle=plasmaDimensions(ship,{speed:0,boost:0});
  const cruise=plasmaDimensions(ship,{speed:.5,boost:0});
  const boost=plasmaDimensions(ship,{speed:1,boost:1});
- assert.ok(idle.length>0&&idle.length<1&&idle.length<cruise.length&&cruise.length<boost.length&&boost.length<9);
+ assert.ok(idle.length>0&&idle.length<1.4&&idle.length<cruise.length&&cruise.length<boost.length&&boost.length<14);
  assert.ok(boost.radius>idle.radius);assert.ok(boost.color.every(x=>x>=0&&x<=1));
  }
  assert.ok(plasmaDimensions('heavy',{speed:1,boost:1},.64).length>plasmaDimensions('falcon',{speed:1,boost:1},.30).length);
@@ -16,7 +16,7 @@ test('boost transitions are monotonic, smooth and settle when released',()=>{
  assert.equal(plasmaState(cache,p,.016).boost,0);
  p.boostBlend=1;let prev=0;
  for(let i=0;i<60;i++){const s=plasmaState(cache,p,.016).boost;assert.ok(s>=prev&&s<1&&s-prev<.16);prev=s;}
- p.boostBlend=0;for(let i=0;i<120;i++){const s=plasmaState(cache,p,.016).boost;assert.ok(s<prev&&s>=0);prev=s;}assert.ok(prev<.001);
+ p.boostBlend=0;for(let i=0;i<150;i++){const s=plasmaState(cache,p,.016).boost;assert.ok(s<prev&&s>=0);prev=s;}assert.ok(prev<.001);
  prunePlasma(cache,[]);assert.equal(cache.size,0);
 });
 test('mesh is finite, tapered and contains an inner core and outer envelope',()=>{

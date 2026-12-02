@@ -15,7 +15,7 @@ export function plasmaState(cache,p,dt){
  const previous=cache.get(p.id),d=clamp(finite(dt,.016),0,.15);
  const state=previous&&previous.ship===p.ship?previous:{ship:p.ship,speed,boost};
  state.speed+=(speed-state.speed)*(1-Math.exp(-d*7));
- state.boost+=(boost-state.boost)*(1-Math.exp(-d*(boost>state.boost?10:5.5)));
+ state.boost+=(boost-state.boost)*(1-Math.exp(-d*(boost>state.boost?10:4.2)));
  cache.set(p.id,state);return state;
 }
 export function prunePlasma(cache,players){const ids=new Set(players.filter(p=>!p.dead).map(p=>p.id));for(const id of cache.keys())if(!ids.has(id))cache.delete(id)}
@@ -23,7 +23,7 @@ export function plasmaDimensions(ship,state,nozzle=.30){
  const profile=PLASMA_PROFILES[ship]||PLASMA_PROFILES.assault;
  const b=clamp(finite(state.boost),0,1),s=clamp(finite(state.speed),0,1.3),r=clamp(finite(nozzle,.30),.08,1.2);
  const boost=b*b*(3-2*b);
- return {radius:r*profile.width*(.84+.10*s+.29*boost),length:(.58+1.65*s+4.4*boost)*profile.length*Math.sqrt(r/.30),boost,speed:s,color:profile.color};
+ return {radius:r*profile.width*(.98+.16*s+.48*boost),length:(.88+2.30*s+6.80*boost)*profile.length*Math.sqrt(r/.30),boost,speed:s,color:profile.color};
 }
 // Axis is -Z. Concentric core and diffuse envelope share a single vertex buffer.
 export function plasmaGeometry(){
@@ -46,12 +46,12 @@ vec4 plasmaSurface(vec3 p,float layer,vec3 tint,vec3 N,vec3 V){
  float core=step(.5,layer);
  float pulse=.91+.09*sin(6.2831853*(t*2.7-phase*1.25));
  float shear=.91+.09*sin(6.2831853*(t*4.1-phase*1.75)+p.x*4.+p.y*2.);
- float fade=pow(max(0.,1.-t),mix(2.4,1.45,boost));
+ float fade=pow(max(0.,1.-t),mix(2.0,1.10,boost));
  float edge=pow(clamp(abs(dot(N,V)),0.,1.),.65);
  vec3 white=vec3(.86,.97,1.);
  vec3 electric=mix(tint,vec3(.10,.29,.96),smoothstep(.15,.95,t));
  vec3 col=mix(electric,white,core*(1.-smoothstep(.02,.58,t)));
- float alpha=fade*pulse*mix(.10+.09*edge,.43+.21*edge,core)*( .77+.12*cruise+.18*boost );
+ float alpha=fade*pulse*mix(.15+.12*edge,.52+.24*edge,core)*( .88+.14*cruise+.28*boost );
  alpha*=mix(shear,1.,core);
  return vec4(clamp(col,0.,1.),clamp(alpha,0.,.92));
 }
