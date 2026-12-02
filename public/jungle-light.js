@@ -1,3 +1,6 @@
+import {JUNGLE_STONE,TEMPLE_Z} from './jungle-map.js';
+import {templeTorches,torchLightGLSL} from './jungle-detail.js?v=2';
+const torchCode= torchLightGLSL(templeTorches(JUNGLE_STONE,TEMPLE_Z));
 const noiseSource=`
 float hash(vec2 p){
  vec3 q=fract(vec3(p.xyx)*.1031);
@@ -73,6 +76,12 @@ float canopyShadow(vec3 p){
  float edge=smoothstep(0.,.04,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
  return texture2D(uCanopyShadow,clamp(uv,0.,1.)).r*edge*(1.-smoothstep(110.,355.,p.y));
 }
+float torchGlow(vec3 p,vec3 flame,float direction){
+ vec3 delta=p-flame;
+ float dist=length(delta);
+ // Do not illuminate the far side of the supporting wall or other rooms.
+ return (1.-smoothstep(3.,29.,dist))*smoothstep(-2.05,-1.50,delta.x*direction)/(1.+dist*.046);
+}
 void main(){
  vec3 p=vPoint,n=normalize(vNormal),color=vColor;
  vec3 view=normalize(uEye-p);
@@ -126,12 +135,22 @@ void main(){
   float lane=mix(p.x,p.z,side);
   vec2 block=vec2((lane+mod(row,2.)*8.6)/17.2,p.y/8.5);
   block=mix(block,p.xz/17.2,horizontal);
-  vec2 f=fract(block),jitter=vec2(noise(vec2(lane,p.y)*.45))*.012;
-  float joint=smoothstep(.012,.065,min(min(f.x,1.-f.x),min(f.y,1.-f.y))+jitter.x);
-  float tint=.83+.24*hash(floor(block)+2.1);
+  // Irregular mortar joints and worn stone bevels, rather than a uniform black grid.
+  vec2 warp=vec2(noise(block*2.1),noise(block*2.4+7.))-.5;
+  vec2 cell=block+warp*.072;
+  vec2 f=fract(cell);
+  float edge=min(min(f.x,1.-f.x),min(f.y,1.-f.y));
+  float joint=smoothstep(.009,.042,edge);
+  float bevel=smoothstep(.025,.10,edge);
+  float tint=.87+.23*hash(floor(cell)+2.1);
   float lichen=smoothstep(.49,.74,.66*mottling+.34*noise(p.xz*.165+p.y*.14)+.13*max(n.y,0.));
-  color=mix(color*tint,vec3(.26,.35,.13),lichen*.76)*(.55+.45*joint);
-  color*=.82+.25*noise(p.xz*.54+p.y*.46);
+  vec3 limestone=mix(color*tint,vec3(.51,.48,.39),.28);
+  color=mix(limestone,vec3(.22,.29,.12),lichen*.60);
+  color=mix(color*.57,color,joint);
+  color*=.83+.17*bevel;
+  float edgeLight=(1.-bevel)*smoothstep(.15,.80,f.y)*joint;
+  color+=vec3(.095,.081,.052)*edgeLight;
+  color*=.86+.25*noise(p.xz*.54+p.y*.46);
   if(!uLow){
    vec2 surface=mix(vec2(lane,p.y),p.xz,horizontal);
    float erosion=noise(surface*.24),fissure=abs(noise(surface*.085+vec2(erosion*1.3,0.))-.5);
@@ -139,16 +158,37 @@ void main(){
    float pit=smoothstep(.71,.91,noise(surface*1.65));
    float moss=smoothstep(.51,.77,noise(surface*.11)*.72+.28*mottling+shadow*.17);
    color=mix(color,vec3(.17,.25,.085)*(.76+.42*erosion),moss*.62);
-   color*=1.-crack*.38-pit*.10;
+   float damp=noise(vec2(lane*.095,p.y*.015));
+   float stain=smoothstep(.52,.81,damp)*(.5+.5*noise(surface*.31));
+   float grain=noise(surface*2.6),grainX=noise((surface+vec2(.13,0.))*2.6),grainY=noise((surface+vec2(0.,.13))*2.6);
+   float relief=(grain-grainX)*.12+(grain-grainY)*.15;
+   color*=1.-crack*.26-pit*.12-stain*.19;
+   color*=1.+relief;
   }
  }else if(material<2.5){
   float bark=noise(p.xz*.37+p.y*.02)+.34*noise(p.xz*.86+p.y*.08);
-  float grain=abs(sin((p.x+p.z)*.58+noise(p.xz*.09+p.y*.025)*6.+p.y*.04));
-  float groove=1.-smoothstep(.04,.31,grain);
-  color*= (.59+bark*.47)*(1.-groove*(uLow?.13:.31));
-  color=mix(color,vec3(.22,.31,.11),mottling*max(n.y,0.)*.63);
- }else if(material<3.5){
+  float lane=mix(p.x,p.z,abs(n.x));
+  vec2 barkUV=vec2(lane*.39,p.y*.053);
+  float warp=noise(barkUV*.7)*3.9+noise(barkUV*1.9)*.8;
+  float grain=abs(sin(barkUV.x*2.7+warp));
+  float groove=1.-smoothstep(.04,.35,grain);
+  float fissure=(1.-smoothstep(.014,.075,abs(noise(barkUV*vec2(1.8,.58))-.5)));
+  float flakes=noise(vec2(lane*1.35,p.y*.23));
+  color*= (.70+bark*.38)*(1.-groove*(uLow?.12:.28)-fissure*.14);
+  color=mix(color,vec3(.31,.28,.20),smoothstep(.60,.91,flakes)*.28);
+  float rootMoss=(1.-smoothstep(-65.,15.,p.y))*smoothstep(.35,.68,mottling)*.75;
+  color=mix(color,vec3(.19,.27,.095),max(rootMoss,mottling*max(n.y,0.)*.50));
+ }else if(material<3.5||material>6.5){
   light=.60+.54*abs(dot(n,sun));
+  if(material>6.5){
+   // Porous leaf clusters on the crown shells; stable world-space cutouts,
+   // disabled at distance and in low quality to avoid aliasing.
+   float cluster=noise(p.xz*.33+p.y*vec2(.21,.17));
+   float fine=noise(p.xz*1.06+p.y*vec2(.74,-.62));
+   float nearMask=1.-smoothstep(140.,440.,length(p-uEye));
+   if(!uLow&&cluster*.69+fine*.31<.26*nearMask)discard;
+   color*=.67+.40*cluster+.15*fine;
+  }
   float foliage=noise(p.xz*.15+p.y*.13);
   float backlight=pow(max(0.,dot(normalize(uEye-p),-sun)),3.)*.25;
   color*=.70+.43*foliage;
@@ -163,18 +203,24 @@ void main(){
   float strata=noise(p.xz*.018+p.y*.015);
   float exposed=smoothstep(.59,.82,strata)*(1.-smoothstep(.28,.65,n.y));
   color=mix(color*(.72+.37*mottling),vec3(.39,.40,.32),exposed*.58);
+ }else if(material<5.5){
+  float patina=noise(p.xz*.51+p.y*.43);
+  float spec=pow(max(0.,dot(reflect(-sun,n),view)),32.);
+  color*=.77+.30*patina;
+  color+=vec3(.28,.20,.095)*spec*.20;
  }else{
   light=1.;
  }
  float inside=(1.-smoothstep(119.,165.,abs(p.x)))*(1.-smoothstep(113.,153.,abs(p.z+230.)))*(1.-smoothstep(-4.,20.,p.y));
  color*=light*mix(.84+.16*grove,.39,inside);
- if(material<3.5)color*=1.-shadow*(material<.5?.38:.31)*(1.-inside);
+ if(material<3.5||material>6.5)color*=1.-shadow*(material<.5?.38:.31)*(1.-inside);
  if(inside>0.){
-  float lamp=max(exp(-length(vec3(abs(p.x)-25.,p.y+27.,abs(p.z+230.)-56.))*.065),exp(-length(vec3(abs(p.x)-60.,p.y+24.,p.z+230.))*.05));
-  float flicker=.90+.064*sin(uTime*9.3)+.036*sin(uTime*15.3+p.z*.22);
-  color+=vec3(.57,.264,.063)*lamp*inside*flicker;
+  float lamp=0.;
+  ${torchCode}
+  float flicker=.92+.052*sin(uTime*9.3)+.028*sin(uTime*15.3+p.z*.22);
+  color+=vec3(.65,.32,.10)*lamp*inside*flicker;
  }
- if(material>5.5)color=(vColor+vec3(.27,.12,0.))*(.84+.16*sin(p.y+uTime*14.));
+ if(material>5.5&&material<6.5)color=(vColor+vec3(.18,.09,0.))*(.91+.09*sin(p.y+uTime*14.));
  float distanceToEye=length(p-uEye);
  float lowHaze=1.-smoothstep(-52.,95.,p.y);
  float mist=smoothstep(165.,6600.,distanceToEye)*.76+smoothstep(180.,1550.,distanceToEye)*.16;

@@ -30,3 +30,21 @@ test('jungle static batches contain finite geometry and near-detail groups',()=>
  assert.ok(triangles>10000&&triangles<750000,'triangles: '+triangles);
  const canvas=buildScene(false);assert.ok(canvas.length>1000&&canvas.length<100000);
 });
+
+import {JUNGLE_STONE} from '../public/jungle-map.js';
+import {templeTorches,torchLightGLSL,smoothTimberNormal} from '../public/jungle-detail.js';
+test('every torch is backed by physical stone and faces open gallery space',()=>{
+ const torches=templeTorches(JUNGLE_STONE,TEMPLE_Z);
+ assert.equal(torches.length,12);
+ const solid=p=>JUNGLE_STONE.some(({min,max})=>p.every((v,k)=>v>min[k]+.001&&v<max[k]-.001));
+ for(const {mount,normal,flame} of torches){
+  assert.ok(solid(mount.map((v,k)=>v-normal[k]*.35)));
+  assert.ok(!solid(flame));assert.ok(!solid(mount.map((v,k)=>v+normal[k]*.35)));
+  assert.ok(Math.abs(flame[0]-mount[0])<2);
+ }
+ assert.equal(torchLightGLSL(torches).split('torchGlow(').length-1,12);
+});
+test('smoothed timber normals are finite and unit length',()=>{
+ const n=smoothTimberNormal([2,4,0],[0,0,0],[0,8,0],[1,0,0]);
+ assert.ok(n.every(Number.isFinite));assert.ok(Math.abs(Math.hypot(...n)-1)<1e-8);assert.ok(n[0]>.99);
+});

@@ -1,6 +1,6 @@
 import {JUNGLE_FLOOR,JUNGLE_STONE,JUNGLE_WOOD,JUNGLE_CROWNS,TEMPLE_Z,jungleRandom,jungleRiver} from './jungle-map.js';
-import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=2';
-import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,ridgeProfile,groundDetailAllowed} from './jungle-detail.js?v=1';
+import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=3';
+import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,ridgeProfile,groundDetailAllowed,templeTorches,smoothTimberNormal} from './jungle-detail.js?v=2';
 
 const sun=JUNGLE_SUN;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -17,7 +17,7 @@ const green=[[.18,.34,.15],[.19,.41,.135],[.295,.48,.12],[.13,.37,.22],[.36,.50,
 export function buildScene(detailed){
  const random=jungleRandom(812031),batches=new Map(),faces=[];
  let detail=false;
- function face(points,color,material){
+ function face(points,color,material,normalAt=null){
   const normal=cross(sub(points[1],points[0]),sub(points[2],points[0]));
   const len=Math.hypot(...normal);
   if(len<.00001)return;
@@ -28,11 +28,11 @@ export function buildScene(detailed){
    const {vertices,min,max}=batches.get(key);
    for(const p of points)for(let i=0;i<3;i++){min[i]=Math.min(min[i],p[i]);max[i]=Math.max(max[i],p[i]);}
    for(let i=1;i<points.length-1;i++){
-    for(const p of [points[0],points[i],points[i+1]])vertices.push(...p,...n,...color,material);
+    for(const p of [points[0],points[i],points[i+1]])vertices.push(...p,...(normalAt?normalAt(p,n):n),...color,material);
    }
   }else{
    const center=points[0].map((_,i)=>points.reduce((s,p)=>s+p[i],0)/points.length);
-   const light=material===3?.67+.35*Math.abs(dot(n,sun)):.53+.50*Math.max(0,dot(n,sun));
+   const light=material===6?1:material===3||material===7?.67+.35*Math.abs(dot(n,sun)):.53+.50*Math.max(0,dot(n,sun));
    faces.push({points,n,center,fill:shade(color,light),material});
   }
  }
@@ -76,13 +76,27 @@ export function buildScene(detailed){
    }
   }
  }
- for(const side of [-1,1])for(const offset of [-56,56,0]){
-  const x=side*(offset?22.9:60),z=TEMPLE_Z+offset;
-  block([x-1.6,-40,z-1.8],[x+1.6,-30,z+1.8],[.37,.26,.13]);
-  block([x-2.1,-31,z-2.1],[x+2.1,-28.7,z+2.1],[.55,.37,.15],1);
-  for(let i=0;i<3;i++){
-   const a=i*tau/6,dx=Math.cos(a)*1.75,dz=Math.sin(a)*1.75;
-   face([[x-dx,-28.8,z-dz],[x+dx,-28.8,z+dz],[x+dx*.42,-26.2,z+dz*.42],[x-dx*.2,-23.9-i*.53,z-dz*.2]],[1,.53,.14],6);
+ // Wall-mounted bronze/iron sconces; no unsupported objects in the galleries.
+ for(const {mount,normal,flame} of templeTorches(JUNGLE_STONE,TEMPLE_Z)){
+  const [x,y,z]=mount,side=normal[0];
+  const cuboid=(a,b,y0,y1,z0,z1,color,material=5)=>block([Math.min(x+side*a,x+side*b),y+y0,z+z0],[Math.max(x+side*a,x+side*b),y+y1,z+z1],color,material);
+  cuboid(-.15,.12,-4.8,4.5,-1.15,1.15,[.25,.20,.12]);
+  cuboid(.05,1.65,-2.8,-1.9,-.42,.42,[.20,.17,.12]);
+  cuboid(1.2,2.1,-2.1,4.6,-.49,.49,[.29,.21,.115]);
+  const ring=(r,h)=>Array.from({length:8},(_,i)=>[flame[0]+Math.cos(i*tau/8)*r,y+h,z+Math.sin(i*tau/8)*r]);
+  const lo=ring(.63,3.8),hi=ring(1.02,5.8),rim=ring(1.12,6.1);
+  for(let i=0;i<8;i++){
+   const j=(i+1)%8;
+   face([lo[i],lo[j],hi[j],hi[i]],[.36,.27,.15],5);
+   face([hi[i],hi[j],rim[j],rim[i]],[.49,.35,.17],5);
+   face([rim[i],rim[j],[flame[0],y+5.9,z]],[.18,.10,.045],5);
+  }
+  for(const [radius,height,color] of [[.88,3.2,[1,.38,.065]],[.48,2.3,[1,.76,.21]]]){
+   const base=ring(radius,6.05),mid=ring(radius*.63,7.35),tip=[flame[0]+side*.19,y+6.05+height,z+.14];
+   for(let i=0;i<8;i++){
+    const j=(i+1)%8;
+    face([base[i],base[j],mid[j],mid[i]],color,6);face([mid[i],mid[j],tip],color,6);
+   }
   }
  }
  for(const {start,end,style,seed} of JUNGLE_WOOD){
@@ -93,7 +107,7 @@ export function buildScene(detailed){
   for(let i=0;i<start.length;i++){
    const j=(i+1)%start.length,base=shade(color,.79+.23*seed+.08*Math.cos(i*2.7));
    const panels=detailed&&style!=='vine'?barkPanels(start[i],start[j],end[j],end[i],ca,cb,seed,i):[[start[i],start[j],end[j],end[i]]];
-   for(let k=0;k<panels.length;k++)face(panels[k],shade(base,.92+.12*Math.sin(k*2.4+i+seed*8)),2);
+   for(let k=0;k<panels.length;k++)face(panels[k],shade(base,.94+.08*Math.sin(k*2.4+i+seed*8)),2,detailed&&style!=='vine'?(p,n)=>smoothTimberNormal(p,ca,cb,n):null);
   }
   if(style!=='vine'){face([...start].reverse(),color,2);face(end,color,2);}
  }
@@ -106,11 +120,12 @@ export function buildScene(detailed){
   });
   const hi=ring(0),lo=ring(1);
   const top=[p[0]+rx*.13,p[1]+ry,p[2]],base=[p[0],p[1]-ry*.55,p[2]-rz*.075];
+  const smooth=(q,n)=>{const a=[(q[0]-p[0])/rx,(q[1]-p[1])/ry,(q[2]-p[2])/rz],len=Math.hypot(...a)||1;return a.map((v,k)=>v/len*.77+n[k]*.23);};
   for(let i=0;i<sides;i++){
-   const j=(i+1)%sides,c=shade(color,.89+.18*random());
-   face([hi[j],hi[i],top],c,material);
-   face([lo[j],lo[i],hi[i],hi[j]],c,material);
-   face([lo[i],lo[j],base],shade(c,.77),material);
+   const j=(i+1)%sides,c=shade(color,.93+.12*random());
+   face([hi[j],hi[i],top],c,material,smooth);
+   face([lo[j],lo[i],hi[i],hi[j]],c,material,smooth);
+   face([lo[i],lo[j],base],shade(c,.84),material,smooth);
   }
  }
  function leaf(p,a,len,w,rise,color){
@@ -137,9 +152,17 @@ export function buildScene(detailed){
   }
   face([spine(.70),tip,spine(.83).map((v,i)=>i===1?v+.5:v)],color,3);
  }
+ // Thin terminal branches connect the visible lobes to the physical branch tips.
+ function twig(a,b,r,color){
+  const delta=sub(b,a),len=Math.hypot(...delta);if(len<.1)return;
+  const axis=delta.map(v=>v/len),raw=cross(axis,Math.abs(axis[1])>.9?[0,0,1]:[0,1,0]),u=raw.map(v=>v/Math.hypot(...raw)),v=cross(axis,u);
+  const ring=(p,r)=>Array.from({length:5},(_,i)=>p.map((x,k)=>x+r*(u[k]*Math.cos(i*tau/5)+v[k]*Math.sin(i*tau/5))));
+  const A=ring(a,r),B=ring(b,r*.20);
+  for(let i=0;i<5;i++)face([A[i],A[(i+1)%5],B[(i+1)%5],B[i]],color,2);
+ }
  for(const {p,r,seed} of JUNGLE_CROWNS){
   const palette=green[Math.floor(seed*green.length)];
-  dome(p,r,r*.44,r*.87,palette,3,seed,detailed?12:7);
+  dome(p,r*.88,r*.43,r*.77,palette,7,seed,detailed?12:7);
   if(!detailed)continue;
   detail=true;
   for(let i=0;i<6;i++){
@@ -147,8 +170,15 @@ export function buildScene(detailed){
    const dx=Math.cos(angle),dz=Math.sin(angle);
    const lobe=[p[0]+dx*r*.62,p[1]+(random()-.3)*r*.51,p[2]+dz*r*.60];
    const size=r*(.28+random()*.29);
-   dome(lobe,size,size*.54,size*.92,shade(palette,.84+random()*.35),3,random(),7);
-   for(let j=0;j<5;j++)leaf(lobe,angle+(random()-.5)*3.1,size*(.60+random()*.62),size*.16,size*.23,shade(palette,.83+random()*.31));
+   const fork=[p[0]+dx*r*.28,p[1]+r*.07,p[2]+dz*r*.28];
+   twig(p,fork,r*.036,[.28,.22,.13]);twig(fork,lobe,r*.026,[.30,.24,.14]);
+   dome(lobe,size*.94,size*.57,size*.88,shade(palette,.86+random()*.29),7,random(),9);
+   // Clusters of small folded blades around the canopy silhouette, rather than a few oversized flat leaves.
+   for(let j=0;j<7;j++){
+    const a=angle+(random()-.5)*3.6,k=size*(.35+random()*.38);
+    const root=[lobe[0]+Math.cos(a)*size*.43,lobe[1]+(random()-.35)*size*.38,lobe[2]+Math.sin(a)*size*.43];
+    leaf(root,a,k,k*.23,k*.30,shade(palette,.86+random()*.31));
+   }
   }
   // Palm-like crowns on a subset of existing trees, with no new solid trunks.
   if(seed<.19)for(let i=0;i<6;i++)frond(p,i*tau/6+seed*9,r*.68,palette);

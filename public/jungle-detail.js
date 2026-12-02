@@ -42,3 +42,29 @@ export function ridgeProfile(angle,seed){
 export function groundDetailAllowed(x,z,river,templeZ){
  return Math.abs(x-river(z))>69&&!(Math.abs(x)<185&&Math.abs(z-templeZ)<185)&&!(Math.abs(x)<42&&z>-440&&z<760);
 }
+
+// All fixtures derive from actual exposed temple wall coordinates, not arbitrary
+// points in the flight volume. The mount sits just inside stone, flame faces aisle.
+export function templeTorches(stones,templeZ){
+ const solid=p=>stones.some(({min,max})=>p.every((v,k)=>v>min[k]+.001&&v<max[k]-.001));
+ const out=[];
+ for(const side of [-1,1])for(const [wall,offset] of [[26,-126],[26,-86],[26,86],[26,126],[66,-40],[66,40]]){
+  const mount=[side*wall,-36,templeZ+offset],normal=[-side,0,0];
+  const at=(depth,y=0)=>mount.map((v,k)=>v+normal[k]*depth+(k===1?y:0));
+  if(!solid(at(-.35))||solid(at(.35))||solid(at(2.0,7)))continue;
+  out.push({mount,normal,flame:at(1.7,7)});
+ }
+ return out;
+}
+export function torchLightGLSL(torches){
+ // Analytic local lights, limited to the wall-facing half-space and nearby surface.
+ const f=v=>Number(v).toFixed(3);
+ return torches.map(({flame,normal})=>'lamp=max(lamp,torchGlow(p,vec3('+flame.map(f).join(',')+'),'+f(normal[0])+'));').join('\n ');
+}
+export function smoothTimberNormal(p,a,b,faceNormal){
+ const axis=b.map((v,i)=>v-a[i]),d=axis.reduce((s,v)=>s+v*v,0)||1;
+ const t=clamp(p.reduce((s,v,i)=>s+(v-a[i])*axis[i],0)/d,0,1);
+ const r=p.map((v,i)=>v-a[i]-axis[i]*t),len=Math.hypot(...r)||1;
+ const n=r.map((v,i)=>v/len*.72+faceNormal[i]*.28),nl=Math.hypot(...n)||1;
+ return n.map(v=>v/nl);
+}
