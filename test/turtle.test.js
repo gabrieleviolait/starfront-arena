@@ -33,8 +33,8 @@ test('Turtle mesh is bigger in all axes and uses six matching nozzles, lights an
  assert.equal(shipLamps('turtle','procedural').length,4);assert.equal(shipLamps('turtle','canvas').length,4);
  assert.ok(shieldEnvelope('turtle').every((v,k)=>v>shieldEnvelope('heavy')[k]));
 });
-test('four authoritative laser bolts share damage and converge on the centered target',()=>{
- const w=makeWorld();w.disableHazards=true;const a=spawn(w,'a','A','turtle'),b=spawn(w,'b','B','assault');
+test('four parallel authoritative laser bolts share damage and hit a centered heavy target',()=>{
+ const w=makeWorld();w.disableHazards=true;const a=spawn(w,'a','A','turtle'),b=spawn(w,'b','B','heavy');
  Object.assign(a,{pos:[0,0,0],yaw:0,pitch:0,roll:0,anchored:true,protect:0});
  Object.assign(b,{pos:[0,-.759,-150],anchored:true,protect:0});
  const origins=turtleMuzzleOrigins(a,basis(0,0,0));
@@ -43,7 +43,7 @@ test('four authoritative laser bolts share damage and converge on the centered t
  assert.ok(origins.every(p=>Math.abs(p[0])>3));
  setInput(w,a,{});
  for(let i=0;i<12;i++)step(w,TICK);
- assert.equal(b.shield,SHIPS.assault.shield-52);
+ assert.equal(b.shield,SHIPS.heavy.shield-52);
  assert.equal(snapshot(w).players.find(p=>p.id==='a').ship,'turtle');
 });
 test('super-heavy spawn is safe across all six maps and all twelve slots',()=>{

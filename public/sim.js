@@ -1,3 +1,4 @@
+import {LASER_MUZZLES} from './laser-mounts.js?v=1';
 import {missileMounts} from './missile-mounts.js?v=1';
 import {TURTLE_RADIUS,TURTLE_MUZZLES} from './turtle-spec.js?v=1';
 import {cleanLivery} from './ship-liveries.js?v=2';
@@ -5,7 +6,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=4';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=2';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=46;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=47;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:96,boost:182,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:90,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -584,7 +585,8 @@ export function findLock(players,p,b=basis(p.yaw,p.pitch,p.roll),time=0){
  return current&&best.alignment-current.alignment<=.00035?current.q:best.q;
 }
 export const weaponOrigin=(p,b)=>add(add(p.pos,mul(b.f,p.ship==='turtle'?5.4:4.8)),mul(b.u,p.ship==='turtle'?-.759:-.2));
-export const turtleMuzzleOrigins=(p,b)=>TURTLE_MUZZLES.map(([x,y,z])=>add(p.pos,add(add(mul(b.r,x),mul(b.u,y)),mul(b.f,z))));
+export const laserMuzzleOrigins=(p,b=basis(p.yaw,p.pitch,shipRoll(p)))=>LASER_MUZZLES[p.ship].map(([x,y,z])=>add(p.pos,add(add(mul(b.r,x),mul(b.u,y)),mul(b.f,z))));
+export const turtleMuzzleOrigins=(p,b)=>laserMuzzleOrigins(p,b);
 
 function shotTarget(players,owner,origin,segment,limit,shot,previous,tickFraction=1,time=0,team=null){
   let target=null, fraction=Infinity;
@@ -608,16 +610,19 @@ function shotTarget(players,owner,origin,segment,limit,shot,previous,tickFractio
   return {target,fraction:Math.min(fraction,limit)};
 }
 
-export function laserAim(p,players,b=basis(p.yaw,p.pitch,p.roll),time=0){
-  const origin=weaponOrigin(p,b);
-  if(!mapLineClear(p.map,p.pos,origin,time)){
+export function laserAim(p,players,b=basis(p.yaw,p.pitch,shipRoll(p)),time=0){
+  const targets=[...players],segment=mul(b.f,ATTACK_RANGES[p.ship].laser);
+  const rays=laserMuzzleOrigins(p,basis(p.yaw,p.pitch,shipRoll(p))).map(origin=>{
+   if(!mapLineClear(p.map,p.pos,origin,time)){
     const fraction=mapWallHit(p.map,p.pos,origin,time);
-    return {origin,pos:add(p.pos,mul(sub(origin,p.pos),fraction)),wall:true,target:null};
-  }
-  const segment=mul(b.f,ATTACK_RANGES[p.ship].laser);
-  const wall=mapWallHit(p.map,origin,add(origin,segment),time);
-  const {target,fraction}=shotTarget(players,p.id,origin,segment,wall,null,null,1,time,p.team);
-  return {origin,pos:add(origin,mul(segment,fraction)),wall:!target&&wall<1,target};
+    return {origin,pos:add(p.pos,mul(sub(origin,p.pos),fraction)),wall:true,target:null,fraction:0};
+   }
+   const wall=mapWallHit(p.map,origin,add(origin,segment),time);
+   const {target,fraction}=shotTarget(targets,p.id,origin,segment,wall,null,null,1,time,p.team);
+   return {origin,pos:add(origin,mul(segment,fraction)),wall:!target&&wall<1,target,fraction};
+  });
+  const hit=rays.filter(x=>x.target).sort((a,b)=>a.fraction-b.fraction)[0];
+  return {...(hit??rays.find(x=>!x.wall)??rays[0]),rays};
 }
 
 export function missileLaunchOrigins(p,b){
@@ -625,29 +630,27 @@ export function missileLaunchOrigins(p,b){
 }
 function shoot(w,p,b,missile,target=null){
   const ship=SHIPS[p.ship],origin=weaponOrigin(p,b);
-  const multi=p.ship==='turtle'&&!missile;
+  const gunBasis=basis(p.yaw,p.pitch,shipRoll(p));
   const launches=missile?missileLaunchOrigins(p,b):null;
-  const origins=missile?launches.map(x=>x.pos):multi?turtleMuzzleOrigins(p,b):[origin];
+  const origins=missile?launches.map(x=>x.pos):laserMuzzleOrigins(p,gunBasis);
   const clear=origins.map(pos=>!hasCover(w.map)||mapLineClear(w.map,p.pos,pos,w.time));
   // One obstructed wing cannot suppress the other wing's missile.
-  if(missile?!clear.some(Boolean):!clear.every(Boolean))return false;
+  if(!clear.some(Boolean))return false;
 
   const speed=missile?MISSILE_RULES.launchSpeed:LASER_SPEED;
   const life=missile?MISSILE_RULES.life:ATTACK_RANGES[p.ship].laser/speed;
-  const damages=missile?[Math.ceil(ship.missileDamage/2),Math.floor(ship.missileDamage/2)]:multi?origins.map((_,i)=>Math.floor(ship.damage/origins.length)+(i<ship.damage%origins.length?1:0)):[ship.damage];
-  const sight=multi?laserAim(p,w.players.values(),b,w.time):null;
-  const aim=multi?add(origin,mul(b.f,sight.target?Math.max(14,dot(sub(sight.target.pos,origin),b.f)):ATTACK_RANGES[p.ship].laser)):null;
+  const damages=missile?[Math.ceil(ship.missileDamage/2),Math.floor(ship.missileDamage/2)]:origins.map(()=>ship.damage/origins.length);
   origins.forEach((pos,i)=>{
     const side=launches?.[i].side;
     if(!clear[i]){
       const fraction=mapWallHit(w.map,p.pos,pos,w.time);
-      event(w,'wallhit',{pos:add(p.pos,mul(sub(pos,p.pos),fraction)),missile:true,side,owner:p.id});
+      event(w,'wallhit',{pos:add(p.pos,mul(sub(pos,p.pos),fraction)),missile,side,owner:p.id});
       return;
     }
-    const dir=missile?unit(add(b.f,add(mul(b.r,side*.075),mul(b.u,-.025)))):multi?unit(sub(aim,pos)):b.f;
+    const dir=missile?unit(add(b.f,add(mul(b.r,side*.075),mul(b.u,-.025)))):gunBasis.f;
     w.shots.push({id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(dir,speed),life,damage:damages[i],missile,target:target?.id||null,speed,...(missile?{side,launchRemaining:.05,lost:0}:{})});
   });
-  const excess=w.shots.length-350;
+  const excess=w.shots.length-900;
   if(excess>0)w.shots.splice(0,excess);
   event(w,'fire',{id:p.id,missile,target:target?.id||null,pos:[...p.pos]});
   return true;

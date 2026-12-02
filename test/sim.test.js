@@ -91,9 +91,9 @@ test('laser reticle follows the fired bolt and clips against carrier walls',()=>
   const blocked=laserAim(pilot,carrier.players.values());
   assert.equal(blocked.wall,true);
   assert.equal(blocked.target,null);
-  assert.ok(length(sub(blocked.pos,[0,-.2,-80]))<1e-8);
+  assert.ok(Math.abs(blocked.pos[2]+80)<1e-8);
 
-  pilot.pos=[-200,0,-285.5];
+  pilot.pos=[-200,0,-289.5];
   const blockedMuzzle=laserAim(pilot,carrier.players.values());
   assert.equal(blockedMuzzle.wall,true);
   assert.equal(blockedMuzzle.pos[2],-290);

@@ -275,3 +275,6 @@ Eighth class, original Titan-derived super-heavy geometry with Sentinel-style do
 Eight class-specific symmetric hardpoints; each missile has its own launch path, ID, seeker, finite turning, collision and half-salvo damage. A blocked launch side does not cancel the clear side. Brief outward clearance before homing; 75° seeker half-angle. Longer mesh and exhaust plus bounded persistent trajectory smoke (thin in space, denser on atmospheric maps), shared by WebGL and Canvas. Cooldown and total damage unchanged.
 
 Wing divergence lasts one 20 Hz tick before guidance. Each missile may slow down independently during a sharp terminal turn. Regression tests cover blocked hardpoints and separate in-flight wall/enemy impacts.
+
+### Parallel laser batteries (protocol 47)
+Every class fires from its physical muzzle positions, two parallel bolts (four for Titan and Turtle), independent obstruction/hit tests, unchanged total salvo damage and cadence. Fractional per-barrel damage preserves symmetry. Shared muzzle coordinates match imported and fallback cannon layouts, with Sentinel scale and rendered bank accounted for. Laser aim checks each actual ray rather than the old center-only beam; wide batteries may partially miss narrow targets. Projectile budget increased to 900 for additional simultaneous bolts.
