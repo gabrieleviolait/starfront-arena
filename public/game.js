@@ -13,7 +13,7 @@ import {laserSightStatus} from './laser-sight.js?v=17';
 import {setupShipRadar} from './ship-radar.js?v=15';
 import {createTutorial} from './tutorial.js?v=21';
 import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js?v=3';
-import {createRenderer} from './render.js?v=50';import {SERVER_URL} from './config.js';
+import {createRenderer} from './render.js?v=51';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {advanceParticles,deckBurst,destructionBurst,sparks} from './ship-destruction.js';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}

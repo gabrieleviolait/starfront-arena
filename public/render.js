@@ -148,7 +148,7 @@ if(uKind==18.){
   return;
  }
  // Tapered, view-facing dust/ion ribbons. Local y runs from tail (-1) to nucleus (+1).
- if(uKind==23.||uKind==24.){
+ if(uKind==23.||uKind==31.){
   float along=clamp((vLocal.y+1.)*.5,0.,1.);
   float back=1.-along;
   float seed=uFx.y*19.;
@@ -160,9 +160,20 @@ if(uKind==18.){
   float envelope=(1.-smoothstep(.18,1.,across))*fade;
   float filament=.55+.45*sin(vLocal.x*26.+turbulence*6.+seed);
   float core=exp(-across*across*12.)*fade;
-  vec3 heat=mix(c,uKind==24.?vec3(.76,.94,1.):vec3(1.,.92,.68),core*.83);
+  vec3 heat=mix(c,uKind==31.?vec3(.91,.97,1.):vec3(1.,.92,.68),core*.83);
   float alpha=(envelope*(.35+.65*turbulence)*(.60+.40*filament)+core*.48)*uFx.x;
   gl_FragColor=vec4(heat,clamp(alpha,0.,1.));
+  return;
+ }
+ // Dedicated icy dust/halo shader; 24–26 belong to space structures, 27–30 to planets.
+ if(uKind==32.){
+  float r=length(vLocal.xy);
+  float cloud=fb(vec3(vLocal.xy*4.2,uFx.y*23.));
+  float edge=r*(.86+.25*cloud);
+  float haze=(1.-smoothstep(.06,.91,edge))*(1.-smoothstep(.72,1.,r));
+  float density=haze*(.45+.55*cloud);
+  vec3 ice=mix(c,vec3(.96,.985,1.),(1.-smoothstep(0.,.70,r))*.52);
+  gl_FragColor=vec4(ice,density*uFx.x);
   return;
  }
  if(uKind==19.||uKind==20.){
@@ -726,18 +737,27 @@ if(map==='space'){
    let lateral=cross(f,sub(eye,center));
    if(length(lateral)<.001)lateral=cross(f,Math.abs(f[1])<.9?[0,1,0]:[1,0,0]);
    const r=unit(lateral),ribbon={r,u:f,f:cross(r,f)},billboard={r:right,u:up,f:forward};
-   const width=h.radius*(comet?2.45:1.60),kind=comet?24:23;
-   gl.uniform2f(u.uFx,.56,h.seed);
-   draw(haloMesh,center,ribbon,[width,tail*.5,1],comet?[.12,.52,1.]:[1.,.19,.025],kind);
-   gl.uniform2f(u.uFx,.88,h.seed+.19);
-   draw(haloMesh,add(h.pos,mul(f,-tail*.36)),ribbon,[width*.36,tail*.36,1],comet?[.56,.86,1.]:[1.,.58,.15],kind);
-   if(comet&&quality>=.8){
-    gl.uniform2f(u.uFx,.30,h.seed+.43);
-    draw(haloMesh,add(center,mul(r,width*.38)),ribbon,[width*.83,tail*.5,1],[.25,.78,.96],24);
+   const width=h.radius*(comet?1.85:1.60),kind=comet?31:23;
+   gl.uniform2f(u.uFx,comet?.43:.56,h.seed);
+   draw(haloMesh,center,ribbon,[width,tail*.5,1],comet?[.19,.47,.86]:[1.,.19,.025],kind);
+   gl.uniform2f(u.uFx,comet?.67:.88,h.seed+.19);
+   draw(haloMesh,add(h.pos,mul(f,-tail*.36)),ribbon,[width*.36,tail*.36,1],comet?[.68,.88,1.]:[1.,.58,.15],kind);
+   if(comet){
+    // Overlapping soft ice-dust wisps follow the tail, not a second flat ribbon.
+    const puffs=quality<.8?5:10;
+    for(let j=puffs-1;j>=0;j--){
+     const q=(j+.5)/puffs,fade=Math.pow(1-q,1.45);
+     const drift=Math.sin(q*15+h.seed*31+t*.65)*width*(.12+q*.22);
+     const pos=add(add(h.pos,mul(f,-tail*q)),mul(r,drift));
+     const rad=h.radius*(.85+q*.85);
+     if(!visible(pos,rad*4))continue;
+     gl.uniform2f(u.uFx,.22*fade,h.seed+j*.137);
+     draw(haloMesh,pos,ribbon,[rad,Math.max(rad*1.6,tail/puffs*1.35),1],[.82,.91,1.],32);
+    }
    }
    if(visible(h.pos,h.radius*3)){
     gl.uniform2f(u.uFx,comet?.56:.71,h.seed);
-    draw(haloMesh,h.pos,billboard,h.radius*(comet?2.7:1.8),comet?[.42,.78,1.]:[1.,.34,.065],20);
+    draw(haloMesh,h.pos,billboard,h.radius*(comet?2.7:1.8),comet?[.67,.88,1.]:[1.,.34,.065],comet?32:20);
    }
    const count=quality<.8?3:comet?7:6;
    for(let j=0;j<count;j++){
@@ -747,7 +767,7 @@ if(map==='space'){
     const radius=h.radius*(.10+.18*(1-phase));
     if(!visible(pos,radius*4))continue;
     gl.uniform2f(u.uFx,(1-phase)*.67,h.seed+j*.11);
-    draw(haloMesh,pos,ribbon,[radius,radius*(comet?2.8:4.2),1],comet?[.66,.92,1.]:[1.,.52,.12],20);
+    draw(haloMesh,pos,ribbon,[radius,radius*(comet?2.8:4.2),1],comet?[.84,.96,1.]:[1.,.52,.12],comet?32:20);
    }
   }
   gl.depthMask(true);gl.disable(gl.BLEND);
@@ -1365,19 +1385,25 @@ function drawParticles(particles,map,mapTime){
   if(Math.max(p.x,b.x)<-80||Math.min(p.x,b.x)>width+80||Math.max(p.y,b.y)<-80||Math.min(p.y,b.y)>height+80)continue;
   const fade=Math.pow(1-q,1.3),dx=b.x-p.x,dy=b.y-p.y,mag=Math.hypot(dx,dy)||1;
   for(let k=0;k<2;k++){
-   ctx.globalAlpha=fade*(k?.64:.20);
-   ctx.strokeStyle=comet?(k?'#b9efff':'#327cff'):(k?'#ffd596':'#ff521b');
+   ctx.globalAlpha=fade*(comet?(k?.38:.10):(k?.64:.20));
+   ctx.strokeStyle=comet?(k?'#e1f5ff':'#548cde'):(k?'#ffd596':'#ff521b');
    ctx.lineWidth=Math.max(.6,rr*(k?.32:1.55)*(1-q*.75));
    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(b.x,b.y);ctx.stroke();
   }
   const drift=Math.sin(q*24+h.seed*31+t*.9)*rr*q*.62;
-  ctx.globalAlpha=fade*.58;ctx.fillStyle=comet?'#9ce7ff':'#ffb055';
+  if(comet){
+   const x=p.x-dy/mag*drift,y=p.y+dx/mag*drift,rad=Math.max(1,rr*(.95+q*.7));
+   const mist=ctx.createRadialGradient(x,y,0,x,y,rad);
+   mist.addColorStop(0,'rgba(234,247,255,.62)');mist.addColorStop(.42,'rgba(186,221,255,.26)');mist.addColorStop(1,'rgba(186,221,255,0)');
+   ctx.globalAlpha=fade*.38;ctx.fillStyle=mist;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=fade*.58;ctx.fillStyle=comet?'#e2f5ff':'#ffb055';
   ctx.beginPath();ctx.arc(p.x-dy/mag*drift,p.y+dx/mag*drift,Math.max(.55,rr*.11*fade),0,Math.PI*2);ctx.fill();
  }
  if(a){
   const rr=Math.min(100,Math.max(1,h.radius*focal/a.z*height/2)),radius=rr*(comet?2.8:1.9);
   const g=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,radius);
-  g.addColorStop(0,comet?'#ddfaff':'#ffe3a3');g.addColorStop(.35,comet?'#5eaaff80':'#ff671780');g.addColorStop(1,'#00000000');
+  g.addColorStop(0,comet?'#ddfaff':'#ffe3a3');g.addColorStop(.35,comet?'#9bd8ff70':'#ff671780');g.addColorStop(1,'#00000000');
   ctx.globalAlpha=.72;ctx.fillStyle=g;ctx.beginPath();ctx.arc(a.x,a.y,radius,0,Math.PI*2);ctx.fill();
  }
  ctx.restore();
