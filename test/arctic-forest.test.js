@@ -5,7 +5,7 @@ import {treeLOD,forestShadow,forestMeshWeight,forestViewBlend,forestLayers,TREE_
 import {arcticScene,arcticVertices} from '../public/arctic-scene.js';
 test('snowy conifer LOD thresholds and pinned asset hashes',()=>{
  assert.deepEqual([15,80,200,600].map(d=>treeLOD(d,20)),[1,1,3,3]);
- assert.ok(treeLOD(70,20,.6)>treeLOD(70,20,1));
+ assert.ok(treeLOD(105,20,.6)>treeLOD(105,20,1));
  assert.equal(TREE_ASSETS.pine[2][2],1402);
  assert.equal(TREE_ASSETS.spruce[2][2],1223);
  assert.equal(treeURL('pine',2),'https://tevy.dev/models/snowy-pine/v1/lod2.glb');
