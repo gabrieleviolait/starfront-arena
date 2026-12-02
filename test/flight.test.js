@@ -31,7 +31,7 @@ test('all classes maintain minimum forward speed in free space even during susta
 test('all classes use faster minimum forward speeds',()=>{assert.deepEqual(
   Object.fromEntries(Object.entries(SHIPS).map(([type,ship])=>[type,ship.minSpeed])
   ),
-  {interceptor:30,assault:24,heavy:18,raptor:21,sentinel:20,falcon:27})
+  {interceptor:30,assault:24,heavy:18,raptor:21,sentinel:20,falcon:27,renegade:25})
 });
 
 test('laser sight marks targets within firing range and keeps the camera focused along the weapon axis',()=>{

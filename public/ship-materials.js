@@ -8,6 +8,7 @@ export const SHIP_MATERIALS=Object.freeze({
  heavy:{hull:[.35,.40,.45],finish:[.45,.78,.79],accent:[.62,.65,.38],detail:1},
  raptor:{hull:[.34,.345,.36],finish:[.235,.89,.95],accent:[.95,.055,.085],detail:1},
  sentinel:{hull:[.47,.53,.59],finish:[.35,.81,.88],accent:[.17,.54,.88],detail:1},
+ renegade:{hull:[.30,.34,.40],finish:[.28,.83,.88],accent:[.80,.13,.20],detail:1},
  falcon:{hull:[.63,.67,.70],finish:[.24,.86,.92],accent:[.76,.61,.27],detail:1}
 });
 // Negative red is reserved for fixed finishes and emissive details in the vertex colors.
@@ -166,4 +167,4 @@ export function canvasMetalColor(hex,normal,material,accent=false,camouflageColo
 }
 
 // Opaque tinted canopy shading, not a transparent interior or a new camera mode.
-export const COCKPIT_TINTS=Object.freeze({interceptor:[.10,.21,.33],assault:[.12,.24,.31],heavy:[.095,.19,.23],raptor:[.075,.13,.22],sentinel:[.12,.27,.39],falcon:[.18,.22,.25]});
+export const COCKPIT_TINTS=Object.freeze({interceptor:[.10,.21,.33],assault:[.12,.24,.31],heavy:[.095,.19,.23],raptor:[.075,.13,.22],sentinel:[.12,.27,.39],falcon:[.18,.22,.25],renegade:[.075,.13,.22]});

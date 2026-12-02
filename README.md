@@ -185,3 +185,6 @@ Raven and Falcon now use custom faceted lofted fighter meshes with swept bevelle
 
 ### Raptor — Crimson Strike
 Dedicated original strike-fighter mesh replaces the Raptor's imported CC0 hull in WebGL and Canvas. Angular needle nose, glazed canopy, solid swept wings, twin raised nacelles with aligned blue plasma, canted fins, integrated cannon receivers and recessed muzzles, red painted and emissive strips. Other classes and simulation unchanged. Total-black livery suppresses the decorative red emission.
+
+### 07 Renegade / Raptor triple exhaust (protocol 31)
+Renegade restores the former imported Raptor CC0 hull with reinforced connected cannon receivers, three original nozzles, class stencil 07, separate Raider flight profile (105 hull, 75 shield, 80/152 speed/boost, 1.95 turn, 27 laser / 0.25 s, 56 missile). The Crimson Strike Raptor retains its new original mesh and receives a central recessed engine integrated into the rear spine, for three total exhausts. Existing six class statistics unchanged. Update Worker and Pages together.

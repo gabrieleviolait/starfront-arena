@@ -4,7 +4,7 @@ import {loft} from './fuselage.js';
 import {GLASS_COLOR} from './cockpit.js';
 import {faceSource} from './hull-detail.js';
 const hull=[.48,.49,.51],panel=[.60,.60,.61],edge=[.79,.79,.80],dark=[.14,.15,.17],seal=[.075,.083,.095],red=[.78,.045,.055],led=[-6,0,0],steel=[-2,.66,0],bore=[-2,.105,0];
-export const RAPTOR_NOZZLES=Object.freeze([[-1.28,.24,-4.24,.49,.79],[1.28,.24,-4.24,.49,.79]].map(Object.freeze));
+export const RAPTOR_NOZZLES=Object.freeze([[0,.015,-4.36,.62,.95],[-1.28,.24,-4.24,.49,.79],[1.28,.24,-4.24,.49,.79]].map(Object.freeze));
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 function face(out,p,c,n){
@@ -83,6 +83,14 @@ export function raptorGeometry(){
  const out=[];
  // Angular central spine, needle nose and distinct shoulder armour.
  loft(out,[[-3.72,.80,.43,.015],[-2.92,1.02,.58,.02],[-1.62,1.12,.65,.015],[-.20,.91,.61,.02],[1.22,.68,.43,.025],[2.32,.42,.26,.01],[3.49,.20,.12,0],[4.70,.022,.021,0]],hull,{sides:12,exponent:.57});
+ // A central thrust chamber closes the previously flat tail. Its rear
+ // collar overlaps the nozzle body, while its forward section is buried
+ // in the original spine. No change to flight dimensions or thrust rules.
+ loft(out,[[-4.03,.47,.47,.015],[-3.73,.63,.53,.015],[-3.28,.71,.55,.015],[-2.81,.77,.57,.015]],hull,{sides:20,exponent:.84});
+ loft(out,[[-3.94,.52,.52,.015],[-3.84,.56,.54,.015]],steel,{sides:20,caps:false});
+ loft(out,[[-3.78,.65,.55,.015],[-3.68,.67,.56,.015]],dark,{sides:20,caps:false});
+ block(out,0,.49,-3.18,.38,.12,.43,panel);
+ vent(out,0,.61,-3.18,.28,.31);
  const canopy=[[-1.23,.20,.12,.58],[-.84,.39,.25,.68],[-.23,.46,.32,.71],[.47,.43,.29,.63],[1.13,.31,.19,.47],[1.85,.13,.075,.28],[2.16,.038,.03,.20]];
  loft(out,canopy.map(([z,w,h,y])=>[z,w*1.15,h*.73,y-.04]),dark,{sides:16,exponent:.77});
  loft(out,canopy,GLASS_COLOR,{sides:20,exponent:.89});

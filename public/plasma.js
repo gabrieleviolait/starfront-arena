@@ -5,6 +5,7 @@ export const PLASMA_PROFILES=Object.freeze({
  heavy:{width:1.10,length:1.14,color:[.29,.70,1]},
  raptor:{width:.93,length:1.08,color:[.22,.55,1]},
  sentinel:{width:1.03,length:.92,color:[.18,.80,1]},
+ renegade:{width:.93,length:1.08,color:[.22,.55,1]},
  falcon:{width:.77,length:1.13,color:[.33,.79,1]}
 });
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

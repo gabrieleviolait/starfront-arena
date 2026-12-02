@@ -131,7 +131,7 @@ export function raptorWeaponMounts(data){
    const xx=side*ax,y=s.sample(xx,z);
    if(y===null)continue;
    const cost=Math.hypot((xx-x)*1.5,z+.60)+Math.abs(y-.02)*.45;
-   if(cost<best){best=cost;root=[xx,y-.055,z];}
+   if(cost<best){best=cost;root=[xx,y-.12,z];}
   }
   if(!root)continue;
   const end=[x,-.10,.40],d=sub(end,root),len=Math.hypot(...d);
@@ -141,12 +141,14 @@ export function raptorWeaponMounts(data){
    r=rl>1e-6?r.map(v=>v/rl):[1,0,0];
    const u=cross(r,axis);
    const ring=(q,w,h)=>[[-w,-h],[w,-h],[w,h],[-w,h]].map(([a,b])=>q.map((v,i)=>v+r[i]*a+u[i]*b));
-   const a=ring(root,.25,.18),b=ring(end,.28,.21);
+   const a=ring(root,.32,.24),b=ring(end,.30,.23);
    for(let j=0;j<4;j++){const k=(j+1)%4;face(out,[a[j],a[k],b[k],b[j]],joint,sub(a[j],root));}
    face(out,a,joint,axis.map(v=>-v));face(out,b,alloy,axis);
   }
-  armor(out,x,-.10,.49,.33,.24,.92,alloy);
-  armor(out,x,-.10,1.28,.22,.19,.28,joint);
+  armor(out,root[0],root[1],root[2],.37,.19,.42,joint);
+  armor(out,x,-.10,.33,.36,.25,1.06,alloy);
+  armor(out,x,-.10,1.28,.24,.20,.34,joint);
+  armor(out,x,-.10,1.53,.17,.15,.20,edge);
   vent(out,x,.15,.35,.22,.48);
   stripe(out,x,.215,.91,.16,.036);
  }

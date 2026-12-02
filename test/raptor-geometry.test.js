@@ -20,15 +20,15 @@ test('Crimson Strike Raptor is a finite bounded symmetric real mesh with glazing
  assert.ok(hullDetailVertices(v,'raptor').length>0);
  assert.match(SHIP_SURFACE_GLSL,/paint.r<-5.5/);
 });
-test('both engine mouths overlap nacelles and share blue plume anchors in both renderers',()=>{
+test('all three engine mouths overlap nacelles and share blue plume anchors in both renderers',()=>{
  const v=raptorGeometry();
- assert.equal(RAPTOR_NOZZLES.length,2);
+ assert.equal(RAPTOR_NOZZLES.length,3);
  assert.deepEqual(SHIP_NOZZLES.raptor.procedural,SHIP_NOZZLES.raptor.canvas);
  for(const [x,y,z,r,d] of RAPTOR_NOZZLES){
   let count=0;for(let i=0;i<v.length;i+=9)if(Math.hypot(v[i]-x,v[i+1]-y)<r+.06&&v[i+2]>z&&v[i+2]<z+d)count++;
   assert.ok(count>24);
  }
- assert.equal(nozzlePlumes(RAPTOR_NOZZLES).length,2);
+ assert.equal(nozzlePlumes(RAPTOR_NOZZLES).length,3);
 });
 test('cannon receivers overlap the actual wing and reach both barrel roots',()=>{
  const v=raptorGeometry();
