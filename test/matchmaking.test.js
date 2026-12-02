@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const source=(await readFile(new URL('../server/worker.js',import.meta.url),'utf8')).replace("import {DurableObject} from 'cloudflare:workers';","class DurableObject {}").replace("'../public/sim.js'",JSON.stringify(new URL('../public/sim.js',import.meta.url).href)).replace("'../public/maps.js'",JSON.stringify(new URL('../public/maps.js',import.meta.url).href));
+const {rankRooms,roomCandidates}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+test('automatic discovery honors explicit map and channel',()=>{
+ assert.equal(roomCandidates('auto','auto').length,24);
+ assert.equal(roomCandidates('arctic','auto').length,4);
+ assert.equal(roomCandidates('auto','alpha').length,6);
+ assert.deepEqual(roomCandidates('city','bravo'),[{map:'city',room:'bravo'}]);
+});
+test('matchmaker prefers occupied active rooms, excludes full rooms and prefers reserved room over empty',()=>{
+ const r=[{map:'city',room:'public',joined:0,connected:0,phase:'waiting'},{map:'arctic',room:'bravo',joined:2,connected:2,phase:'playing'},{map:'space',room:'alpha',joined:11,connected:12,phase:'playing'},{map:'egypt',room:'charlie',joined:5,connected:5,phase:'intermission'}];
+ assert.equal(rankRooms(r,()=>.5)[0].map,'arctic');
+ assert.ok(rankRooms(r).every(x=>x.map!=='space'));
+ assert.equal(rankRooms([r[0],{...r[1],joined:0,connected:1,phase:'waiting'}])[0].map,'arctic');
+});

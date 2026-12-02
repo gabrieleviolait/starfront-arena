@@ -29,7 +29,7 @@ test('live scoreboard is hold-only, shows all pilots, and compact scoreboard is 
  assert.match(html,/id="live-scoreboard" hidden/);
  assert.match(html,/id="live-standings"/);
  assert.match(js,/scoreboardRows\.slice\(0,5\)/);
- assert.match(js,/scoreRows\(scoreboardRows\)/);
+ assert.match(js,/groupedScoreRows\(scoreboardRows,liveMatch\)/);
  assert.match(js,/keys\.add\('Tab'\);setScoreboardHeld\(true\)/);
  assert.match(js,/if\(e\.code==='Tab'\).*setScoreboardHeld\(false\)/);
  assert.match(js,/function clearFlightInput\(\)\{\s*keys\.clear\(\);\s*setScoreboardHeld\(false\)/);
