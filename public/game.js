@@ -8,12 +8,12 @@ import {jungleZone} from './jungle-map.js';
 import {egyptZone} from './egypt-map.js?v=2';
 import {mouseAxes,smoothAxes,touchFlightAxes} from './flight-controls.js';
 import {MAPS,cleanMap,zoneName,hasCover,mapLineClear,moveOnMap,altitudeLimits,SPACE_ALTITUDE} from './maps.js?v=2';
-import {SHIPS,makeWorld,spawn,setInput,snapshot,makeMatch,joinMatch,stepMatch,matchSnapshot,rankPilots,drive,moveShipOnMap,wrapAngle,angleDelta,basis,add,sub,mul,dot,length,unit,clamp,neutral,TICK,ARENA,findLock,FLIGHT_VERSION,isRolling,predictWreck} from './sim.js?v=37';
-import {laserSightStatus} from './laser-sight.js?v=15';
-import {setupShipRadar} from './ship-radar.js?v=13';
-import {createTutorial} from './tutorial.js?v=19';
+import {SHIPS,makeWorld,spawn,setInput,snapshot,makeMatch,joinMatch,stepMatch,matchSnapshot,rankPilots,drive,moveShipOnMap,wrapAngle,angleDelta,basis,add,sub,mul,dot,length,unit,clamp,neutral,TICK,ARENA,findLock,FLIGHT_VERSION,isRolling,predictWreck} from './sim.js?v=38';
+import {laserSightStatus} from './laser-sight.js?v=16';
+import {setupShipRadar} from './ship-radar.js?v=14';
+import {createTutorial} from './tutorial.js?v=20';
 import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js?v=3';
-import {createRenderer} from './render.js?v=42';import {SERVER_URL} from './config.js';
+import {createRenderer} from './render.js?v=43';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {advanceParticles,deckBurst,destructionBurst,sparks} from './ship-destruction.js';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}

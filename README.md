@@ -226,3 +226,6 @@ Titan now has 200 hull and 185 shield. Sentinel now has 135 hull and retains 185
 
 ### Interceptor, Scout and Assault fine tuning (protocol 37)
 Viper base/boost speed 96/182 (previously 100/190), Falcon 92/176 (previously 88/168), Raven shield 90 (previously 85). All other ship parameters are unchanged. Deploy Worker and Pages together.
+
+### Falcon fire rate (protocol 38)
+Falcon laser DPS is now 90 (17 damage per shot, 17/90 seconds between shots, approximately 0.189 s). Other ship and missile parameters unchanged. Deploy Worker and Pages together.

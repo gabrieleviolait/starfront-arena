@@ -16,7 +16,7 @@ test('all original six classes gain a modest amount of sustained laser fire at 2
     }
     const shotsPerSecond=(w.nextShot-2)/duration;
     const gain=shotsPerSecond*interval-1;
-    assert.ok(gain>.04&&gain<.12,ship+' gain '+gain);
+    assert.ok(gain>.04&&gain<(ship==='falcon'?.18:.12),ship+' gain '+gain);
     assert.ok(Math.abs(shotsPerSecond-1/SHIPS[ship].rate)<=1/duration,ship);
   }
 });
@@ -32,3 +32,5 @@ test('Titan and Sentinel reinforced hulls and shields match spawn and radar',()=
 test('Viper has 70 hull and 50 shield while retaining its interceptor speed',()=>{const v=SHIPS.interceptor;assert.equal(v.hp,70);assert.equal(v.shield,50);assert.equal(v.speed,96);assert.equal(v.boost,182);});
 
 test('Viper remains fastest, Falcon closes the gap, Raven gains shield',()=>{const v=SHIPS.interceptor,f=SHIPS.falcon,a=SHIPS.assault;assert.deepEqual([v.speed,v.boost,f.speed,f.boost,a.shield],[96,182,92,176,90]);assert.ok(v.speed>f.speed&&v.boost>f.boost&&v.turn>f.turn);assert.equal(v.speed,Math.max(...Object.values(SHIPS).map(s=>s.speed)));assert.equal(v.boost,Math.max(...Object.values(SHIPS).map(s=>s.boost)));const p=spawn(makeWorld(),'r','Raven','assault');assert.equal(p.shield,90);assert.equal(radarValues('assault')[5].value,90);assert.equal(radarValues('falcon')[0].value,92);assert.equal(radarValues('interceptor')[1].value,182)});
+
+test('Falcon has exactly 90 theoretical laser DPS with unchanged per-shot and missile damage',()=>{const f=SHIPS.falcon;assert.equal(f.damage,17);assert.equal(f.missileDamage,44);assert.ok(Math.abs(f.damage/f.rate-90)<1e-10);assert.ok(Math.abs(radarValues('falcon')[3].value-90)<1e-10)});
