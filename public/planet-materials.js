@@ -31,9 +31,10 @@ if(uKind>=27.&&uKind<=30.){
   float bands=.62+.38*sin(r*192.+sin(r*71.)*2.);
   float gap=1.-.94*(1.-smoothstep(.012,.035,abs(r-1.88)));
   if(uPlanetReady<.5){stripe=.72*gap;ring=vec3(.69,.60,.45)*bands;}
-  float shadow=dot(q,solar); // computed below in world-relative ring space
-  vec3 radial=normalize(vWorld-uEye); // view retained for angled ring shading
-  float l=.23+.77*abs(dot(normal,solar));
+  // Ray from a ring particle toward the Sun, tested against the unit globe.
+  float projection=dot(vLocal,uPlanetAxis);
+  float blocked=step(projection,0.)*(1.-smoothstep(.97,1.04,length(vLocal-uPlanetAxis*projection)));
+  float l=(.23+.77*abs(dot(normal,solar)))*(1.-blocked*.91);
   gl_FragColor=vec4(ring*l,stripe*.89);return;
  }
  if(facing<=0.)discard;
@@ -60,6 +61,14 @@ if(uKind>=27.&&uKind<=30.){
   color+=vec3(.53,.73,.96)*spec*.56;
   if(uNightReady>.5)color+=texture2D(uNightMap,uv).rgb*(1.-smoothstep(-.19,.07,day))*.70;
  }
+ if(uPlanetMode==4.){
+  // Saturn's ring plane intersects the sunlight ray on the visible disk.
+  float travel=-q.y/(abs(uPlanetAxis.y)<.001?(uPlanetAxis.y<0.?-.001:.001):uPlanetAxis.y);
+  float radius=length((q+uPlanetAxis*travel).xz);
+  float coverage=smoothstep(1.28,1.31,radius)*(1.-smoothstep(2.15,2.18,radius))*step(0.,travel);
+  float opacity=uCloudReady>.5?texture2D(uCloudMap,vec2(clamp((radius-1.28)/.90,0.,1.),.5)).a:.65;
+  color*=1.-coverage*opacity*.83;
+ }
  if(uPlanetMode==3.){
   // Subtle albedo relief on the rocky bodies, retaining the actual map.
   float rock=dot(albedo,vec3(.299,.587,.114));
@@ -75,7 +84,7 @@ export const PLANET_VISUALS=Object.freeze({
  Moon:{mode:3,angle:.21,rate:.00018,air:[0,0,0]},
  Mars:{mode:3,angle:.30,rate:.00055,air:[.69,.28,.13],shell:1.009},
  Jupiter:{mode:0,angle:.06,rate:.0011,air:[.37,.28,.19],shell:1.006},
- Saturn:{mode:0,angle:.11,rate:.0009,air:[.42,.34,.23],shell:1.006},
+ Saturn:{mode:4,angle:.11,rate:.0009,air:[.42,.34,.23],shell:1.006},
  Neptune:{mode:0,angle:.25,rate:.00072,air:[.13,.37,.73],shell:1.009},
  Sun:{mode:1,angle:0,rate:.00022,air:[0,0,0]}
 });

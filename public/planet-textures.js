@@ -1,3 +1,4 @@
+import {PLANET_VISUALS,planetAngle} from './planet-materials.js?v=2';
 // Local CC BY 4.0 Solar System Scope imagery. No runtime third-party calls.
 export const PLANET_TEXTURES=Object.freeze({
  Earth:'earth.jpg',Moon:'moon.jpg',Mars:'mars.jpg',Jupiter:'jupiter.jpg',
@@ -61,26 +62,50 @@ export function createCanvasPlanets(){
  }
  return (name,time,solar,axes,screen,ctx)=>{
   const data=request(name).data;if(!data)return false;
+ const clouds=name==='Earth'?request('Clouds').data:null,night=name==='Earth'?request('Night').data:null;
   const n=screen.r>130?160:96,key=name+':'+n;
   let cache=disks.get(key);
-  const sig=[...axes.r,...axes.u,...axes.f,...solar,time*.004];
+  const sig=[...axes.r,...axes.u,...axes.f,...solar,planetAngle(name,time),+!!clouds,+!!night];
   if(!cache||sig.some((v,i)=>Math.abs(v-cache.sig[i])>.035)){
    const canvas=cache?.canvas||document.createElement('canvas');canvas.width=canvas.height=n;
    const c=canvas.getContext('2d'),image=c.createImageData(n,n),out=image.data;
-   const turn=time*.004;
+   const turn=planetAngle(name,time),air=PLANET_VISUALS[name].air;
    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
     const a=2*(x+.5)/n-1,b=1-2*(y+.5)/n,rr=a*a+b*b;if(rr>=1)continue;
     const z=Math.sqrt(1-rr),v=axes.r.map((q,i)=>q*a+axes.u[i]*b-axes.f[i]*z);
-    const u=((Math.atan2(v[2],v[0])/(2*Math.PI)+.5+turn)%1+1)%1;
-    const vv=.5-Math.asin(Math.max(-1,Math.min(1,v[1])))/Math.PI;
+    const q=name==='Saturn'?[v[0],v[1]*.906+v[2]*.423,-v[1]*.423+v[2]*.906]:v;
+    const u=((Math.atan2(q[2],q[0])/(2*Math.PI)+.5+turn)%1+1)%1;
+    const vv=.5-Math.asin(Math.max(-1,Math.min(1,q[1])))/Math.PI;
     const k=(Math.min(255,Math.floor(vv*256))*512+Math.floor(u*512))*4,idx=(y*n+x)*4;
-    const day=Math.max(0,v.reduce((s,q,i)=>s+q*solar[i],0)),light=name==='Sun'?1:.07+.93*Math.pow(day,.65);
-    const rim=name==='Earth'?Math.pow(1-z,3)*Math.max(.15,day):0;
-    for(let i=0;i<3;i++)out[idx+i]=Math.min(255,data[k+i]*light+[18,70,165][i]*rim);
+    const dot=v.reduce((s,q,i)=>s+q*solar[i],0),day=Math.max(0,dot),light=name==='Sun'?1:.055+.945*Math.pow(day,.65);
+    const rim=Math.pow(1-z,3)*Math.max(.10,day),dark=1-Math.max(0,Math.min(1,(dot+.17)/.24));
+    const cloud=clouds?Math.max(0,Math.min(1,(clouds[k]/255-.15)/.73))*.88:0;
+    for(let i=0;i<3;i++){
+     const lit=data[k+i]*light*(1-cloud*.20)+(night?night[k+i]*dark*.70:0);
+     out[idx+i]=Math.min(255,lit*(1-cloud)+[232,242,255][i]*light*cloud+air[i]*165*rim);
+    }
     out[idx+3]=255;
    }
    c.putImageData(image,0,0);cache={canvas,sig};disks.set(key,cache);
   }
-  ctx.drawImage(cache.canvas,screen.x-screen.r,screen.y-screen.r,screen.r*2,screen.r*2);return true;
+  if(name==='Saturn')canvasRings(ctx,screen,axes,false);
+  ctx.drawImage(cache.canvas,screen.x-screen.r,screen.y-screen.r,screen.r*2,screen.r*2);
+  if(name==='Saturn')canvasRings(ctx,screen,axes,true);
+  return true;
  };
+}
+
+function canvasRings(ctx,screen,axes,front){
+ const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+ const point=(r,a)=>{const v=[r*Math.cos(a),-.423*r*Math.sin(a),.906*r*Math.sin(a)];return [screen.x+screen.r*dot(v,axes.r),screen.y-screen.r*dot(v,axes.u)];};
+ ctx.save();ctx.globalAlpha=.72;
+ for(const [lo,hi,col] of [[1.28,1.48,'#938571'],[1.53,1.68,'#b7aa91'],[1.68,1.86,'#c7b89c'],[1.93,2.18,'#8e8272']]){
+  ctx.fillStyle=col;
+  for(let i=0;i<96;i++){
+   const a=i*Math.PI/48,b=(i+1)*Math.PI/48,mid=(a+b)*.5;
+   if((dot([Math.cos(mid),-.423*Math.sin(mid),.906*Math.sin(mid)],axes.f)<0)!==front)continue;
+   const q=[point(lo,a),point(hi,a),point(hi,b),point(lo,b)];ctx.beginPath();ctx.moveTo(...q[0]);for(const p of q.slice(1))ctx.lineTo(...p);ctx.closePath();ctx.fill();
+  }
+ }
+ ctx.restore();
 }

@@ -26,3 +26,6 @@ test('local planet texture assets are actual image files, with documented attrib
  assert.equal(planetLOD(150),2);assert.equal(planetLOD(150,.5),0);
  assert.equal(new Set(Object.values(PLANET_KIND)).size,4);
 });
+
+import {spaceStarField,STAR_COUNT} from '../public/space-atmosphere.js';
+test('starfield is deterministic and LOD hysteresis avoids threshold oscillation',()=>{const v=spaceStarField();assert.equal(v.length,STAR_COUNT*5);assert.deepEqual(v,spaceStarField());assert.ok(v.every(Number.isFinite));for(let i=0;i<v.length;i+=5)assert.ok(Math.abs(Math.hypot(...v.slice(i,i+3))-3000)<1e-6);assert.equal(asteroidLOD(33,1,1),1);assert.equal(asteroidLOD(37,1,1),2);assert.equal(asteroidLOD(30,1,2),2);assert.equal(asteroidLOD(25,1,2),1);});

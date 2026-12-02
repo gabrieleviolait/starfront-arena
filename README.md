@@ -215,3 +215,5 @@ The centered PLAY button launches the existing online flow. All launch modes use
 
 ### Open Space — Realism Update
 Local 2K Solar System Scope planet maps, cloud and night layers, atmospheric limb, ocean specular approximation and translucent rings. WebGL loads on demand with procedural fallback, mipmaps, and sphere LOD; Canvas uses cached projected texture disks. Twelve deterministic rocky mesh variants with craters and screen-size LOD, refined landmark material shaders. Collision geometry, celestial positions and multiplayer protocol unchanged. Planet assets: CC BY 4.0, see public/assets/planets/CREDITS.md. Normal-map relief is approximated from albedo; no physically accurate astronomical simulation or full reflection pass.
+
+Visual refinement: Saturn ring shadows, fixed direction starfield with 4,200 colored stars, asteroid LOD hysteresis, Canvas clouds/night texture and rings. Open public/space-render-check.html on a served site to inspect the actual renderer by target and quality. The FPS readout is live, not a premeasured benchmark.

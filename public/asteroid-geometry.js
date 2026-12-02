@@ -2,7 +2,14 @@
 const unit=p=>{const l=Math.hypot(...p)||1;return p.map(v=>v/l);};
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export const ROCK_FAMILIES=Object.freeze([[.45,.42,.40],[.57,.48,.38],[.35,.39,.43],[.38,.46,.49],[.52,.47,.42],[.43,.37,.32]]);
-export function asteroidLOD(pixels,quality=1){return Math.min(quality<.8?1:3,pixels>95?3:pixels>32?2:pixels>10?1:0);}
+export function asteroidLOD(pixels,quality=1,previous){
+ const cap=quality<.8?1:3,limits=[10,32,95];
+ let lod=Math.min(cap,pixels>95?3:pixels>32?2:pixels>10?1:0);
+ if(Number.isInteger(previous)&&previous>=0&&previous<=cap){
+  lod=previous;while(lod<cap&&pixels>limits[lod]*1.12)lod++;while(lod>0&&pixels<limits[lod-1]*.88)lod--;
+ }
+ return lod;
+}
 export function asteroidGeometry({seed=1,family=0,lod=2,craterCount=9,roughness=.65}={}){
  let state=seed>>>0;
  const rng=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
