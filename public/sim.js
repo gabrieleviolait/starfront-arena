@@ -3,7 +3,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=3';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=2';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=41;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=42;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:96,boost:182,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:90,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -681,8 +681,12 @@ export function makeMatch(map,slots=LIMIT){
   return {...makeWorld(map),match:{slots,round:0,phase:'waiting',endsAt:0,standings:[]}};
 }
 
+export const SCORE_RULES=Object.freeze({kill:100,assist:20,death:-25});
+export function pilotScore(p){
+ return (p.kills??0)*SCORE_RULES.kill+(p.assists??0)*SCORE_RULES.assist+(p.deaths??0)*SCORE_RULES.death;
+}
 export function rankPilots(players){
-  return [...players].sort((a,b)=>b.kills-a.kills||(b.assists||0)-(a.assists||0)||a.deaths-b.deaths);
+ return [...players].sort((a,b)=>pilotScore(b)-pilotScore(a)||(b.kills??0)-(a.kills??0)||(b.assists??0)-(a.assists??0)||(a.deaths??0)-(b.deaths??0)||String(a.id).localeCompare(String(b.id)));
 }
 
 function spawnPilot(w,slot,id,name,ship,livery,bot=false){
@@ -712,7 +716,7 @@ function advanceMatch(w,now){
   const match=w.match;
   if(match.phase==='waiting'||now<match.endsAt)return false;
   if(match.phase==='playing'){
-    match.standings=rankPilots(w.players.values()).map(({id,name,bot,kills,assists,deaths})=>({id,name,bot,kills,assists,deaths}));
+    match.standings=rankPilots(w.players.values()).map(p=>({id:p.id,name:p.name,bot:p.bot,kills:p.kills,assists:p.assists??0,deaths:p.deaths,score:pilotScore(p)}));
     match.phase='intermission';
     match.endsAt=now+INTERMISSION_MS;
   }else{

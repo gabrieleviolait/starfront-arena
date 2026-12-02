@@ -32,8 +32,8 @@ test('environmental destruction awards assist without a kill',()=>{
  step(w,TICK);assert.ok(v.dead);assert.equal(a.assists,1);assert.equal(a.kills,0);
  assert.ok(snapshot(w).events.some(e=>e.type==='assist'&&e.id===a.id));
 });
-test('ranking keeps kills primary and assists as secondary tiebreaker',()=>{
- assert.deepEqual(rankPilots([{id:'a',kills:2,assists:5,deaths:4},{id:'b',kills:3,assists:0,deaths:5},{id:'c',kills:2,assists:2,deaths:0}]).map(p=>p.id),['b','a','c']);
+test('ranking is based on weighted combat score and resets each round',()=>{
+ assert.deepEqual(rankPilots([{id:'a',kills:2,assists:5,deaths:4},{id:'b',kills:3,assists:0,deaths:5},{id:'c',kills:2,assists:2,deaths:0}]).map(p=>p.id),['c','a','b']);
  const w=makeMatch('space',2),p=joinMatch(w,'a','A','assault','base',0);p.assists=4;
  stepMatch(w,600001);assert.equal(matchSnapshot(w,600001).match.standings.find(x=>x.id==='a').assists,4);
  stepMatch(w,w.match.endsAt+1);assert.ok(matchSnapshot(w,0).players.every(p=>p.assists===0));

@@ -1,4 +1,4 @@
-import {SHIPS,ATTACK_RANGES} from './sim.js?v=42';
+import {SHIPS,ATTACK_RANGES} from './sim.js?v=43';
 // Identical axes and scale for every class; values are actual simulation parameters.
 export const AXES=[
  {label:'VELOCITÀ',unit:'u/s',value:s=>s.speed},

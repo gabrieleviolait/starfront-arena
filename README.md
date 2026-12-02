@@ -258,3 +258,6 @@ Forward HUD: yellow hostile/charging/cooldown, red only for the current unprotec
 
 ### Atmospheric speed and gravity (protocol 41)
 Neon Ruins, Fiordo Boreale, Selva del Sole and Sun of Khemet apply a continuous inclination-based arcade gravity/drag factor to cruise, boost and minimum-speed target. Level speed stays at the published ship values; vertical climb targets 75%, vertical dive 130%, using the forward vector's world-Y component (including inverted flight). Existing exponential thrust response prevents sudden dive acceleration. Open Space and enclosed Leviathan are unchanged. STOP remains powered hover, not free fall; collision damage, energy, missile stats and ship values unchanged. Bot lookahead accounts for dive speed and HUD gauge supports the increased maximum. Deploy Worker and Pages together.
+
+### Weighted arena scoreboard (protocol 42)
+Rank by score = 100 × kills + 20 × assists − 25 × deaths (negative scores permitted). Ties use kills, then assists, fewer deaths and stable pilot ID. The compact HUD shows only the top five with score; hold TAB for the complete live K/A/D/Score table, release to close. Flight continues. Final results use the same authoritative formula and include score in standings; next round resets combat statistics. Overlay closes on blur, input reset and intermission. Deploy Worker and Pages together.
