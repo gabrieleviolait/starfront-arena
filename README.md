@@ -249,3 +249,6 @@ The dedicated Mirror Arctic CC0 assets workflow downloads the pinned source vers
 
 ### Flight contact and missile lock (protocol 40)
 A collision now preserves impact damage and attempts a swept, short hull-clear separation, followed by up to 0.22 s of outward/tangential thrust before normal minimum forward speed resumes. Bank changes validate the destination radius and swept smaller radius; no collision volumes changed. Missile lock acquisition is 0.35 s (previously 0.65 s), using a 16.3° half-cone around the weapon axis, angular priority before range, minimal near-tie hysteresis, and hull/muzzle line-of-sight checks. Target changes reset lock progress. Deploy Worker and Pages together.
+
+### Fiordo Boreale — consistent snow at distance
+Both species now use their original snowy LOD1 as the sole visual source. The separate LOD0/LOD2 geometries are no longer switched in flight, avoiding different snow coverage and crown shapes. Eight azimuth views per species are baked directly from the same LOD1 texture and lighting. Complementary screen-space dither blends mesh/impostor and adjacent views; mipmapped impostors retain snow color and use alpha-aware filtering. Loading remains incremental and the procedural forest is retained until both complete sets are ready. Collision geometry unchanged. Visual/Frame rate testing remains required.

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TREE_ASSETS,treeURL} from '../public/arctic-assets.js';
-import {treeLOD,forestShadow} from '../public/arctic-forest.js';
+import {treeLOD,forestShadow,forestMeshWeight,forestViewBlend,forestLayers,TREE_VIEWS} from '../public/arctic-forest.js';
 import {arcticScene,arcticVertices} from '../public/arctic-scene.js';
 test('snowy conifer LOD thresholds and pinned asset hashes',()=>{
- assert.deepEqual([15,80,200,600].map(d=>treeLOD(d,20)),[0,1,2,3]);
+ assert.deepEqual([15,80,200,600].map(d=>treeLOD(d,20)),[1,1,3,3]);
  assert.ok(treeLOD(70,20,.6)>treeLOD(70,20,1));
  assert.equal(TREE_ASSETS.pine[2][2],1402);
  assert.equal(TREE_ASSETS.spruce[2][2],1223);
@@ -19,4 +19,24 @@ test('forest instances and cached terrain shadows are finite and deterministic',
  const mesh=arcticVertices(land,true),base=arcticVertices(land);
  assert.equal(mesh.length,base.length);assert.ok(mesh.every(Number.isFinite));
  for(let i=0;i<mesh.length;i+=9)assert.deepEqual(mesh.slice(i,i+3),base.slice(i,i+3));
+});
+
+test('canonical snow geometry and impostors crossfade continuously with complementary coverage',()=>{
+ assert.equal(TREE_VIEWS,8);
+ assert.equal(forestMeshWeight(100,20,1),1);
+ assert.equal(forestMeshWeight(200,20,1),0);
+ assert.equal(forestMeshWeight(160,20,1),.5);
+ let last=1;
+ for(let d=0;d<450;d++){
+  const w=forestMeshWeight(d,20,1);assert.ok(w<=last+1e-9);last=w;
+  for(const a of [-7,-.02,0,.4,Math.PI,Math.PI*2+.01]){
+   const layers=forestLayers(d,20,1,a);
+   assert.ok(layers.length<=3);assert.ok(Math.abs(layers[0].lo)<1e-7);
+   assert.ok(Math.abs(layers.at(-1).hi-1)<1e-7);
+   for(let i=1;i<layers.length;i++)assert.ok(Math.abs(layers[i].lo-layers[i-1].hi)<1e-7);
+   assert.ok(layers.every(l=>l.view===-1||l.view>=0&&l.view<TREE_VIEWS));
+  }
+ }
+ assert.equal(forestViewBlend(0)[0].view,0);
+ assert.equal(forestViewBlend(-Math.PI/4)[0].view,7);
 });
