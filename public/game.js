@@ -8,12 +8,12 @@ import {jungleZone} from './jungle-map.js';
 import {egyptZone} from './egypt-map.js?v=2';
 import {mouseAxes,smoothAxes,touchFlightAxes} from './flight-controls.js';
 import {MAPS,cleanMap,zoneName,hasCover,mapLineClear,moveOnMap,altitudeLimits,SPACE_ALTITUDE} from './maps.js?v=2';
-import {SHIPS,makeWorld,spawn,setInput,snapshot,makeMatch,joinMatch,stepMatch,matchSnapshot,rankPilots,drive,moveShipOnMap,wrapAngle,angleDelta,basis,add,sub,mul,dot,length,unit,clamp,neutral,TICK,ARENA,findLock,FLIGHT_VERSION,isRolling,predictWreck} from './sim.js?v=38';
+import {SHIPS,makeWorld,spawn,setInput,snapshot,makeMatch,joinMatch,stepMatch,matchSnapshot,rankPilots,drive,moveShipOnMap,wrapAngle,angleDelta,basis,add,sub,mul,dot,length,unit,clamp,neutral,TICK,ARENA,findLock,FLIGHT_VERSION,isRolling,predictWreck} from './sim.js?v=39';
 import {laserSightStatus} from './laser-sight.js?v=16';
 import {setupShipRadar} from './ship-radar.js?v=14';
 import {createTutorial} from './tutorial.js?v=20';
 import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js?v=3';
-import {createRenderer} from './render.js?v=43';import {SERVER_URL} from './config.js';
+import {createRenderer} from './render.js?v=44';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {advanceParticles,deckBurst,destructionBurst,sparks} from './ship-destruction.js';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
@@ -649,8 +649,8 @@ function drawThreats(me,players,shots,hazards,v,active,mapTime){
  const incoming=shots.filter(s=>s.missile&&s.target===me.id).sort((a,b)=>length(sub(a.pos,me.pos))-length(sub(b.pos,me.pos)));
  const locking=players.filter(p=>p.id!==me.id&&!p.dead&&p.lockId===me.id&&p.lockTime>0).sort((a,b)=>b.lockTime-a.lockTime);
  sound.updateMissiles(incoming.length>0,locking[0]?.lockTime,me.missileCd<=0?me.lockId:null,me.lockTime,incoming.length?length(sub(incoming[0].pos,me.pos)):Infinity);
- const nearby=hazards.map(h=>{const d=sub(h.pos,me.pos),rel=sub(h.vel,me.vel),t=clamp(-dot(d,rel)/(dot(rel,rel)||1),0,3.5),miss=length(add(d,mul(rel,t)));return {h,t,miss,dist:length(d)}}).sort((a,b)=>a.t-b.t);
- const danger=nearby.find(o=>o.dist<200&&o.miss<o.h.radius+SHIPS[me.ship].radius+15&&o.t<=2.2);
+ const nearby=hazards.map(h=>{const d=sub(h.pos,me.pos),rel=sub(h.vel,me.vel),t=clamp(-dot(d,rel)/(dot(rel,rel)||1),0,4.5),miss=length(add(d,mul(rel,t)));return {h,t,miss,dist:length(d)}}).sort((a,b)=>a.t-b.t);
+ const danger=nearby.find(o=>o.dist<650&&o.miss<o.h.radius+SHIPS[me.ship].radius+15&&o.t<=3.2);
  const threat=incoming.length?'missile':locking.length?'lock':danger?'hazard':'';
  if(threat){
   const title=incoming.length?'MISSILE IN ARRIVO':locking.length?(locking[0].lockTime>=1?'AGGANCIO NEMICO':'AGGANCIO OSTILE IN CORSO'):danger.h.kind==='comet'?'COMETA IN ROTTA DI COLLISIONE':'METEORITE IN ROTTA DI COLLISIONE';
@@ -679,7 +679,7 @@ function drawThreats(me,players,shots,hazards,v,active,mapTime){
  }
  // Draw threats above ordinary contacts; hazards and inbound missiles keep their own markers.
  contacts.sort((a,b)=>(a.state==='threat'?1:0)-(b.state==='threat'?1:0)||b.dist-a.dist);
- const marks=[...contacts,...incoming.slice(0,3).map(s=>({pos:s.pos,label:'MISSILE',color:'#ff6876'})),...nearby.filter(o=>o.dist<500).map(o=>({pos:o.h.pos,label:o.h.kind==='comet'?'COMETA':'METEORITE',color:'#ffc17d'}))];
+ const marks=[...contacts,...incoming.slice(0,3).map(s=>({pos:s.pos,label:'MISSILE',color:'#ff6876'})),...nearby.filter(o=>o.dist<750).map(o=>({pos:o.h.pos,label:o.h.kind==='comet'?'COMETA':'METEORITE',color:'#ffc17d'}))];
  for(const item of marks){
   const d=sub(item.pos,v.eye),p=v.project(item.pos),w=v.width,h=v.height,pad=touch?25:38;
   let x,y,dx=0,dy=0;
