@@ -2,7 +2,7 @@ import {FEED_TTL,FEED_CAP,combatFeedEntry,visibleCombatFeed,createFeedRow} from 
 import {launchDurations,launchVisual,launchOrbit} from './launch-transition.js';
 import {createShipPresentation} from './ship-presentation.js?v=1';
 const shipPresentation=createShipPresentation();
-import {createAudio} from './audio.js?v=8';
+import {createAudio} from './audio.js?v=10';
 import {drawNavigation} from './navigation.js?v=21';
 import {CONTACT_COLORS,contactState,hudContactState,missileReady} from './contact-colors.js?v=11';
 import {arcticZone} from './arctic-map.js?v=2';
@@ -30,7 +30,8 @@ gameEl.classList.toggle('touch-device',touch);
 let selectedMap='auto',activeMap='space',selectedMode='tdm',activeMode='ffa',activeRoom='public';
 const randomMap=()=>Object.keys(MAPS)[Math.floor(Math.random()*Object.keys(MAPS).length)];
 let liveMatch=null;let pendingStop=null;const emptyActions=()=>({repairHp:false,repairShield:false,evasiveRoll:false});
-let queuedAction=emptyActions(),lastAction=emptyActions(),tutorial=null,localState=null,localRevision=-1,scoreSignature='',liveScoreSignature='',scoreboardRows=[],feedSignature='',qualityMode='auto',renderScale=1,frameCount=0,frameWindow=0,slowWindows=0,fastWindows=0;let mode='lobby',ship='assault',world=null,myId='local',ws=null,remote=null,received=0,pred=null,seq=0,sendTimer=0,inputSum=[0,0,0],inputDt=0,acc=0,now=0,last=0,localInput=neutral(),keys=new Set(),mouse=[0,0],buttons=new Set(),fx=[],feed=[],hitFlash=0;const sound=createAudio();let chargeState=null,hitMarkerAt=-Infinity,hitMarkerMissile=false;
+let queuedAction=emptyActions(),lastAction=emptyActions(),tutorial=null,localState=null,localRevision=-1,scoreSignature='',liveScoreSignature='',scoreboardRows=[],feedSignature='',qualityMode='auto',renderScale=1,frameCount=0,frameWindow=0,slowWindows=0,fastWindows=0;let mode='lobby',ship='assault',world=null,myId='local',ws=null,remote=null,received=0,pred=null,seq=0,sendTimer=0,inputSum=[0,0,0],inputDt=0,acc=0,now=0,last=0,localInput=neutral(),keys=new Set(),mouse=[0,0],buttons=new Set(),fx=[],feed=[],hitFlash=0;let chargeState=null,hitMarkerAt=-Infinity,hitMarkerMissile=false;
+const sound=createAudio('space');
 const DAMAGE_FLOAT_LIFE=.9;
 let damageFloats=[],laserFiredAt=-Infinity;
 if(renderer.fallback){document.body.classList.add('cpu-renderer');$('net').textContent='STANDBY · CPU'}const preview={id:'preview',ship,livery:'base',pos:[0,0,0],yaw:0,pitch:0,roll:0,vel:[0,0,0],dead:0};$('endpoint').value=SERVER_URL;$('pilot').value='Pilot-'+Math.floor(Math.random()*900+100);
@@ -886,7 +887,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 function frame(t){
-  sound.tick();
+  sound.tick(mode==='lobby'?'space':activeMap);
   now=t/1000;
   const dt=last?Math.min((t-last)/1000,.15):.016;
   last=t;

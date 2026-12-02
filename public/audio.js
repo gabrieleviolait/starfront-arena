@@ -1,4 +1,4 @@
-// Original procedural audio with a locally bundled missile launch sample (see asset credits).
+// Procedural audio with locally bundled soundtracks and missile launch sample (see asset credits).
 export function engineTarget(active,boosting,speed,cruise,boostMax){
  const ratio=Math.max(0,Math.min(1,(Number(speed)||0)/(boostMax||1)));
  const thrust=Math.max(0,Math.min(1,(Number(speed)||0)/(cruise||1)));
@@ -34,7 +34,16 @@ export function missileLaunchPattern(count=2){
  const pulses=Array.from({length:count===1?1:2},(_,i)=>({delay:i*.072,amplitude:count===1?1:.76}));
  return {pulses,tailDelay:.045,tailDuration:.48};
 }
-export const MISSILE_SAMPLE_URL=new URL('./assets/audio/missile-blast-2.mp3',import.meta.url);
+const AUDIO_ASSETS=new URL('./assets/audio/',import.meta.url);
+export const MISSILE_SAMPLE_URL=new URL('missile-blast-2.mp3',AUDIO_ASSETS);
+const SOUNDTRACKS=new Map([
+ ['space',['freesound_community-space-traveller-62973.mp3']],
+ ['carrier',['the_mountain-sci-fi-inspiring-158082.mp3','the_mountain-sci-fi-512284.mp3']],
+ ['city',['yevhenastafiev-futuristic-sci-fi-music-639260.mp3','leberch-sci-fi-documentary-262608.mp3']],
+ ['arctic',['kulakovka-sci-fi-281087.mp3']],
+ ['jungle',['souravdasix0ii-jungle-hunt-606976.mp3']],
+ ['egypt',['sonican-electronic-world-music-arabian-house-540142.mp3']]
+]);
 export function createMissileSample(ac,bus,request=fetch){
  let buffer=null,pending=null;
  const live=new Set();
@@ -57,13 +66,32 @@ export function createMissileSample(ac,bus,request=fetch){
  }
  return {preload,play};
 }
-export function createAudio(){
- let ac,master,fx,music,musicDuck,noise,engine,missileSample,enabled=false,audioRequest=0,next=0,beat=0,voices=0;
+export function createAudio(initialMap){
+ let ac,master,fx,music,musicDuck,score,noise,engine,missileSample,enabled=false,audioRequest=0,next=0,beat=0,voices=0;
+ let soundtrack,playlist=SOUNDTRACKS.get(initialMap),trackIndex=0,trackPlaying=false,trackFailed=false,trackRequest=0;
  let threat=null,nextThreat=0,incomingBeat=0,lockTarget=null,lockConfirmed=false,nextLock=0,alarmVoices=0;
  const alarms=new Set();
  let inboundAlarm=null;
  const levels={fx:.65,music:.24},last=new Map();
- function init(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio non disponibile');ac=new C();master=ac.createGain();master.gain.value=0;const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=8;master.connect(limiter);limiter.connect(ac.destination);fx=ac.createGain();music=ac.createGain();fx.gain.value=levels.fx;music.gain.value=levels.music;fx.connect(master);missileSample=createMissileSample(ac,fx);missileSample.preload();musicDuck=ac.createGain();musicDuck.gain.value=1;music.connect(musicDuck);musicDuck.connect(master);noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;initEngine();}
+ function init(){
+  if(ac)return;
+  const C=window.AudioContext||window.webkitAudioContext;
+  if(!C)throw Error('Web Audio non disponibile');
+  ac=new C();
+  master=ac.createGain();master.gain.value=0;
+  const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=8;
+  master.connect(limiter);limiter.connect(ac.destination);
+  fx=ac.createGain();fx.gain.value=levels.fx;fx.connect(master);
+  missileSample=createMissileSample(ac,fx);missileSample.preload();
+  music=ac.createGain();music.gain.value=levels.music;
+  musicDuck=ac.createGain();musicDuck.gain.value=1;
+  music.connect(musicDuck);musicDuck.connect(master);
+  score=ac.createGain();score.connect(music);
+  noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
+  const data=noise.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+  initEngine();
+ }
  function initEngine(){
  const gain=ac.createGain(),whine=ac.createOscillator(),hum=ac.createOscillator(),w=ac.createGain(),h=ac.createGain();
  gain.gain.value=0;
@@ -93,11 +121,56 @@ export function createAudio(){
  engine.windFilter.frequency.setTargetAtTime(target.windCutoff,t,.18);
  }
  function volume(kind,value){levels[kind]=Math.max(0,Math.min(1,Number(value)||0));if(ac)(kind==='fx'?fx:music).gain.setTargetAtTime(levels[kind],ac.currentTime,.04)}
+ function pauseSoundtrack(){
+  if(!trackPlaying)return;
+  trackPlaying=false;
+  trackRequest++;
+  soundtrack.pause();
+  score.gain.setTargetAtTime(1,ac.currentTime,.025);
+  next=ac.currentTime+.03;
+ }
+ function failSoundtrack(){
+  trackFailed=true;
+  pauseSoundtrack();
+ }
+ function syncSoundtrack(){
+  if(!enabled||document.hidden||!playlist||trackFailed){
+   pauseSoundtrack();
+   return;
+  }
+  if(trackPlaying)return;
+  if(!soundtrack){
+   soundtrack=new Audio();
+   soundtrack.addEventListener('ended',()=>{
+    if(trackPlaying&&soundtrack.ended){
+     pauseSoundtrack();
+     syncSoundtrack();
+    }
+   });
+   soundtrack.addEventListener('error',()=>{
+    if(trackPlaying&&soundtrack.error)failSoundtrack();
+   });
+   ac.createMediaElementSource(soundtrack).connect(music);
+  }
+  soundtrack.loop=playlist.length===1;
+  let url=new URL(playlist[trackIndex],AUDIO_ASSETS).href;
+  // Advance on resume too if the track ended as audio was paused.
+  if(!soundtrack.loop&&soundtrack.src===url&&soundtrack.ended){
+   trackIndex=(trackIndex+1)%playlist.length;
+   url=new URL(playlist[trackIndex],AUDIO_ASSETS).href;
+  }
+  if(soundtrack.src!==url||soundtrack.error)soundtrack.src=url;
+  const request=++trackRequest;
+  trackPlaying=true;
+  score.gain.setTargetAtTime(0,ac.currentTime,.025);
+  soundtrack.play().catch(()=>{if(request===trackRequest)failSoundtrack();});
+ }
  async function enable(on){
  if(on&&enabled&&ac?.state==='running')return;
  const request=++audioRequest;
  enabled=!!on;
  if(!enabled){
+  pauseSoundtrack();
   if(master)master.gain.setTargetAtTime(0,ac.currentTime,.025);
   updateEngine(false);
   updateMissiles();
@@ -105,12 +178,15 @@ export function createAudio(){
  }
  try{
   init();
-  if(ac.state!=='running')await ac.resume();
+  const resume=ac.state==='running'?null:ac.resume();
+  trackFailed=false;
+  syncSoundtrack();
+  if(resume)await resume;
   if(request!==audioRequest)return;
   master.gain.setTargetAtTime(.8,ac.currentTime,.05);
   next=ac.currentTime+.04;
  }catch{
-  if(request===audioRequest)enabled=false;
+  if(request===audioRequest){enabled=false;pauseSoundtrack();}
  }
  }
  function voice(bus,t,dur,amp,attack=.008){if(voices>=38)return null;voices++;const gain=ac.createGain();gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,amp),t+attack);gain.gain.exponentialRampToValueAtTime(.0001,t+dur);gain.connect(bus);return gain}
@@ -256,28 +332,39 @@ export function createAudio(){
  const bpm=104,step=60/bpm/4,hz=n=>440*Math.pow(2,(n-69)/12);
  const progression=[[45,57,60,64,67],[41,53,57,60,64],[48,55,60,64,71],[43,55,59,62,69],[45,57,60,64,71],[41,53,57,60,67],[50,57,62,65,69],[43,55,59,62,67]];
  function synth(note,t,dur,amp,cutoff=1150,attack=.012){
- if(voices>=30)return;const g=voice(music,t,dur,amp,attack);if(!g)return;
+ if(voices>=30)return;const g=voice(score,t,dur,amp,attack);if(!g)return;
  const o=ac.createOscillator(),f=ac.createBiquadFilter();o.type='sawtooth';o.frequency.value=hz(note);f.type='lowpass';f.Q.value=.65;f.frequency.setValueAtTime(cutoff,t);f.frequency.exponentialRampToValueAtTime(Math.max(100,cutoff*.42),t+dur);o.connect(f);f.connect(g);o.onended=()=>{voices--;o.disconnect();f.disconnect();g.disconnect()};o.start(t);o.stop(t+dur+.01);
  }
  function percussion(t,dur,amp,f1,f2){
- if(voices>=30)return;const g=voice(music,t,dur,amp,.004);if(!g)return;const n=ac.createBufferSource(),f=ac.createBiquadFilter();n.buffer=noise;f.type='highpass';f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+dur);n.connect(f);f.connect(g);n.onended=()=>{voices--;n.disconnect();f.disconnect();g.disconnect()};n.start(t,Math.random()*.4);n.stop(t+dur+.01);
+ if(voices>=30)return;const g=voice(score,t,dur,amp,.004);if(!g)return;const n=ac.createBufferSource(),f=ac.createBiquadFilter();n.buffer=noise;f.type='highpass';f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+dur);n.connect(f);f.connect(g);n.onended=()=>{voices--;n.disconnect();f.disconnect();g.disconnect()};n.start(t,Math.random()*.4);n.stop(t+dur+.01);
  }
- function tick(){
- if(!audible())return;const t=ac.currentTime;
+ function tick(map){
+ const nextPlaylist=SOUNDTRACKS.get(map);
+ if(nextPlaylist!==playlist){
+  pauseSoundtrack();
+  playlist=nextPlaylist;
+  trackIndex=0;
+  trackFailed=false;
+  syncSoundtrack();
+ }
+ if(trackPlaying||!audible())return;const t=ac.currentTime;
  if(next<t-.4)next=t+.03;
  while(next<t+.13){
  const bar=Math.floor(beat/16)%progression.length,i=beat%16,chord=progression[bar],root=chord[0],mel=chord.slice(1);
- if(i===0&&voices<22){for(const note of mel){osc(music,'sine',hz(note),hz(note),step*16+.40,.039,next,.48);osc(music,'triangle',hz(note)*1.003,hz(note)*1.003,step*16+.25,.014,next,.53)}}
- if([0,3,6,8,11,14].includes(i)){const note=root-12+(i===14&&bar%2?7:i===6?12:0);synth(note,next,step*(i%2?1.5:2.2),.14,520);if(voices<30)osc(music,'sine',hz(note),hz(note),step*1.7,.09,next,.012)}
- if([0,8,10].includes(i)&&voices<30)osc(music,'sine',100,39,.18,.16,next,.005);
- if(i===4||i===12){percussion(next,.14,.075,900,450);if(voices<30)osc(music,'triangle',180,95,.12,.038,next,.005)}
+ if(i===0&&voices<22){for(const note of mel){osc(score,'sine',hz(note),hz(note),step*16+.40,.039,next,.48);osc(score,'triangle',hz(note)*1.003,hz(note)*1.003,step*16+.25,.014,next,.53)}}
+ if([0,3,6,8,11,14].includes(i)){const note=root-12+(i===14&&bar%2?7:i===6?12:0);synth(note,next,step*(i%2?1.5:2.2),.14,520);if(voices<30)osc(score,'sine',hz(note),hz(note),step*1.7,.09,next,.012)}
+ if([0,8,10].includes(i)&&voices<30)osc(score,'sine',100,39,.18,.16,next,.005);
+ if(i===4||i===12){percussion(next,.14,.075,900,450);if(voices<30)osc(score,'triangle',180,95,.12,.038,next,.005)}
  if(i%2===0)percussion(next,.052,i%4===2?.042:.022,6500,4100);
  const pattern=[0,2,1,3,2,1,0,2],note=mel[pattern[(i+bar)%8]]+12;
- if(i%2===0||bar%4===3&&i%4===3){synth(note,next,step*2.4,.039,1450,.018);if(voices<30)osc(music,'sine',hz(note),hz(note),step*2.2,.020,next+step*1.5,.015)}
- if(bar%4>=2&&[2,7,10].includes(i)&&voices<30){const lead=mel[(i+bar)%4]+12;osc(music,'triangle',hz(lead),hz(lead),step*3.1,.035,next,.08)}
+ if(i%2===0||bar%4===3&&i%4===3){synth(note,next,step*2.4,.039,1450,.018);if(voices<30)osc(score,'sine',hz(note),hz(note),step*2.2,.020,next+step*1.5,.015)}
+ if(bar%4>=2&&[2,7,10].includes(i)&&voices<30){const lead=mel[(i+bar)%4]+12;osc(score,'triangle',hz(lead),hz(lead),step*3.1,.035,next,.08)}
  next+=step;beat++;
  }
  }
- if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.hidden){updateMissiles();updateEngine(false);}});
+ if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{
+  syncSoundtrack();
+  if(document.hidden){updateMissiles();updateEngine(false);}
+ });
  return {get enabled(){return enabled},enable,volume,play,tick,updateEngine,updateMissiles};
 }
