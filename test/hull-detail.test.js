@@ -13,7 +13,7 @@ function slab(){
 test('six classes add bounded deterministic details without altering source hull or Viper',()=>{
  const source=slab(),copy=[...source];
  assert.deepEqual(hullDetailVertices(source,'interceptor'),[]);
- assert.equal(DETAILED_SHIPS.length,6);
+ assert.equal(DETAILED_SHIPS.length,7);
  for(const type of DETAILED_SHIPS){
   const detail=hullDetailVertices(source,type);
   assert.ok(detail.length>150&&detail.length<=4400*27&&detail.length%27===0);

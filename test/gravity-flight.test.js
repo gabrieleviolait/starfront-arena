@@ -23,13 +23,13 @@ function measure(map,ship,pitch,boost=false,throttle=1,dt=.05){
  // reaching terrain or ceiling during long vertical runs.
  const f=basis(0,pitch).f,delta=(boost?s.boost:s.speed)*1.3*dt;
  assert.ok(mapFlightClear(map,origin,origin.map((v,k)=>v+f[k]*delta),s.radius));
- for(let i=0;i<Math.round(3/dt);i++){
+ for(let i=0;i<Math.round(5/dt);i++){
   p.pos=[...origin];drive(p,{...neutral(),throttle,boost},dt);
   assert.ok(!p.wallContact);
  }
  return length(p.vel);
 }
-test('all seven classes retain horizontal speed, climb slower and dive faster with or without boost',()=>{
+test('all eight classes retain horizontal speed, climb slower and dive faster with or without boost',()=>{
  for(const ship of Object.keys(SHIPS))for(const boost of [false,true]){
   const nominal=SHIPS[ship][boost?'boost':'speed'];
   const level=measure('city',ship,0,boost),up=measure('city',ship,Math.PI/2,boost),down=measure('city',ship,-Math.PI/2,boost);

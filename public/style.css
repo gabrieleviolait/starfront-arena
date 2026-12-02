@@ -419,3 +419,5 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 @media(min-width:901px){#match-clock:has(#team-score:not([hidden]))~.cockpit #threat-alert{top:105px}}
 @media(max-height:650px){#live-scoreboard{padding:16px 8px 26px}.match-panel h2{font-size:16px;margin:2px 0 4px}.duel-banner{margin:1px 0 3px}.duel-team{padding:2px 7px}.duel-team strong{font-size:19px}.match-panel .score-rules{margin:2px 0 4px}.match-table td,.match-table th,#live-scoreboard .match-table td,#live-scoreboard .match-table th{padding:3px 5px;font-size:10px}.score-mode,.live-score-panel .score-release{font-size:9px}}
 @media(max-width:550px){.match-table th,.match-table td{padding:3px 4px;font-size:10px}.duel-banner{grid-template-columns:1fr 24px 1fr}.duel-team{padding:3px 5px}}
+
+.ships button[data-ship=turtle] i{color:#7bd4c8}.ships button[data-ship=turtle][aria-pressed=true]{border-color:#7bd4c8;box-shadow:inset 0 -2px #7bd4c8}
