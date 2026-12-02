@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARCTIC_EXTENT,FJORD_BRIDGE,arcticHeight} from '../public/arctic-map.js';
-import {arcticRoadProfile,arcticApproachRoad,arcticScene,arcticVertices} from '../public/arctic-scene.js';
+import {ARCTIC_PORTAL_X,ARCTIC_ROAD_END,arcticRoadProfile,arcticApproachRoad,arcticScene,arcticVertices,arcticRoadInfrastructure,arcticScenicHeight} from '../public/arctic-scene.js';
 
 test('both road approaches join the bridge deck and reach the map perimeter',()=>{
  const {minX,maxX,z,y,halfWidth}=FJORD_BRIDGE;
@@ -24,11 +24,26 @@ test('both road approaches join the bridge deck and reach the map perimeter',()=
 });
 test('road is a bounded two-sided mesh with finite upward deck normals and markings',()=>{
  const faces=arcticApproachRoad(),data=arcticVertices(faces);
- assert.ok(faces.length>1000&&faces.length<5000);
+ assert.ok(faces.length>1000&&faces.length<8500);
  assert.ok(data.length%27===0&&data.every(Number.isFinite));
  assert.ok(faces.some(f=>f.color[0]>.8&&f.normal[1]>.9));
  assert.ok(faces.some(f=>f.color[0]<.2&&f.normal[1]>.9));
  assert.ok(faces.some(f=>f.points.every(p=>p[0]<0)));
  assert.ok(faces.some(f=>f.points.every(p=>p[0]>0)));
  assert.equal(arcticScene().road.length,faces.length);
+});
+
+test('the external road continues into both mountain portals with finite supporting geometry',()=>{
+ const {support,mountain,interior}=arcticRoadInfrastructure();
+ for(const side of [-1,1]){
+  const start=Math.abs(side<0?FJORD_BRIDGE.minX:FJORD_BRIDGE.maxX);
+  assert.equal(arcticRoadProfile(side,ARCTIC_ROAD_END-start).x,side*ARCTIC_ROAD_END);
+  assert.ok(ARCTIC_PORTAL_X>ARCTIC_EXTENT&&ARCTIC_ROAD_END>ARCTIC_PORTAL_X);
+  assert.equal(arcticScenicHeight(side,side*ARCTIC_EXTENT,24),arcticHeight(side*ARCTIC_EXTENT,24));
+  assert.ok(interior.some(f=>f.points.every(p=>p[0]*side>ARCTIC_PORTAL_X)));
+  assert.ok(support.some(f=>f.points.every(p=>p[0]*side>ARCTIC_EXTENT)));
+ }
+ for(const faces of [support,mountain,interior,arcticScene().horizon]){
+  assert.ok(faces.length>0&&arcticVertices(faces).every(Number.isFinite));
+ }
 });

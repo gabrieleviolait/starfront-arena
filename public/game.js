@@ -1,4 +1,4 @@
-import {createAudio} from './audio.js?v=4';
+import {createAudio} from './audio.js?v=5';
 import {drawNavigation} from './navigation.js?v=10';
 import {arcticZone} from './arctic-map.js';
 import {jungleZone} from './jungle-map.js';
