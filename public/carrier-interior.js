@@ -149,7 +149,16 @@ vec3 carrierMetal(vec3 c,vec3 N,vec3 V){
  float grazing=pow(1.-abs(dot(N,V)),3.);
  vec3 R=reflect(-V,N);
  float reflected=pow(max(dot(R,normalize(vec3(.25,.91,.32))),0.),12.);
- return c*broad*(.88+.12*top)+vec3(.045,.065,.09)*grazing+vec3(.15,.19,.23)*reflected;
+ float grain=fract(sin(dot(mod(vWorld,vec3(127.)),vec3(12.9898,78.233,39.425)))*4375.13);
+ float brushed=.94+.055*sin(dot(vWorld,vec3(17.,.17,13.)))+.035*grain;
+ return c*broad*brushed*(.82+.18*top)+vec3(.045,.065,.09)*grazing+vec3(.15,.19,.23)*reflected;
+}
+vec3 cargoMetal(vec3 c,vec3 N,vec3 V){
+ vec3 p=mod(vWorld,vec3(127.));
+ float grain=fract(sin(dot(p,vec3(12.9898,78.233,39.425)))*4375.13);
+ float worn=.90+.11*sin(p.y*.38+sin(p.x*.2+p.z*.2))+.06*grain;
+ float abrasion=pow(max(0.,sin(p.y*8.2+p.x*.03+p.z*.06)),24.)*grain*.07;
+ return carrierMetal(c*worn,N,V)+vec3(1.,.87,.70)*abrasion;
 }
 vec3 carrierFlow(vec3 c,float coordinate){
  float phase=mod(coordinate-uFlowOffset,${FLOW_PERIOD}.);

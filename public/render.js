@@ -1,3 +1,4 @@
+import {createGalaxyGL,createGalaxyCanvas} from './galactic-sky.js?v=1';
 import {VIPER_CANNONS,SENTINEL_CANNONS} from './laser-mounts.js?v=2';
 import {createMissileTrails} from './missile-trails.js?v=2';
 import {createPlanetTextures,createCanvasPlanets} from './planet-textures.js?v=3';
@@ -25,11 +26,11 @@ import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=3';
 import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=3';
 import {createCityGL,createCityCanvas,cityLights} from './city-view.js';
 import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=6';
-import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED,COMMAND_VIEW_Z,COMMAND_PLANET,COMMAND_MOON} from './carrier-interior.js';
+import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED,COMMAND_VIEW_Z} from './carrier-interior.js?v=2';
 import {LOWER_DECK_PROPS,lowerDeckArcs} from './carrier-lower-deck.js';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,DOME_GLASS,DOME_FRAMES,DOME_FLOOR} from './carrier-dome.js';
 import {CARGO_ROOT} from './carrier-cargo.js';
-import {CARGO_SCENES} from './carrier-cargo-scene.js';
+import {CARGO_SCENES} from './carrier-cargo-scene.js?v=2';
 import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckClearance} from './sim.js?v=50';
 import {laserSightCenter} from './laser-sight.js?v=27';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=3';
@@ -38,11 +39,6 @@ import {createWreckSmoke,particleVisual} from './ship-destruction.js';
 import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices} from './shield-electric.js?v=3';
 
 const CARRIER_NEAR = .5;
-const DOME_SKY={
- planet:{pos:[134,570,-975],radius:173},
- moon:{pos:[-235,520,-860],radius:55},
- sun:{pos:[645,655,420],radius:68},
-};
 const DOME_APPROACH=192;
 
 // The camera follows the aircraft's local up, even through the vertical
@@ -221,6 +217,9 @@ const carrierFrag = `precision ${fragmentPrecision} float;
  void main(){
   vec3 color=vColor;
   vec3 view=normalize(uEye-vWorld);
+  if(vMaterial>6.5){
+   gl_FragColor=vec4(cargoMetal(color,vNormal,view),1.);return;
+  }
   if(vMaterial>5.5){
    float grazing=pow(1.-clamp(dot(vNormal,view),0.,1.),2.);
    float haze=exp(-abs(view.y+.35+view.x*.17)*16.)*(.6+.4*sin(view.x*5.+view.z*4.));
@@ -330,7 +329,7 @@ const carrierMesh = (() => {
   carrierFace(data,points,normal,color,lit?1:0);
  }
  for(const {shell,trim,freight} of CARGO_SCENES)for(const batch of [shell,trim,...freight.map(c=>c.faces)]){
-  for(const {points,normal,color,lit} of batch)carrierFace(data,points,normal,color,lit?1:0);
+  for(const {points,normal,color,lit} of batch)carrierFace(data,points,normal,color,lit?1:7);
  }
  return makeCarrierMesh(data);
 })();
@@ -558,6 +557,60 @@ function drawCarrierArcs(time){
  gl.depthMask(true);
  gl.disable(gl.BLEND);
 }
+let galaxyGL;
+function drawSolarPanorama(t){
+ const setPlanet=(name,pos,axes=identity)=>{
+  const v=PLANET_VISUALS[name],sun=unit(sub(SUN,pos));
+  gl.uniform3fv(u.uPlanetSun,name==='Sun'?[0,1,0]:sun);
+  gl.uniform3fv(u.uPlanetAxis,[dot(sun,axes.r),dot(sun,axes.u),dot(sun,axes.f)]);
+  gl.uniform3fv(u.uAtmosphereTint,v.air);gl.uniform1f(u.uPlanetMode,v.mode);
+  gl.uniform1f(u.uPlanetAngle,planetAngle(name,t));gl.uniform1f(u.uCloudAngle,planetAngle(name,t)+(name==='Earth'?(t*.00009)%1:0));
+  gl.uniform1i(u.uPlanetMap,0);gl.uniform1i(u.uNightMap,1);gl.uniform1i(u.uCloudMap,2);
+  const ready=planetTextures.bind(name,0);
+  const night=planetTextures.bind(name==='Earth'?'Night':name,1),cloud=planetTextures.bind(name==='Earth'?'Clouds':name==='Saturn'?'Rings':name,2);
+  // All samplers must have a complete texture even if the branch is inactive.
+  // Non-Earth bodies bind their own complete texture to unused units.
+  gl.uniform1f(u.uPlanetReady,+ready);gl.uniform1f(u.uNightReady,+(name==='Earth'&&night));gl.uniform1f(u.uCloudReady,+(name==='Earth'||name==='Saturn')*Number(cloud));
+  return {ready,cloud,v};
+ };
+ const meshFor=(pos,r)=>planetMeshes[planetLOD(r*focal*height/(2*Math.max(1,length(sub(pos,eye)))),quality)];
+ if(visible(SUN,1000)){
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);draw(haloMesh,SUN,{r:right,u:up,f:forward},760,[.92,.66,.33],13);gl.depthMask(true);gl.disable(gl.BLEND);
+  const {ready}=setPlanet('Sun',SUN);draw(meshFor(SUN,340),SUN,identity,340,[1,1,1],ready?27:3);
+ }
+ for(const p of CELESTIAL){
+  if(!visible(p.pos,p.radius*(p.rings?2.2:1.03)))continue;
+  const tilt=p.rings?{r:[1,0,0],u:[0,.906,.423],f:[0,-.423,.906]}:identity;
+  const pm=meshFor(p.pos,p.radius),{ready,cloud,v}=setPlanet(p.name,p.pos,tilt);
+  draw(pm,p.pos,tilt,p.radius,p.color,ready?27:p.kind);
+  if(ready&&cloud&&p.name==='Earth'){
+   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+   gl.uniform1f(u.uPlanetAngle,planetAngle('Earth',t)+(t*.00009)%1);
+   draw(pm,p.pos,tilt,p.radius*1.004,[1,1,1],28);
+   gl.depthMask(true);gl.disable(gl.BLEND);
+  }
+  if(ready&&v.shell){
+   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
+   draw(pm,p.pos,tilt,p.radius*v.shell,[1,1,1],29);
+   gl.depthMask(true);gl.disable(gl.BLEND);
+  }
+  if(p.rings){
+   const ringReady=planetTextures.bind('Rings',0);gl.uniform1f(u.uPlanetReady,+ringReady);
+   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+   draw(rings,p.pos,tilt,p.radius,[1,1,1],30);gl.depthMask(true);gl.disable(gl.BLEND);
+  }
+ }
+
+}
+function drawCarrierSky(t){
+ galaxyGL??=createGalaxyGL(gl,program);
+ galaxyGL({right,up,forward,aspect,focal});
+ drawStars(t);
+ gl.useProgram(main);boundMesh=null;cameraUniforms(u,spaceDepth);gl.uniform1f(u.uTime,t);
+ drawSolarPanorama(t);
+ // Celestial depth is independent of the interior collision/render depth.
+ gl.clear(gl.DEPTH_BUFFER_BIT);
+}
 function drawStars(t) {
  gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(starsProgram);gl.uniform3fv(su.eye,eye);gl.uniform3fv(su.right,right);gl.uniform3fv(su.up,up);gl.uniform3fv(su.forward,forward);gl.uniform1f(su.aspect,aspect);gl.uniform1f(su.focal,focal);gl.uniform1f(su.t,t);gl.uniform1f(su.dpr,dpr);gl.bindBuffer(gl.ARRAY_BUFFER,sb);sa.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,i?2:3,gl.FLOAT,false,20,i?12:0)});gl.drawArrays(gl.POINTS,0,quality<.8?STAR_LOW_COUNT:STAR_COUNT);sa.forEach(a=>gl.disableVertexAttribArray(a));
  gl.depthMask(true);
@@ -613,38 +666,7 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
  const depth=indoors?carrierDepth:map==='space'?spaceDepth:cityDepth;
  if (indoors) {
   const showDome=eye[1]>DOME_APPROACH;
-  if(showDome){
-   drawStars(t);
-   gl.useProgram(main);
-   boundMesh=null;
-   cameraUniforms(u,spaceDepth);
-   gl.uniform1f(u.uTime,t);
-   const {planet:world,moon,sun}=DOME_SKY;
-   if(visible(world.pos,world.radius*2.2)){
-    draw(planet,world.pos,identity,world.radius,[1,1,1],21);
-    draw(rings,world.pos,basis(.25,.36,-.22),world.radius,[.73,.80,1],6);
-   }
-   if(visible(moon.pos,moon.radius))draw(planetLow,moon.pos,identity,moon.radius,[1,1,1],22);
-   if(visible(sun.pos,sun.radius*3)){
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-    gl.depthMask(false);
-    draw(haloMesh,sun.pos,{r:right,u:up,f:forward},sun.radius*3,[1,.72,.37],13);
-    gl.depthMask(true);
-    gl.disable(gl.BLEND);
-    draw(planetLow,sun.pos,identity,sun.radius,[1,1,1],3);
-   }
-   gl.clear(gl.DEPTH_BUFFER_BIT);
-  }else if(eye[1]<-90&&visible([-200,-151,COMMAND_VIEW_Z],90)){
-   drawStars(t);
-   gl.useProgram(main);
-   boundMesh=null;
-   cameraUniforms(u,depth);
-   gl.uniform1f(u.uTime,t);
-   draw(planet,COMMAND_PLANET.pos,identity,COMMAND_PLANET.radius,[1,1,1],21);
-   draw(rings,COMMAND_PLANET.pos,basis(.25,.36,-.22),COMMAND_PLANET.radius,[.56,.81,1],6);
-   draw(planetLow,COMMAND_MOON.pos,identity,COMMAND_MOON.radius,[1,1,1],22);
-  }
+  if(showDome||eye[1]<-90&&visible([-200,-151,COMMAND_VIEW_Z],90))drawCarrierSky(t);
   gl.enable(gl.DEPTH_TEST);
   drawCarrier(t,showDome);
  } else if(map==='city'){
@@ -676,47 +698,7 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
   gl.depthMask(true);gl.disable(gl.BLEND);
  }
  if(map==='space'){
- const setPlanet=(name,pos,axes=identity)=>{
-  const v=PLANET_VISUALS[name],sun=unit(sub(SUN,pos));
-  gl.uniform3fv(u.uPlanetSun,name==='Sun'?[0,1,0]:sun);
-  gl.uniform3fv(u.uPlanetAxis,[dot(sun,axes.r),dot(sun,axes.u),dot(sun,axes.f)]);
-  gl.uniform3fv(u.uAtmosphereTint,v.air);gl.uniform1f(u.uPlanetMode,v.mode);
-  gl.uniform1f(u.uPlanetAngle,planetAngle(name,t));gl.uniform1f(u.uCloudAngle,planetAngle(name,t)+(name==='Earth'?(t*.00009)%1:0));
-  gl.uniform1i(u.uPlanetMap,0);gl.uniform1i(u.uNightMap,1);gl.uniform1i(u.uCloudMap,2);
-  const ready=planetTextures.bind(name,0);
-  const night=planetTextures.bind(name==='Earth'?'Night':name,1),cloud=planetTextures.bind(name==='Earth'?'Clouds':name==='Saturn'?'Rings':name,2);
-  // All samplers must have a complete texture even if the branch is inactive.
-  // Non-Earth bodies bind their own complete texture to unused units.
-  gl.uniform1f(u.uPlanetReady,+ready);gl.uniform1f(u.uNightReady,+(name==='Earth'&&night));gl.uniform1f(u.uCloudReady,+(name==='Earth'||name==='Saturn')*Number(cloud));
-  return {ready,cloud,v};
- };
- const meshFor=(pos,r)=>planetMeshes[planetLOD(r*focal*height/(2*Math.max(1,length(sub(pos,eye)))),quality)];
- if(visible(SUN,1000)){
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);draw(haloMesh,SUN,{r:right,u:up,f:forward},760,[.92,.66,.33],13);gl.depthMask(true);gl.disable(gl.BLEND);
-  const {ready}=setPlanet('Sun',SUN);draw(meshFor(SUN,340),SUN,identity,340,[1,1,1],ready?27:3);
- }
- for(const p of CELESTIAL){
-  if(!visible(p.pos,p.radius*(p.rings?2.2:1.03)))continue;
-  const tilt=p.rings?{r:[1,0,0],u:[0,.906,.423],f:[0,-.423,.906]}:identity;
-  const pm=meshFor(p.pos,p.radius),{ready,cloud,v}=setPlanet(p.name,p.pos,tilt);
-  draw(pm,p.pos,tilt,p.radius,p.color,ready?27:p.kind);
-  if(ready&&cloud&&p.name==='Earth'){
-   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
-   gl.uniform1f(u.uPlanetAngle,planetAngle('Earth',t)+(t*.00009)%1);
-   draw(pm,p.pos,tilt,p.radius*1.004,[1,1,1],28);
-   gl.depthMask(true);gl.disable(gl.BLEND);
-  }
-  if(ready&&v.shell){
-   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
-   draw(pm,p.pos,tilt,p.radius*v.shell,[1,1,1],29);
-   gl.depthMask(true);gl.disable(gl.BLEND);
-  }
-  if(p.rings){
-   const ringReady=planetTextures.bind('Rings',0);gl.uniform1f(u.uPlanetReady,+ringReady);
-   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
-   draw(rings,p.pos,tilt,p.radius,[1,1,1],30);gl.depthMask(true);gl.disable(gl.BLEND);
-  }
- }
+ drawSolarPanorama(t);
 const sp=stationPosition(t);if(visible(sp,85))draw(station,sp,basis(.5+t*.018,.16,.1),12,[1,1,1],0);
 for(const sat of SATELLITES){const p=satellitePosition(sat,t);if(visible(p,24))draw(satelliteModels[sat.type],p,basis(sat.phase+t*.014,.22*Math.sin(t*.013+sat.phase),.13),sat.scale,[1,1,1],0)}if(cc0Environment['crystal-rock'])for(const [i,p] of [[0,[-1540,-90,650]],[1,[700,120,1530]],[2,[-895,80,-1480]]])if(visible(p,35))draw(cc0Environment['crystal-rock'],p,basis(t*.04+i,.2+i*.4,t*.02),22+i*6,[.65,.78,.85]);for(let j=0;j<(quality<.8?22:rocks.length);j++){const r=rocks[j];if(visible(r.p,r.r))draw(rockLOD((j*7+r.type)%12,r.lod=asteroidLOD(r.r*focal*height/(2*Math.max(1,length(sub(r.p,eye)))),quality,r.lod)),r.p,basis(t*.025+r.spin,t*.013+r.spin,t*.017),r.r,[1,1,1],4)}}
 if(map==='space'&&me.id!=='preview'){
@@ -974,61 +956,36 @@ function fillWall(points, color) {
  ctx.fill();
 }
 let panorama;
-const COMMAND_SKY={planet:COMMAND_PLANET,moon:COMMAND_MOON};
-function paintPanorama({planet:world,moon,sun}=COMMAND_SKY){
+const galaxyCanvas=createGalaxyCanvas();
+function paintPanorama(t){
  panorama??=document.createElement('canvas');
  if(panorama.width!==canvas.width||panorama.height!==canvas.height){
   panorama.width=canvas.width;panorama.height=canvas.height;
  }
  const sky=panorama.getContext('2d');
  sky.setTransform(dpr,0,0,dpr,0,0);
- sky.fillStyle='#030713';
- sky.fillRect(0,0,width,height);
- if(sun){
-  const gleam=sky.createLinearGradient(0,height*.22,width,height*.74);
-  gleam.addColorStop(0,'#030713');
-  gleam.addColorStop(.52,'#172443');
-  gleam.addColorStop(1,'#030713');
-  sky.fillStyle=gleam;
-  sky.fillRect(0,0,width,height);
-  const light=project(sun.pos);
-  if(light){
-   const disk=sun.radius*focal/light.z*height/2;
-   const halo=sky.createRadialGradient(light.x,light.y,0,light.x,light.y,disk*3);
-   halo.addColorStop(0,'#fff5d5');
-   halo.addColorStop(.32,'#ffe3a2');
-   halo.addColorStop(.34,'#e99e3b70');
-   halo.addColorStop(1,'#e99e3b00');
-   sky.fillStyle=halo;
-   sky.fillRect(light.x-disk*3,light.y-disk*3,disk*6,disk*6);
-  }
- }
- sky.fillStyle='#bcdbff';
- for(const {p,r,alpha} of stars){
-  const s=project(p);
-  if(!s||s.x<0||s.x>width||s.y<0||s.y>height)continue;
-  sky.globalAlpha=alpha;
-  sky.fillRect(s.x,s.y,r,r);
+ galaxyCanvas(sky,{right,up,forward,width,height,focal});
+ for(const {p,r,alpha,spectral} of stars.slice(0,quality<.8?STAR_LOW_COUNT:STAR_COUNT)){
+  const z=dot(p,forward);if(z<=.1)continue;
+  const x=width/2+dot(p,right)*focal/z*height/2,y=height/2-dot(p,up)*focal/z*height/2;
+  if(x<0||x>width||y<0||y>height)continue;
+  sky.globalAlpha=alpha;sky.fillStyle=spectral>.67?'#ead9b9':spectral<.35?'#a9c5ff':'#dce7f1';sky.fillRect(x,y,r,r);
  }
  sky.globalAlpha=1;
- const planet=project(world.pos);
- function ring(start,end){
-  if(!planet)return;
-  const r=world.radius*focal/planet.z*height/2;
-  sky.save();
-  sky.translate(planet.x,planet.y);
-  sky.rotate(.18);
-  sky.strokeStyle='#7796b9';
-  sky.lineWidth=r*.11;
-  sky.beginPath();
-  sky.ellipse(0,0,r*1.95,r*.45,0,start,end);
-  sky.stroke();
-  sky.restore();
+ const sun=project(SUN);
+ if(sun){
+  const radius=340*focal/sun.z*height/2,glow=sky.createRadialGradient(sun.x,sun.y,radius*.35,sun.x,sun.y,radius*2.7);
+  glow.addColorStop(0,'#fff5ce');glow.addColorStop(.38,'#ffb64f66');glow.addColorStop(1,'#ff9b2400');
+  sky.fillStyle=glow;sky.beginPath();sky.arc(sun.x,sun.y,radius*2.7,0,Math.PI*2);sky.fill();
+  if(!canvasPlanets('Sun',t,[0,1,0],{r:right,u:up,f:forward},{...sun,r:radius},sky)){
+   sky.fillStyle='#fff4c9';sky.beginPath();sky.arc(sun.x,sun.y,radius,0,Math.PI*2);sky.fill();
+  }
  }
- ring(Math.PI,Math.PI*2);
- sphere(world.pos,world.radius,'#315a9d','#a9dcfa',sky);
- ring(0,Math.PI);
- sphere(moon.pos,moon.radius,'#63798d','#d5e0e9',sky);
+ for(const p of [...CELESTIAL].sort((a,b)=>dot(sub(b.pos,eye),forward)-dot(sub(a.pos,eye),forward))){
+  const s=project(p.pos);if(!s)continue;const r=p.radius*focal/s.z*height/2;
+  if(s.x+r*2.2<0||s.x-r*2.2>width||s.y+r*2.2<0||s.y-r*2.2>height)continue;
+  if(!canvasPlanets(p.name,t,unit(sub(SUN,p.pos)),{r:right,u:up,f:forward},{...s,r},sky))sphere(p.pos,p.radius,...p.cpu,sky);
+ }
 }
 function deckRect(x0,z0,x1,z1){
  return [[x0,DOME_BASE,z0],[x0,DOME_BASE,z1],[x1,DOME_BASE,z1],[x1,DOME_BASE,z0]];
@@ -1045,7 +1002,7 @@ for(const points of [deckRect(-outer,-outer,-inner,outer),deckRect(inner,-outer,
  deckRect(-inner,-outer,inner,-inner),deckRect(-inner,inner,inner,outer)]){
  domeDeckMarks.push({points,fill:'#e8a149'});
 }
-function drawDome(){
+function drawDome(t){
  ctx.save();
  ctx.beginPath();
  let visibleRoof=false;
@@ -1058,7 +1015,7 @@ function drawDome(){
  }
  if(visibleRoof){
   ctx.clip();
-  paintPanorama(DOME_SKY);
+  paintPanorama(t);
   ctx.drawImage(panorama,0,0,width,height);
   ctx.fillStyle='#4ab9de18';
   ctx.fillRect(0,0,width,height);
@@ -1172,7 +1129,7 @@ function drawCarrier(t) {
     const points = projectWall(surface.points);
     if (!points) continue;
     if(surface.window){
-     if(!skyReady){paintPanorama();skyReady=true;}
+     if(!skyReady){paintPanorama(t);skyReady=true;}
      ctx.save();
      wallPath(points);
      ctx.clip();
@@ -1189,10 +1146,10 @@ function drawCarrier(t) {
  const nearCargo=Math.abs(eye[1])<94;
  const inWing=nearCargo&&cargoScenes.find(({side})=>eye[0]*side>=CARGO_ROOT);
  if(nearCargo)for(const wing of cargoScenes)if(wing!==inWing)drawCargoWing(wing);
- if(eye[1]>DOME_APPROACH&&eye[1]<DOME_BASE)drawDome();
+ if(eye[1]>DOME_APPROACH&&eye[1]<DOME_BASE)drawDome(t);
  paint(carrierWalls);
  if(inWing)drawCargoWing(inWing);
- if(eye[1]>=DOME_BASE)drawDome();
+ if(eye[1]>=DOME_BASE)drawDome(t);
  if(eye[1]<-70){
   drawLowerDeckProps();
   drawLowerDeckArcs(t);

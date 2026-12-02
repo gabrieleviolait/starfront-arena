@@ -287,3 +287,6 @@ TDM team assignment precedes spawn. Blue and red start and respawn in opposing h
 
 ### Combat action feed
 Client-only action log: six newest entries for ten seconds, pilot colors relative to viewer (red enemies, green allies, cyan-blue outlined self, neutral environment), custom vector explosion for kills, local assists show both pilots. Identity resolved by ID from the same authoritative snapshot, not by callsign. No changes to damage, score, or multiplayer protocol.
+
+### Leviathan visual overhaul
+The observation dome and command windows now reuse Open Space's textured solar panorama (six planets and Sun) with a deterministic original Milky Way texture, fixed world-direction starfield and a shared Canvas approximation. Cargo containers have recessed corrugated surfaces, door locking bars, freight data plates and differentiated industrial wall panels. All container detail stays within the existing collision AABBs; no changes to arena layout or protocol. The new sky uses one fullscreen draw and a cached 512×256 texture; existing planets retain their LOD. Browser visual/FPS testing required.
