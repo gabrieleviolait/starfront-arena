@@ -284,3 +284,6 @@ Raptor now matches Turtle in total laser damage (52), cadence (0.36 s / 144.44 D
 
 ### Safe arena deployment (protocol 49)
 TDM team assignment precedes spawn. Blue and red start and respawn in opposing home sectors (port/starboard on Leviathan, north/south elsewhere), preferring clear home positions distant from enemies. FFA uses the same expanded candidate pool without team restrictions. Selection checks living pilots, predicted departure traffic, moving hazards and collision clearance for the actual ship size. If home positions are congested, relax to other safe positions rather than spawn directly into danger. Existing standalone simulation and tutorial spawns remain unchanged. No scoring, protection or round duration changes.
+
+### Combat action feed
+Client-only action log: six newest entries for ten seconds, pilot colors relative to viewer (red enemies, green allies, cyan-blue outlined self, neutral environment), custom vector explosion for kills, local assists show both pilots. Identity resolved by ID from the same authoritative snapshot, not by callsign. No changes to damage, score, or multiplayer protocol.

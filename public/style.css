@@ -421,3 +421,22 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 @media(max-width:550px){.match-table th,.match-table td{padding:3px 4px;font-size:10px}.duel-banner{grid-template-columns:1fr 24px 1fr}.duel-team{padding:3px 5px}}
 
 .ships button[data-ship=turtle] i{color:#7bd4c8}.ships button[data-ship=turtle][aria-pressed=true]{border-color:#7bd4c8;box-shadow:inset 0 -2px #7bd4c8}
+
+/* Combat telemetry: compact translucent rows, relation-based pilot colors. */
+@media(min-width:1000px){.right-hud{width:292px}}
+#feed{display:flex;flex-direction:column;align-items:flex-end;gap:4px;width:100%;font:600 11px/1.35 monospace;color:#d9e8ef}
+#feed .feed-row{display:flex;align-items:center;justify-content:flex-end;gap:5px;width:max-content;max-width:100%;min-height:23px;margin:0;padding:2px 6px;background:linear-gradient(90deg,transparent,#08121cb0 20%,#08121cce);border-right:1px solid #7699af55;text-shadow:0 1px 3px #000,0 0 3px #000}
+#feed .feed-pilot{display:block;min-width:0;max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 3px;border:1px solid transparent;letter-spacing:.015em}
+#feed .feed-enemy{color:#ff858e}
+#feed .feed-ally{color:#79eca3}
+#feed .feed-neutral{color:#bdc9d6}
+#feed .feed-self{color:#9edbff;border-color:#76d5ff;background:#163b5da0;box-shadow:inset 0 0 5px #5acaff24;flex-shrink:0}
+#feed .feed-action{flex:none;display:inline-flex;align-items:center;gap:3px}
+#feed .feed-symbol{width:18px;height:18px;flex:none;overflow:visible}
+#feed .blast-outer{fill:#ff9b4550;stroke:#ffb75e;stroke-width:1.2;stroke-linejoin:round}
+#feed .blast-core{fill:#fff0b0;stroke:#ffdf80;stroke-width:.7;stroke-linejoin:round}
+#feed .assist-cross{fill:none;stroke:#8de4f2;stroke-width:2;stroke-linecap:round}
+#feed .feed-assist-label{font:650 8px/1 Orbitron,monospace;color:#a6e3f0}
+#feed .feed-notice{color:#c1d9e8;font-size:10px}
+@media(max-width:999px){#feed .feed-pilot{max-width:85px}#feed .feed-self{flex-shrink:1}#feed .feed-row{gap:2px;padding:2px 3px}#feed .feed-symbol{width:15px;height:15px}}
+@media(max-width:700px){#feed{font-size:9px;gap:3px}#feed .feed-assist-label{display:none}#feed .feed-pilot{max-width:68px;padding:1px 2px}}
