@@ -16,16 +16,17 @@ const TAU=Math.PI*2;
 
 export const SPACE_SURFACE_GLSL=`
  if(uKind>=24.&&uKind<=26.){
-  vec3 solar=normalize(vec3(2600.,700.,-3400.)-vWorld);
+  vec3 solar=normalize((vec3(2600.,700.,-3400.)-vWorld)*.001);
   float key=max(0.,dot(normal,solar));
   float fill=max(0.,dot(normal,normalize(vec3(-.6,.35,.45))));
   float rim=pow(1.-clamp(dot(normal,view),0.,1.),3.);
   float spec=max(0.,dot(normal,normalize(solar+view)));
   if(uKind==25.){
-   float grain=fb(vLocal*.085), flecks=fb(vLocal*.47), pores=n(vLocal*1.23);
+   float grain=fb(vLocal*.048), flecks=fb(vLocal*.35), pores=n(vLocal*.86);
    float layers=.5+.5*sin(dot(vLocal,vec3(.17,-.37,.11))+grain*6.);
-   float fractures=1.-smoothstep(.008,.066,abs(n(vLocal*.063)-.51));
-   c*=.57+.42*grain+.15*flecks+.14*layers-.26*fractures-.10*smoothstep(.72,.93,pores);
+   float fractures=1.-smoothstep(.012,.055,abs(n(vLocal*.065+vec3(grain*2.))-.51));
+   float weather=fb(vLocal*.025);
+   c*=.49+.40*grain+.18*flecks+.12*layers+.13*weather-.24*fractures-.12*smoothstep(.72,.93,pores);
    c+=vec3(.16,.095,.044)*smoothstep(.70,.86,grain)*layers;
    gl_FragColor=vec4(c*(.17+.94*key+.19*fill)+vec3(.10,.15,.22)*rim*.23,1.);
   }else if(uKind==26.){
@@ -111,8 +112,8 @@ function structureFaces(shape){
     const color=shade(base,(i===0?.73:.97)+((index*13+i*7)%11)*.034);
     if(points.length===4){
      const [a,b,c,d]=points,center=mix(mix(a,c,.44),mix(b,d,.49),.57);
-     for(let j=0;j<4;j++)add([points[j],points[(j+1)%4],center],normal,shade(color,.88+((index+j*11)%7)*.036),ROCK);
-    }
+     for(let j=0;j<4;j++)add([points[j],points[(j+1)%4],center],normal,shade(color,.94+((index+j*11)%7)*.018),ROCK);
+    }else add(points,normal,color,ROCK);
    }else{
     const kind=material.startsWith('beacon')?EMISSIVE:material==='solar'?SOLAR:METAL;
     const color=material==='solar'?shade(base,.61):base;

@@ -5,15 +5,16 @@
 <header><h1>OPEN SPACE / VISUAL LAB</h1><label>Oggetto <select id="target"></select></label><label>Qualità <select id="quality"><option value="1">Dettagliata</option><option value=".6">Fluida</option></select></label><label><input id="cpu" type="checkbox"> Canvas</label><a href="./">Hangar</a><a href="assets/planets/CREDITS.md">Crediti</a></header>
 <canvas id="scene"></canvas><div id="status">Avvio renderer…</div>
 <script type="module">
-import {createRenderer} from './render.js?v=39';
+import {createRenderer} from './render.js?v=40';
 import {CELESTIAL,SUN,stationPosition} from './space-scene.js?v=2';
 import {SPACE_OBSTACLES} from './space-obstacles.js';
-import {asteroidLOD} from './asteroid-geometry.js?v=2';
+import {asteroidLOD} from './asteroid-geometry.js?v=3';
 const $=id=>document.getElementById(id);
 const items=[...CELESTIAL.map(p=>({name:p.name,pos:p.pos})),{name:'Sun',pos:SUN},{name:'Stazione orbitale',pos:stationPosition(0)},...SPACE_OBSTACLES.map((p,i)=>({name:'Struttura '+(i+1)+' / '+p.type,pos:p.origin,near:true})),...Array.from({length:12},(_,i)=>({name:'Asteroide '+(i+1),pos:[0,0,-110],rock:i}))];
 for(const [i,p] of items.entries())$('target').append(new Option(p.name,i));
 let renderer,canvas=$('scene'),start=performance.now(),last=0,count=0,fps=0,lastFPS=start;
 function setup(){
+ renderer?.dispose?.();
  const replacement=document.createElement('canvas');replacement.id='scene';canvas.replaceWith(replacement);canvas=replacement;
  try{renderer=createRenderer(canvas,$('cpu').checked);}catch(e){renderer=null;$('status').textContent='Renderer non disponibile: '+e.message;console.error(e);}
 }
@@ -27,10 +28,10 @@ function frame(ms){
   const me={id:'visual-lab',ship:'interceptor',pos,yaw,pitch,roll:0,vel:[0,0,0],dead:0};
   const hazards=target.rock===undefined?[]:[{id:1,kind:'meteor',pos:target.pos,vel:[0,0,-1],radius:19,seed:(target.rock+.1)/12,age:10}];
   const quality=+$('quality').value;renderer.setQuality(quality);
-  renderer.render(me,[],[],time,dt,[],'space',hazards,null,0,false);
+  const result=renderer.render(me,[],[],time,dt,[],'space',hazards,null,0,false);
   count++;if(ms-lastFPS>=1000){fps=Math.round(count*1000/(ms-lastFPS));count=0;lastFPS=ms;}
   const lod=target.rock===undefined?'':(' / asteroide LOD indicativo '+asteroidLOD(19*1.38*canvas.clientHeight/254,quality));
-  $('status').textContent=(renderer.fallback?'Canvas':'WebGL')+' / '+fps+' FPS / '+canvas.width+' × '+canvas.height+lod+' / '+target.name;
+  $('status').textContent=(renderer.fallback?'Canvas':'WebGL')+' / '+fps+' FPS / '+canvas.width+' × '+canvas.height+lod+(result.stats?' / '+Math.round(result.stats.triangles).toLocaleString('it-IT')+' triangoli mesh / '+result.stats.draws+' draw calls mesh':'')+' / '+target.name;
  }catch(e){$('status').textContent='Errore: '+e.message;console.error(e);renderer=null;}
 }
 requestAnimationFrame(frame);

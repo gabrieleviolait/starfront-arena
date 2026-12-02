@@ -1,9 +1,9 @@
 // New material kinds are isolated from ship and interior shaders.
 export const PLANET_KIND=Object.freeze({surface:27,clouds:28,atmosphere:29,rings:30});
-export const PLANET_UNIFORMS='uPlanetMap uNightMap uCloudMap uPlanetMode uPlanetReady uNightReady uCloudReady uPlanetAngle uAtmosphereTint uPlanetAxis uPlanetSun';
+export const PLANET_UNIFORMS='uPlanetMap uNightMap uCloudMap uPlanetMode uPlanetReady uNightReady uCloudReady uPlanetAngle uCloudAngle uAtmosphereTint uPlanetAxis uPlanetSun';
 export const PLANET_GLSL=`
 uniform sampler2D uPlanetMap,uNightMap,uCloudMap;
-uniform float uPlanetMode,uPlanetReady,uNightReady,uCloudReady,uPlanetAngle;
+uniform float uPlanetMode,uPlanetReady,uNightReady,uCloudReady,uPlanetAngle,uCloudAngle;
 uniform vec3 uAtmosphereTint,uPlanetAxis,uPlanetSun;
 vec2 planetUV(vec3 q,float rotation){
  q=normalize(q);
@@ -55,7 +55,7 @@ if(uKind>=27.&&uKind<=30.){
  if(uPlanetMode==2.){
   // Infer water mask from the actual albedo, not random geography.
   float water=smoothstep(.015,.13,albedo.b-max(albedo.r,albedo.g));
-  float cloudShadow=uCloudReady>.5?texture2D(uCloudMap,uv+vec2(.002,-.002)).r:0.;
+  float cloudShadow=uCloudReady>.5?texture2D(uCloudMap,planetUV(q,uCloudAngle)+vec2(.002,-.002)).r:0.;
   float spec=pow(max(dot(normal,normalize(solar+v)),0.),76.)*water*(1.-cloudShadow);
   color*=1.-cloudShadow*.23*smoothstep(0.,.3,day);
   color+=vec3(.53,.73,.96)*spec*.56;

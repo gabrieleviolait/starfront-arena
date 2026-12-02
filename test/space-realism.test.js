@@ -29,3 +29,24 @@ test('local planet texture assets are actual image files, with documented attrib
 
 import {spaceStarField,STAR_COUNT} from '../public/space-atmosphere.js';
 test('starfield is deterministic and LOD hysteresis avoids threshold oscillation',()=>{const v=spaceStarField();assert.equal(v.length,STAR_COUNT*5);assert.deepEqual(v,spaceStarField());assert.ok(v.every(Number.isFinite));for(let i=0;i<v.length;i+=5)assert.ok(Math.abs(Math.hypot(...v.slice(i,i+3))-3000)<1e-6);assert.equal(asteroidLOD(33,1,1),1);assert.equal(asteroidLOD(37,1,1),2);assert.equal(asteroidLOD(30,1,2),2);assert.equal(asteroidLOD(25,1,2),1);});
+
+import {createCanvasAsteroidCache} from '../public/asteroid-geometry.js';
+test('all LODs preserve exact shared positions and conservative extents',()=>{
+ for(let family=0;family<6;family++){
+  const seed=2003+family*173,high=asteroidGeometry({seed,family,lod:3});
+  const positions=new Set();
+  for(let i=0;i<high.length;i+=9)positions.add(high.slice(i,i+3).join(','));
+  for(let lod=0;lod<3;lod++){
+   const coarse=asteroidGeometry({seed,family,lod});
+   assert.equal(coarse.length,80*4**lod*27);
+   for(let i=0;i<coarse.length;i+=9)assert.ok(positions.has(coarse.slice(i,i+3).join(',')));
+  }
+ }
+});
+test('Canvas caches the same rock geometry and limits the fallback triangle budget',()=>{
+ const cache=createCanvasAsteroidCache(),faces=cache(4,1);
+ assert.equal(faces.length,320);
+ assert.strictEqual(cache(4,1),faces);
+ assert.notDeepEqual(cache(4,0),faces);
+ for(const f of faces)assert.ok(f.points.flat().every(Number.isFinite)&&Math.abs(Math.hypot(...f.normal)-1)<1e-6);
+});
