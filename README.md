@@ -203,3 +203,6 @@ Manual shield restoration produces fast branching blue/white arcs along the ship
 
 ### Khemet architectural refinement (protocol 34)
 The three pyramids now have 70, 40 and 40 physically collidable stone courses with real ledges and vertical risers. WebGL adds recessed bevelled block geometry; Canvas retains the physical stepped silhouettes. Added monumental entrance frames, column collars and pylon cornices, Sphinx details, riverbank reeds, improved sand/limestone and water highlights. Existing flight lanes and shield/ship balance are retained. Update Worker and Pages together.
+
+### STOPPED flight mode (protocol 35)
+K opens a confirmation, then the ship brakes to zero. Orientation, weapons, lock and evasive roll are disabled during the stop. Enemy damage, normal shield regeneration and manual hull/shield repairs remain active. Resume with K, W or boost; touch STOP/RESTART is available. The tutorial completion dialog is larger and centered. Deploy Worker and Pages together.
