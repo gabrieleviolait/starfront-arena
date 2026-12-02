@@ -244,3 +244,5 @@ A pilot earns one assist per victim destroyed within 5 simulation seconds of the
 
 ### Fiordo Boreale — textured CC0 forest
 Pinned Tevy snowy spruce and pine GLBs, Meshopt/KTX2 support via lazy Three r180 decoders, four distance tiers (LOD0/1/2 + runtime-baked billboard), per-instance transforms and wind with ANGLE instancing where available, bounded near/medium model counts, cached terrain contact shadow, smoothed mountain lighting normals and optional triplanar granite color/normal texture. Procedural WebGL and Canvas fallback retained. Local assets preferred; pinned remote source used until copied into public/assets/arctic via `node scripts/fetch-arctic-assets.mjs`. Five supplied GLB hashes pinned. No gameplay/physics changes. Actual browser asset/decoder load, WebGL visuals and FPS require verification.
+
+The dedicated Mirror Arctic CC0 assets workflow downloads the pinned source versions, checks the five supplied model hashes, and commits only GLB/KTX2 assets when successful. It runs on changes to the mirror workflow/manifest/script or manually, with contents write scoped to that workflow. No force pushes.

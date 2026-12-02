@@ -1,7 +1,7 @@
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js';
 import {icePanels,orientedNormal,mountainProfile,coastFoam} from './arctic-detail.js?v=1';
-import {createArcticForest,forestShadow} from './arctic-forest.js?v=1';
+import {createArcticForest,forestShadow} from './arctic-forest.js?v=2';
 import {readRock,uploadRGBA} from './arctic-assets.js?v=1';
 
 const colors={

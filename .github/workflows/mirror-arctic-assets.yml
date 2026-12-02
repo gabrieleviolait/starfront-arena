@@ -1,0 +1,34 @@
+name: Mirror Arctic CC0 assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mirror-arctic-assets.yml'
+      - 'scripts/fetch-arctic-assets.mjs'
+      - 'public/arctic-assets.js'
+permissions:
+  contents: write
+concurrency:
+  group: mirror-arctic-assets
+  cancel-in-progress: false
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/fetch-arctic-assets.mjs
+      - name: Commit only downloaded assets
+        run: |
+          git add -- public/assets/arctic/*.glb public/assets/arctic/*.ktx2
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Vendor pinned CC0 Arctic tree and granite assets"
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -73,7 +73,7 @@ export function createArcticForest(gl,program,precision,instances){
  };
  for(const species of ['pine','spruce'])for(const lod of [2,1])schedule(species,lod);
  function init(){
-  const shader=program(VERT.replaceAll('highp',precision),'precision '+precision+' float;\n'+FRAG.replaceAll('highp',precision));
+  const shader=program('precision '+precision+' float;\n'+VERT.replaceAll('highp',precision),'precision '+precision+' float;\n'+FRAG.replaceAll('highp',precision));
   const names=['aPos','aNormal','aUV','aColor','aWind','aInstance','aYaw'];
   const a=Object.fromEntries(names.map(k=>[k,gl.getAttribLocation(shader,k)]));
   const u=Object.fromEntries(['uEye','uRight','uUp','uForward','uAspect','uFocal','uDepth','uTime','uBake','uMap','uTint','uAlpha','uBillboard'].map(k=>[k,gl.getUniformLocation(shader,k)]));
@@ -159,7 +159,7 @@ export function createArcticForest(gl,program,precision,instances){
     if(lod===3){const dx=eye[0]-i.pos[0],dz=eye[2]-i.pos[2];i.angle=Math.atan2(dx,dz);}
     const key=i.species+lod;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);
    }
-   for(const [key,group] of groups)bindParts(models.get(key),group,key.endsWith('3'));
+   for(const [key,group] of groups)bindParts(models.get(key),ext?group:group.slice(0,key.endsWith('3')?300:80),key.endsWith('3'));
    return true;
   }catch(e){console.warn('Arctic forest rendering failed',e);enabled=false;pending.length=0;return false;}
   finally{gl.bindTexture(gl.TEXTURE_2D,previous);gl.activeTexture(active);}

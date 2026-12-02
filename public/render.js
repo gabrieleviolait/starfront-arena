@@ -21,7 +21,7 @@ import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=2';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=3';
 import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=3';
 import {createCityGL,createCityCanvas,cityLights} from './city-view.js';
-import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=3';
+import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=4';
 import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED,COMMAND_VIEW_Z,COMMAND_PLANET,COMMAND_MOON} from './carrier-interior.js';
 import {LOWER_DECK_PROPS,lowerDeckArcs} from './carrier-lower-deck.js';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,DOME_GLASS,DOME_FRAMES,DOME_FLOOR} from './carrier-dome.js';
