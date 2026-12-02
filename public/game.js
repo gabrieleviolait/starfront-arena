@@ -589,10 +589,28 @@ function drawLaserReticle(x,y,muzzle,state){
  ctx.restore();
 }
 
+// Contact IFF: green is reserved for explicit future teams; free-for-all remains hostile.
+const CONTACT_COLORS={ally:'#62f5a1',enemy:'#ffe264',threat:'#ff5267'};
+function contactState(me,p){
+ const myTeam=me.teamId??me.team,otherTeam=p.teamId??p.team;
+ if(myTeam!=null&&myTeam!==''&&otherTeam===myTeam)return 'ally';
+ if(p.lockId===me.id&&p.lockTime>0)return 'threat';
+ // A close ship behind us, with its nose trained on us, is a probable tail.
+ const delta=sub(p.pos,me.pos),dist=length(delta);
+ if(!p.stopped&&dist>0&&dist<=180){
+  const direction=mul(delta,1/dist),forward=basis(me.yaw,me.pitch,me.roll).f;
+  if(dot(direction,forward)<-.55&&dot(mul(direction,-1),basis(p.yaw,p.pitch,p.roll).f)>.92)return 'threat';
+ }
+ return 'enemy';
+}
+function contactProjection(v,pos){
+ const p=v.project(pos),pad=touch?25:38;
+ return p&&p.x>=pad&&p.x<=v.width-pad&&p.y>=80&&p.y<=v.height-65?p:null;
+}
 function drawHud(me,players,v,mapTime,rearView){let w=v.width,h=v.height,dpr=Math.min(devicePixelRatio||1,1.25,Math.sqrt(1500000/(w*h)));if(hud.width!==Math.round(w*dpr)||hud.height!==Math.round(h*dpr)){hud.width=Math.round(w*dpr);hud.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(!flying()||!me||me.id!==myId)return;if(!rearView)drawSpeedLines(me,w,h);const b=basis(me.yaw,me.pitch,me.roll);
  const cx=w/2,cy=h/2;
  ctx.lineWidth=1.5;
- ctx.font='600 12px monospace';ctx.textAlign='center';const authoritative=typeof me.lockTime==='number';const target=rearView||me.stopped?null:authoritative?players.find(p=>p.id===me.lockId&&!p.dead):findLock(players,me,b,mapTime);const progress=authoritative?clamp(me.lockTime,0,1):0;for(const p of players){if(p.id===me.id||p.dead||!mapLineClear(activeMap,v.eye,p.pos,mapTime))continue;let delta=sub(p.pos,me.pos),dist=length(delta),pr=v.project(p.pos),lock=p.id===target?.id;if(!pr||pr.x<15||pr.y<75||pr.x>w-15||pr.y>h-55)continue;let size=clamp(3.8*1.38/pr.z*h/2,11,45);ctx.strokeStyle=lock?(progress>=1?'#7dff79':'#ffc775'):'#ed827c';ctx.strokeRect(pr.x-size,pr.y-size,size*2,size*2);if(lock&&progress>0){ctx.beginPath();ctx.arc(pr.x,pr.y,size+8,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);ctx.stroke();}ctx.fillStyle=ctx.strokeStyle;ctx.fillText(p.name+(p.bot?' [BOT]':''),pr.x,pr.y-size-6);ctx.fillText(Math.round(dist)+'u',pr.x,pr.y+size+13);ctx.fillStyle='#bf7777';ctx.fillRect(pr.x-size,pr.y+size+3,size*2*(p.hp/SHIPS[p.ship].hp),2)}
+ ctx.font='600 12px monospace';ctx.textAlign='center';const authoritative=typeof me.lockTime==='number';const target=rearView||me.stopped?null:authoritative?players.find(p=>p.id===me.lockId&&!p.dead):findLock(players,me,b,mapTime);const progress=authoritative?clamp(me.lockTime,0,1):0;for(const p of players){if(p.id===me.id||p.dead||!mapLineClear(activeMap,v.eye,p.pos,mapTime))continue;let delta=sub(p.pos,me.pos),dist=length(delta),pr=contactProjection(v,p.pos),lock=p.id===target?.id;if(!pr)continue;let size=clamp(3.8*1.38/pr.z*h/2,11,45);const state=contactState(me,p),color=CONTACT_COLORS[state];ctx.strokeStyle=color;ctx.strokeRect(pr.x-size,pr.y-size,size*2,size*2);if(lock&&progress>0){ctx.beginPath();ctx.arc(pr.x,pr.y,size+8,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);ctx.strokeStyle=progress>=1?'#8deaff':'#ffc775';ctx.stroke();}ctx.fillStyle=color;ctx.fillText(p.name+(p.bot?' [BOT]':''),pr.x,pr.y-size-6);ctx.fillText(Math.round(dist)+'u',pr.x,pr.y+size+13);ctx.fillStyle=color;ctx.fillRect(pr.x-size,pr.y+size+3,size*2*clamp(p.hp/SHIPS[p.ship].hp,0,1),2)}
  if(rearView){
   ctx.save();
   ctx.lineWidth=4;
@@ -617,10 +635,10 @@ function drawHud(me,players,v,mapTime,rearView){let w=v.width,h=v.height,dpr=Mat
    ctx.stroke();
   }
  }
- if(target){ctx.fillStyle=progress>=1?'#8bff90':'#ffcb74';ctx.fillText(authoritative?(progress>=1?'MISSILE LOCK · '+target.name:'LOCKING · '+target.name+' '+Math.round(progress*100)+'%'):'TARGET · '+target.name+' · SERVER V0.1',cx,cy+47)}drawNavigation(ctx,me,players,activeMap,w,h,touch,mapTime,radarBottom);if(hasCover(activeMap)&&me.wallContact){ctx.fillStyle='#ffb566';ctx.fillText(activeMap==='carrier'?'CONTATTO SCAFO · CORREGGI ROTTA':'OSTACOLO · CORREGGI ROTTA',w/2,90)}else if(activeMap==='space'&&(Math.hypot(me.pos[0],me.pos[2])>ARENA-70||Math.abs(me.pos[1])>SPACE_ALTITUDE-70)){ctx.fillStyle='#ffb566';ctx.fillText('LIMITE ARENA · INVERTI ROTTA',w/2,90)}if(hitFlash>0){ctx.strokeStyle=`rgba(255,87,64,${hitFlash*2.7})`;ctx.lineWidth=12;ctx.strokeRect(0,0,w,h)}}
+ if(target){ctx.fillStyle=progress>=1?'#8deaff':'#ffcb74';ctx.fillText(authoritative?(progress>=1?'MISSILE LOCK · '+target.name:'LOCKING · '+target.name+' '+Math.round(progress*100)+'%'):'TARGET · '+target.name+' · SERVER V0.1',cx,cy+47)}drawNavigation(ctx,me,players,activeMap,w,h,touch,mapTime,radarBottom);if(hasCover(activeMap)&&me.wallContact){ctx.fillStyle='#ffb566';ctx.fillText(activeMap==='carrier'?'CONTATTO SCAFO · CORREGGI ROTTA':'OSTACOLO · CORREGGI ROTTA',w/2,90)}else if(activeMap==='space'&&(Math.hypot(me.pos[0],me.pos[2])>ARENA-70||Math.abs(me.pos[1])>SPACE_ALTITUDE-70)){ctx.fillStyle='#ffb566';ctx.fillText('LIMITE ARENA · INVERTI ROTTA',w/2,90)}if(hitFlash>0){ctx.strokeStyle=`rgba(255,87,64,${hitFlash*2.7})`;ctx.lineWidth=12;ctx.strokeRect(0,0,w,h)}}
 // Actual incoming missile targets and projected hazard crossing time, not generic enemy proximity.
 let hazardWarningAt=-Infinity;
-function drawThreats(me,players,shots,hazards,v,active){
+function drawThreats(me,players,shots,hazards,v,active,mapTime){
  const el=$('threat-alert');
  if(!active){
   el.hidden=true;
@@ -653,8 +671,40 @@ function drawThreats(me,players,shots,hazards,v,active){
  }else el.hidden=true;
  if(threat!=='hazard')hazardWarningAt=-Infinity;
  else if(now-hazardWarningAt>=2){sound.play('hazard');hazardWarningAt=now}
- const marks=[...incoming.slice(0,3).map(s=>({pos:s.pos,label:'MISSILE',color:'#ff6876'})),...nearby.filter(o=>o.dist<500).map(o=>({pos:o.h.pos,label:o.h.kind==='comet'?'COMETA':'METEORITE',color:'#ffc17d'}))];
- for(const item of marks){const d=sub(item.pos,v.eye),z=dot(d,v.forward),p=v.project(item.pos),w=v.width,h=v.height,pad=touch?25:38;let x,y,off=!p||p.x<pad||p.x>w-pad||p.y<80||p.y>h-65;if(off){const dx=dot(d,v.right),dy=-dot(d,v.up);const scale=Math.min((w/2-pad)/Math.max(Math.abs(dx),.001),(h/2-80)/Math.max(Math.abs(dy),.001));x=w/2+dx*scale;y=h/2+dy*scale;if(Math.abs(dx)+Math.abs(dy)<.01)y=h-70}else{x=p.x;y=p.y}ctx.save();ctx.strokeStyle=item.color;ctx.fillStyle=item.color;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y-7);ctx.lineTo(x+7,y+6);ctx.lineTo(x-7,y+6);ctx.closePath();ctx.stroke();ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.shadowColor='#000';ctx.shadowBlur=3;ctx.fillText(item.label+' '+Math.round(length(sub(item.pos,me.pos)))+'u',x,clamp(y+20,90,h-45));ctx.restore()}
+ const contacts=[];
+ for(const p of players){
+  if(p.id===me.id||p.dead||contactProjection(v,p.pos)||!mapLineClear(activeMap,v.eye,p.pos,mapTime))continue;
+  const state=contactState(me,p);
+  contacts.push({pos:p.pos,label:state==='threat'?(p.lockId===me.id&&p.lockTime>0?'LOCK':'CODA'):state==='ally'?'ALLEATO':'NEMICO',color:CONTACT_COLORS[state],contact:true,state,dist:length(sub(p.pos,me.pos))});
+ }
+ // Draw threats above ordinary contacts; hazards and inbound missiles keep their own markers.
+ contacts.sort((a,b)=>(a.state==='threat'?1:0)-(b.state==='threat'?1:0)||b.dist-a.dist);
+ const marks=[...contacts,...incoming.slice(0,3).map(s=>({pos:s.pos,label:'MISSILE',color:'#ff6876'})),...nearby.filter(o=>o.dist<500).map(o=>({pos:o.h.pos,label:o.h.kind==='comet'?'COMETA':'METEORITE',color:'#ffc17d'}))];
+ for(const item of marks){
+  const d=sub(item.pos,v.eye),p=v.project(item.pos),w=v.width,h=v.height,pad=touch?25:38;
+  let x,y,dx=0,dy=0;
+  const off=item.contact||!p||p.x<pad||p.x>w-pad||p.y<80||p.y>h-65;
+  if(off){
+   dx=dot(d,v.right);dy=-dot(d,v.up);
+   if(Math.abs(dx)+Math.abs(dy)<.01)dy=1;
+   const sx=Math.max(1,w/2-pad)/Math.max(Math.abs(dx),.001);
+   const sy=Math.max(1,dy<0?h/2-80:h/2-65)/Math.max(Math.abs(dy),.001);
+   const scale=Math.min(sx,sy);
+   x=w/2+dx*scale;y=h/2+dy*scale;
+  }else{x=p.x;y=p.y}
+  ctx.save();
+  ctx.strokeStyle=item.color;ctx.fillStyle=item.color;ctx.lineWidth=item.state==='threat'?2:1.5;
+  ctx.shadowColor='#000';ctx.shadowBlur=3;
+  ctx.save();ctx.translate(x,y);
+  if(item.contact)ctx.rotate(Math.atan2(dy,dx)+Math.PI/2);
+  ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(7,6);ctx.lineTo(-7,6);ctx.closePath();ctx.stroke();
+  ctx.restore();
+  ctx.font='bold 11px monospace';ctx.textAlign='center';
+  const label=item.label+' '+Math.round(item.dist??length(sub(item.pos,me.pos)))+'u';
+  const half=ctx.measureText(label).width/2+5;
+  const lx=clamp(x,half,Math.max(half,w-half)),ly=clamp(y+20,90,h-45);
+  ctx.fillText(label,lx,ly);ctx.restore();
+ }
 }
 
 const pilotName=p=>p.name+(p.bot?' · BOT':'');
@@ -900,7 +950,7 @@ function frame(t){
   const v=renderer.render(me,ps,shots,now,dt,fx,activeMap,hazards,orbit?launchOrbit(orbit,approach):null,mapTime,rearView);
   if(launchSequence?.phase==='wait'&&flying()&&me.id===myId&&!rotationBlocked)advanceLaunch(t,true);
   drawHud(me,ps,v,mapTime,rearView);
-  drawThreats(me,ps,shots,hazards,v,activeFlight);
+  drawThreats(me,ps,shots,hazards,v,activeFlight,mapTime);
   if(flying()&&me.id===myId){
     drawDamageFloats(v,mapTime);
     if(now-uiAt>.10){
