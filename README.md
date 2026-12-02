@@ -273,3 +273,5 @@ Eighth class, original Titan-derived super-heavy geometry with Sentinel-style do
 
 ### Independent wing missiles (protocol 46)
 Eight class-specific symmetric hardpoints; each missile has its own launch path, ID, seeker, finite turning, collision and half-salvo damage. A blocked launch side does not cancel the clear side. Brief outward clearance before homing; 75° seeker half-angle. Longer mesh and exhaust plus bounded persistent trajectory smoke (thin in space, denser on atmospheric maps), shared by WebGL and Canvas. Cooldown and total damage unchanged.
+
+Wing divergence lasts one 20 Hz tick before guidance. Each missile may slow down independently during a sharp terminal turn. Regression tests cover blocked hardpoints and separate in-flight wall/enemy impacts.
