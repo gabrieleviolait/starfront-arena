@@ -1,17 +1,17 @@
-import {VIPER_CANNONS,SENTINEL_CANNONS} from './laser-mounts.js?v=1';
+import {VIPER_CANNONS,SENTINEL_CANNONS} from './laser-mounts.js?v=2';
 import {createMissileTrails} from './missile-trails.js?v=2';
 import {createPlanetTextures,createCanvasPlanets} from './planet-textures.js?v=3';
 import {PLANET_UNIFORMS,PLANET_GLSL,PLANET_SURFACE_GLSL,PLANET_VISUALS,planetAngle,planetLOD} from './planet-materials.js?v=3';
 import {asteroidGeometry,asteroidLOD,createAsteroidLODCache,createCanvasAsteroidCache} from './asteroid-geometry.js?v=3';
 import {spaceStarField,STAR_COUNT,STAR_LOW_COUNT} from './space-atmosphere.js';
-import {turtleGeometry} from './turtle-geometry.js?v=1';
+import {turtleGeometry} from './turtle-geometry.js?v=2';
 import {titanGeometry,TITAN_MOUNTS,TITAN_BARRELS} from './titan-geometry.js?v=1';
-import {shipLamps,shipLedIntensity} from './ship-lights.js?v=4';
-import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=7';
+import {shipLamps,shipLedIntensity} from './ship-lights.js?v=5';
+import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=8';
 import {SUN,CELESTIAL,stationPosition,SATELLITES,satellitePosition} from './space-scene.js?v=2';
 import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js?v=3';
 import {loadAsset} from './asset-loader.js';
-import {orbitFrame} from './hangar-orbit.js?v=7';
+import {orbitFrame} from './hangar-orbit.js?v=8';
 import {cockpitGeometry} from './fuselage.js';
 import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=6';
 import {conceptFighter,conceptModules,raptorWeaponMounts} from './concept-hulls.js?v=3';
@@ -30,12 +30,12 @@ import {LOWER_DECK_PROPS,lowerDeckArcs} from './carrier-lower-deck.js';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,DOME_GLASS,DOME_FRAMES,DOME_FLOOR} from './carrier-dome.js';
 import {CARGO_ROOT} from './carrier-cargo.js';
 import {CARGO_SCENES} from './carrier-cargo-scene.js';
-import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckClearance} from './sim.js?v=48';
-import {laserSightCenter} from './laser-sight.js?v=25';
+import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckClearance} from './sim.js?v=49';
+import {laserSightCenter} from './laser-sight.js?v=26';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=3';
 
 import {createWreckSmoke,particleVisual} from './ship-destruction.js';
-import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices} from './shield-electric.js?v=2';
+import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices} from './shield-electric.js?v=3';
 
 const CARRIER_NEAR = .5;
 const DOME_SKY={
@@ -58,10 +58,10 @@ export function chaseFrame(b,focus,eye){
 function chasePose(ship,rearView){
  const turtle=ship.ship==='turtle',heavy=ship.ship==='heavy';
  const b=ship.dead?basis(ship.yaw,0,0):basis(ship.yaw,ship.pitch,ship.roll+.76*(ship.bank||0)*MAX_BANK);
- const distance=turtle?29:heavy?21:17;
+ const distance=turtle?25:heavy?21:17;
  const offset=ship.dead
-  ? add(add(mul(b.f,turtle?-30:heavy?-23:-18),mul(b.r,8)),mul(b.u,turtle?11:heavy?8.6:7.3))
-  : add(mul(b.f,rearView?distance:-distance),mul(b.u,turtle?8.7:heavy?6.1:5.3));
+  ? add(add(mul(b.f,turtle?-27:heavy?-23:-18),mul(b.r,8)),mul(b.u,turtle?9.8:heavy?8.6:7.3))
+  : add(mul(b.f,rearView?distance:-distance),mul(b.u,turtle?7.4:heavy?6.1:5.3));
  const focus=ship.dead?ship.pos:rearView?add(ship.pos,mul(b.f,-120)):laserSightCenter(ship,basis(ship.yaw,ship.pitch,ship.roll));
  return {b,desired:add(ship.pos,offset),focus};
 }
@@ -807,7 +807,7 @@ const trail=wreckSmoke.advance(players,dt,map);
  const charge=shieldCharges.get(p.id);
  if(near&&(p.hpFx>0||charge)){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
-  if(p.hpFx>0)draw(ball,p.pos,b,p.ship==='turtle'?[8.0,3.5,7.7]:heavyOriginal?[5.9,2.0,5.7]:[3.0*k*scale,1.4*scale,4.7*scale],[.95,.09,.13].map(x=>x*Math.min(1,p.hpFx/.45)),8);
+  if(p.hpFx>0)draw(ball,p.pos,b,p.ship==='turtle'?[8.64,3.5,8.316]:heavyOriginal?[5.9,2.0,5.7]:[3.0*k*scale,1.4*scale,4.7*scale],[.95,.09,.13].map(x=>x*Math.min(1,p.hpFx/.45)),8);
   if(charge){
    const {strength,manual}=charge,shape=shieldEnvelope(p.ship).map(v=>v*scale);
    // Subtle electric-field envelope; the jagged white/blue bolts dominate.

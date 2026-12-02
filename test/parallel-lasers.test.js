@@ -7,7 +7,7 @@ test('all eight classes fire parallel bolts from physical muzzles with unchanged
   const w=makeWorld();w.disableHazards=true;const p=spawn(w,'a','A',ship);
   Object.assign(p,{pos:[0,0,0],yaw:.2,pitch:.1,roll:.3,anchored:true,protect:0});
   setInput(w,p,{fire:true});step(w,TICK);const mounts=laserMuzzleOrigins(p);
-  assert.equal(w.shots.length,['heavy','turtle'].includes(ship)?4:2);
+  assert.equal(w.shots.length,ship==='turtle'?6:ship==='heavy'?4:2);
   assert.equal(w.shots.reduce((n,s)=>n+s.damage,0),SHIPS[ship].damage);
   for(let i=0;i<mounts.length;i++){
    const shot=w.shots[i];assert.deepEqual(shot.vel,w.shots[0].vel);

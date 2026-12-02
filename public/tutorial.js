@@ -1,4 +1,4 @@
-import {spawn,neutral,setInput,step,TICK,SHIPS,HP_COOLDOWN,SHIELD_COOLDOWN} from './sim.js?v=48';
+import {spawn,neutral,setInput,step,TICK,SHIPS,HP_COOLDOWN,SHIELD_COOLDOWN} from './sim.js?v=49';
 // Tutorial is strictly local; the multiplayer protocol is unchanged.
 const MISSILE_DRONE_DISTANCE=360, LASER_DRONE_DISTANCE=80;
 export function createTutorial(world,playerId,notify=()=>{},{touch=false}={}){

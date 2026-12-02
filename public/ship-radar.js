@@ -1,4 +1,4 @@
-import {SHIPS,ATTACK_RANGES} from './sim.js?v=48';
+import {SHIPS,ATTACK_RANGES} from './sim.js?v=49';
 // Identical axes and scale for every class; values are actual simulation parameters.
 export const AXES=[
  {label:'VELOCITÀ',unit:'u/s',value:s=>s.speed},
@@ -11,9 +11,9 @@ export const AXES=[
 export const PROFILES={
  interceptor:{tag:'CACCIA LEGGERO',desc:'Intercetta, schiva e disimpegnati. La velocità è la tua difesa.',strength:'Velocità e manovrabilità',weakness:'Scafo e scudo ridotti'},
  assault:{tag:'CACCIA MULTIRUOLO',desc:'Alterna attacco e manovra. Una piattaforma versatile per ogni duello.',strength:'Equilibrio generale',weakness:'Nessuna specializzazione estrema'},
- turtle:{tag:'CORAZZATA D’ASSEDIO',desc:'Fortezza volante con quattro cannoni principali, sei propulsori e protezione superiore. Domina lo scambio frontale, ma soffre i caccia veloci e gli spazi stretti.',strength:'Massimo scafo, scudo, danno e DPS',weakness:'Molto lenta, poco agile e bersaglio ingombrante'},
+ turtle:{tag:'CORAZZATA D’ASSEDIO',desc:'Fortezza volante con sei cannoni laser funzionanti, sei propulsori e protezione superiore. Domina lo scambio frontale, ma soffre i caccia veloci e gli spazi stretti.',strength:'Massimo scafo, scudo, danno e DPS',weakness:'Molto lenta, poco agile e bersaglio ingombrante'},
  heavy:{tag:'CANNONIERA CORAZZATA',desc:'Assorbi danni e domina gli scambi frontali. Evita inseguimenti prolungati.',strength:'Resistenza e potenza di fuoco',weakness:'Accelerazione e virata lente'},
- raptor:{tag:'CACCIA D’ATTACCO',desc:'Cannoni potenti e missili ad alto danno. Colpisci e disimpegnati: uno scambio prolungato favorisce i velivoli più resistenti.',strength:'Elevato danno laser e missile',weakness:'Scudo ridotto e agilità moderata'},
+ raptor:{tag:'CACCIA D’ATTACCO',desc:'Cannoni potenti e missili ad alto danno. Colpisci e disimpegnati: uno scambio prolungato favorisce i velivoli più resistenti.',strength:'Danno laser e missili al livello della Turtle',weakness:'Scudo ridotto e agilità moderata'},
  sentinel:{tag:'GUARDIANO A SCUDI',desc:'Sfrutta il grande scudo per assorbire raffiche e ripararti. Un difensore resistente con potenza di fuoco moderata.',strength:'Scudo elevato e maggiore agilità del Titan',weakness:'Danno moderato e scafo meno robusto del Titan'},
  falcon:{tag:'RICOGNITORE TATTICO',desc:'Il telaio originale della Viper, più robusto e versatile per incursioni rapide.',strength:'Agilità, velocità e resistenza leggera',weakness:'Meno rapido della Viper e meno potente del Raven'},
  renegade:{tag:'CACCIA DA INCURSIONE',desc:'Tre propulsori e cannoni integrati. Incursioni rapide, attacco e riposizionamento.',strength:'Velocità e scudo da incursione',weakness:'Meno danno del Raptor e scafo meno resistente del Raven'}

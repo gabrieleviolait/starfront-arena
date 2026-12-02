@@ -15,9 +15,9 @@ function bounds(mesh){const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Inf
 test('Turtle leads durability and firepower and is slowest in every handling metric',()=>{
  const t=SHIPS.turtle;
  for(const [id,p] of Object.entries(SHIPS))if(id!=='turtle'){
-  for(const k of ['hp','shield','damage','missileDamage','radius'])assert.ok(t[k]>p[k],k);
+  for(const k of ['hp','shield','radius'])assert.ok(t[k]>p[k],k);
   for(const k of ['speed','boost','turn','minSpeed','response','boostResponse'])assert.ok(t[k]<p[k],k);
-  assert.ok(t.damage/t.rate>p.damage/p.rate);
+  assert.ok(t.damage/t.rate>=p.damage/p.rate&&t.damage>=p.damage&&t.missileDamage>=p.missileDamage);
  }
  assert.deepEqual(radarValues('turtle').slice(3).map(v=>v.ratio),[1,1,1]);
  assert.ok(SHIP_MATERIALS.turtle&&COCKPIT_TINTS.turtle);
@@ -28,19 +28,19 @@ test('Turtle mesh is bigger in all axes and uses six matching nozzles, lights an
  const panels=hullDetailVertices(mesh,'turtle');assert.ok(panels.length>0&&panels.every(Number.isFinite));
  for(let k=0;k<3;k++)assert.ok(dim[k]>old[k]*1.18);
  for(let i=0;i<mesh.length;i+=9)assert.ok(Math.hypot(...mesh.slice(i,i+3))<=TURTLE_RADIUS+.01);
- assert.equal(TURTLE_MUZZLES.length,4);assert.equal(TURTLE_NOZZLES.length,6);
+ assert.equal(TURTLE_MUZZLES.length,6);assert.equal(TURTLE_NOZZLES.length,6);
  assert.equal(SHIP_NOZZLES.turtle.procedural.length,6);
  assert.equal(shipLamps('turtle','procedural').length,4);assert.equal(shipLamps('turtle','canvas').length,4);
  assert.ok(shieldEnvelope('turtle').every((v,k)=>v>shieldEnvelope('heavy')[k]));
 });
-test('four parallel authoritative laser bolts share damage and hit a centered heavy target',()=>{
+test('six parallel authoritative laser bolts share damage and hit a centered heavy target',()=>{
  const w=makeWorld();w.disableHazards=true;const a=spawn(w,'a','A','turtle'),b=spawn(w,'b','B','heavy');
  Object.assign(a,{pos:[0,0,0],yaw:0,pitch:0,roll:0,anchored:true,protect:0});
  Object.assign(b,{pos:[0,-.759,-150],anchored:true,protect:0});
  const origins=turtleMuzzleOrigins(a,basis(0,0,0));
  setInput(w,a,{fire:true});step(w,TICK);
- assert.equal(w.shots.length,4);assert.equal(w.shots.reduce((n,s)=>n+s.damage,0),52);
- assert.ok(origins.every(p=>Math.abs(p[0])>3));
+ assert.equal(w.shots.length,6);assert.equal(w.shots.reduce((n,s)=>n+s.damage,0),52);
+ assert.ok(origins.slice(0,4).every(p=>Math.abs(p[0])>3));assert.ok(origins.slice(4).every(p=>p[1]>1.8));
  setInput(w,a,{});
  for(let i=0;i<12;i++)step(w,TICK);
  assert.equal(b.shield,SHIPS.heavy.shield-52);

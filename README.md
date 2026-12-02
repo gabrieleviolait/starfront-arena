@@ -278,3 +278,6 @@ Wing divergence lasts one 20 Hz tick before guidance. Each missile may slow down
 
 ### Parallel laser batteries (protocol 47)
 Every class fires from its physical muzzle positions, two parallel bolts (four for Titan and Turtle), independent obstruction/hit tests, unchanged total salvo damage and cadence. Fractional per-barrel damage preserves symmetry. Shared muzzle coordinates match imported and fallback cannon layouts, with Sentinel scale and rendered bank accounted for. Laser aim checks each actual ray rather than the old center-only beam; wide batteries may partially miss narrow targets. Projectile budget increased to 900 for additional simultaneous bolts.
+
+### Raptor/Turtle balance and six-barrel battery (protocol 48)
+Raptor now matches Turtle in total laser damage (52), cadence (0.36 s / 144.44 DPS) and missile salvo (84). Original ranges, HP, shield and flight stats remain. Turtle fires six parallel independent bolts (four main barrels at 9 and two dorsal at 8, total 52). Hull planform grows 8% in X/Z only; nozzle, missile, lamp, shield and collision dimensions follow. Hangar/chase camera is closer to avoid apparent undersizing. Deploy Pages and Worker together.
