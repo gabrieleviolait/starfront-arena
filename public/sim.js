@@ -1,5 +1,5 @@
 import {cleanLivery} from './ship-liveries.js?v=2';
-import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js';
+import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js?v=2';
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=3';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=2';
 // Shared deterministic-enough server simulation. World units are arbitrary.
