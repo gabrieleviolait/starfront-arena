@@ -156,3 +156,6 @@ Rebuilt procedural Raven and Falcon/fallback fighters using continuous cross-sec
 
 ### Pilot canopy refinement
 Class-specific curved canopy geometry, integrated collars and localized metal frame bands for procedural fighters and Titan's armoured command bridge. Imported Devil Hawk and CC0 ship glazing is identified on the existing mesh and assigned a dedicated tinted-glass reflection shader; no extra imported hull triangles or draw calls. The glass is opaque simulated glazing (no modeled pilot/interior or first-person mode). Hull materials, flight camera, LODs and gameplay remain unchanged. Browser visual verification pending.
+
+### Hybrid military hulls and ion exhaust
+Selective restoration of the pre-fuselage-refinement geometry (2ffe34d), with the newer metallic materials, dedicated cockpit glazing, and integrated cockpit frames retained. Imported Viper LODs and the original CC0-derived Raptor/Sentinel hulls are preserved. Added one batched transparent plasma mesh per nozzle: short idle emission, velocity-dependent cruise plume and smoothly blended elongated boost. Canvas fallback uses tapered gradients. No gameplay, map topology, protocol, or audio changes.

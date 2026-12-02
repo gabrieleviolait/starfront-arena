@@ -1,6 +1,6 @@
 // Original Titan geometry inspired by the broad twin-pod silhouette of the optional
 // Quaternius CC0 spacecraft, not a rescaled copy of its vertices.
-import {loft,cockpitGeometry} from './fuselage.js';
+import {cockpitGeometry} from './fuselage.js';
 export const TITAN_MOUNTS=[[-3.05,.05,-5.27,.64],[3.05,.05,-5.27,.64],[-.79,-.23,-4.73,.40],[.79,-.23,-4.73,.40]];
 export const TITAN_NAV=[[-5.65,.18,-1.15],[5.65,.18,-1.15]];
 const M=[.43,.49,.55],A=[.60,.65,.69],D=[.18,.23,.28],R=[.30,.35,.40],G=[.074,.17,.22],O=[.62,.68,.39],S=[.76,.80,.83];
@@ -27,7 +27,7 @@ export function titanGeometry(detail=true){
  // Armoured outriggers: thick structural roots and thick engine housings, not thin wings.
  hull(side*1.95,-.10,[[-3.8,1.04,.45],[-2.85,1.52,.62],[1.35,1.58,.53],[2.35,.86,.27]],R);
  hull(x,.05,[[-4.98,1.06,.87],[-3.5,1.36,1.05],[-.1,1.39,.99],[1.75,1.08,.72],[2.95,.62,.45],[3.35,.39,.30]],M);
- loft(out,[[-3.9,.89,.38,.65],[-2.8,1.07,.59,.65],[-.8,1.05,.55,.65],[.5,1.00,.49,.65],[1.65,.65,.28,.65],[2.25,.35,.14,.56]],A,{x,sides:12,exponent:.55});
+ hull(x,.65,[[-3.9,.89,.38],[-2.8,1.07,.59],[.5,1.00,.49],[1.65,.65,.28]],A);
  hull(side*4.55,-.03,[[-3.55,.73,.32],[-2.3,1.10,.42],[-.6,1.18,.39],[.8,.68,.26],[1.45,.29,.15]],R);
  block(side*4.63,.32,-1.55,.69,.15,.91,A);
  block(side*5.48,.12,-1.18,.18,.12,.43,O);
@@ -44,7 +44,7 @@ export function titanGeometry(detail=true){
  block(side*1.5,.64,1.75,.17,.07,.37,O);
  block(x,1.06,.03,.38,.08,.54,O);
  // Small protected bridge windows, separated by structural mullions.
- // Protective mullions now follow the curved bridge canopy.
+ // The new curved bridge includes protective frame bands.
  }
  // Paired compact dorsal weapon pods: visual only, no extra gameplay fire.
  block(side*.92,1.28,-1.48,.30,.19,.40,R);
