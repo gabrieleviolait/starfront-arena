@@ -1,4 +1,4 @@
-import {SHIPS,ATTACK_RANGES} from './sim.js?v=35';
+import {SHIPS,ATTACK_RANGES} from './sim.js?v=36';
 // Identical axes and scale for every class; values are actual simulation parameters.
 export const AXES=[
  {label:'VELOCITÀ',unit:'u/s',value:s=>s.speed},
@@ -13,7 +13,7 @@ export const PROFILES={
  assault:{tag:'CACCIA MULTIRUOLO',desc:'Alterna attacco e manovra. Una piattaforma versatile per ogni duello.',strength:'Equilibrio generale',weakness:'Nessuna specializzazione estrema'},
  heavy:{tag:'CANNONIERA CORAZZATA',desc:'Assorbi danni e domina gli scambi frontali. Evita inseguimenti prolungati.',strength:'Resistenza e potenza di fuoco',weakness:'Accelerazione e virata lente'},
  raptor:{tag:'CACCIA D’ATTACCO',desc:'Cannoni potenti e missili ad alto danno. Colpisci e disimpegnati: uno scambio prolungato favorisce i velivoli più resistenti.',strength:'Massimo danno laser e missile',weakness:'Scudo ridotto e agilità moderata'},
- sentinel:{tag:'GUARDIANO A SCUDI',desc:'Sfrutta il grande scudo per assorbire raffiche e ripararti. Un difensore resistente con potenza di fuoco moderata.',strength:'Massima capacità scudo',weakness:'Danno moderato e scafo meno robusto del Titan'},
+ sentinel:{tag:'GUARDIANO A SCUDI',desc:'Sfrutta il grande scudo per assorbire raffiche e ripararti. Un difensore resistente con potenza di fuoco moderata.',strength:'Scudo massimo e maggiore agilità del Titan',weakness:'Danno moderato e scafo meno robusto del Titan'},
  falcon:{tag:'RICOGNITORE TATTICO',desc:'Il telaio originale della Viper, più robusto e versatile per incursioni rapide.',strength:'Agilità, velocità e resistenza leggera',weakness:'Meno rapido della Viper e meno potente del Raven'},
  renegade:{tag:'CACCIA DA INCURSIONE',desc:'Tre propulsori e cannoni integrati. Incursioni rapide, attacco e riposizionamento.',strength:'Velocità e scudo da incursione',weakness:'Meno danno del Raptor e scafo meno resistente del Raven'}
 };

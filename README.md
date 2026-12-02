@@ -220,3 +220,6 @@ Visual refinement: Saturn ring shadows, fixed direction starfield with 4,200 col
 
 ### Open Space finishing pass
 Existing astronomical textures preserved. Six geological families have distinct shapes, multiscale noise and crater depths; all four rock LODs share the same fine reference extent and vertices. Canvas uses cached, lit polygonal rock faces and the same star field/rock placements. The orbiting background station has lattice beams, segmented modules, docking collars, thermal panels and individual solar cells. Rock landmarks retain their original collision surfaces. Earth cloud shadows follow the independent cloud angle. Visual Lab reports live FPS and main WebGL mesh triangle/draw counts; other passes are not included. No simulation or protocol changes.
+
+### Titan and Sentinel durability (protocol 36)
+Titan now has 200 hull and 185 shield. Sentinel now has 135 hull and retains 185 shield, with higher speed and agility than Titan. All other ship parameters are unchanged. Deploy Worker and Pages together.
