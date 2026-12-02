@@ -7,7 +7,7 @@ export const TRAIL_LIMIT=480;
 export function createMissileTrails(){
  const active=new Map();let segments=[],clock=0,scene=null,lastTime=-Infinity;
  return {update(shots,dt,map,time,quality=1,preview=false){
-  if(scene!==map||preview||time<lastTime-.001||dt>.4){active.clear();segments=[];clock=0;}
+  if(scene!==map||preview||time<lastTime-.25||dt>.4){active.clear();segments=[];clock=0;}
   scene=map;lastTime=time;clock+=Math.min(.1,Math.max(0,dt));
   const live=new Set(),space=map==='space',spacing=quality<.8?12:7;
   for(const s of shots){

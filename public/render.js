@@ -1,4 +1,4 @@
-import {createMissileTrails} from './missile-trails.js?v=1';
+import {createMissileTrails} from './missile-trails.js?v=2';
 import {createPlanetTextures,createCanvasPlanets} from './planet-textures.js?v=3';
 import {PLANET_UNIFORMS,PLANET_GLSL,PLANET_SURFACE_GLSL,PLANET_VISUALS,planetAngle,planetLOD} from './planet-materials.js?v=3';
 import {asteroidGeometry,asteroidLOD,createAsteroidLODCache,createCanvasAsteroidCache} from './asteroid-geometry.js?v=3';

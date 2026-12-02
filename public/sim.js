@@ -645,7 +645,7 @@ function shoot(w,p,b,missile,target=null){
       return;
     }
     const dir=missile?unit(add(b.f,add(mul(b.r,side*.075),mul(b.u,-.025)))):multi?unit(sub(aim,pos)):b.f;
-    w.shots.push({id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(dir,speed),life,damage:damages[i],missile,target:target?.id||null,speed,...(missile?{side,launchRemaining:.10,lost:0}:{})});
+    w.shots.push({id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(dir,speed),life,damage:damages[i],missile,target:target?.id||null,speed,...(missile?{side,launchRemaining:.05,lost:0}:{})});
   });
   const excess=w.shots.length-350;
   if(excess>0)w.shots.splice(0,excess);
