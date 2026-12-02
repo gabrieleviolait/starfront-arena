@@ -1,4 +1,4 @@
-import {add,sub,mul,cross,unit,basis,clamp} from './sim.js?v=46';
+import {add,sub,mul,cross,unit,basis,clamp} from './sim.js?v=47';
 export const DEFAULT_ORBIT=Object.freeze({azimuth:2.43,elevation:.48});
 // Rotate the preview reference frame slowly: the camera follows the ship's yaw,
 // so distant scenery drifts without changing the user-selected inspection angle.

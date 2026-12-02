@@ -1,3 +1,4 @@
+import {createMissileTrails} from './missile-trails.js?v=1';
 import {createPlanetTextures,createCanvasPlanets} from './planet-textures.js?v=3';
 import {PLANET_UNIFORMS,PLANET_GLSL,PLANET_SURFACE_GLSL,PLANET_VISUALS,planetAngle,planetLOD} from './planet-materials.js?v=3';
 import {asteroidGeometry,asteroidLOD,createAsteroidLODCache,createCanvasAsteroidCache} from './asteroid-geometry.js?v=3';
@@ -9,7 +10,7 @@ import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engi
 import {SUN,CELESTIAL,stationPosition,SATELLITES,satellitePosition} from './space-scene.js?v=2';
 import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js?v=3';
 import {loadAsset} from './asset-loader.js';
-import {orbitFrame} from './hangar-orbit.js?v=5';
+import {orbitFrame} from './hangar-orbit.js?v=6';
 import {cockpitGeometry} from './fuselage.js';
 import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=6';
 import {conceptFighter,conceptModules,raptorWeaponMounts} from './concept-hulls.js?v=3';
@@ -28,9 +29,9 @@ import {LOWER_DECK_PROPS,lowerDeckArcs} from './carrier-lower-deck.js';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,DOME_GLASS,DOME_FRAMES,DOME_FLOOR} from './carrier-dome.js';
 import {CARGO_ROOT} from './carrier-cargo.js';
 import {CARGO_SCENES} from './carrier-cargo-scene.js';
-import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckClearance} from './sim.js?v=46';
-import {laserSightCenter} from './laser-sight.js?v=23';
-import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=2';
+import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckClearance} from './sim.js?v=47';
+import {laserSightCenter} from './laser-sight.js?v=24';
+import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=3';
 
 import {createWreckSmoke,particleVisual} from './ship-destruction.js';
 import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices} from './shield-electric.js?v=2';
@@ -562,7 +563,7 @@ function drawStars(t) {
  gl.enable(gl.DEPTH_TEST);
  gl.disable(gl.BLEND);
 }
-const wreckSmoke=createWreckSmoke();
+const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
  function drawParticles(particles){
   const clouds=[], lights=[];
   for(const p of particles){
@@ -820,7 +821,17 @@ const trail=wreckSmoke.advance(players,dt,map);
  }
  const state=plasmaState(plasmaFrames,p,dt),exhaust=p.ship==='interceptor'?viperPlasmaMesh:plasmaMesh;gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);for(let j=0;j<mounts.length;j++){const [x,y,z,nozzle=.30]=mounts[j],d=plasmaDimensions(p.ship,state,nozzle),pos=add(add(add(p.pos,mul(b.r,x*scale)),mul(b.u,y*scale)),mul(b.f,(z-.045)*scale));gl.uniform3fv(u.uPlasma,[d.boost,d.speed,(t%32)+j*.17]);draw(exhaust,pos,b,[d.radius*scale,d.radius*scale,d.length*scale],d.color,17)}gl.depthMask(true);gl.disable(gl.BLEND);}
 if(indoors&&eye[1]<-70)drawCarrierArcs(t);
-for(const s of shots){if(!visible(s.pos,16))continue;const b=projectileBasis(s.vel),{f}=b;
+const exhaustTrail=missileTrails.update(shots,dt,map,mapTime,quality,me.id==='preview');
+gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+for(const p of exhaustTrail.sort((a,b)=>particleDepth(b,eye,forward)-particleDepth(a,eye,forward))){
+ if(!visible(p.pos,12))continue;
+ const delta=sub(p.b,p.a),x=dot(delta,right),y=dot(delta,up),angle=Math.atan2(y,x);
+ const axis=add(mul(right,Math.cos(angle)),mul(up,Math.sin(angle))),normal=add(mul(right,-Math.sin(angle)),mul(up,Math.cos(angle)));
+ gl.uniform2f(u.uFx,p.opacity,p.seed);
+ draw(haloMesh,p.pos,{r:axis,u:normal,f:forward},[Math.hypot(x,y)*.67+p.radius,p.radius,1],p.color,19);
+}
+gl.depthMask(true);gl.disable(gl.BLEND);
+for(const s of shots){if(!visible(s.pos,s.missile?24:16))continue;const b=projectileBasis(s.vel),{f}=b;
  if(s.missile){
   const nozzle=add(s.pos,mul(f,MISSILE_NOZZLE));
   draw(missile,s.pos,b,1,[1,1,1]);
@@ -837,7 +848,7 @@ return {render,project,loadSpecialShips,setQuality(v){quality=v},setScale(v){aut
 // CPU perspective fallback: same flight physics and 3D world, simplified meshes.
 function createFallback(canvas){
 const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas non disponibile');let quality=1,autoDpr=1,neb=null,nebW=0,nebH=0;let width=1,height=1,dpr=1,eye=[0,0,0],right=[1,0,0],up=[0,1,0],forward=[0,0,-1],focal=1.38,cam=null,id=null,camDead=false,camRearView=false;
- const wreckSmoke=createWreckSmoke();
+ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
  let drawCity,drawJungle,drawEgypt,drawSpaceStructures;const canvasPlanets=createCanvasPlanets(),canvasRocks=createCanvasAsteroidCache();
 const starData=spaceStarField(),stars=Array.from({length:STAR_COUNT},(_,i)=>({p:starData.slice(i*5,i*5+3),alpha:starData[i*5+3],spectral:starData[i*5+4],r:.62+starData[i*5+3]*1.9}));
 let seed=341;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -1434,7 +1445,21 @@ function drawParticles(particles,map,mapTime){
   }
   ctx.restore();
  }
- }for(const s of shots){if(!mapLineClear(map,eye,s.pos,mapTime))continue;if(s.missile){drawMissile(s);continue}
+ }
+ const exhaustTrail=missileTrails.update(shots,dt,map,mapTime,quality,me.id==='preview');
+ ctx.save();ctx.lineCap='round';
+ for(const p of exhaustTrail.sort((a,b)=>particleDepth(b,eye,forward)-particleDepth(a,eye,forward))){
+  if(!mapLineClear(map,eye,p.pos,mapTime))continue;
+  const a=project(p.a),b=project(p.b);if(!a||!b)continue;
+  const radius=Math.max(.6,p.radius*focal/Math.max(.1,(a.z+b.z)*.5)*height/2);
+  ctx.strokeStyle='rgb('+p.color.map(x=>Math.round(x*255)).join(',')+')';
+  for(const layer of [1,.48]){
+   ctx.globalAlpha=p.opacity*(layer===1?.36:.75);ctx.lineWidth=radius*2*layer;
+   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  }
+ }
+ ctx.restore();
+ for(const s of shots){if(!mapLineClear(map,eye,s.pos,mapTime))continue;if(s.missile){drawMissile(s);continue}
  const own=s.owner===me.id,a=project(s.pos),b=project(add(s.pos,mul(unit(s.vel),own?-15:-7)));
  if(!a||!b||a.x<-30||a.x>width+30||a.y<-30||a.y>height+30)continue;
  ctx.strokeStyle='#7dff79';

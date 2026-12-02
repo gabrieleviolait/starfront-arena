@@ -1,7 +1,7 @@
 // Game-only missile steering with finite turn speed and seeker lock.
 export const MISSILE_RULES={
  launchSpeed:132,acceleration:235,maxSpeed:300,turnRate:3.2,terminalTurnRate:6.4,
- seekerAngle:Math.PI*.61,lostAfter:.55,life:6.6,fuse:2.6
+ seekerAngle:Math.PI*75/180,lostAfter:.55,life:6.6,fuse:2.6
 };
 
 const dot=(a,b)=>a.reduce((sum,value,i)=>sum+value*b[i],0);
@@ -23,6 +23,12 @@ export function guideMissile(s,target,dt,visible=true,targetStart=target?.pos){
  const rules=MISSILE_RULES,dir=norm(s.vel);
  s.speed=Math.min(rules.maxSpeed,(s.speed||Math.hypot(...s.vel)||rules.launchSpeed)+rules.acceleration*dt);
  let next=dir;
+ // Initial clearance is independent on each wing before homing begins.
+ if(s.launchRemaining>0){
+  s.launchRemaining=Math.max(0,s.launchRemaining-dt);
+  s.vel=dir.map(x=>x*s.speed);
+  return;
+ }
  if(s.target){
   if(!target||target.dead||target.protect)s.target=null;
   else{

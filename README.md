@@ -270,3 +270,6 @@ Flight controls start hidden; H or the small toggle shows/hides them. Atmospheri
 
 ### Turtle / Dreadnought (protocol 45)
 Eighth class, original Titan-derived super-heavy geometry with Sentinel-style dorsal shield plates, scaled hull (1.25× width, 1.65× height, 1.30× length), six propulsion nozzles, four authoritative converging laser barrels plus visual dorsal auxiliary turrets. 280 HP / 260 shield, 52 total laser damage per four-bolt salvo, 0.36 s interval, 84 missile salvo damage, 38 cruise / 74 boost, 0.68 turn, 8.9 collision radius. Preserved original seven stats and attack ranges; dedicated camera fit, shields, lights, materials, livery, WebGL/Canvas, bot roster and radar. Deploy Worker and Pages together; playtest handling and tight passages.
+
+### Independent wing missiles (protocol 46)
+Eight class-specific symmetric hardpoints; each missile has its own launch path, ID, seeker, finite turning, collision and half-salvo damage. A blocked launch side does not cancel the clear side. Brief outward clearance before homing; 75° seeker half-angle. Longer mesh and exhaust plus bounded persistent trajectory smoke (thin in space, denser on atmospheric maps), shared by WebGL and Canvas. Cooldown and total damage unchanged.

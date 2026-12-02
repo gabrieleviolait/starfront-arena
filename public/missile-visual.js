@@ -1,9 +1,9 @@
 import {cross,sub,unit} from './sim.js';
 
-const NOZZLE_Z = -2.35, WIDTH_SCALE = 1.34, LENGTH_SCALE = 1.76;
+const NOZZLE_Z = -2.35, WIDTH_SCALE = 1.46, LENGTH_SCALE = 2.25;
 export const MISSILE_NOZZLE = NOZZLE_Z*LENGTH_SCALE;
-export const MISSILE_EXHAUST_LENGTH = 9.5;
-export const MISSILE_EXHAUST_RADIUS = .55;
+export const MISSILE_EXHAUST_LENGTH = 13.5;
+export const MISSILE_EXHAUST_RADIUS = .64;
 
 export function projectileBasis(velocity){
  const f=unit(velocity),r=unit(cross(Math.abs(f[1])>.95?[1,0,0]:[0,1,0],f));

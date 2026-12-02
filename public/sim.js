@@ -1,10 +1,11 @@
+import {missileMounts} from './missile-mounts.js?v=1';
 import {TURTLE_RADIUS,TURTLE_MUZZLES} from './turtle-spec.js?v=1';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js?v=2';
-import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=3';
+import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=4';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=2';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=45;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=46;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:96,boost:182,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:90,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -391,7 +392,7 @@ function hit(w,p,s){
   p.shield-=shield;
   p.hp-=hull;
   rememberDamage(w,p,s.owner,shield+hull);
-  event(w,'hit',{id:p.id,owner:s.owner,shield,damage:s.damage,amount:shield+hull,missile:s.missile,pos:[...p.pos]});
+  event(w,'hit',{id:p.id,owner:s.owner,shield,damage:s.damage,amount:shield+hull,missile:s.missile,shotId:s.id,side:s.side,pos:[...p.pos]});
   if(!p.hp)kill(w,p,w.players.get(s.owner));
 }
 export function setInput(w,p,input,seq=0){
@@ -619,11 +620,17 @@ export function laserAim(p,players,b=basis(p.yaw,p.pitch,p.roll),time=0){
   return {origin,pos:add(origin,mul(segment,fraction)),wall:!target&&wall<1,target};
 }
 
+export function missileLaunchOrigins(p,b){
+ return missileMounts(p.ship).map(({side,local:[x,y,z]})=>({side,pos:add(p.pos,add(add(mul(b.r,x),mul(b.u,y)),mul(b.f,z)))}));
+}
 function shoot(w,p,b,missile,target=null){
   const ship=SHIPS[p.ship],origin=weaponOrigin(p,b);
   const multi=p.ship==='turtle'&&!missile;
-  const origins=missile?[-1,1].map(side=>add(origin,mul(b.r,side*(p.ship==='turtle'?3.82:ship.radius*.61)))):multi?turtleMuzzleOrigins(p,b):[origin];
-  if(hasCover(w.map)&&origins.some(pos=>!mapLineClear(w.map,p.pos,pos,w.time)))return false;
+  const launches=missile?missileLaunchOrigins(p,b):null;
+  const origins=missile?launches.map(x=>x.pos):multi?turtleMuzzleOrigins(p,b):[origin];
+  const clear=origins.map(pos=>!hasCover(w.map)||mapLineClear(w.map,p.pos,pos,w.time));
+  // One obstructed wing cannot suppress the other wing's missile.
+  if(missile?!clear.some(Boolean):!clear.every(Boolean))return false;
 
   const speed=missile?MISSILE_RULES.launchSpeed:LASER_SPEED;
   const life=missile?MISSILE_RULES.life:ATTACK_RANGES[p.ship].laser/speed;
@@ -631,8 +638,14 @@ function shoot(w,p,b,missile,target=null){
   const sight=multi?laserAim(p,w.players.values(),b,w.time):null;
   const aim=multi?add(origin,mul(b.f,sight.target?Math.max(14,dot(sub(sight.target.pos,origin),b.f)):ATTACK_RANGES[p.ship].laser)):null;
   origins.forEach((pos,i)=>{
-    const dir=missile?turnTowards(b.f,sub(target.pos,pos),.30):multi?unit(sub(aim,pos)):b.f;
-    w.shots.push({id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(dir,speed),life,damage:damages[i],missile,target:target?.id||null,speed});
+    const side=launches?.[i].side;
+    if(!clear[i]){
+      const fraction=mapWallHit(w.map,p.pos,pos,w.time);
+      event(w,'wallhit',{pos:add(p.pos,mul(sub(pos,p.pos),fraction)),missile:true,side,owner:p.id});
+      return;
+    }
+    const dir=missile?unit(add(b.f,add(mul(b.r,side*.075),mul(b.u,-.025)))):multi?unit(sub(aim,pos)):b.f;
+    w.shots.push({id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(dir,speed),life,damage:damages[i],missile,target:target?.id||null,speed,...(missile?{side,launchRemaining:.10,lost:0}:{})});
   });
   const excess=w.shots.length-350;
   if(excess>0)w.shots.splice(0,excess);
@@ -687,13 +700,13 @@ export function step(w,dt=TICK){
     const wall=mapWallHit(w.map,old,s.pos,w.time-dt,w.time-dt+elapsed);
     const {target}=shotTarget(w.players.values(),s.owner,old,segment,wall,s,previous,elapsed/dt,w.time,s.team??w.players.get(s.owner)?.team);
     if(target){hit(w,target,s);s.life=0}
-    else if(wall<1){s.life=0;event(w,'wallhit',{pos:add(old,mul(segment,wall))})}
+    else if(wall<1){s.life=0;event(w,'wallhit',{pos:add(old,mul(segment,wall)),missile:s.missile,side:s.side,shotId:s.id,owner:s.owner})}
     else if(w.map==='space'&&(Math.hypot(s.pos[0],s.pos[2])>ARENA+60||Math.abs(s.pos[1])>SPACE_ALTITUDE+60))s.life=0;
   }
   for(const id of evaded)event(w,'evade',{id});
   w.shots=w.shots.filter(s=>s.life>0);
   stepHazards(w,dt,previous,p=>SHIPS[p.ship].radius,(p,h)=>{p.shield=0;event(w,'hazardHit',{id:p.id,kind:h.kind,pos:[...p.pos]});kill(w,p,{name:h.kind==='comet'?'Cometa':'Meteorite',kills:0});});}
-export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target})=>({id,owner,pos,vel,missile,target}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
+export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target,side})=>({id,owner,pos,vel,missile,target,...(missile?{side}:{})}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
 
 const MATCH_MS=10*60*1000, INTERMISSION_MS=10*1000;
 const botNames=['Wraith','Orion','Echo','Nova','Spectre','Astra','Draco','Vega','Nyx','Atlas','Sirius','Lyra'];
