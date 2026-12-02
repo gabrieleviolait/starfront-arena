@@ -281,3 +281,6 @@ Every class fires from its physical muzzle positions, two parallel bolts (four f
 
 ### Raptor/Turtle balance and six-barrel battery (protocol 48)
 Raptor now matches Turtle in total laser damage (52), cadence (0.36 s / 144.44 DPS) and missile salvo (84). Original ranges, HP, shield and flight stats remain. Turtle fires six parallel independent bolts (four main barrels at 9 and two dorsal at 8, total 52). Hull planform grows 8% in X/Z only; nozzle, missile, lamp, shield and collision dimensions follow. Hangar/chase camera is closer to avoid apparent undersizing. Deploy Pages and Worker together.
+
+### Safe arena deployment (protocol 49)
+TDM team assignment precedes spawn. Blue and red start and respawn in opposing home sectors (port/starboard on Leviathan, north/south elsewhere), preferring clear home positions distant from enemies. FFA uses the same expanded candidate pool without team restrictions. Selection checks living pilots, predicted departure traffic, moving hazards and collision clearance for the actual ship size. If home positions are congested, relax to other safe positions rather than spawn directly into danger. Existing standalone simulation and tutorial spawns remain unchanged. No scoring, protection or round duration changes.

@@ -1,3 +1,4 @@
+import {selectArenaSpawn} from './arena-spawn.js?v=1';
 import {LASER_MUZZLES} from './laser-mounts.js?v=2';
 import {missileMounts} from './missile-mounts.js?v=2';
 import {TURTLE_RADIUS} from './turtle-spec.js?v=2';
@@ -6,7 +7,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=4';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=2';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=48;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=49;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:96,boost:182,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:90,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -75,6 +76,15 @@ export const teamForSlot=slot=>slot%2===0?'blue':'red';
 export function makeWorld(map='space'){return {map:cleanMap(map),time:0,players:new Map(),shots:[],events:[],nextShot:1,hazards:createHazards(),disableHazards:false}}
 function placePilot(w,p,slot,respawn=false){
   const ship=SHIPS[p.ship];
+  if(w.match){
+    const others=[...w.players.values()].filter(other=>other.id!==p.id&&!other.dead&&other.hp>0).map(other=>({...other,radius:SHIPS[other.ship].radius}));
+    const choice=selectArenaSpawn(w.map,ship,p.team,slot,others,w.time,w.hazards.objects);
+    if(choice){
+      const {pos,yaw,pitch=0}=choice;
+      Object.assign(p,{pos,yaw,pitch,vel:mul(basis(yaw,pitch).f,ship.minSpeed)});
+      return;
+    }
+  }
   const enemies=[...w.players.values()].filter(other=>other.id!==p.id&&!other.dead);
   let best, bestDistance=-Infinity;
   for(const candidate of mapSpawnCandidates(w.map,slot,respawn)){
@@ -100,7 +110,7 @@ function placePilot(w,p,slot,respawn=false){
 export function spawn(w,id,name,ship='assault',bot=false,livery='base',slot=w.players.size){
   if(!Object.hasOwn(SHIPS,ship))ship='assault';
   const s=SHIPS[ship];
-  const p={id,name:cleanName(name),ship,livery:cleanLivery(livery),bot,map:w.map,roll:0,bank:0,bankRate:0,
+  const p={id,name:cleanName(name),ship,livery:cleanLivery(livery),bot,map:w.map,team:w.match?.mode==='tdm'?teamForSlot(slot):null,roll:0,bank:0,bankRate:0,
     hp:s.hp,shield:s.shield,energy:100,kills:0,assists:0,deaths:0,dead:0,protect:2,cd:0,missileCd:0,rollCd:0,
     rollRequested:false,stopped:false,damageAgo:99,input:neutral(),lastInput:w.time,seq:0,lockId:null,lockTime:0,
     wallReleaseTime:0,wallReleaseNormal:null,hpCd:0,shieldCd:0,hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0,gravityFactor:1};
