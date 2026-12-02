@@ -197,3 +197,6 @@ Egyptian desert arena (3,600 × 3,600 units; ceiling +680). Three pyramids, the 
 
 ### Raptor / Renegade balance (protocol 33)
 Raptor: speed 74, boost 144, turn 1.68 rad/s, shield 70. Renegade: turn 1.78 rad/s, shield 85; speed and boost unchanged. Hull HP, damage and other class parameters unchanged. Derived attack ranges follow agility. Redeploy Worker and Pages together.
+
+### Electrical shield recharge FX
+Manual shield restoration produces fast branching blue/white arcs along the ship-local shield envelope; passive regeneration creates smaller streamers based on observed shield increases. WebGL batches crossed emissive ribbons in a single dynamic mesh; Canvas uses matching projected paths. No changes to shield quantities, cooldowns or multiplayer protocol.
