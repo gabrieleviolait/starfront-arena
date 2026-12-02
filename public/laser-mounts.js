@@ -1,5 +1,5 @@
 // Shared render/simulation muzzle positions in hull-local units (front +Z).
-import {TURTLE_MUZZLES} from './turtle-spec.js?v=1';
+import {TURTLE_MUZZLES} from './turtle-spec.js?v=2';
 export const VIPER_CANNONS=Object.freeze([1.72,.34,.02,.72]);
 export const SENTINEL_CANNONS=Object.freeze([1.72,1.04,-1.45,1]);
 const pair=(x,y,z)=>[-1,1].map(side=>[side*x,y,z]);

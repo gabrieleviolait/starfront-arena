@@ -1,4 +1,4 @@
-import {TURTLE_LIGHTS} from './turtle-spec.js?v=1';
+import {TURTLE_LIGHTS} from './turtle-spec.js?v=2';
 import {TITAN_NAV} from './titan-geometry.js?v=1';
 
 const titanNav = TITAN_NAV[1];

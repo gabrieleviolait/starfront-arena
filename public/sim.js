@@ -1,17 +1,17 @@
-import {LASER_MUZZLES} from './laser-mounts.js?v=1';
-import {missileMounts} from './missile-mounts.js?v=1';
-import {TURTLE_RADIUS} from './turtle-spec.js?v=1';
+import {LASER_MUZZLES} from './laser-mounts.js?v=2';
+import {missileMounts} from './missile-mounts.js?v=2';
+import {TURTLE_RADIUS} from './turtle-spec.js?v=2';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js?v=2';
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=4';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=2';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=47;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=48;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:96,boost:182,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:90,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
   heavy:{name:'Titan',role:'Heavy',hp:200,shield:185,minSpeed:18,speed:52,boost:102,turn:1.12,damage:35,rate:.32,missileDamage:60,response:2.4,boostResponse:3.4,radius:4.5,color:[.65,.78,.45]},
-  raptor:{name:'Raptor',role:'Strike',hp:92,shield:70,minSpeed:21,speed:74,boost:144,turn:1.68,damage:38,rate:.30,missileDamage:66,response:3.2,boostResponse:4.4,radius:3.5,color:[.96,.21,.32]},
+  raptor:{name:'Raptor',role:'Strike',hp:92,shield:70,minSpeed:21,speed:74,boost:144,turn:1.68,damage:52,rate:.36,missileDamage:84,response:3.2,boostResponse:4.4,radius:3.5,color:[.96,.21,.32]},
   sentinel:{name:'Sentinel',role:'Guardian',hp:135,shield:185,minSpeed:20,speed:68,boost:135,turn:1.60,damage:25,rate:.28,missileDamage:50,response:3.3,boostResponse:4.4,radius:4.2,color:[.34,.72,.95]},
   falcon:{name:'Falcon',role:'Scout',hp:98,shield:70,minSpeed:27,speed:92,boost:176,turn:2.08,damage:17,rate:17/90,missileDamage:44,response:4.1,boostResponse:5.3,radius:2.9,color:[.76,.63,.24]},
   renegade:{name:'Renegade',role:'Raider',hp:105,shield:85,minSpeed:25,speed:80,boost:152,turn:1.78,damage:27,rate:.25,missileDamage:56,response:3.85,boostResponse:5.0,radius:3.5,color:[.90,.22,.29]},
@@ -22,13 +22,15 @@ export const REPAIR_HP=.25, REPAIR_SHIELD=.35, HP_COOLDOWN=27, SHIELD_COOLDOWN=1
 export const ROLL_COOLDOWN=5, ROLL_DURATION=.6;
 export const LOCK_DOT=.96, LOCK_TIME=.35, LASER_SPEED=500;
 // Preserve established attack ranges for the original seven classes.
-const roster=Object.entries(SHIPS).filter(([id])=>id!=='turtle').map(([,s])=>s);
+const legacyRangeStats=(id,s)=>id==='raptor'?{...s,damage:38,rate:.30,missileDamage:66}:s;
+const roster=Object.entries(SHIPS).filter(([id])=>id!=='turtle').map(([id,s])=>legacyRangeStats(id,s));
 const maxDps=Math.max(...roster.map(s=>s.damage/s.rate));
 const maxAttack=Math.max(...roster.map(s=>s.missileDamage));
 const maxAgility=Math.max(...roster.map(s=>s.turn));
 
 export const ATTACK_RANGES=Object.fromEntries(Object.entries(SHIPS).map(([id,s])=>{
-  const dps=(s.damage/s.rate)/maxDps, attack=s.missileDamage/maxAttack, agility=s.turn/maxAgility;
+  const baseline=legacyRangeStats(id,s);
+  const dps=(baseline.damage/baseline.rate)/maxDps, attack=baseline.missileDamage/maxAttack, agility=s.turn/maxAgility;
   if(id==='turtle')return [id,{laser:590,missile:680}];
   return [id,{
     laser:Math.round(410+200*(.58*dps+.42*agility)),
@@ -584,7 +586,7 @@ export function findLock(players,p,b=basis(p.yaw,p.pitch,p.roll),time=0){
  const current=candidates.find(x=>x.q.id===p.lockId);
  return current&&best.alignment-current.alignment<=.00035?current.q:best.q;
 }
-export const weaponOrigin=(p,b)=>add(add(p.pos,mul(b.f,p.ship==='turtle'?5.4:4.8)),mul(b.u,p.ship==='turtle'?-.759:-.2));
+export const weaponOrigin=(p,b)=>add(add(p.pos,mul(b.f,p.ship==='turtle'?5.832:4.8)),mul(b.u,p.ship==='turtle'?-.759:-.2));
 export const laserMuzzleOrigins=(p,b=basis(p.yaw,p.pitch,shipRoll(p)))=>LASER_MUZZLES[p.ship].map(([x,y,z])=>add(p.pos,add(add(mul(b.r,x),mul(b.u,y)),mul(b.f,z))));
 export const turtleMuzzleOrigins=(p,b)=>laserMuzzleOrigins(p,b);
 
@@ -639,7 +641,7 @@ function shoot(w,p,b,missile,target=null){
 
   const speed=missile?MISSILE_RULES.launchSpeed:LASER_SPEED;
   const life=missile?MISSILE_RULES.life:ATTACK_RANGES[p.ship].laser/speed;
-  const damages=missile?[Math.ceil(ship.missileDamage/2),Math.floor(ship.missileDamage/2)]:origins.map(()=>ship.damage/origins.length);
+  const damages=missile?[Math.ceil(ship.missileDamage/2),Math.floor(ship.missileDamage/2)]:p.ship==='turtle'?[9,9,9,9,8,8]:origins.map(()=>ship.damage/origins.length);
   origins.forEach((pos,i)=>{
     const side=launches?.[i].side;
     if(!clear[i]){

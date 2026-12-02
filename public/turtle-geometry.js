@@ -2,7 +2,7 @@
 import {titanGeometry} from './titan-geometry.js?v=1';
 import {loft} from './fuselage.js';
 import {cannonSteel} from './ship-materials.js?v=11';
-import {TURTLE_SCALE} from './turtle-spec.js?v=1';
+import {TURTLE_SCALE,TURTLE_PLANFORM,TURTLE_DORSAL} from './turtle-spec.js?v=2';
 const armor=[.46,.51,.56],rim=[.65,.70,.74],dark=[.17,.23,.28],blue=[.12,.46,.68],emit=[-4,0,0];
 export function turtleGeometry(detail=true){
  const out=Array.from(titanGeometry(detail,false));
@@ -26,14 +26,20 @@ export function turtleGeometry(detail=true){
   plate(side*5.55,.92,-1.95,1.07,.23,1.90,rim);
   plate(side*6.45,.75,-1.80,.26,.18,1.14,blue);
   loft(out,[[-5.48,.60,.59,.16],[-4.82,.85,.77,.16],[-3.72,.88,.74,.18],[-2.1,.71,.56,.22],[-1.3,.35,.30,.22]],dark,{x:side*5.45,sides,exponent:.63});
-  // Auxiliary dorsal turrets are visual; the four forward barrels fire.
+  // Each dorsal turret is a single functional cannon (six barrels total).
   plate(side*1.59,1.77,-1.15,.42,.33,.96,dark);
   plate(side*1.59,2.02,-.88,.34,.19,.70,armor);
-  for(const off of [-.14,.14])loft(out,[[-.62,.105,.105,2.07],[.87,.105,.105,2.07],[1.08,.14,.14,2.07]],cannonSteel(.55),{x:side*1.59+off,sides:8,exponent:1});
+  const {x:gunX,y:gunY,z:gunZ}=TURTLE_DORSAL;
+  loft(out,[[-.62,.17,.17,gunY],[.76,.13,.13,gunY],[.87,.17,.17,gunY],[gunZ,.17,.17,gunY]],cannonSteel(.55),{x:side*gunX,sides:12,exponent:1});
   if(detail)for(let k=0;k<4;k++){
    plate(x,2.35,-4.02+k*.22,.60,.045,.055,dark);
    plate(side*5.55,1.12,-2.85+k*.35,.46,.05,.07,dark);
   }
+ }
+ for(let i=0;i<out.length;i+=9){
+  out[i]*=TURTLE_PLANFORM;out[i+2]*=TURTLE_PLANFORM;
+  const n=[out[i+3]/TURTLE_PLANFORM,out[i+4],out[i+5]/TURTLE_PLANFORM],l=Math.hypot(...n)||1;
+  for(let k=0;k<3;k++)out[i+3+k]=n[k]/l;
  }
  return new Float32Array(out);
 }

@@ -1,4 +1,4 @@
-import {TURTLE_NOZZLES} from './turtle-spec.js?v=1';
+import {TURTLE_NOZZLES} from './turtle-spec.js?v=2';
 import {RAPTOR_NOZZLES} from './raptor-geometry.js?v=2';
 // Visual scale only. Flight physics use the unscaled simulation dimensions.
 export const shipVisualScale=ship=>ship==='sentinel'?1.15:1;
