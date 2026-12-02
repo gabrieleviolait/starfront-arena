@@ -9,9 +9,30 @@ export function engineTarget(active,boosting,speed,cruise,boostMax){
   windCutoff:900+700*ratio
  };
 }
+// Original cockpit warning patterns, inspired by RWR / arcade avionics.
+// All timing is seconds; no recordings or game audio assets are used.
+export function cockpitWarning(kind,progress=0,beat=0,distance=Infinity){
+ const p=Math.max(0,Math.min(1,Number(progress)||0));
+ const tone=(from,to,duration,amplitude,delay=0)=>({from,to,duration,amplitude,delay});
+ switch(kind){
+ case 'locking':
+  return {interval:.82-.37*p,tones:[tone(470+80*p,470+80*p,.13,.14)]};
+ case 'locked':
+  return {interval:.43,tones:[tone(790,790,.22,.21),tone(790,790,.085,.16,.29)]};
+ case 'incoming':{
+  const urgency=Number.isFinite(distance)?1-Math.max(0,Math.min(1,(distance-22)/230)):0;
+  // Alternating high/low warning, faster as the nearest missile approaches.
+  const interval=.24-.105*urgency;
+  const high=beat%2===0;
+  return {interval,tones:[tone(high?1480:1050,high?1320:940,interval*.78,.25+.045*urgency)]};
+ }
+ default:return {interval:Infinity,tones:[]};
+ }
+}
 export function createAudio(){
  let ac,master,fx,music,noise,engine,enabled=false,audioRequest=0,next=0,beat=0,voices=0;
- let threat=null,nextThreat=0,incomingBeat=0,lockTarget=null,lockConfirmed=false,nextLock=0;
+ let threat=null,nextThreat=0,incomingBeat=0,lockTarget=null,lockConfirmed=false,nextLock=0,alarmVoices=0;
+ const alarms=new Set();
  const levels={fx:.65,music:.24},last=new Map();
  function init(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio non disponibile');ac=new C();master=ac.createGain();master.gain.value=0;const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=8;master.connect(limiter);limiter.connect(ac.destination);fx=ac.createGain();music=ac.createGain();fx.gain.value=levels.fx;music.gain.value=levels.music;fx.connect(master);music.connect(master);noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;initEngine();}
  function initEngine(){
@@ -66,35 +87,54 @@ export function createAudio(){
  function voice(bus,t,dur,amp,attack=.008){if(voices>=38)return null;voices++;const gain=ac.createGain();gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,amp),t+attack);gain.gain.exponentialRampToValueAtTime(.0001,t+dur);gain.connect(bus);return gain}
  function osc(bus,type,a,b,dur,amp,t,attack=.008){const g=voice(bus,t,dur,amp,attack);if(!g)return;const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),t+dur);o.connect(g);o.onended=()=>{voices--;o.disconnect();g.disconnect()};o.start(t);o.stop(t+dur+.01)}
  function hiss(t,dur,amp,f1,f2,type='lowpass'){const g=voice(fx,t,dur,amp);if(!g)return;const n=ac.createBufferSource(),filter=ac.createBiquadFilter();n.buffer=noise;filter.type=type;filter.Q.value=.85;filter.frequency.setValueAtTime(f1,t);filter.frequency.exponentialRampToValueAtTime(f2,t+dur);n.connect(filter);filter.connect(g);n.onended=()=>{voices--;n.disconnect();filter.disconnect();g.disconnect()};n.start(t,Math.random()*.4);n.stop(t+dur+.01)}
- function updateMissiles(incoming=false,hostileProgress=0,target=null,progress=0){
+ // Dedicated avionics channel: reserve a small voice budget so explosions and
+ // music cannot starve the threat alert. A band-limited pulse and a stable
+ // carrier give it the dry, slightly buzzy character of a cockpit warning.
+ function alarmTone({from,to,duration,amplitude,delay},now){
+  if(alarmVoices>=8)return;
+  const t=now+delay,attack=Math.min(.012,duration*.18),release=Math.min(.027,duration*.23);
+  const gain=ac.createGain(),filter=ac.createBiquadFilter(),carrier=ac.createOscillator(),edge=ac.createOscillator(),edgeGain=ac.createGain();
+  alarmVoices++;
+  carrier.type='triangle';edge.type='square';edgeGain.gain.value=.18;
+  for(const oscillator of [carrier,edge]){
+   oscillator.frequency.setValueAtTime(from,t);
+   oscillator.frequency.linearRampToValueAtTime(to,t+duration);
+  }
+  filter.type='lowpass';filter.frequency.value=Math.min(4800,from*3.1);filter.Q.value=.55;
+  gain.gain.setValueAtTime(.0001,t);
+  gain.gain.linearRampToValueAtTime(amplitude,t+attack);
+  gain.gain.setValueAtTime(amplitude*.86,t+duration-release);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  carrier.connect(filter);edge.connect(edgeGain);edgeGain.connect(filter);filter.connect(gain);gain.connect(fx);
+  const item={carrier,edge,gain,start:t,end:t+duration};
+  alarms.add(item);
+  carrier.onended=()=>{alarmVoices--;alarms.delete(item);carrier.disconnect();edge.disconnect();edgeGain.disconnect();filter.disconnect();gain.disconnect();};
+  for(const oscillator of [carrier,edge]){oscillator.start(t);oscillator.stop(t+duration+.01);}
+ }
+ function clearAlarms(t){
+  for(const a of alarms){
+   a.gain.gain.cancelScheduledValues(t);
+   a.gain.gain.setTargetAtTime(.0001,t,.004);
+   const end=Math.max(t+.018,a.start+.001);
+   for(const o of [a.carrier,a.edge])try{o.stop(Math.min(end,a.end+.01));}catch{}
+  }
+ }
+ function updateMissiles(incoming=false,hostileProgress=0,target=null,progress=0,distance=Infinity){
  if(!audible()){
-  threat=lockTarget=null;
+  if(ac&&threat)clearAlarms(ac.currentTime);
+  threat=lockTarget=null;lockConfirmed=false;nextThreat=nextLock=0;
   return;
  }
  const t=ac.currentTime,warning=incoming?'incoming':hostileProgress>=1?'locked':hostileProgress>0?'locking':null;
  if(warning!==threat){
-  threat=warning;
-  nextThreat=0;
-  incomingBeat=0;
+  clearAlarms(t);
+  threat=warning;nextThreat=0;incomingBeat=0;
  }
  if(threat&&t>=nextThreat){
-  switch(threat){
-  case 'incoming':{
-   const high=incomingBeat===0;
-   osc(fx,'triangle',high?1120:860,high?980:740,.12,.24,t);
-   nextThreat=t+.17;
-   incomingBeat=1-incomingBeat;
-   break;
-  }
-  case 'locked':
-   osc(fx,'triangle',680,520,.16,.18,t);
-   nextThreat=t+.29;
-   break;
-  case 'locking':
-   osc(fx,'triangle',510,450,.12,.14,t);
-   nextThreat=t+.54-.22*hostileProgress;
-   break;
-  }
+  const pattern=cockpitWarning(threat,hostileProgress,incomingBeat,distance);
+  for(const tone of pattern.tones)alarmTone(tone,t);
+  nextThreat=t+pattern.interval;
+  incomingBeat=1-incomingBeat;
  }
 
  const confirmed=progress>=1;
@@ -105,13 +145,13 @@ export function createAudio(){
  }
  if(threat||!target||progress<=0||t<nextLock)return;
  if(confirmed){
-  osc(fx,'sine',760,760,.09,.09,t);
-  osc(fx,'sine',1060,1060,.16,.095,t+.075);
+  osc(fx,'sine',740,740,.065,.09,t);
+  osc(fx,'triangle',1110,1110,.13,.085,t+.08);
   nextLock=Infinity;
  }else{
-  const pitch=620+140*progress;
-  osc(fx,'sine',pitch,pitch,.07,.07,t);
-  nextLock=t+.23-.11*progress;
+  const pitch=580+170*progress;
+  osc(fx,'sine',pitch,pitch,.055,.065,t);
+  nextLock=t+.27-.15*progress;
  }
  }
  function play(kind,level=1){if(!audible())return;const t=ac.currentTime,limit={laser:.085,enemyLaser:.18,wall:.3,damage:.10,hit:.08,recharge:.7,shieldCharge:.7}[kind]||.12;if(t-(last.get(kind)??-10)<limit)return;last.set(kind,t);const v=Math.max(.08,Math.min(1,level)),o=(type,a,b,dur,amp,delay=0)=>osc(fx,type,a,b,dur,amp*v,t+delay),n=(dur,amp,a,b,delay=0,type)=>hiss(t+delay,dur,amp*v,a,b,type);

@@ -164,7 +164,7 @@ export function arcticApproachRoad(){
         const gr=[r[0],Math.min(r[1]-.02,arcticHeight(r[0],r[2])),r[2]];
         if(q[1]-gq[1]>.22||r[1]-gr[1]>.22){
           const wall=[q,r,gr,gq];
-          faces.push(makeFace(side*bank>0?wall:wall.reverse(),[.53,.65,.73]));
+          faces.push(makeFace(side*bank<0?wall:wall.reverse(),[.53,.65,.73]));
         }
       }
     }

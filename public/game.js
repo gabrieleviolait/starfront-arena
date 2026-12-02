@@ -1,4 +1,4 @@
-import {createAudio} from './audio.js?v=3';
+import {createAudio} from './audio.js?v=4';
 import {drawNavigation} from './navigation.js?v=10';
 import {arcticZone} from './arctic-map.js';
 import {jungleZone} from './jungle-map.js';
@@ -533,7 +533,7 @@ function drawThreats(me,players,shots,hazards,v,active){
  }
  const incoming=shots.filter(s=>s.missile&&s.target===me.id).sort((a,b)=>length(sub(a.pos,me.pos))-length(sub(b.pos,me.pos)));
  const locking=players.filter(p=>p.id!==me.id&&!p.dead&&p.lockId===me.id&&p.lockTime>0).sort((a,b)=>b.lockTime-a.lockTime);
- sound.updateMissiles(incoming.length>0,locking[0]?.lockTime,me.missileCd<=0?me.lockId:null,me.lockTime);
+ sound.updateMissiles(incoming.length>0,locking[0]?.lockTime,me.missileCd<=0?me.lockId:null,me.lockTime,incoming.length?length(sub(incoming[0].pos,me.pos)):Infinity);
  const nearby=hazards.map(h=>{const d=sub(h.pos,me.pos),rel=sub(h.vel,me.vel),t=clamp(-dot(d,rel)/(dot(rel,rel)||1),0,3.5),miss=length(add(d,mul(rel,t)));return {h,t,miss,dist:length(d)}}).sort((a,b)=>a.t-b.t);
  const danger=nearby.find(o=>o.dist<200&&o.miss<o.h.radius+SHIPS[me.ship].radius+15&&o.t<=2.2);
  const threat=incoming.length?'missile':locking.length?'lock':danger?'hazard':'';
