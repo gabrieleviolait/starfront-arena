@@ -271,6 +271,7 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
  color:var(--action);font:700 10px/1.15 monospace;
 }
 .touch-right small{font:500 9px/1 monospace;color:#c1d5e0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.touch-right [data-touch=rearView]{grid-column:2}
 .touch-right [data-touch=repairHp]{--action:#ffadba}
 .touch-right [data-touch=repairShield]{--action:#8ed4ff}
 .touch-right [data-touch=missile]{--action:#ffdaa0}
