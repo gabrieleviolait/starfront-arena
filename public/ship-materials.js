@@ -6,7 +6,7 @@ export const SHIP_MATERIALS=Object.freeze({
  interceptor:{hull:[.40,.47,.54],finish:[.25,.84,.91],accent:[.19,.67,.91]},
  assault:{hull:[.49,.53,.58],finish:[.31,.79,.87],accent:[.86,.42,.13],detail:1},
  heavy:{hull:[.35,.40,.45],finish:[.45,.78,.79],accent:[.62,.65,.38],detail:1},
- raptor:{hull:[.30,.34,.40],finish:[.28,.84,.90],accent:[.80,.13,.20],detail:1},
+ raptor:{hull:[.34,.345,.36],finish:[.235,.89,.95],accent:[.95,.055,.085],detail:1},
  sentinel:{hull:[.47,.53,.59],finish:[.35,.81,.88],accent:[.17,.54,.88],detail:1},
  falcon:{hull:[.63,.67,.70],finish:[.24,.86,.92],accent:[.76,.61,.27],detail:1}
 });
@@ -59,6 +59,7 @@ vec3 cannonSurface(float shade,vec3 N,vec3 V){
  return vec3(shade*(.48+.42*light+.16*edge)+.24*spec*light);
 }
 vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
+ if(paint.r<-5.5)return uTotalBlack?vec3(.11):vec3(1.,.055,.075);
  if(paint.r<-4.5)return uTotalBlack?vec3(.30):vec3(.80,.83,.86)*(.70+.30*max(N.y,0.));
  if(paint.r<-3.5)return uTotalBlack?vec3(.11,.12,.13):min(vec3(1.),uAccent*.95+vec3(.13));
  if(paint.r<-2.5){

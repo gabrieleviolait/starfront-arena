@@ -182,3 +182,6 @@ Raven, Titan, Raptor, Sentinel and Falcon retain original hull meshes, imported 
 
 ### Concept Edition — real ship meshes
 Raven and Falcon now use custom faceted lofted fighter meshes with swept bevelled wings, long nacelles and reinforced glazing. Titan and the CC0 Raptor/Sentinel keep their base hulls and receive surface-mounted three-dimensional armour and technical modules. Class numbers are clipped geometric stencils. The hangar defaults to a raised front three-quarter view and adjusts to the available preview width. Both flight and hangar use the same WebGL mesh. Canvas has simplified geometry. Viper geometry, engine anchors, hitboxes, weapon statistics and multiplayer protocol remain unchanged.
+
+### Raptor — Crimson Strike
+Dedicated original strike-fighter mesh replaces the Raptor's imported CC0 hull in WebGL and Canvas. Angular needle nose, glazed canopy, solid swept wings, twin raised nacelles with aligned blue plasma, canted fins, integrated cannon receivers and recessed muzzles, red painted and emissive strips. Other classes and simulation unchanged. Total-black livery suppresses the decorative red emission.

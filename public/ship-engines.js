@@ -1,3 +1,4 @@
+import {RAPTOR_NOZZLES} from './raptor-geometry.js';
 // Visual scale only. Flight physics use the unscaled simulation dimensions.
 export const shipVisualScale=ship=>ship==='sentinel'?1.15:1;
 
@@ -25,9 +26,9 @@ export const SHIP_NOZZLES={
   canvas:pair(1.35,.025,-3.53,.39,.62)
  },
  raptor:{
-  asset:[[0,-.25,-4.23,.54,.93],...pair(2.65,-.34,-3.86,.26,.56)],
-  procedural:[[0,.01,-4.30,.56,.81],...pair(1.35,-.03,-3.70,.30,.53)],
-  canvas:[[0,-.03,-3.84,.49,1.20],...pair(1.35,.025,-3.52,.25,.49)]
+  // Twin nacelles, matching the real Raptor concept mesh in both renderers.
+  procedural:RAPTOR_NOZZLES,
+  canvas:RAPTOR_NOZZLES
  }
 };
 

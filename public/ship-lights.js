@@ -11,7 +11,7 @@ const mounts = {
   interceptor:compactLights,
   assault:mediumLights,
   heavy:[titanNav,[4.65,.47,-1.75]],
-  raptor:mediumLights,
+  raptor:[[3.48,-.10,-2.90],[1.28,.73,-2.95]],
   sentinel:[[titanX*.89,titanY,titanZ*.92],[4.14,.47,-1.61]],
   falcon:compactLights
  },
@@ -24,7 +24,7 @@ const mounts = {
   interceptor:[[2.35,-.15,-3.04],[1.38,-.05,-2.38]],
   assault:[[2.88,-.14,-2.52],[1.63,-.04,-2.13]],
   heavy:[[5.55,.39,-1.55],[4.63,.40,-1.75]],
-  raptor:[[2.88,-.14,-2.52],[1.63,-.04,-2.13]],
+  raptor:[[3.48,-.10,-2.90],[1.28,.73,-2.95]],
   sentinel:[[2.88,-.14,-2.52],[1.63,-.04,-2.13]],
   falcon:[[2.35,-.15,-3.04],[1.38,-.05,-2.38]]
  }
