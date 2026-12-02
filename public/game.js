@@ -2,20 +2,20 @@ import {FEED_TTL,FEED_CAP,combatFeedEntry,visibleCombatFeed,createFeedRow} from 
 import {launchDurations,launchVisual,launchOrbit} from './launch-transition.js';
 import {createShipPresentation} from './ship-presentation.js?v=1';
 const shipPresentation=createShipPresentation();
-import {createAudio} from './audio.js?v=6';
-import {drawNavigation} from './navigation.js?v=20';
-import {CONTACT_COLORS,contactState,hudContactState,missileReady} from './contact-colors.js?v=10';
-import {arcticZone} from './arctic-map.js';
+import {createAudio} from './audio.js?v=7';
+import {drawNavigation} from './navigation.js?v=21';
+import {CONTACT_COLORS,contactState,hudContactState,missileReady} from './contact-colors.js?v=11';
+import {arcticZone} from './arctic-map.js?v=2';
 import {jungleZone} from './jungle-map.js';
 import {egyptZone} from './egypt-map.js?v=2';
 import {mouseAxes,smoothAxes,touchFlightAxes} from './flight-controls.js';
-import {MAPS,cleanMap,zoneName,hasCover,mapLineClear,moveOnMap,altitudeLimits,SPACE_ALTITUDE} from './maps.js?v=2';
-import {SHIPS,makeWorld,spawn,setInput,snapshot,makeMatch,joinMatch,stepMatch,matchSnapshot,rankPilots,pilotScore,cleanMode,drive,moveShipOnMap,wrapAngle,angleDelta,basis,add,sub,mul,dot,length,unit,clamp,neutral,TICK,ARENA,findLock,FLIGHT_VERSION,isRolling,predictWreck,hasAtmosphericFlight,DIVE_GAIN} from './sim.js?v=50';
-import {laserSightStatus} from './laser-sight.js?v=27';
-import {setupShipRadar} from './ship-radar.js?v=25';
-import {createTutorial} from './tutorial.js?v=31';
-import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js?v=9';
-import {createRenderer} from './render.js?v=67';import {SERVER_URL} from './config.js';
+import {MAPS,cleanMap,zoneName,hasCover,mapLineClear,moveOnMap,altitudeLimits,SPACE_ALTITUDE} from './maps.js?v=3';
+import {SHIPS,makeWorld,spawn,setInput,snapshot,makeMatch,joinMatch,stepMatch,matchSnapshot,rankPilots,pilotScore,cleanMode,drive,moveShipOnMap,wrapAngle,angleDelta,basis,add,sub,mul,dot,length,unit,clamp,neutral,TICK,ARENA,findLock,FLIGHT_VERSION,isRolling,predictWreck,hasAtmosphericFlight,DIVE_GAIN} from './sim.js?v=51';
+import {laserSightStatus} from './laser-sight.js?v=28';
+import {setupShipRadar} from './ship-radar.js?v=26';
+import {createTutorial} from './tutorial.js?v=32';
+import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js?v=10';
+import {createRenderer} from './render.js?v=68';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {advanceParticles,deckBurst,destructionBurst,sparks} from './ship-destruction.js';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
@@ -262,7 +262,7 @@ function events(list,players=[]){for(const e of list){const local=e.id===myId,ow
  }
  if(e.type==='fire'){
   if(local&&!e.missile)laserFiredAt=performance.now()/1000;
-  if(local||near>.25)sound.play(e.missile?'missile':local?'laser':'enemyLaser',local?1:near*.35);
+  if(local||near>.25)sound.play(e.missile?(local?'missile':'enemyMissile'):local?'laser':'enemyLaser',local?1:near*.35,e.launchCount??2);
  }
  if(e.type==='spawn'&&local){resetStopUI();chargeState=null;hitMarkerAt=laserFiredAt=-Infinity;sound.play('spawn')}
 }}

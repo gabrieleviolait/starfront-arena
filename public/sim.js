@@ -1,13 +1,13 @@
-import {selectArenaSpawn} from './arena-spawn.js?v=1';
+import {selectArenaSpawn} from './arena-spawn.js?v=2';
 import {LASER_MUZZLES} from './laser-mounts.js?v=2';
 import {missileMounts} from './missile-mounts.js?v=2';
 import {TURTLE_RADIUS} from './turtle-spec.js?v=2';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js?v=2';
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=4';
-import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=2';
+import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=3';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=49;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=50;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:96,boost:182,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:90,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -664,7 +664,7 @@ function shoot(w,p,b,missile,target=null){
   });
   const excess=w.shots.length-900;
   if(excess>0)w.shots.splice(0,excess);
-  event(w,'fire',{id:p.id,missile,target:target?.id||null,pos:[...p.pos]});
+  event(w,'fire',{id:p.id,missile,target:target?.id||null,pos:[...p.pos],...(missile?{launchCount:clear.filter(Boolean).length}:{})});
   return true;
 }
 function applyRepair(w,p,i){const s=SHIPS[p.ship];for(const [field,cd,pressed,key,ratio,cooldown] of [['hp','hpCd','hpPressed','repairHp',REPAIR_HP,HP_COOLDOWN],['shield','shieldCd','shieldPressed','repairShield',REPAIR_SHIELD,SHIELD_COOLDOWN]]){const active=i[key]===true;if(active&&!p[pressed]&&p[cd]<=0&&p[field]<s[field]){const amount=Math.min(s[field]-p[field],Math.round(s[field]*ratio));p[field]+=amount;p[cd]=cooldown;p[field==='hp'?'hpFx':'shieldFx']=1.35;event(w,'repair',{id:p.id,kind:field,amount});}p[pressed]=active;}}

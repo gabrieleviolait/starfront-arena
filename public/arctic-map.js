@@ -1,5 +1,5 @@
 // Shared by the authoritative simulation and both renderers.
-export const ARCTIC_EXTENT=1008, ARCTIC_CEILING=420, GRID_STEP=28;
+export const ARCTIC_EXTENT=1232, ARCTIC_CEILING=420, GRID_STEP=28;
 export const FJORD_BRIDGE={minX:-548,maxX:548,z:24,y:88,halfWidth:29,towers:[-226,226]};
 export const ICE_TUNNELS=[
   {x:-486,z0:-660,z1:-398,floor:37,width:68,height:83,depth:25},
@@ -312,7 +312,7 @@ export function arcticSpawn(slot){
   return {pos:[x,y,z],yaw:Math.atan2(tx-x,z-tz)};
 }
 
-const routes=[[-486,78,-697],[-486,78,-360],[480,80,534],[480,80,234],[-168,48,bridgeZ],[116,48,bridgeZ]];
+const routes=[...[-1,1].flatMap(side=>[-1180,0,1180].map(z=>[side*1180,145,z])),[0,145,-1180],[0,145,1180],[-486,78,-697],[-486,78,-360],[480,80,534],[480,80,234],[-168,48,bridgeZ],[116,48,bridgeZ]];
 export function arcticWaypoint(a,b,r,time){
   const candidates=[...routes,[a[0],Math.min(a[1]+103,ARCTIC_CEILING-r-3),a[2]]];
   for(const x of [-124,0,124])for(const z of [-124,0,124]){

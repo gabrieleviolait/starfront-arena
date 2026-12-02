@@ -29,6 +29,11 @@ export function cockpitWarning(kind,progress=0,beat=0,distance=Infinity){
  default:return {interval:Infinity,tones:[]};
  }
 }
+// Short ejector thump followed by a rising ignition and a receding rocket hiss.
+export function missileLaunchPattern(count=2){
+ const pulses=Array.from({length:count===1?1:2},(_,i)=>({delay:i*.072,amplitude:count===1?1:.76}));
+ return {pulses,tailDelay:.045,tailDuration:.48};
+}
 export function createAudio(){
  let ac,master,fx,music,musicDuck,noise,engine,enabled=false,audioRequest=0,next=0,beat=0,voices=0;
  let threat=null,nextThreat=0,incomingBeat=0,lockTarget=null,lockConfirmed=false,nextLock=0,alarmVoices=0;
@@ -191,10 +196,21 @@ export function createAudio(){
   nextLock=t+.27-.15*progress;
  }
  }
- function play(kind,level=1){if(!audible())return;const t=ac.currentTime,limit={laser:.085,enemyLaser:.18,wall:.3,damage:.10,hit:.08,recharge:.7,shieldCharge:.7}[kind]||.12;if(t-(last.get(kind)??-10)<limit)return;last.set(kind,t);const v=Math.max(.08,Math.min(1,level)),o=(type,a,b,dur,amp,delay=0)=>osc(fx,type,a,b,dur,amp*v,t+delay),n=(dur,amp,a,b,delay=0,type)=>hiss(t+delay,dur,amp*v,a,b,type);
+ function play(kind,level=1,launchCount=2){if(!audible())return;const t=ac.currentTime,limit={laser:.085,enemyLaser:.18,missile:.18,enemyMissile:.28,wall:.3,damage:.10,hit:.08,recharge:.7,shieldCharge:.7}[kind]||.12;if(t-(last.get(kind)??-10)<limit)return;last.set(kind,t);const v=Math.max(.08,Math.min(1,level)),o=(type,a,b,dur,amp,delay=0)=>osc(fx,type,a,b,dur,amp*v,t+delay),n=(dur,amp,a,b,delay=0,type)=>hiss(t+delay,dur,amp*v,a,b,type);
  switch(kind){
  case 'laser':case 'enemyLaser':o('sawtooth',1320,170,.13,.115);o('sine',710,95,.17,.13);break;
- case 'missile':n(.45,.23,2500,260);o('triangle',110,46,.42,.18);o('sine',360,120,.18,.07);break;
+ case 'missile':case 'enemyMissile':{
+  const {pulses,tailDelay,tailDuration}=missileLaunchPattern(launchCount);
+  for(const {delay,amplitude:a} of pulses){
+   // A mechanical ejector and sharp ignition, clearly unlike the laser zap.
+   o('triangle',155,49,.16,.28*a,delay);
+   n(.18,.30*a,3600,720,delay,'bandpass');
+   o('sine',240,540,.115,.10*a,delay+.018);
+  }
+  n(tailDuration,.23,2100,390,tailDelay,'lowpass');
+  o('triangle',97,43,.43,.115,tailDelay);
+  break;
+ }
  case 'hit':o('triangle',1050,600,.08,.11);o('sine',1650,1200,.08,.09,.045);break;
  case 'damage':n(.17,.18,3100,380);o('triangle',155,55,.20,.18);break;
  case 'shieldHit':o('sine',510,170,.21,.17);n(.12,.12,4500,900,0,'bandpass');break;

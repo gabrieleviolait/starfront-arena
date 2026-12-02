@@ -1,5 +1,5 @@
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
-  arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js';
+  arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js?v=2';
 import {icePanels,orientedNormal,mountainProfile,coastFoam} from './arctic-detail.js?v=1';
 import {createArcticForest,forestShadow} from './arctic-forest.js?v=4';
 import {readRock,uploadRGBA} from './arctic-assets.js?v=1';
@@ -120,7 +120,7 @@ function bridgeDetails(){
 
 // Scenic extensions are outside the authoritative flight boundary. Both roads
 // disappear into a recessed mountain tunnel instead of stopping at open water.
-export const ARCTIC_PORTAL_X=1288, ARCTIC_ROAD_END=1456;
+export const ARCTIC_PORTAL_X=ARCTIC_EXTENT+280, ARCTIC_ROAD_END=ARCTIC_EXTENT+448;
 const smooth01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 export function arcticRoadProfile(side,distance){
   const {minX,maxX,z,y,halfWidth}=FJORD_BRIDGE;
@@ -233,7 +233,7 @@ export function arcticRoadInfrastructure(){
     // External suspended approach: reinforced piers, deck side girders and
     // continuous cable anchored directly into the concrete portal shoulders.
     const portal=at(ARCTIC_PORTAL_X),cz=portal.z,y=portal.y;
-    for(const x of [1048,1152,1240]){
+    for(const x of [40,144,232].map(d=>ARCTIC_EXTENT+d)){
       const r=at(x);
       for(const bank of [-1,1]){
         const zz=r.z+bank*(r.halfWidth-3);
@@ -245,7 +245,7 @@ export function arcticRoadInfrastructure(){
       slab(x-3,x+3,r.y-5,r.y-2,r.z-r.halfWidth,r.z+r.halfWidth,'steel');
     }
     for(const bank of [-1,1]){
-      const nodes=[1008,1048,1152,1240,ARCTIC_PORTAL_X];
+      const nodes=[0,40,144,232,280].map(d=>ARCTIC_EXTENT+d);
       const cableY=x=>{
         for(let i=1;i<nodes.length;i++)if(x<=nodes[i]){
           const a=nodes[i-1],b=nodes[i],u=(x-a)/(b-a);
@@ -254,11 +254,11 @@ export function arcticRoadInfrastructure(){
         }
         return y+23;
       };
-      for(let x=1008;x<ARCTIC_PORTAL_X;x+=8){
+      for(let x=ARCTIC_EXTENT;x<ARCTIC_PORTAL_X;x+=8){
         const end=Math.min(x+8,ARCTIC_PORTAL_X),a=at(x),b=at(end),zz=a.z+bank*(a.halfWidth-3),z2=b.z+bank*(b.halfWidth-3);
         beam(support,pt(x,cableY(x),zz),pt(end,cableY(end),z2),.56,cable);
         beam(support,pt(x,a.y+2.2,zz),pt(end,b.y+2.2,z2),.28,colors.steel);
-        if((x-1008)%16===0)beam(support,pt(x,a.y+2.2,zz),pt(x,cableY(x),zz),.17,cable);
+        if((x-ARCTIC_EXTENT)%16===0)beam(support,pt(x,a.y+2.2,zz),pt(x,cableY(x),zz),.17,cable);
         beam(support,pt(x,a.y-2.3,zz),pt(end,b.y-2.3,z2),.74,colors.steel);
       }
       slab(ARCTIC_PORTAL_X-3,ARCTIC_PORTAL_X+5,y-2,y+26,cz+bank*17-2.8,cz+bank*17+2.8,'footing');
@@ -373,7 +373,7 @@ function distantPeaks(){
   for(const [scale,height] of [[2720,490],[1660,375]]){
     for(const side of [-1,1]){
       for(let j=-5;j<=5;j++){
-        const x=side*(scale+random()*300),z=j*462+random()*224;
+        const x=side*(scale+(ARCTIC_EXTENT-1008)+random()*300),z=j*462+random()*224;
         const seed=random(),h=height*(.65+random()*.78),sides=18;
         if(scale===1660&&j>=-1&&j<=0)continue;
         const rings=[0,.30,.62,.86].map((t,k)=>Array.from({length:sides},(_,i)=>{
@@ -523,7 +523,7 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
    c+=glitter*nearFade*snow*.20;
   }
   c+=vec3(.12,.19,.24)*fresnel*.10;
-  vec2 uv=p.xz/2048.+.5;
+  vec2 uv=p.xz/${ARCTIC_EXTENT*2}.0+.5;
   float shadowEdge=smoothstep(0.,.04,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
   c*=1.-texture2D(uTreeShadow,clamp(uv,0.,1.)).r*shadowEdge*.68;
  } else if(kind==23.) {
@@ -636,7 +636,7 @@ export function createArcticGL(gl,program,precision){
   let pendingRock=null,rockTextures=null;
   readRock().then(r=>pendingRock=r).catch(e=>console.warn('Arctic rock material',e));
   const shadow=gl.createTexture(),savedActive=gl.getParameter(gl.ACTIVE_TEXTURE);gl.activeTexture(gl.TEXTURE0);const savedTex=gl.getParameter(gl.TEXTURE_BINDING_2D);
-  gl.bindTexture(gl.TEXTURE_2D,shadow);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,forestShadow(scene.treeInstances));
+  gl.bindTexture(gl.TEXTURE_2D,shadow);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,forestShadow(scene.treeInstances,256,ARCTIC_EXTENT));
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.bindTexture(gl.TEXTURE_2D,savedTex);gl.activeTexture(savedActive);
   const sky=program(ARCTIC_SKY_VERTEX,arcticSkyFragment(precision));
   const terrain=program(`

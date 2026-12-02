@@ -295,3 +295,6 @@ Carrier uses the same solar material and texture code, with celestial bodies arr
 
 ### Distant celestial streaks
 Open Space and Leviathan's exterior panorama have rare decorative shooting-star trails. One short event per 11-second interval, about three quarters around the Sun, with deterministic world-space motion, warm/cool tapered glow and smooth fade. Rendered before planets and interior geometry so scenery naturally hides them. Shared WebGL/Canvas behavior, no gameplay objects, network traffic, collisions or protocol changes.
+
+### Expanded Fiordo Boreale and missile launch audio (protocol 50)
+Arctic extent grows from ±1008 to ±1232 units on the existing 28-unit terrain grid. Original relief, bridge, tunnels and ice positions are preserved; the outer terrain loop provides room to flank mountains. Scenic portals and distant mountain shells are displaced outward, shadow mapping and minimap follow the shared extent. Missile launch audio uses original procedural ejector and twin ignition pulses with a receding exhaust hiss; single launch uses one pulse, and nearby remote fire is attenuated separately from local fire. No damage or cooldown changes. Deploy Worker and Pages together.

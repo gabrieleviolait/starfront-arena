@@ -1,6 +1,6 @@
 import {EGYPT_SPAWN_COUNT,egyptAltitude,egyptClear,egyptSpawn,egyptWallHit,egyptWaypoint,moveEgypt} from './egypt-map.js?v=2';
 import {CITY_FLOOR,CITY_CEILING,CITY_SPAWN_COUNT,cityClear,citySpawn,cityWallHit,cityWaypoint,moveCity} from './city-map.js';
-import {ARCTIC_SPAWN_COUNT,arcticAltitude,arcticClear,arcticSpawn,arcticWallHit,arcticWaypoint,moveArctic} from './arctic-map.js';
+import {ARCTIC_SPAWN_COUNT,arcticAltitude,arcticClear,arcticSpawn,arcticWallHit,arcticWaypoint,moveArctic} from './arctic-map.js?v=2';
 import {JUNGLE_SPAWN_COUNT,jungleAltitude,jungleClear,jungleSpawn,jungleWallHit,jungleWaypoint,moveJungle} from './jungle-map.js';
 import {slideSpaceObstacles,spaceObstacleHit,spaceObstacleTrace} from './space-obstacles.js';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,domeContains,domeWallHit,domeCeiling,hatchClearance} from './carrier-dome.js';
@@ -11,7 +11,7 @@ export const MAPS={
  space:{name:'Open Space',description:'OPEN SPACE · Astronavi, stazioni orbitali e asteroidi attraversabili. Diametro 3.000 u / quota ±550 u.'},
  carrier:{name:'Mothership / Leviathan',description:'LEVIATHAN · 14 sale su quattro livelli, con due ali cargo, tunnel di servizio e cupola panoramica.'},
  city:{name:'Neon Ruins',description:'NEON RUINS · 2.100 × 2.100 u di città in rovina. Torri, gru e ponti spezzati.'},
- arctic:{name:'Fiordo Boreale',description:'FIORDO BOREALE · Ponte sospeso, gallerie glaciali e iceberg alla deriva nel Mare del Nord.'},
+ arctic:{name:'Fiordo Boreale',description:'FIORDO BOREALE · Ponte sospeso, gallerie glaciali e iceberg alla deriva nel Mare del Nord. Perimetro ampliato: 2.464 × 2.464 u, passaggi esterni attorno ai rilievi.'},
  jungle:{name:'Selva del Sole',description:'SELVA DEL SOLE · Sorvola la chioma, passa sotto i ponti e attraversa le gallerie del Tempio del Sole.'},
  egypt:{name:'Sun of Khemet',description:'SUN OF KHEMET · 3.600 × 3.600 u. Piramidi attraversabili, Nilo, tempio monumentale, gallerie e Guardiano del deserto.'}
 };

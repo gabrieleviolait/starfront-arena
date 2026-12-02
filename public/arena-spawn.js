@@ -1,5 +1,5 @@
 // Safe arena deployment. Team zones remain fixed across deaths and rounds.
-import {mapSpawnCandidates,mapFlightClear,mapLineClear} from './maps.js?v=2';
+import {mapSpawnCandidates,mapFlightClear,mapLineClear} from './maps.js?v=3';
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,n)=>a.map(v=>v*n),length=a=>Math.hypot(...a);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const forward=(yaw,pitch=0)=>[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
