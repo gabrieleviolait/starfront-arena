@@ -173,3 +173,6 @@ Viper: 70 hull HP, 50 shield. All other class attributes unchanged. Deploy Worke
 
 ### Full vertical loops (protocol 29)
 Hold pitch up/down with mouse or touch to fly through the vertical, inverted and back to level without a pitch stop. Releasing holds the current attitude. Inverted yaw remains screen-relative; network pitch reconciliation uses the shortest angular arc. Redeploy Worker and Pages together.
+
+### Smooth manual banking (protocol 30)
+Critically damped A/D and touch banking, continuous angular velocity during reversals, smoothly changing collision envelope, partial safe rotation near obstacles and frame-rate independent chase camera. Deploy Worker and Pages together.

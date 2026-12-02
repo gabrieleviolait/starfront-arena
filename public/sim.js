@@ -3,7 +3,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=3';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=29;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=30;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:100,boost:190,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:85,minSpeed:24,speed:76,boost:145,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -69,7 +69,7 @@ function placePilot(w,p,slot,respawn=false){
 export function spawn(w,id,name,ship='assault',bot=false,livery='base',slot=w.players.size){
   if(!Object.hasOwn(SHIPS,ship))ship='assault';
   const s=SHIPS[ship];
-  const p={id,name:cleanName(name),ship,livery:cleanLivery(livery),bot,map:w.map,roll:0,bank:0,
+  const p={id,name:cleanName(name),ship,livery:cleanLivery(livery),bot,map:w.map,roll:0,bank:0,bankRate:0,
     hp:s.hp,shield:s.shield,energy:100,kills:0,deaths:0,dead:0,protect:2,cd:0,missileCd:0,rollCd:0,
     rollRequested:false,damageAgo:99,input:neutral(),lastInput:w.time,seq:0,lockId:null,lockTime:0,
     hpCd:0,shieldCd:0,hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0};
@@ -80,13 +80,26 @@ export function spawn(w,id,name,ship='assault',bot=false,livery='base',slot=w.pl
 // A manual bank is independent of the evasive 360-degree roll. Positive
 // input lowers the right wing; the nose remains stable with a centered stick.
 export const MAX_BANK=86*Math.PI/180;
+// Exact critically damped response: zero initial angular acceleration spikes,
+// continuous velocity during a reversal, and no frame-rate dependent overshoot.
+export function bankResponse(value,rate,command,dt){
+ const goal=clamp(Number(command)||0,-1,1);
+ const omega=6.2,t=Math.max(0,dt),e=Math.exp(-omega*t);
+ const error=value-goal,c=rate+omega*error;
+ let bank=goal+(error+c*t)*e;
+ let bankRate=(rate-omega*c*t)*e;
+ if(bank>1||bank<-1){bank=clamp(bank,-1,1);bankRate=0;}
+ if(Math.abs(bank-goal)<.00025&&Math.abs(bankRate)<.002){bank=goal;bankRate=0;}
+ return {bank,bankRate};
+}
 export function bankHull(p){
  const radius=SHIPS[p.ship].radius;
- if(Math.abs(p.bank||0)<.0001)return {radius,offsets:[[0,0,0]]};
- const right=basis(p.yaw,p.pitch,p.roll).r;
- // Overlapping swept spheres approximate a flattened wing/body capsule.
- // Outer extent stays within the former spherical collision envelope.
- return {radius:radius*.64,offsets:[mul(right,-radius*.36),[0,0,0],mul(right,radius*.36)]};
+ const t=clamp(Math.abs(p.bank||0)/.24,0,1),blend=t*t*(3-2*t);
+ if(blend<1e-8)return {radius,offsets:[[0,0,0]]};
+ const right=basis(p.yaw,p.pitch,p.roll).r,span=radius*.36*blend;
+ // Morph continuously between sphere and flattened capsule instead of
+ // switching collision shapes as soon as the keyboard command changes.
+ return {radius:radius-span,offsets:[mul(right,-span),[0,0,0],mul(right,span)]};
 }
 export function moveShipOnMap(p,pos,vel,dt,time=0){
  const hull=bankHull(p);
@@ -108,10 +121,8 @@ export function moveShipOnMap(p,pos,vel,dt,time=0){
  return {pos:add(pos,mul(travel,lo)),vel:mul(vel,lo),hit:true,obstacle:true};
 }
 export function updateBank(p,i,dt,time=0){
- const s=SHIPS[p.ship],old={yaw:p.yaw,pitch:p.pitch,roll:p.roll,bank:p.bank||0};
- const command=clamp(Number(i.bank)||0,-1,1);
- let bank=old.bank+(command-old.bank)*(1-Math.exp(-dt*6.5));
- if(Math.abs(bank)<.001)bank=0;
+ const s=SHIPS[p.ship],old={yaw:p.yaw,pitch:p.pitch,roll:p.roll,bank:p.bank||0,bankRate:p.bankRate||0};
+ const {bank,bankRate}=bankResponse(old.bank,old.bankRate,i.bank,dt);
  const yaw=i.yaw||0,pitch=i.pitch||0;
  // Pitch input can assist a banked turn, but manual banking alone never
  // drags the pilot sideways away from a narrow opening.
@@ -121,9 +132,12 @@ export function updateBank(p,i,dt,time=0){
  const inverted=Math.cos(p.pitch)<0?-1:1;
  p.yaw=(p.yaw+(yaw+coordinated)*inverted*s.turn*dt+Math.PI*2)%(Math.PI*2);
  p.pitch=wrapAngle(p.pitch+pitch*(1-.65*Math.abs(bank))*s.turn*dt);
- p.bank=bank;
- const target=-bank*MAX_BANK-yaw*.68*(1-Math.abs(bank));
- p.roll+=(target-p.roll)*(1-Math.exp(-dt*7));
+ p.bank=bank;p.bankRate=bankRate;
+ // Manual roll follows the damped attitude exactly. Automatic yaw lean is
+ // a separate smooth component so it cannot fight a sustained A/D command.
+ const auto=old.roll+old.bank*MAX_BANK;
+ const autoTarget=-yaw*.68*(1-Math.abs(bank));
+ p.roll=-bank*MAX_BANK+auto+(autoTarget-auto)*(1-Math.exp(-dt*5));
  if(!bank&&!old.bank)return;
  // Refuse to rotate a wing through nearby cover. While inside a narrow
  // gap, hold the last clear attitude until there is room to level out.
@@ -132,7 +146,25 @@ export function updateBank(p,i,dt,time=0){
   const prior=before.offsets.length===after.offsets.length?before.offsets[j]:[0,0,0];
   return mapFlightClear(p.map,add(p.pos,prior),add(p.pos,o),after.radius,time);
  });
- if(!safe)Object.assign(p,old);
+ if(!safe){
+  // Move as far toward the requested attitude as clearance permits.
+  // Stop angular velocity on contact, not the entire flight input instantly.
+  const next={yaw:p.yaw,pitch:p.pitch,roll:p.roll,bank:p.bank,bankRate:p.bankRate};
+  const fit=a=>{
+   p.yaw=old.yaw+angleDelta(next.yaw,old.yaw)*a;
+   p.pitch=wrapAngle(old.pitch+angleDelta(next.pitch,old.pitch)*a);
+   p.roll=old.roll+(next.roll-old.roll)*a;
+   p.bank=old.bank+(next.bank-old.bank)*a;
+   const h=bankHull(p);
+   return h.offsets.every((o,j)=>{
+    const prior=before.offsets.length===h.offsets.length?before.offsets[j]:[0,0,0];
+    return mapFlightClear(p.map,add(p.pos,prior),add(p.pos,o),h.radius,time);
+   });
+  };
+  let lo=0,hi=1;
+  for(let j=0;j<7;j++){const mid=(lo+hi)*.5;if(fit(mid))lo=mid;else hi=mid;}
+  fit(lo);p.bankRate=0;
+ }
 }
 export function drive(p,i,dt,time=0){const s=SHIPS[p.ship];updateBank(p,i,dt,time);let b=basis(p.yaw,p.pitch,p.roll);if(p.anchored){p.vel=[0,0,0];p.boosting=false;return b}const cooling=(p.boostOverheat||0)>1e-8;p.boostOverheat=Math.max(0,(p.boostOverheat||0)-dt);if(p.boostOverheat<1e-8)p.boostOverheat=0;let boost=i.boost&&!cooling&&p.energy>0&&i.throttle>-.45;p.energy=clamp(p.energy+(boost?-BOOST_DRAIN:BOOST_RECHARGE)*dt,0,100);if(boost&&p.energy<=1e-8){p.energy=0;p.boostOverheat=BOOST_OVERHEAT;boost=false}p.boostLocked=p.boostOverheat>0;p.boosting=boost;const throttle=clamp(.32+i.throttle*.68,0,1),blendTarget=boost?1:0;let blend=clamp(p.boostBlend||0,0,1);blend+=(blendTarget-blend)*(1-Math.exp(-dt*(boost?5.5:2.7)));if(blend<.001)blend=0;p.boostBlend=blend;const normalSpeed=s.speed*throttle,boostSpeed=s.boost*Math.max(.85,throttle),targetSpeed=normalSpeed+(boostSpeed-normalSpeed)*blend;const wanted=mul(b.f,Math.max(s.minSpeed,targetSpeed));const response=throttle===0?8:s.response+(s.boostResponse-s.response)*blend;p.vel=add(p.vel,mul(sub(wanted,p.vel),1-Math.exp(-dt*response)));const forwardSpeed=dot(p.vel,b.f);if(forwardSpeed<s.minSpeed)p.vel=add(p.vel,mul(b.f,s.minSpeed-forwardSpeed));const moved=moveShipOnMap(p,p.pos,p.vel,dt,time);p.wallContact=moved.obstacle??moved.hit;p.impactSpeed=hasCover(p.map)&&p.wallContact?length(sub(p.vel,moved.vel)):0;p.pos=moved.pos;p.vel=moved.vel;return b}
 function event(w,type,data){w.events.push({type,...data});if(w.events.length>80)w.events.shift()}
@@ -237,7 +269,7 @@ function stepDestroyedShip(w,p,dt){
   botFlights.delete(p);
   const s=SHIPS[p.ship],slot=p.slot??[...w.players.keys()].indexOf(p.id);
   placePilot(w,p,slot+p.deaths,true);
-  Object.assign(p,{roll:0,bank:0,rollCd:0,rollRequested:false,hp:s.hp,shield:s.shield,energy:100,
+  Object.assign(p,{roll:0,bank:0,bankRate:0,rollCd:0,rollRequested:false,hp:s.hp,shield:s.shield,energy:100,
     protect:2,dead:0,cd:.4,missileCd:1.5,hpCd:0,shieldCd:0,hpFx:0,shieldFx:0,
     hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0,
     impactCd:0,impactSpeed:0,lockId:null,lockTime:0,wallContact:false});
@@ -524,7 +556,7 @@ export function step(w,dt=TICK){
   for(const id of evaded)event(w,'evade',{id});
   w.shots=w.shots.filter(s=>s.life>0);
   stepHazards(w,dt,previous,p=>SHIPS[p.ship].radius,(p,h)=>{p.shield=0;event(w,'hazardHit',{id:p.id,kind:h.kind,pos:[...p.pos]});kill(w,p,{name:h.kind==='comet'?'Cometa':'Meteorite',kills:0});});}
-export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,pos,yaw,pitch,roll,bank,vel,hp,shield,energy,kills,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,hpFx,shieldFx})=>({id,name,ship,livery,bot,pos,yaw,pitch,roll,bank,vel,hp,shield,energy,kills,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,hpFx,shieldFx}));const shots=w.shots.map(({id,owner,pos,vel,missile,target})=>({id,owner,pos,vel,missile,target}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
+export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,hpFx,shieldFx})=>({id,name,ship,livery,bot,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,map,wallContact,hpFx,shieldFx}));const shots=w.shots.map(({id,owner,pos,vel,missile,target})=>({id,owner,pos,vel,missile,target}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
 
 const MATCH_MS=10*60*1000, INTERMISSION_MS=10*1000;
 const botNames=['Wraith','Orion','Echo','Nova','Spectre','Astra','Draco','Vega','Nyx','Atlas','Sirius','Lyra'];
