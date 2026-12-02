@@ -120,7 +120,7 @@ export function hullDetailVertices(data,type,{underside=true,maxTriangles=4400}=
    const segs=[[.12,.88,.86,1],[.84,1,.50,.90],[.84,1,.10,.50],[.12,.88,0,.14],[0,.16,.10,.50],[0,.16,.50,.90],[.12,.88,.43,.57]];
    for(const [j,digit] of [0,number].entries())for(const index of digits[digit]){
     const [a,b,c,d]=segs[index],x=cx+(j-1)*size*.78,z=cz-size*.5;
-    patch([x+a*size*.61,x+b*size*.61,z+c*size,z+d*size],[-5,0,0],.052,1,.006);
+    patch([x+a*size*.61,x+b*size*.61,z+c*size,z+d*size],[-5,0,0],.049,1,.006);
    }
   }
   if(underside){

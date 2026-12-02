@@ -6,8 +6,8 @@ import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} 
 import {loadAsset} from './asset-loader.js';
 import {orbitFrame} from './hangar-orbit.js?v=2';
 import {cockpitGeometry} from './fuselage.js';
-import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=2';
-import {conceptFighter,conceptModules} from './concept-hulls.js';
+import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=3';
+import {conceptFighter,conceptModules,raptorWeaponMounts} from './concept-hulls.js?v=2';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=2';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
 import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=7';
@@ -331,12 +331,8 @@ function loadSpecialShips(){if(!assetLoading){const viperLOD=Promise.allSettled(
  for(let i=0;i<vertices.length;i+=9){const r=vertices[i+6],g=vertices[i+7],b=vertices[i+8],lum=.2126*r+.7152*g+.0722*b;if(isGlassColor(r,g,b))continue;if(b>r*1.3&&b>g*1.15)continue;const accent=Math.max(r,g,b)-Math.min(r,g,b)>.16&&lum>.19;const color=accent?(attack?[.85,.075,.14]:[.16,.60,.92]):[lum*.69+.08,lum*.72+.08,lum*.78+.10];for(let j=0;j<3;j++)vertices[i+6+j]=color[j];}
  if(attack){
   hull(vertices,[[-.70,.30,.16],[.60,.31,.19],[2.30,.13,.10],[2.68,.06,.06]],[.30,.34,.39]);
-  for(const side of [-1,1]){
-   const x=side*1.72;
-   box(vertices,[x,-.10,.4],[.34,.26,1.02],[.18,.21,.26]);
-   box(vertices,[x,.17,.4],[.24,.05,.80],blackCannonTrim);
-   appendFaces(vertices,cannonTubeFaces(strikeBarrel(x)));
-  }
+  for(const v of raptorWeaponMounts(vertices))vertices.push(v);
+  for(const side of [-1,1])appendFaces(vertices,cannonTubeFaces(strikeBarrel(side*1.72)));
  }else{
   for(const side of [-1,1])appendSentinelShieldPod(vertices,side*2.1);
   appendFaces(vertices,cannonPairFaces(1.72,1.04,-1.45));
@@ -1073,7 +1069,8 @@ const nose=[0,0,(p.ship==='interceptor'||p.ship==='falcon')?5:p.ship==='heavy'?3
  face([[x*2.88,-.08,-1.98],[x*3.33,-.16,-2.71],[x*2.76,-.07,-2.61],[x*2.48,-.02,-2.12]],accent);face([[x*.81,.32,-1.9],[x*1.08,1.15,-3],[x*.98,.25,-3.22]],accent);face([[x*.96,-.3,-3.3],[x*1.72,-.3,-3.3],[x*1.72,.35,-3.3],[x*.96,.35,-3.3]],'#243a4b')}
 }
 if(source){
- const modules=conceptModules(source,p.ship);
+ const mounts=p.ship==='raptor'?raptorWeaponMounts(source):[];
+ const modules=[...mounts,...conceptModules([...source,...mounts],p.ship)];
  const details=hullDetailVertices([...source,...modules],p.ship,{underside:false,maxTriangles:1050});
  cpuHullDetails.set(p.ship,detailFaces([...modules,...details]));
  source=null;

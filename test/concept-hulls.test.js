@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {conceptFighter,conceptModules} from '../public/concept-hulls.js';
+import {conceptFighter,conceptModules,raptorWeaponMounts} from '../public/concept-hulls.js';
 import {titanGeometry} from '../public/titan-geometry.js';
 import {isGlassColor} from '../public/cockpit.js';
 import {hullDetailVertices} from '../public/hull-detail.js';
@@ -31,4 +31,30 @@ test('heavy and imported hulls receive finite mounted geometry without changing 
   assert.deepEqual(Array.from(v),copy);assert.ok(m.length/27<3000);
  }
  assert.deepEqual(conceptModules(sources[0][1],'interceptor'),[]);
+});
+
+test('Raven and Falcon receiver geometry bridges swept wing to each barrel root',()=>{
+ for(const [type,k] of [['assault',1],['falcon',.83]]){
+  const v=conceptFighter(type);
+  for(const side of [-1,1]){
+   const x=side*2.28*k;
+   const has=(z0,z1)=>{for(let i=0;i<v.length;i+=9)if(Math.abs(v[i]-x)<.25&&v[i+1]>-.38&&v[i+1]<.14&&v[i+2]>=z0&&v[i+2]<=z1)return true;return false;};
+   assert.ok(has(-.2,.25),type+' barrel receiver');
+   assert.ok(has(type==='falcon'?-2.8:-2.2,-1.8),type+' wing hardpoint');
+  }
+ }
+});
+test('Raptor has finite structural cannon mounts on both sides of imported hull',()=>{
+ const raw=readFileSync(new URL('../public/assets/cc0/raven.glb',import.meta.url));
+ const v=markImportedCockpit(decodeGLB(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),9.4,true).vertices,'raptor').vertices;
+ const mounts=raptorWeaponMounts(v);
+ assert.ok(mounts.length>0&&mounts.length%27===0&&mounts.every(Number.isFinite));
+ for(const side of [-1,1]){
+  let root=false,front=false;
+  for(let i=0;i<mounts.length;i+=9){
+   if(mounts[i]*side>0&&mounts[i+2]<.4)root=true;
+   if(Math.abs(mounts[i]-side*1.72)<.36&&mounts[i+2]>1.25)front=true;
+  }
+  assert.ok(root&&front);
+ }
 });

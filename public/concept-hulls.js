@@ -68,14 +68,31 @@ export function conceptFighter(type){
   armor(out,side*e,.39*k,-1.60,.28*k,.11,.44,edge);
   vent(out,side*e,.50*k,-1.68,.22*k,.28);
   // Angular equipment rails and protective wing-mounted hardpoint housings.
-  armor(out,side*2.28*k,-.13,-1.15,.16*k,.18,.76,joint);
+  // The old receiver stopped behind the barrel and the new swept leading
+  // edge left the barrel suspended. The tapered hardpoint now spans the
+  // actual wing chord, with a continuous receiver reaching the barrel.
+  const wx=side*2.28*k,rootZ=scout?-2.66:-2.03;
+  armor(out,wx,-.13,(rootZ+.13)/2,.23*k,.22,(.13-rootZ)/2,joint);
+  armor(out,wx,-.105,(rootZ+.20)/2,.18*k,.18,(.20-rootZ)/2,alloy);
+  armor(out,wx,-.12,.025,.17*k,.15,.23,edge);
+  vent(out,wx,.088,rootZ+.40,.135*k,.20);
+  // Raised fairing ties the engine bay to the wing root.
+  armor(out,side*1.73*k,.14,-2.14,.20*k,.16,.68,joint);
+  armor(out,side*1.73*k,.30,-2.14,.14*k,.045,.55,edge);
+  for(const z of [-2.57,-2.36,-2.15])stripe(out,side*1.73*k,.349,z,.105*k,.023,black);
+  // Recover the contrasting longitudinal mechanical rails and rear access caps.
+  armor(out,side*.57*k,.38*k,-1.75,.10*k,.09,.63,edge);
+  armor(out,side*e,.46*k,-2.53,.22*k,.055,.27,joint);
   armor(out,side*1.13*k,.29*k,.24,.20*k,.15*k,.53,alloy);
   stripe(out,side*1.13*k,.445*k,.24,.045,.32);
   // Thin swept fins preserve the original swept-wing silhouette.
   const x=side*1.18*k;
-  const a=[x,.29,-2.08],b=[x+side*.18,.95*k,-3.03],c=[x+side*.23,.26,-3.32];
-  face(out,[a,b,c],alloy);face(out,[c,b,a],alloy);
-  face(out,[b,[x+side*.20,.87*k,-3.07],c],light);
+  const a=[x,.29,-2.08],b=[x+side*.18,1.10*k,-3.03],c=[x+side*.23,.26,-3.32];
+  const left=[a,b,c].map(q=>[q[0]-.065,q[1],q[2]]);
+  const right=[a,b,c].map(q=>[q[0]+.065,q[1],q[2]]);
+  face(out,left,alloy,[-1,0,0]);face(out,right,alloy,[1,0,0]);
+  for(let i=0;i<3;i++){const j=(i+1)%3;face(out,[left[i],left[j],right[j],right[i]],i===0?edge:joint);}
+  face(out,[right[1],[right[1][0],right[1][1]-.12,right[1][2]-.04],right[2]],light);
  }
  return out;
 }
@@ -102,17 +119,64 @@ function surfaceSampler(data){
  }
  return {width,minZ,maxZ,sample};
 }
+// Raptor's imported CC0 wing is swept differently from the procedural hull.
+ // Find a genuine exterior point behind each existing receiver and connect
+ // it with a solid tapered strut. Used also by the CPU fallback.
+export function raptorWeaponMounts(data){
+ const s=surfaceSampler(data),out=[];
+ for(const side of [-1,1]){
+  const x=side*1.72;
+  let root=null,best=Infinity;
+  for(let z=-2.8;z<=.55;z+=.15)for(let ax=.65;ax<=2.25;ax+=.12){
+   const xx=side*ax,y=s.sample(xx,z);
+   if(y===null)continue;
+   const cost=Math.hypot((xx-x)*1.5,z+.60)+Math.abs(y-.02)*.45;
+   if(cost<best){best=cost;root=[xx,y-.055,z];}
+  }
+  if(!root)continue;
+  const end=[x,-.10,.40],d=sub(end,root),len=Math.hypot(...d);
+  if(len>1e-5){
+   const axis=d.map(v=>v/len);
+   let r=cross(axis,[0,1,0]);const rl=Math.hypot(...r);
+   r=rl>1e-6?r.map(v=>v/rl):[1,0,0];
+   const u=cross(r,axis);
+   const ring=(q,w,h)=>[[-w,-h],[w,-h],[w,h],[-w,h]].map(([a,b])=>q.map((v,i)=>v+r[i]*a+u[i]*b));
+   const a=ring(root,.25,.18),b=ring(end,.28,.21);
+   for(let j=0;j<4;j++){const k=(j+1)%4;face(out,[a[j],a[k],b[k],b[j]],joint,sub(a[j],root));}
+   face(out,a,joint,axis.map(v=>-v));face(out,b,alloy,axis);
+  }
+  armor(out,x,-.10,.49,.33,.24,.92,alloy);
+  armor(out,x,-.10,1.28,.22,.19,.28,joint);
+  vent(out,x,.15,.35,.22,.48);
+  stripe(out,x,.215,.91,.16,.036);
+ }
+ return out;
+}
 export function conceptModules(data,type){
  if(!['heavy','raptor','sentinel'].includes(type))return [];
  const out=[],s=surfaceSampler(data),depth=s.maxZ-s.minZ;
  const layouts=type==='heavy'?[[.53,.28,.50,.23,.72],[.53,.48,.46,.20,.63],[.78,.41,.38,.16,.54]]:
  type==='raptor'?[[.34,.31,.30,.23,.70],[.56,.42,.24,.14,.53],[.22,.67,.15,.10,.38]]:
  [[.45,.33,.43,.27,.73],[.68,.44,.38,.23,.54],[.28,.52,.33,.20,.58]];
- for(const side of [-1,1])for(const [xf,zf,w,h,l] of layouts){
-  const x=side*xf*s.width,z=s.minZ+zf*depth,y=s.sample(x,z);
-  if(y===null)continue;
-  const samples=[s.sample(x-w*.55,z-l*.55),s.sample(x+w*.55,z-l*.55),s.sample(x-w*.55,z+l*.55),s.sample(x+w*.55,z+l*.55)];
-  if(samples.some(v=>v===null||Math.abs(v-y)>.62))continue;
+ for(const side of [-1,1])for(const [xf,zf,ww,h,ll] of layouts){
+  // On thin swept imported wings, shrink the footprint and search nearby
+  // instead of silently omitting every module.
+  let fit=null;
+  for(const dz of [0,-.08,.08,-.16,.16]){
+   for(const dx of [0,-.10,.10,-.18]){
+    for(const scale of [1,.75,.50]){
+     const x=side*(xf+dx)*s.width,z=s.minZ+(zf+dz)*depth,w=ww*scale,l=ll*scale,y=s.sample(x,z);
+     if(y===null)continue;
+     const samples=[s.sample(x-w*.55,z-l*.55),s.sample(x+w*.55,z-l*.55),s.sample(x-w*.55,z+l*.55),s.sample(x+w*.55,z+l*.55)];
+     if(samples.some(v=>v===null||Math.abs(v-y)>.62))continue;
+     fit={x,z,w,l,y,samples};break;
+    }
+    if(fit)break;
+   }
+   if(fit)break;
+  }
+  if(!fit)continue;
+  const {x,z,w,l,y,samples}=fit;
   const base=Math.min(y,...samples),top=Math.max(y,...samples)+h*.38,cy=(base+top)/2;
   armor(out,x,cy,z,w,(top-base)/2+.035,l,joint);
   armor(out,x,top+.035,z,w*.79,.09,l*.82,alloy);
