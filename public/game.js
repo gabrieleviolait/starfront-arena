@@ -2,7 +2,7 @@ import {FEED_TTL,FEED_CAP,combatFeedEntry,visibleCombatFeed,createFeedRow} from 
 import {launchDurations,launchVisual,launchOrbit} from './launch-transition.js';
 import {createShipPresentation} from './ship-presentation.js?v=1';
 const shipPresentation=createShipPresentation();
-import {createAudio} from './audio.js?v=7';
+import {createAudio} from './audio.js?v=8';
 import {drawNavigation} from './navigation.js?v=21';
 import {CONTACT_COLORS,contactState,hudContactState,missileReady} from './contact-colors.js?v=11';
 import {arcticZone} from './arctic-map.js?v=2';

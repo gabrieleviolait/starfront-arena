@@ -298,3 +298,6 @@ Open Space and Leviathan's exterior panorama have rare decorative shooting-star 
 
 ### Expanded Fiordo Boreale and missile launch audio (protocol 50)
 Arctic extent grows from ±1008 to ±1232 units on the existing 28-unit terrain grid. Original relief, bridge, tunnels and ice positions are preserved; the outer terrain loop provides room to flank mountains. Scenic portals and distant mountain shells are displaced outward, shadow mapping and minimap follow the shared extent. Missile launch audio uses original procedural ejector and twin ignition pulses with a receding exhaust hiss; single launch uses one pulse, and nearby remote fire is attenuated separately from local fire. No damage or cooldown changes. Deploy Worker and Pages together.
+
+### Recorded missile launch effect
+The locally bundled Missile Blast 2 recording replaces the procedural launch effect for local and nearby remote missiles. One recording per salvo, reduced volume for a single projectile and distance attenuation for remote launches. Existing procedural effect remains a fallback during loading or decode failure. Separate incoming-missile warnings, FX/music controls and protocol unchanged. See public/assets/audio/CREDITS.md.

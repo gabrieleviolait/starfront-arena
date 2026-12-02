@@ -1,4 +1,4 @@
-// Original procedural audio. No external audio, samples, downloads or copyrighted melodies.
+// Original procedural audio with a locally bundled missile launch sample (see asset credits).
 export function engineTarget(active,boosting,speed,cruise,boostMax){
  const ratio=Math.max(0,Math.min(1,(Number(speed)||0)/(boostMax||1)));
  const thrust=Math.max(0,Math.min(1,(Number(speed)||0)/(cruise||1)));
@@ -34,13 +34,36 @@ export function missileLaunchPattern(count=2){
  const pulses=Array.from({length:count===1?1:2},(_,i)=>({delay:i*.072,amplitude:count===1?1:.76}));
  return {pulses,tailDelay:.045,tailDuration:.48};
 }
+export const MISSILE_SAMPLE_URL=new URL('./assets/audio/missile-blast-2.mp3',import.meta.url);
+export function createMissileSample(ac,bus,request=fetch){
+ let buffer=null,pending=null;
+ const live=new Set();
+ function preload(){
+  pending??=Promise.resolve().then(()=>request(MISSILE_SAMPLE_URL)).then(r=>{
+   if(!r.ok)throw Error('Missile sample unavailable');
+   return r.arrayBuffer();
+  }).then(bytes=>ac.decodeAudioData(bytes)).then(decoded=>{buffer=decoded;return true;}).catch(()=>false);
+  return pending;
+ }
+ function play(t,level,count){
+  if(!buffer)return false;
+  // A single recording per salvo avoids doubling the same transient.
+  if(live.size>=8)return true;
+  const source=ac.createBufferSource(),gain=ac.createGain();
+  source.buffer=buffer;gain.gain.value=(count===1?.72:.90)*Math.max(0,Math.min(1,level));
+  source.connect(gain);gain.connect(bus);live.add(source);
+  source.onended=()=>{live.delete(source);source.disconnect();gain.disconnect();};
+  source.start(t);return true;
+ }
+ return {preload,play};
+}
 export function createAudio(){
- let ac,master,fx,music,musicDuck,noise,engine,enabled=false,audioRequest=0,next=0,beat=0,voices=0;
+ let ac,master,fx,music,musicDuck,noise,engine,missileSample,enabled=false,audioRequest=0,next=0,beat=0,voices=0;
  let threat=null,nextThreat=0,incomingBeat=0,lockTarget=null,lockConfirmed=false,nextLock=0,alarmVoices=0;
  const alarms=new Set();
  let inboundAlarm=null;
  const levels={fx:.65,music:.24},last=new Map();
- function init(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio non disponibile');ac=new C();master=ac.createGain();master.gain.value=0;const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=8;master.connect(limiter);limiter.connect(ac.destination);fx=ac.createGain();music=ac.createGain();fx.gain.value=levels.fx;music.gain.value=levels.music;fx.connect(master);musicDuck=ac.createGain();musicDuck.gain.value=1;music.connect(musicDuck);musicDuck.connect(master);noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;initEngine();}
+ function init(){if(ac)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio non disponibile');ac=new C();master=ac.createGain();master.gain.value=0;const limiter=ac.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=8;master.connect(limiter);limiter.connect(ac.destination);fx=ac.createGain();music=ac.createGain();fx.gain.value=levels.fx;music.gain.value=levels.music;fx.connect(master);missileSample=createMissileSample(ac,fx);missileSample.preload();musicDuck=ac.createGain();musicDuck.gain.value=1;music.connect(musicDuck);musicDuck.connect(master);noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;initEngine();}
  function initEngine(){
  const gain=ac.createGain(),whine=ac.createOscillator(),hum=ac.createOscillator(),w=ac.createGain(),h=ac.createGain();
  gain.gain.value=0;
@@ -200,6 +223,7 @@ export function createAudio(){
  switch(kind){
  case 'laser':case 'enemyLaser':o('sawtooth',1320,170,.13,.115);o('sine',710,95,.17,.13);break;
  case 'missile':case 'enemyMissile':{
+  if(missileSample?.play(t,v,launchCount))break;
   const {pulses,tailDelay,tailDuration}=missileLaunchPattern(launchCount);
   for(const {delay,amplitude:a} of pulses){
    // A mechanical ejector and sharp ignition, clearly unlike the laser zap.
