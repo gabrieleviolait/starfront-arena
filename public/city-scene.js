@@ -3,7 +3,7 @@ import {CITY_SOLIDS,CITY_BUILDINGS,CITY_BRIDGES,CITY_BEACONS,CITY_FLOOR} from '.
 export const CITY_MOON = [.292,.302,-.907];
 const steel=[.105,.151,.202], blue=[.06,.56,1], red=[1,.085,.16], white=[.75,.9,1];
 export const CITY_LIGHT_COLORS={blue,red,white};
-export const cityFlicker=(t,phase)=>Math.sin(t*5+phase*2.7)+.63*Math.sin(t*11+phase*5.1)>.65?1:.13;
+export const cityBeaconIntensity=(t,phase)=>.52+.48*Math.pow(.5+.5*Math.cos(t*2.4+phase*2.7),6);
 
 function randomGenerator(seed){
  return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -18,8 +18,8 @@ export const CITY_STARS = (() => {
 })();
 
 const colors={
- facade:[[.081,.128,.19],[.11,.129,.19],[.076,.143,.175]],
- crown:[[.105,.164,.229],[.13,.14,.203],[.076,.178,.225]],
+ facade:[[.123,.192,.245],[.166,.174,.224],[.103,.196,.21]],
+ crown:[[.143,.211,.26],[.18,.187,.241],[.118,.22,.23]],
  podium:[[.123,.153,.177],[.136,.14,.18],[.08,.149,.174]],
  concrete:[[.18,.181,.2],[.16,.145,.16],[.125,.164,.178]],
  deck:[[.146,.172,.211],[.14,.161,.193],[.145,.171,.194]],
@@ -45,14 +45,17 @@ const normalize=v=>mul(v,1/(Math.hypot(...v)||1));
 
 export function createCityScene(){
  const faces=[], rand=randomGenerator(648);
- function face(points,color,mode=0,seed=0,detail=false){
+ function face(points,color,mode=0,seed=0,detail=false,facade=null){
   const center=points[0].map((_,i)=>points.reduce((sum,v)=>sum+v[i],0)/points.length);
   const normal=normalize(cross(sub(points[1],points[0]),sub(points[2],points[0])));
-  faces.push({points,center,normal,color,mode,seed,detail});
+  faces.push({points,center,normal,color,mode,seed,detail,facade});
  }
- function box(center,half,color,mode=0,seed=0,frame=axes){
+ function box(center,half,color,mode=0,seed=0,frame=axes,profile=null){
   const point=coords=>coords.reduce((out,v,i)=>add(out,mul(frame[i],v*half[i])),center);
-  sides.forEach((side,i)=>face(side.map(point),color,mode===1&&i>=4?2:mode,seed));
+  sides.forEach((side,i)=>{
+   const facade=i<4&&profile?{...profile,phase:(seed*.271+i*.371)%1}:null;
+   face(side.map(point),color,mode===1&&i>=4?2:mode,seed,false,facade);
+  });
  }
  function panel(axis,fixed,u0,u1,v0,v1,color,mode,seed){
   const p=(u,v)=>axis===1?[u,fixed,v]:axis===0?[fixed,v,u]:[u,v,fixed];
@@ -63,9 +66,17 @@ export function createCityScene(){
   box(mul(add(a,b),.5),[width/2,Math.hypot(...line)/2,width/2],color,mode,seed,[right,up,cross(right,up)]);
  }
 
+ const towerProfiles=new Map();
+ for(const {style,damage,sections} of CITY_BUILDINGS){
+  const crown=sections.at(damage?-2:-1);
+  for(const section of sections){
+   if(material[section.kind]===1)towerProfiles.set(section,{style,trim:section===crown?1:0});
+  }
+ }
  for(const part of CITY_SOLIDS){
   const {kind,center,half,seed}=part;
-  box(center,half,colors[kind][seed%3],material[kind],seed,part.axes);
+  const profile=towerProfiles.get(part);
+  box(center,half,colors[kind][profile?.style??seed%3],material[kind],seed,part.axes,profile);
  }
  for(let x=-4800;x<4800;x+=400)for(let z=-4800;z<4800;z+=400){
   const y=CITY_FLOOR;
@@ -81,11 +92,11 @@ export function createCityScene(){
    const x=Math.cos(a)*d,z=Math.sin(a)*d,h=96+rand()*482;
    const w=30+rand()*71,depth=30+rand()*65;
    const tint=[[.083,.116,.176],[.095,.118,.185],[.089,.135,.188]][i%3];
-   box([x,CITY_FLOOR+h/2,z],[w,h/2,depth],tint,1,i+55*ring);
-   box([x,CITY_FLOOR+h+12,z],[w*.73,12,depth*.72],tint,2,i);
+   box([x,CITY_FLOOR+h/2,z],[w,h/2,depth],tint,1,i+55*ring,axes,{style:i%3,trim:0});
+   box([x,CITY_FLOOR+h+12,z],[w*.73,12,depth*.72],tint,1,i,axes,{style:i%3,trim:1});
    if(i%4===0){
     box([x,CITY_FLOOR+h+36,z],[1.5,26,1.5],steel,2,i);
-    box([x,CITY_FLOOR+h+62,z],[2.5,1.3,2.4],red,4,i);
+    box([x,CITY_FLOOR+h+63.3,z],[2.5,1.3,2.4],red,5,i);
    }
   }
  }
@@ -93,24 +104,19 @@ export function createCityScene(){
  for(const {top,style,damage,seed,sections} of CITY_BUILDINGS){
   const crown=sections.at(damage?-2:-1);
   const [x,,z]=crown.center,[w,,d]=crown.half;
-  const accent=seed%5===0?[.51,.19,1]:blue;
+  const roof=[.143,.174,.205];
   for(const side of [-1,1]){
-   const fa=z+side*(d+.18),fb=x+side*(w+.18);
-   panel(2,fa,x-w*.92,x+w*.92,top-5,top-3,accent,5,seed);
-   panel(0,fb,z-d*.92,z+d*.92,top-5,top-3,accent,5,seed);
-   if(style===0){
-    const lowerFace=sections[1];
-    const y0=lowerFace.min[1]+18,y1=lowerFace.max[1]-2;
-    const rx=lowerFace.center[0]-side*lowerFace.half[0]*.78;
-    panel(2,lowerFace.center[2]+side*(lowerFace.half[2]+.16),rx-1.6,rx+1.6,y0,y1,accent,5,seed);
-   }
+   box([x,top+1.15,z+side*(d-1.25)],[w,1.15,1.25],roof,2,seed);
+   box([x+side*(w-1.25),top+1.15,z],[1.25,1.15,d-2.5],roof,2,seed);
   }
-  box([x,top+3,z],[w*.58,3,d*.5],[.143,.174,.205],2,seed);
+  box([x+w*.31,top+3.4,z-d*.28],[w*.26,3.4,d*.28],roof,2,seed);
+  box([x-w*.44,top+1.65,z+d*.29],[w*.2,1.65,d*.19],steel,2,seed);
   if(style===2||seed%4===0){
    const towerHeight=23+rand()*15;
-   edge([x,top+4,z],[x,top+towerHeight,z],2.7,steel,2,seed);
-   edge([x-9,top+13,z],[x+9,top+13,z],1.6,steel,2,seed);
-   box([x,top+towerHeight,z],[2.5,1.1,2.5],red,4,seed);
+   const mastX=x-w*.37,mastZ=z-d*.34;
+   edge([mastX,top,mastZ],[mastX,top+towerHeight,mastZ],2.7,steel,2,seed);
+   edge([mastX-9,top+13,mastZ],[mastX+9,top+13,mastZ],1.6,steel,2,seed);
+   box([mastX,top+towerHeight+1.1,mastZ],[2.5,1.1,2.5],red,5,seed);
   }
   if(!damage)continue;
   const base=sections[1], broken=sections.at(-1), lower=broken.min[1],side=seed%2?1:-1;
@@ -156,7 +162,7 @@ export function createCityScene(){
  const breach=CITY_BUILDINGS[6];
  for(const side of [-1,1]){
   const z=breach.z+side*(breach.d/2+.24);
-  panel(2,z,breach.x-35,breach.x+35,139,142,red,4,8.4);
+  panel(2,z,breach.x-35,breach.x+35,141.2,143,red,5,8.4);
   panel(2,z,breach.x-35,breach.x+35,72,74,white,5,6);
  }
  for(const [x,z,r] of [[6,307,23],[27,-105,39],[-382,252,31],[395,-430,33],[-250,555,25]]){
@@ -240,28 +246,22 @@ float hash(vec2 p){
 float band(float x,float edge,float width){
  return 1.-smoothstep(width,width+.05,abs(x-edge));
 }
+vec3 cityFacade(vec3 glass,vec3 n,vec3 view,vec3 base,vec3 panel,float trim,float dist){
+ float moon=max(0.,dot(n,normalize(vec3(.29,.30,-.91))));
+ float grazing=pow(1.-clamp(dot(n,view),0.,1.),3.);
+ vec3 color=glass*(.70+.18*moon)+base*.14;
+ color+=vec3(.060,.105,.15)*(.18+.82*grazing);
+ float corner=smoothstep(1.0,2.4,min(panel.x,panel.y-panel.x));
+ color=mix(base*(.66+.22*moon),color,corner);
+ float coping=1.-smoothstep(1.8,3.8,panel.z);
+ color=mix(color,base*(.94+.28*moon),coping*trim);
+ float rail=(smoothstep(3.1,4.7,panel.z)-smoothstep(5.5,7.1,panel.z))*corner;
+ color=mix(color,vec3(.26,.55,.63),rail*trim*(1.-smoothstep(240.,1300.,dist))*.72);
+ return color;
+}
 vec3 citySurface(vec3 world,vec3 n,vec3 base,float mode,float seed,float time){
  vec3 lit=base*(.74+.34*max(0.,dot(n,normalize(vec3(.28,.65,-.55)))));
- vec2 wall=vec2(abs(n.z)>.52?world.x:world.z,world.y);
- float grain=hash(floor(world.xz*1.1+world.y*.31));
- if(mode>.5&&mode<1.5){
-  vec2 cell=wall/vec2(9.+mod(seed,3.)*1.1,11.);
-  vec2 tile=floor(cell);
-  vec2 f=fract(cell);
-  float opening=(step(.175,f.x)-step(.835,f.x))*(step(.30,f.y)-step(.72,f.y));
-  float seam=max(band(f.x,.06,.022),band(f.y,.09,.019));
-  float shutter=hash(tile+seed*3.1);
-  float damage=hash(floor(tile/vec2(5.,3.))+seed*.38);
-  vec3 panel=mix(lit*.66,lit*1.26,hash(vec2(floor(tile.x/3.),seed)));
-  panel=mix(panel,panel*.34,seam*.79);
-  vec3 cold=mix(vec3(.032,.15,.25),vec3(.10,.64,.98),shutter);
-  vec3 warm=mix(vec3(.49,.16,.265),vec3(.88,.31,.23),shutter);
-  vec3 lamp=mix(cold,warm,step(.88,hash(tile/10.+seed*4.)));
-  if(shutter>.94)lamp=vec3(.59,.76,.88);
-  lit=mix(panel,mix(lit*.45,lamp,step(.78,shutter)*step(.15,damage)),opening*.83);
-  float scorch=smoothstep(.78,.97,damage+.05*grain);
-  lit=mix(lit,vec3(.043,.047,.061),scorch*.67);
- }else if(mode>2.5&&mode<3.5){
+ if(mode>2.5&&mode<3.5){
   vec2 p=world.xz;
   vec2 seams=abs(fract(p/42.+.5)-.5);
   float joints=1.-smoothstep(.012,.036,min(seams.x,seams.y));
@@ -270,16 +270,16 @@ vec3 citySurface(vec3 world,vec3 n,vec3 base,float mode,float seed,float time){
   float dash=max(step(.64,fract(p.x/31.))*(1.-step(1.05,grid.y)),step(.64,fract(p.y/31.))*(1.-step(1.05,grid.x)));
   float sheen=.42+.47*hash(floor(p*.054));
   float artery=exp(-min(abs(p.x-76.),abs(p.x+76.))*.11)*(.55+.45*sin(p.y*.027));
-  lit*=.76+.18*grain-.26*joints;
+  lit*=.85-.24*joints;
   lit+=vec3(.018,.075,.132)*sheen+vec3(.025,.105,.18)*artery;
   lit+=vec3(.27,.29,.29)*dash*midline;
  }else if(mode>3.5){
-  float flash=step(.65,sin(time*5.+seed*2.7)+.63*sin(time*11.+seed*5.1));
-  float power=mode>4.5?.78:mix(.13,1.,flash);
-  return mix(base*.52,base,power)*power;
+  float power=mode>4.5?.67:.52+.48*pow(.5+.5*cos(time+seed*2.7),6.);
+  return base*power;
  }else if(mode>1.5){
-  float seams=band(fract((world.y+world.x*.16+world.z*.15)/12.),.05,.014);
-  lit*=(.73+.27*grain)*(1.-seams*.25);
+  float seams=band(fract((world.y+world.x*.16+world.z*.15)/19.),.08,.04);
+  float weathering=.92+.08*sin(world.y*.15+world.x*.04)*cos(world.z*.08);
+  lit*=weathering*(1.-seams*.13);
  }
  return lit;
 }`;

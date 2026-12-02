@@ -1,0 +1,87 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+body{margin:0;background:#111;display:grid;grid-template-columns:repeat(2,630px);gap:8px;color:#ddd;font:14px sans-serif}
+figure{margin:0}canvas{display:block;width:630px;height:340px}
+pre{white-space:pre-wrap}
+</style>
+<pre id="result">running</pre>
+<script type="module">
+import {createCityGL,createCityCanvas} from './city-view.js';
+const result=document.getElementById('result');
+const width=630,height=340,focal=1.38;
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+const sub=(a,b)=>a.map((x,i)=>x-b[i]);
+const unit=v=>v.map(x=>x/Math.hypot(...v));
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const cases=[
+ ['Rooftops and skyline',[21,295,466],[190,236,140]],
+ ['Close facade at a grazing angle',[293,133,130],[327,118,-100]],
+ ['Central breach',[30,106,-324],[30,106,-472]],
+ ['Canvas fallback',[293,133,130],[327,118,-100]],
+];
+let assertions=[];
+try{
+ for(const [index,[name,eye,target]] of cases.entries()){
+  const figure=document.createElement('figure'),canvas=document.createElement('canvas'),caption=document.createElement('figcaption');
+  document.body.insertBefore(figure,result);figure.append(canvas,caption);caption.textContent=name;
+  canvas.width=width;canvas.height=height;
+  const forward=unit(sub(target,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
+  if(index===3){
+   const ctx=canvas.getContext('2d'),draw=createCityCanvas(ctx);
+   draw({width,height,eye,right,up,forward,focal,t:6,quality:1});
+   assertions.push('Canvas pixel '+[...ctx.getImageData(300,170,1,1).data].join(','));
+   continue;
+  }
+  const gl=canvas.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});
+  if(!gl)throw Error('WebGL unavailable');
+  const shader=(type,source)=>{
+   const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);
+   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+   return s;
+  };
+  const program=(vert,frag)=>{
+   const p=gl.createProgram();
+   gl.attachShader(p,shader(gl.VERTEX_SHADER,vert));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,frag));
+   gl.linkProgram(p);
+   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+   return p;
+  };
+  const uniforms=(p,n)=>Object.fromEntries(n.split(' ').map(k=>[k,gl.getUniformLocation(p,k)]));
+  const precision=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT).precision?'highp':'mediump';
+  const draw=createCityGL(gl,program,uniforms,precision);
+  const setCamera=(loc,offset=0)=>{
+   gl.uniform3fv(loc.uEye,[eye[0]+offset,eye[1],eye[2]]);
+   gl.uniform3fv(loc.uRight,right);gl.uniform3fv(loc.uUp,up);gl.uniform3fv(loc.uForward,forward);
+   gl.uniform1f(loc.uAspect,width/height);gl.uniform1f(loc.uFocal,focal);
+   gl.uniform2f(loc.uDepth,7600.5/7599.5,-7600/7599.5);
+  };
+  const frame=(t,offset=0)=>{
+   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   draw(t,loc=>setCamera(loc,offset));
+   const error=gl.getError();if(error)throw Error('WebGL error '+error);
+  };
+  frame(6);
+  if(index===1){
+   const pixels=()=>{
+    const data=new Uint8Array(80*160*4);
+    gl.readPixels(465,65,80,160,gl.RGBA,gl.UNSIGNED_BYTE,data);return data;
+   };
+   const a=pixels();
+   frame(6.7);const b=pixels();
+   frame(6,.05);const c=pixels();
+   const maxDelta=(l,r)=>l.reduce((max,v,i)=>Math.max(max,Math.abs(v-r[i])),0);
+   const avgDelta=(l,r)=>l.reduce((sum,v,i)=>sum+Math.abs(v-r[i]),0)/l.length;
+   assertions.push('Close facade temporal max delta '+maxDelta(a,b));
+   assertions.push('Close facade movement mean delta '+avgDelta(a,c).toFixed(3));
+   if(maxDelta(a,b)!==0)throw Error('Stationary facade changed with time');
+   frame(6);
+   assertions.push('WebGL depth bits '+gl.getParameter(gl.DEPTH_BITS));
+  }
+ }
+ result.textContent='PASS\n'+assertions.join('\n');
+}catch(error){
+ result.textContent='FAIL '+error.stack;
+ console.error(error);
+}
+</script>

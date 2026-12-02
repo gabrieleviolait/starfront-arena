@@ -80,19 +80,19 @@ export function createAudio(){
  if(threat&&t>=nextThreat){
   switch(threat){
   case 'incoming':{
-   const long=incomingBeat===0;
-   osc(fx,'triangle',930,long?680:790,long?.17:.085,long?.19:.15,t);
-   nextThreat=t+[.21,.13,.35][incomingBeat];
-   incomingBeat=(incomingBeat+1)%3;
+   const high=incomingBeat===0;
+   osc(fx,'triangle',high?1120:860,high?980:740,.12,.24,t);
+   nextThreat=t+.17;
+   incomingBeat=1-incomingBeat;
    break;
   }
   case 'locked':
-   osc(fx,'triangle',510,390,.15,.13,t);
-   nextThreat=t+.28;
+   osc(fx,'triangle',680,520,.16,.18,t);
+   nextThreat=t+.29;
    break;
   case 'locking':
-   osc(fx,'triangle',420,380,.095,.105,t);
-   nextThreat=t+.46-.18*hostileProgress;
+   osc(fx,'triangle',510,450,.12,.14,t);
+   nextThreat=t+.54-.22*hostileProgress;
    break;
   }
  }
@@ -103,7 +103,7 @@ export function createAudio(){
   lockConfirmed=confirmed;
   nextLock=0;
  }
- if(incoming||!target||progress<=0||t<nextLock)return;
+ if(threat||!target||progress<=0||t<nextLock)return;
  if(confirmed){
   osc(fx,'sine',760,760,.09,.09,t);
   osc(fx,'sine',1060,1060,.16,.095,t+.075);

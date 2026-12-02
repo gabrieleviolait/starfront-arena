@@ -566,7 +566,7 @@ const wreckSmoke=createWreckSmoke();
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
   const billboard={r:right,u:up,f:forward};
   for(const {pos,color,intensity} of cityLights(t)){
-   if(intensity>.3&&visible(pos,14))draw(haloMesh,pos,billboard,13,color.map(c=>c*.72),13);
+   if(visible(pos,14))draw(haloMesh,pos,billboard,10,color.map(c=>c*.55*intensity),13);
   }
   gl.depthMask(true);gl.disable(gl.BLEND);
  }

@@ -1,4 +1,4 @@
-import {createAudio} from './audio.js?v=2';
+import {createAudio} from './audio.js?v=3';
 import {drawNavigation} from './navigation.js?v=10';
 import {arcticZone} from './arctic-map.js';
 import {jungleZone} from './jungle-map.js';
@@ -537,8 +537,22 @@ function drawThreats(me,players,shots,hazards,v,active){
  const nearby=hazards.map(h=>{const d=sub(h.pos,me.pos),rel=sub(h.vel,me.vel),t=clamp(-dot(d,rel)/(dot(rel,rel)||1),0,3.5),miss=length(add(d,mul(rel,t)));return {h,t,miss,dist:length(d)}}).sort((a,b)=>a.t-b.t);
  const danger=nearby.find(o=>o.dist<200&&o.miss<o.h.radius+SHIPS[me.ship].radius+15&&o.t<=2.2);
  const threat=incoming.length?'missile':locking.length?'lock':danger?'hazard':'';
- if(threat){el.hidden=false;el.dataset.kind=threat;const title=incoming.length?'MISSILE IN ARRIVO':locking.length?(locking[0].lockTime>=1?'AGGANCIO NEMICO':'AGGANCIO OSTILE IN CORSO'):danger.h.kind==='comet'?'COMETA IN ROTTA DI COLLISIONE':'METEORITE IN ROTTA DI COLLISIONE';$('threat-title').textContent=title;$('threat-detail').textContent=incoming.length?Math.round(length(sub(incoming[0].pos,me.pos)))+' u · VIRA E USA IL BOOST':locking.length?Math.round(locking[0].lockTime*100)+'% · INTERROMPI LA LINEA DI MIRA':'Impatto stimato '+danger.t.toFixed(1)+' s · CAMBIA ROTTA';
- const {width:w,height:h}=v;ctx.save();ctx.strokeStyle=threat==='hazard'?'rgba(255,172,78,.30)':'rgba(255,66,79,.32)';ctx.lineWidth=6;ctx.strokeRect(3,3,w-6,h-6);ctx.restore();
+ if(threat){
+  const title=incoming.length?'MISSILE IN ARRIVO':locking.length?(locking[0].lockTime>=1?'AGGANCIO NEMICO':'AGGANCIO OSTILE IN CORSO'):danger.h.kind==='comet'?'COMETA IN ROTTA DI COLLISIONE':'METEORITE IN ROTTA DI COLLISIONE';
+  const detail=incoming.length?Math.round(length(sub(incoming[0].pos,me.pos)))+' u · VIRA E USA IL BOOST':locking.length?Math.round(locking[0].lockTime*100)+'% · INTERROMPI LA LINEA DI MIRA':'Impatto stimato '+danger.t.toFixed(1)+' s · CAMBIA ROTTA';
+  if(el.dataset.kind!==threat)el.dataset.kind=threat;
+  const titleEl=$('threat-title'),detailEl=$('threat-detail');
+  if(titleEl.textContent!==title)titleEl.textContent=title;
+  if(detailEl.textContent!==detail)detailEl.textContent=detail;
+  if(el.hidden)el.hidden=false;
+  if(threat!=='missile'){
+   const {width:w,height:h}=v;
+   ctx.save();
+   ctx.strokeStyle=threat==='hazard'?'rgba(255,172,78,.30)':'rgba(255,66,79,.32)';
+   ctx.lineWidth=6;
+   ctx.strokeRect(3,3,w-6,h-6);
+   ctx.restore();
+  }
  }else el.hidden=true;
  if(threat!=='hazard')hazardWarningAt=-Infinity;
  else if(now-hazardWarningAt>=2){sound.play('hazard');hazardWarningAt=now}
