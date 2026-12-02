@@ -83,7 +83,7 @@ export function createCityGL(gl,program,uniforms,precision){
      vec3 tile=texture2D(uFacade,uv).rgb;
      color=cityFacade(tile,n,toEye/max(.001,d),vColor,vPanel,vSurface.w,d);
     }else{
-     color=citySurface(vWorld,n,vColor,vSurface.x,vSurface.y,uTime);
+     color=citySurface(vWorld,n,vColor,vSurface.x,vSurface.y,uTime,toEye/max(.001,d),d);
     }
     float groundFog=.69+.31*exp(-max(0.,vWorld.y)*.0057);
     float fog=1.-exp(-d*.00071*groundFog);

@@ -13,7 +13,7 @@ const stoneColors={
 };
 const green=[[.18,.34,.15],[.19,.41,.135],[.295,.48,.12],[.13,.37,.22],[.36,.50,.177]];
 
-function buildScene(detailed){
+export function buildScene(detailed){
  const random=jungleRandom(812031),batches=new Map(),faces=[];
  let detail=false;
  function face(points,color,material){
@@ -115,8 +115,14 @@ function buildScene(detailed){
   const left=[center[0]+dz*w,center[1]-.5,center[2]-dx*w];
   const right=[center[0]-dz*w,center[1]-.5,center[2]+dx*w];
   const tip=[p[0]+dx*len,p[1]+rise*.35,p[2]+dz*len];
-  face([p,left,tip,center],color,3);
-  face([p,center,tip,right],shade(color,.84),3);
+  // Folded blades: a raised midrib, tapered shoulders and downturned tips.
+  const shoulder=(side,t)=>[p[0]+dx*len*t+side*dz*w*.58,p[1]+rise*.65,p[2]+dz*len*t-side*dx*w*.58];
+  face([p,shoulder(1,.26),center],shade(color,.95),3);
+  face([shoulder(1,.26),left,center],color,3);
+  face([left,tip,center],shade(color,1.03),3);
+  face([p,center,shoulder(-1,.26)],shade(color,.84),3);
+  face([shoulder(-1,.26),center,right],shade(color,.79),3);
+  face([right,center,tip],shade(color,.86),3);
  }
  function frond(p,a,size,color){
   const dx=Math.cos(a),dz=Math.sin(a),tip=[p[0]+dx*size,p[1]+size*.13,p[2]+dz*size];
@@ -159,6 +165,18 @@ function buildScene(detailed){
    const p=[x+(random()-.5)*53,JUNGLE_FLOOR+.15,z+(random()-.5)*57];
    const size=9+random()*15,palette=green[i%green.length];
    for(let j=0;j<5;j++)frond(p,j*tau/5+random(),size*(.74+random()*.4),palette);
+  }
+ }
+ // Low leaf litter and grass clusters stay beneath normal flight clearance.
+ const litterRandom=jungleRandom(3817);
+ for(let i=0;i<(detailed?820:210);i++){
+  const x=(litterRandom()-.5)*2500,z=(litterRandom()-.5)*2300;
+  if(Math.abs(x-jungleRiver(z))<75||Math.abs(x)<185&&Math.abs(z-TEMPLE_Z)<185||Math.abs(x)<42&&z>-440&&z<760)continue;
+  const y=JUNGLE_FLOOR+.06;
+  for(let j=0;j<3;j++){
+   const a=litterRandom()*tau,dx=Math.cos(a),dz=Math.sin(a),l=1.8+litterRandom()*2.8,w=.28+litterRandom()*.26;
+   const color=j===0?[.28,.24,.13]:green[i%green.length];
+   face([[x-dz*w,y,z+dx*w],[x+dz*w,y,z-dx*w],[x+dx*l,y+.35+litterRandom()*.65,z+dz*l]],color,3);
   }
  }
  detail=false;

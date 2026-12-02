@@ -24,10 +24,10 @@ const colors={
  concrete:[[.18,.181,.2],[.16,.145,.16],[.125,.164,.178]],
  deck:[[.146,.172,.211],[.14,.161,.193],[.145,.171,.194]],
  steel:[steel,steel,steel],
- crane:[[.225,.153,.135],[.222,.168,.132],[.149,.173,.193]],
+ crane:[[.49,.32,.115],[.41,.25,.085],[.30,.35,.40]],
  rubble:[[.132,.131,.149],[.162,.152,.156],[.115,.144,.158]],
 };
-const material={facade:1,crown:1,podium:2,concrete:2,deck:2,steel:2,crane:2,rubble:2};
+const material={facade:1,crown:1,podium:2,concrete:2,deck:2,steel:2.4,crane:2.2,rubble:2};
 const axes=[[1,0,0],[0,1,0],[0,0,1]];
 const sides=[
  [[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],
@@ -76,7 +76,21 @@ export function createCityScene(){
  for(const part of CITY_SOLIDS){
   const {kind,center,half,seed}=part;
   const profile=towerProfiles.get(part);
-  box(center,half,colors[kind][profile?.style??seed%3],material[kind],seed,part.axes,profile);
+  box(center,half,colors[kind][profile?.style??((seed%3+3)%3)],material[kind],seed,part.axes,profile);
+  // Flush flange strips and bolted end plates follow the existing oriented collision beams.
+  if((kind==='crane'||kind==='steel')&&half[1]>5){
+   const point=(u,v,w)=>add(center,add(mul(part.axes[0],u),add(mul(part.axes[1],v),mul(part.axes[2],w))));
+   for(const side of [-1,1]){
+    const z=side*(half[2]+.025),w=half[0];
+    const strip=(a,b,c,d,tint)=>face([point(a,c,z),point(b,c,z),point(b,d,z),point(a,d,z)],tint,0,seed,true);
+    for(const x of [-w,w])strip(x*.98-.035,x*.98+.035,-half[1]*.97,half[1]*.97,[.45,.49,.52]);
+    for(const end of [-1,1]){
+     const v=end*(half[1]-.65),r=Math.min(.18,w*.12);
+     strip(-w*.86,w*.86,v-.42,v+.42,[.12,.15,.18]);
+     for(const x of [-w*.63,w*.63])strip(x-r,x+r,v-r,v+r,[.55,.59,.63]);
+    }
+   }
+  }
  }
  for(let x=-4800;x<4800;x+=400)for(let z=-4800;z<4800;z+=400){
   const y=CITY_FLOOR;
@@ -174,6 +188,16 @@ export function createCityScene(){
    face([p(a,r0),p(b,r1),p(b,r1+1.7),p(a,r0+2.6)],[.12,.115,.126],2,i);
   }
  }
+ // Road markings and drainage grilles, painted onto the existing ground.
+ for(const side of [-1,1]){
+  const x=side*70;
+  for(let z=-965;z<965;z+=48){
+   for(let j=0;j<5;j++){
+    const zz=z+j*1.35;
+    face([[x-1.6,CITY_FLOOR+.045,zz+.36],[x+1.6,CITY_FLOOR+.045,zz+.36],[x+1.6,CITY_FLOOR+.045,zz],[x-1.6,CITY_FLOOR+.045,zz]],[.045,.055,.064],0,j,true);
+   }
+  }
+ }
  for(const z of [-596,-387,-174,247,637]){
   for(const side of [-1,1]){
    panel(1,CITY_FLOOR+.23,side*76-1.6,side*76+1.6,z-44,z+44,blue,5,z);
@@ -243,6 +267,10 @@ float hash(vec2 p){
  q+=dot(q,q.yzx+33.33);
  return fract((q.x+q.y)*q.z);
 }
+float roadNoise(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+}
 float band(float x,float edge,float width){
  return 1.-smoothstep(width,width+.05,abs(x-edge));
 }
@@ -259,27 +287,53 @@ vec3 cityFacade(vec3 glass,vec3 n,vec3 view,vec3 base,vec3 panel,float trim,floa
  color=mix(color,vec3(.26,.55,.63),rail*trim*(1.-smoothstep(240.,1300.,dist))*.72);
  return color;
 }
-vec3 citySurface(vec3 world,vec3 n,vec3 base,float mode,float seed,float time){
+vec3 citySurface(vec3 world,vec3 n,vec3 base,float mode,float seed,float time,vec3 view,float dist){
  vec3 lit=base*(.74+.34*max(0.,dot(n,normalize(vec3(.28,.65,-.55)))));
  if(mode>2.5&&mode<3.5){
   vec2 p=world.xz;
-  vec2 seams=abs(fract(p/42.+.5)-.5);
-  float joints=1.-smoothstep(.012,.036,min(seams.x,seams.y));
   vec2 grid=abs(mod(p+200.,400.)-200.);
-  float midline=1.-smoothstep(.48,1.05,min(grid.x,grid.y));
-  float dash=max(step(.64,fract(p.x/31.))*(1.-step(1.05,grid.y)),step(.64,fract(p.y/31.))*(1.-step(1.05,grid.x)));
-  float sheen=.42+.47*hash(floor(p*.054));
-  float artery=exp(-min(abs(p.x-76.),abs(p.x+76.))*.11)*(.55+.45*sin(p.y*.027));
-  lit*=.85-.24*joints;
-  lit+=vec3(.018,.075,.132)*sheen+vec3(.025,.105,.18)*artery;
-  lit+=vec3(.27,.29,.29)*dash*midline;
+  float road=1.-smoothstep(68.,78.,min(grid.x,grid.y));
+  float grime=roadNoise(p*.025)*.65+roadNoise(p*.105)*.35;
+  float fine=1.-smoothstep(170.,720.,dist);
+  float grain=hash(floor(p*1.8))-.5;
+  float joints=(1.-smoothstep(.008,.025,min(abs(fract(p.x/31.+.5)-.5),abs(fract(p.y/24.+.5)-.5))))*(1.-road);
+  float crack=(1.-smoothstep(.008,.030,abs(roadNoise(p*.085)-.51)))*smoothstep(.58,.79,grime)*fine;
+  vec3 asphalt=mix(vec3(.047,.063,.078),vec3(.125,.14,.15),grime);
+  vec3 concrete=mix(vec3(.12,.15,.18),vec3(.21,.23,.25),grime);
+  lit=mix(concrete,asphalt,road)*(1.-.39*joints-.37*crack);
+  lit+=grain*.045*fine;
+  float oil=smoothstep(.70,.86,roadNoise(p*.048))*road;
+  lit=mix(lit,vec3(.026,.039,.047),oil*.62);
+  float lane=max(step(.43,fract(p.y/34.))*(1.-smoothstep(.48,1.05,grid.x)),step(.43,fract(p.x/34.))*(1.-smoothstep(.48,1.05,grid.y)));
+  float shoulder=1.-smoothstep(.65,1.6,abs(min(grid.x,grid.y)-66.));
+  float paint=.57+.43*grime;
+  lit=mix(lit,vec3(.65,.63,.48),lane*paint*.66);
+  lit=mix(lit,vec3(.52,.38,.14),shoulder*paint*.78);
+  float wet=pow(1.-clamp(dot(n,view),0.,1.),4.)*smoothstep(.48,.78,grime)*road;
+  lit+=vec3(.08,.14,.20)*wet*.55;
  }else if(mode>3.5){
   float power=mode>4.5?.67:.52+.48*pow(.5+.5*cos(time+seed*2.7),6.);
   return base*power;
  }else if(mode>1.5){
+  vec2 uv=vec2(dot(world.xz,vec2(.73,.41)),world.y+world.z*.23);
+  float weather=roadNoise(uv*.12),fine=1.-smoothstep(130.,700.,dist);
   float seams=band(fract((world.y+world.x*.16+world.z*.15)/19.),.08,.04);
-  float weathering=.92+.08*sin(world.y*.15+world.x*.04)*cos(world.z*.08);
-  lit*=weathering*(1.-seams*.13);
+  if(mode>2.1){
+   float grazing=pow(1.-abs(dot(n,view)),3.);
+   float spec=pow(max(0.,dot(n,normalize(normalize(vec3(.28,.65,-.55))+view))),22.);
+   float brush=roadNoise(uv*vec2(.17,1.4));
+   float bare=smoothstep(.65,.86,weather)*fine;
+   lit=mix(lit*(.75+.35*weather),vec3(.29,.34,.39),bare*.60);
+   lit+=vec3(.12,.17,.22)*(grazing*.54+spec*.73);
+   lit+=(brush-.5)*.045*fine;
+   if(mode<2.3){
+    float rust=smoothstep(.66,.88,weather)*smoothstep(.30,.75,roadNoise(uv*.34));
+    lit=mix(lit,vec3(.23,.105,.052),rust*.55);
+   }
+  }else{
+   lit*= (.81+.23*weather)*(1.-seams*.13);
+   lit+=(roadNoise(uv*.78)-.5)*.047*fine;
+  }
  }
  return lit;
 }`;

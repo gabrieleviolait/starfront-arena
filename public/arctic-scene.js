@@ -3,7 +3,7 @@ import {ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
 
 const colors={
   snow:[.80,.90,.96], glacier:[.27,.64,.76], floe:[.42,.78,.85],
-  deck:[.30,.42,.49], steel:[.38,.26,.23], footing:[.22,.35,.42],
+  deck:[.23,.32,.39], steel:[.31,.37,.43], footing:[.22,.35,.42],
   pine:[.10,.24,.24], wire:[.25,.25,.28], lamp:[1,.62,.23], water:[.10,.25,.35]
 };
 const SUN=[-.66,.20,-.73];
@@ -90,8 +90,26 @@ function bridgeDetails(){
       box(faces,[x-1.6,210,rail-1.8],[x+1.6,212.7,rail+1.8],'lamp');
     }
   }
+  const random=arcticRandom(8841);
+  // Flush expansion joints, ploughed lanes and irregular snow on the deck edges.
   for(let x=minX+16;x<maxX;x+=24){
     box(faces,[x,y+5.025,z-.52],[x+11,y+5.067,z+.52],'snow');
+    for(const side of [-1,1]){
+      const zz=z+side*(halfWidth-3.8);
+      const w=1.3+random()*2.2,l=5+random()*13;
+      const a=[x-3,y+5.055,zz],b=[x+l,y+5.055,zz+side*w*.3];
+      const c=[x+l-2,y+5.055,zz-side*w],d=[x-5,y+5.055,zz-side*w*.5];
+      faces.push(makeFace(side===1?[a,b,c,d]:[d,c,b,a],mix(colors.snow,colors.glacier,.12+random()*.23),[0,1,0]));
+      // Riveted splice plates on the existing side of the deck, no new flight obstacles.
+      const rail=z+side*(halfWidth+.025);
+      for(const dx of [-1.4,1.4]){
+        const xx=x+dx;
+        const pts=[[xx-.35,y-2.3,rail],[xx+.35,y-2.3,rail],[xx+.35,y-1.6,rail],[xx-.35,y-1.6,rail]];
+        faces.push(makeFace(side>0?pts:pts.reverse(),[.55,.66,.72],[0,0,side]));
+      }
+    }
+    const xx=x-7;
+    faces.push(makeFace([[xx-.19,y+5.045,z+halfWidth-5],[xx+.19,y+5.045,z+halfWidth-5],[xx+.19,y+5.045,z-halfWidth+5],[xx-.19,y+5.045,z-halfWidth+5]],[.105,.16,.20],[0,1,0]));
   }
   return faces;
 }
@@ -251,7 +269,10 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   if(detailMode>0.)glitter=pow(hashIce(floor(p*.88)),9.);
   float drift=fb(vec3(p.x*.022,p.y*.041,p.z*.035));
   c*=.81+.24*diffuse+.19*drift+.08*detail;
-  c+=vec3(.12,.19,.24)*fresnel*.14+glitter*.11;
+  float wind=fb(p*vec3(.034,.12,.17));
+  float powder=smoothstep(.42,.75,wind)*max(normal.y,0.);
+  c=mix(c,vec3(.84,.91,.96)*(.82+.18*diffuse),powder*.42);
+  c+=vec3(.12,.19,.24)*fresnel*.18+glitter*.11;
  } else if(kind==23.) {
   float variation=n(local*vec3(.052,.126,.055));
   float band=.5+.5*sin(local.y*.62+variation*8.+local.x*.026);
@@ -260,7 +281,20 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   float ice=1.-smoothstep(.60,.91,normal.y);
   c*=.68+.37*diffuse+.19*variation;
   c=mix(c,c*(.66+.37*band)+vec3(.015,.04,.055),ice*.66);
-  c+=ice*(vein*.11+fresnel*.15)*vec3(.52,.92,1.);
+  float fissure=(1.-smoothstep(.006,.028,abs(n(local*vec3(.095,.29,.09))-.49)))*ice;
+  c*=1.-fissure*.20;
+  c+=ice*(vein*.13+fresnel*.20)*vec3(.52,.92,1.);
+ } else if(kind==25.) {
+  float speck=n(p*.37);
+  float frost=fb(p*vec3(.075,.21,.095));
+  float snow=smoothstep(.62,.85,c.b)*smoothstep(.58,.85,c.g);
+  float lamp=smoothstep(.75,.95,c.r)*(1.-smoothstep(.70,.84,c.g));
+  float coat=smoothstep(.49,.76,frost)*(.22+.78*max(normal.y,0.));
+  float spec=pow(max(0.,dot(normal,normalize(sun+view))),28.);
+  c*=.77+.30*diffuse+.10*speck;
+  c=mix(c,vec3(.63,.76,.83),coat*.43*(1.-lamp));
+  c+=vec3(.18,.24,.31)*(fresnel*.26+spec*.22)*(1.-snow)*(1.-lamp);
+  c=mix(c,vec3(1.,.61,.23),lamp*.92);
  } else {
   float speck=n(p*.37);
   c*=.74+.28*diffuse+.11*speck;
@@ -376,7 +410,7 @@ void main(){
   const water=batch(scene.water,21),horizon=batch(scene.horizon,22),
     land=batch(scene.land,22),coarse=batch(scene.coarse,22),ice=batch(scene.ice,23),
     forest=batch(scene.forest,24),forestCoarse=batch(scene.forestCoarse,24),
-    bridge=batch([...scene.bridge,...scene.markers],24);
+    bridge=batch(scene.bridge,25),markers=batch(scene.markers,24);
   const floes=scene.floes.map(({floe,faces})=>({floe,mesh:batch(faces,23)}));
   const pack=scene.pack.map(({side,faces})=>({side,mesh:batch(faces,23)}));
   const origin=[0,0,0];
@@ -399,6 +433,7 @@ void main(){
       if(visible(pos,Math.max(floe.rx,floe.rz)+floe.h*.5))draw(mesh,pos);
     }
     draw(bridge);
+    draw(markers);
     draw(ice);
     draw(quality<.8?forestCoarse:forest);
     draw(quality<.8?coarse:land);

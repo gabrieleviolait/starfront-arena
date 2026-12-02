@@ -78,11 +78,22 @@ void main(){
   float channel=51.+5.*sin(p.z*.013);
   float water=1.-smoothstep(channel-2.,channel+1.5,bank);
   float shore=1.-smoothstep(channel+1.,channel+17.,bank);
-  vec3 soil=mix(vec3(.17,.24,.093),vec3(.43,.44,.227),mottling);
+  float mud=noise(p.xz*.052);
+  float litter=noise(p.xz*.72);
+  vec3 soil=mix(vec3(.13,.21,.075),vec3(.35,.29,.15),mottling);
+  soil=mix(soil,vec3(.43,.37,.20),smoothstep(.56,.85,mud)*.63);
+  if(!uLow){
+   float leaves=smoothstep(.68,.87,litter)*smoothstep(.40,.74,mud);
+   soil=mix(soil,vec3(.43,.29,.12),leaves*.62);
+  }
   soil=mix(soil,vec3(.49,.436,.257),shore*.85);
   float path=(1.-smoothstep(17.,31.,abs(p.x)+6.*mottling))*smoothstep(-425.,-308.,p.z)*(1.-smoothstep(475.,755.,p.z));
   soil=mix(soil,vec3(.53,.44,.27),path*.82);
-  color=soil*(.60+.47*grove)+.053*noise(p.xz*.56);
+  color=soil*(.55+.53*grove)+.043*litter;
+  float damp=smoothstep(.63,.82,mud)*(1.-path*.35);
+  float glint=pow(1.-abs(normalize(uEye-p).y),5.)*damp;
+  color=mix(color,color*.68,damp*.52);
+  color+=vec3(.16,.19,.15)*glint*.38;
   if(water>0.){
    float ripples=noise(vec2(p.x*.17+mottling,p.z*.07+uTime*.71));
    float flashes=smoothstep(.67,.89,ripples+.13*noise(p.xz*.23+uTime*.44));
@@ -108,7 +119,16 @@ void main(){
   color=mix(color,vec3(.22,.31,.11),mottling*max(n.y,0.)*.63);
  }else if(material<3.5){
   light=.60+.54*abs(dot(n,sun));
-  color*=.76+.33*noise(p.xz*.15+p.y*.13);
+  float foliage=noise(p.xz*.15+p.y*.13);
+  float backlight=pow(max(0.,dot(normalize(uEye-p),-sun)),3.)*.25;
+  color*=.70+.43*foliage;
+  color+=vec3(.14,.20,.045)*backlight;
+  if(!uLow){
+   float leafGrain=noise(p.xz*.69+p.y*.37);
+   color*=.86+.25*leafGrain;
+   float wet=pow(max(0.,dot(reflect(-sun,n),normalize(uEye-p))),18.);
+   color+=vec3(.17,.21,.13)*wet*.24;
+  }
  }else if(material<4.5){
   color*=.82+.24*mottling;
  }else{
@@ -123,7 +143,9 @@ void main(){
  }
  if(material>5.5)color=(vColor+vec3(.27,.12,0.))*(.84+.16*sin(p.y+uTime*14.));
  float distanceToEye=length(p-uEye);
- float mist=smoothstep(165.,6600.,distanceToEye)*.79+smoothstep(180.,1550.,distanceToEye)*.16;
+ float lowHaze=1.-smoothstep(-52.,95.,p.y);
+ float mist=smoothstep(165.,6600.,distanceToEye)*.76+smoothstep(180.,1550.,distanceToEye)*.16;
+ mist=min(.95,mist+lowHaze*smoothstep(100.,1400.,distanceToEye)*.11);
  vec3 fog=haze+vec3(.02,.07,.085)*clamp((p.y+80.)*.002,0.,1.);
  gl_FragColor=vec4(mix(color,fog,mist),1.);
 }
