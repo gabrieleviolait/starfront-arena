@@ -59,6 +59,46 @@ for(const w of WALLS){
  }
 }
 export const INTERIOR_ITEMS=Object.entries(INTERIOR).flatMap(([kind,items])=>items.map(item=>({...item,kind})));
+// Group coplanar details with the wall that owns them, from back to front.
+export const INTERIOR_WALLS = WALLS.map(wall => ({wall, items: []}));
+const wallsByGeometry = new Map(INTERIOR_WALLS.map(face => [face.wall, face]));
+for (const item of INTERIOR_ITEMS) wallsByGeometry.get(item.wall).items.push(item);
+for (const {wall, items} of INTERIOR_WALLS) {
+ const inset = item => (item.points[0][wall.axis] - wall.plane) * wall.normal;
+ items.sort((a, b) => inset(a) - inset(b));
+}
+
+function subtractRect(rect, cover) {
+ const [u0, u1, v0, v1] = rect;
+ const left = Math.max(u0, cover[0]), right = Math.min(u1, cover[1]);
+ const bottom = Math.max(v0, cover[2]), top = Math.min(v1, cover[3]);
+ if (left >= right || bottom >= top) return [rect];
+
+ const pieces = [];
+ if (u0 < left) pieces.push([u0, left, v0, v1]);
+ if (right < u1) pieces.push([right, u1, v0, v1]);
+ if (v0 < bottom) pieces.push([left, right, v0, bottom]);
+ if (top < v1) pieces.push([left, right, top, v1]);
+ return pieces;
+}
+
+// Resolve the decoration order once so every point on a wall has one material
+// and one depth, even at grazing angles or on 16-bit depth buffers.
+export function bakeInterior() {
+ return INTERIOR_WALLS.flatMap(({wall, items}) => {
+  let tiles = [];
+  for (const {points, kind, color} of items) {
+   const rect = [wall.u, wall.v].flatMap(axis => {
+    const values = points.map(p => p[axis]);
+    return [Math.min(...values), Math.max(...values)];
+   });
+   tiles = tiles.flatMap(tile => subtractRect(tile.rect, rect).map(piece => ({...tile, rect: piece})));
+   tiles.push({rect, kind, color});
+  }
+  return tiles.map(({rect, kind, color}) => ({points: wallQuad(wall, 0, ...rect), wall, kind, color}));
+ });
+}
+
 export const INTERIOR_GLSL=`
 vec3 carrierMetal(vec3 c,vec3 N,vec3 V){
  float top=.5+.5*N.y;
@@ -69,7 +109,7 @@ vec3 carrierMetal(vec3 c,vec3 N,vec3 V){
  return c*broad*(.88+.12*top)+vec3(.045,.065,.09)*grazing+vec3(.15,.19,.23)*reflected;
 }
 vec3 carrierFlow(vec3 c,float coordinate){
- float phase=mod(coordinate-mod(uTime,48.)*19.,48.);
+ float phase=mod(coordinate-uFlowOffset,${FLOW_PERIOD}.);
  float s=clamp(1.-abs(phase-24.)/11.,0.,1.);
  float intensity=.22+.78*s*s*(3.-2.*s);
  return c*intensity+vec3(.08,.15,.19)*intensity*intensity;

@@ -1,3 +1,5 @@
+import {CAMOUFLAGE_PALETTES} from './ship-liveries.js?v=2';
+
 // Each ship shares one lightweight shader, with class-specific alloy and finish.
 // hull RGB; finish = roughness, metallic, reflectivity. No texture fetches.
 export const SHIP_MATERIALS=Object.freeze({
@@ -8,8 +10,32 @@ export const SHIP_MATERIALS=Object.freeze({
  sentinel:{hull:[.49,.56,.63],finish:[.38,.79,.84],accent:[.17,.54,.88]},
  falcon:{hull:[.63,.67,.70],finish:[.24,.86,.92],accent:[.76,.61,.27]}
 });
+// Negative red is reserved for fixed finishes and emissive details in the vertex colors.
+export const cannonSteel = shade => [-2,shade,0];
+export const SHIP_LIGHT_COLORS = [[1,.13,.09],[.23,1,.48],[.96,.98,1]];
+
+const glslPalette = name => CAMOUFLAGE_PALETTES.get(name).map(rgb => 'vec3(' + rgb.join(',') + ')');
+const woodlandColors = glslPalette('woodland');
+const urbanColors = glslPalette('urban');
+
 export const SHIP_SURFACE_GLSL=`
 uniform vec3 uHull,uFinish,uAccent,uGlassTint;
+uniform bool uWoodland,uUrban,uTotalBlack;
+uniform float uShipLed;
+float n(vec3 p);
+
+vec3 camouflagePaint(vec3 local){
+ vec3 p=local*vec3(.69,.94,.58)+vec3(11.9,5.6,17.2);
+ float patches=n(p)*.78+n(p*2.15)*.22;
+ float mottling=n(p*.82+vec3(4.,2.,8.));
+ vec3 oliveOrGray=uUrban?${urbanColors[0]}:${woodlandColors[0]};
+ vec3 forestOrCharcoal=uUrban?${urbanColors[1]}:${woodlandColors[1]};
+ vec3 earthOrLightGray=uUrban?${urbanColors[2]}:${woodlandColors[2]};
+ vec3 dark=uUrban?${urbanColors[3]}:${woodlandColors[3]};
+ vec3 color=mix(oliveOrGray,forestOrCharcoal,smoothstep(.46,.51,patches));
+ color=mix(color,earthOrLightGray,smoothstep(.64,.69,patches));
+ return mix(color,dark,smoothstep(.69,.74,mottling));
+}
 vec3 cockpitGlass(vec3 N,vec3 V){
  float nv=clamp(dot(N,V),0.,1.);
  vec3 R=reflect(-V,N);
@@ -21,10 +47,27 @@ vec3 cockpitGlass(vec3 N,vec3 V){
  vec3 tint=uGlassTint*(.34+.42*sky);
  vec3 reflection=mix(vec3(.08,.14,.21),vec3(.39,.60,.77),sky);
  vec3 c=tint+reflection*(.15+.65*fresnel)+vec3(.59,.79,.92)*soft*.48+vec3(.88,.95,1.)*sharp*.62+vec3(.16,.24,.34)*horizon*.12;
+ if(uTotalBlack)c=vec3(dot(c,vec3(.2126,.7152,.0722))*.54);
  return clamp(c/(1.+c*.25),0.,1.);
 }
-vec3 shipSurface(vec3 paint,vec3 N,vec3 V){
+vec3 cannonSurface(float shade,vec3 N,vec3 V){
+ vec3 key=normalize(vec3(-.48,.76,-.44));
+ float light=max(dot(N,key),0.);
+ float spec=pow(max(dot(N,normalize(key+V)),0.),22.);
+ float edge=pow(1.-clamp(dot(N,V),0.,1.),3.);
+ return vec3(shade*(.48+.42*light+.16*edge)+.24*spec*light);
+}
+vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
+ if(paint.r<-2.5){
+  if(paint.g<.5)return vec3(${SHIP_LIGHT_COLORS[0].join(',')});
+  if(paint.g<1.5)return vec3(${SHIP_LIGHT_COLORS[1].join(',')});
+  return vec3(${SHIP_LIGHT_COLORS[2].join(',')})*uShipLed;
+ }
+ if(paint.r<-1.5)return cannonSurface(paint.g,N,V);
  if(paint.r<.06&&paint.g<.12&&paint.b>.24&&paint.b<.34)return cockpitGlass(N,V);
+ // Negative red marks the fixed black cannon trim in the mesh.
+ bool blackTrim=paint.r<0.;
+ if(blackTrim)paint=vec3(.13);
  float lum=dot(paint,vec3(.2126,.7152,.0722));
  float sat=max(max(paint.r,paint.g),paint.b)-min(min(paint.r,paint.g),paint.b);
  // Preserve dark recesses and glass; compress baked lighting on neutral hull surfaces.
@@ -33,9 +76,20 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V){
  float alloy=smoothstep(.12,.64,lum);
  vec3 base=mix(uHull*.36,uHull*1.30,alloy);
  base=mix(base,paint*.45+uAccent*.55,markings*.86);
+ bool camouflage=uWoodland||uUrban;
+ if(camouflage){
+  vec3 camo=camouflagePaint(local)*(.73+.45*alloy);
+  base=mix(base,camo,smoothstep(.07,.22,lum)*(1.-glass));
+ }
  base=mix(base,vec3(.045,.15,.23)+paint*.32,glass*.9);
- float rough=mix(uFinish.x,.14,glass);
- float metallic=mix(uFinish.y,.18,max(glass,markings*.60));
+ bool blackPaint=uTotalBlack||blackTrim;
+ if(blackPaint){
+  base=vec3(mix(.035,.12,alloy));
+  glass=0.;
+  markings=0.;
+ }
+ float rough=mix(blackPaint?.53:camouflage?.77:uFinish.x,.14,glass);
+ float metallic=mix(blackPaint?.48:camouflage?.13:uFinish.y,.18,max(glass,markings*.60));
  vec3 key=normalize(vec3(-.48,.76,-.44));
  vec3 fill=normalize(vec3(.63,.37,.66));
  vec3 R=reflect(-V,N);
@@ -52,22 +106,44 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V){
  float power=mix(180.,18.,rough);
  float highlight=pow(max(dot(N,normalize(key+V)),0.),power)*nl;
  float highlight2=pow(max(dot(N,normalize(fill+V)),0.),power*.55)*nf;
- vec3 diffuse=base*(.29+.48*nl+.20*nf)*(1.-metallic*.39);
+ vec3 diffuse=base*((camouflage?.41:.29)+.48*nl+.20*nf)*(1.-metallic*.39);
  vec3 reflected=env*fresnel*uFinish.z;
  vec3 spec=(vec3(.70,.80,.91)*highlight+vec3(.39,.54,.76)*highlight2)*(.32+.45*metallic);
  vec3 rim=vec3(.13,.21,.30)*pow(1.-nv,3.)*(.25+.75*sky);
- vec3 result=diffuse+reflected+spec+rim;
+ vec3 result=blackPaint?vec3(dot(diffuse+reflected*.52+spec*.65+rim*.40,vec3(.2126,.7152,.0722))):diffuse+reflected+spec+rim;
+ if(uUrban)result=mix(vec3(dot(result,vec3(.2126,.7152,.0722))),result,glass);
  // Soft shoulder avoids clipped highlights.
  return clamp(result/(1.+result*.28),0.,1.);
 }
 `;
-export function canvasMetalColor(hex,normal,material,accent=false){
- if(accent||!/^#[0-9a-f]{6}$/i.test(hex))return hex;
+const luminance = ([r,g,b]) => .2126*r+.7152*g+.0722*b;
+const surfaceLight = ([x,y,z]) => Math.max(0,x*-.48+y*.76+z*-.44);
+
+export function canvasCannonColor(shade,normal){
+ const value=Math.round(shade*(.48+.48*surfaceLight(normal))*255);
+ return 'rgb('+[value,value,value].join(',')+')';
+}
+
+export function canvasBlackColor(rgb,normal){
+ const value=Math.round((.034+luminance(rgb)*.07+surfaceLight(normal)*.075)*255);
+ return 'rgb('+[value,value,value].join(',')+')';
+}
+
+export function canvasCamouflageColor(rgb,normal,color){
+ const shade=(.73+.45*luminance(rgb))*(.70+.40*surfaceLight(normal));
+ return 'rgb('+color.map(v=>Math.round((v*shade+.035)*255)).join(',')+')';
+}
+
+export function canvasMetalColor(hex,normal,material,accent=false,camouflageColor=null,totalBlack=false){
+ if(!/^#[0-9a-f]{6}$/i.test(hex))return hex;
  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+ if(totalBlack)return canvasBlackColor(rgb,normal);
+ if(accent)return hex;
  const sat=Math.max(...rgb)-Math.min(...rgb);
- if(sat>.12)return hex;
- const lum=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
- const light=Math.max(0,normal[0]*-.48+normal[1]*.76+normal[2]*-.44);
+ if(sat>.12&&(!camouflageColor||rgb[2]-rgb[0]>.24))return hex;
+ if(camouflageColor)return canvasCamouflageColor(rgb,normal,camouflageColor);
+ const lum=luminance(rgb);
+ const light=surfaceLight(normal);
  const value=(.55+lum*.68)*(.64+.55*light);
  return 'rgb('+material.hull.map((v,i)=>Math.round(Math.min(1,v*value+.07+light*.10)*255)).join(',')+')';
 }

@@ -7,18 +7,19 @@ Choose Viper, Raven, Titan, Raptor or Sentinel. Training: five explicitly labell
 
 | Control | Action |
 |---|---|
-| Mouse after clicking arena / arrows | Aim / turn |
+| Mouse | Aim / turn, including over the flight HUD |
+| BLOCCA MOUSE | Capture the pointer during flight |
 | W/S | Throttle / slow to minimum |
-
-
-
-| Shift | Boost |
-| 1 | Repair 25% max hull, 30s cooldown |
-| 2 | Restore 35% max shield, 20s cooldown |
-| Left click / Space | Laser |
+| Space | Boost |
+| Shift | 360° evasive roll, 5s cooldown |
+| 1 | Repair 25% max hull, 27s cooldown |
+| 2 | Restore 35% max shield, 18s cooldown |
+| Left click | Laser |
 | F / right click | Missile (requires completed target lock) |
-| Esc | Release mouse |
+| Esc | Center the flight control and release the pointer |
 | Hangar | Leave session |
+
+The hangar offers Standard, green woodland camouflage, and Total Black liveries for each ship. The browser remembers each ship’s selection. Deploy the updated Worker to share liveries with other online pilots.
 
 ## Run locally
 Requires Node 22+ for tests and Wrangler for Cloudflare. No npm dependencies needed for the browser client.
@@ -71,8 +72,8 @@ Worker deployment was confirmed by Wrangler output. Pages deployment and live tw
 
 ## Alpha 0.4 — cockpit, afterburner & recovery
 - Circular SVG instrument: central speed and speed ring, red hull arc, blue shield arc and outer amber boost charge ring. Speed lines accelerate with flight speed; reduced-motion preference disables streaks.
-- Base/boost forward speeds: Viper 88/168, Raven 72/138, Titan 56/106 (u/s). Shift alone triggers strong forward boost; braking overrides it. Faster acceleration and higher energy drain; release Shift after depletion to rearm.
-- Press 1 to restore 25% of maximum hull (30s cooldown); 2 to restore 35% of maximum shield (20s cooldown), rounded to nearest point and capped at maximum. No cooldown is spent at full health/shield. Press once, not held repeat. Both abilities are server-authoritative, unavailable while dead, reset on respawn. Touch buttons and cooldown readouts included. Two guided recovery exercises precede the final duel.
+- Base/boost forward speeds: Viper 88/168, Raven 72/138, Titan 56/106 (u/s). The boost key alone triggers strong forward boost; braking overrides it. Faster acceleration and higher energy drain; release the boost key after depletion to rearm.
+- Press 1 to restore 25% of maximum hull (27s cooldown); 2 to restore 35% of maximum shield (18s cooldown), rounded to nearest point and capped at maximum. No cooldown is spent at full health/shield. Press once, not held repeat. Both abilities are server-authoritative, unavailable while dead, reset on respawn. Touch buttons and cooldown readouts included. Two guided recovery exercises precede the final duel.
 - **Redeploy the Worker** after pulling Alpha 0.4: `git pull --ff-only` then `npx --yes wrangler deploy`. Pages auto-deploys the static client. Older workers do not support the new recovery fields. Actual GPU rendering and live two-client performance require browser testing.
 
 ## Alpha 0.5 — hangar telemetry and ship classes
@@ -82,18 +83,18 @@ The translucent hangar panel shows a live six-axis radar using actual class stat
 Select Open Space or Leviathan in the hangar. Leviathan is a fully enclosed 580 x 130 x 580-unit internal flight area (overall extents), with four 180 x 110 x 180 halls and a 170 x 130 x 160 central core, connected by 76-wide, 64-high passages. Five connected passage volumes form a loop and central shortcut. Shared union-of-volumes geometry generates exposed walls with metallic paneling and emissive strips. Collision substeps keep ship hit spheres inside, projectiles stop on walls, lock requires line of sight, camera clips against walls, bots route through connected waypoints. Indoor radar shows map and current zone. The tutorial remains in Open Space. Offline training works without Worker; online carrier rooms use separate Durable Object names. Old server versions are rejected for carrier joins. Redeploy Worker with `git pull --ff-only` and `npx --yes wrangler deploy`; Pages auto-deploys. Real browser/GPU and live multiplayer tests still required.
 
 ## Alpha 0.7 — deep space & freehand flight
-Open Space radius 900, altitude ±350 units (ship radius deducted). Larger spawn spread; procedural planets, atmosphere, clouds, ringed gas giant, richer star field and beveled metallic spacecraft with engine details. The scenery outside the flight volume is decorative. Mouse steers continuously relative to the center of the screen: a central dead zone, smooth response, automatic banking, no pointer lock. W accelerates, S slows to minimum forward speed (never reverse), release returns to cruise. No A/D, Q/E, R/C or arrow direction controls. Shift boosts, click left/right fires laser/missile, 1/2 repair. HUD shows current altitude and physical local bounds in both maps. Tutorial checks yaw and pitch instead of strafing. Worker must be redeployed; version 7 handshake prevents prediction against older physics. Browser/GPU and live multiplayer playtest pending.
+Open Space radius 900, altitude ±350 units (ship radius deducted). Larger spawn spread; procedural planets, atmosphere, clouds, ringed gas giant, richer star field and beveled metallic spacecraft with engine details. The scenery outside the flight volume is decorative. Mouse steers continuously relative to the center of the screen: a central dead zone, smooth response, and automatic banking. The pointer can be captured during flight with BLOCCA MOUSE. W accelerates, S slows to minimum forward speed (never reverse), release returns to cruise. No A/D, Q/E, R/C or arrow direction controls. Space boosts, click left/right fires laser/missile, 1/2 repair. HUD shows current altitude and physical local bounds in both maps. Tutorial checks yaw and pitch instead of strafing. Worker must be redeployed; version 7 handshake prevents prediction against older physics. Browser/GPU and live multiplayer playtest pending.
 
 ### Multiplayer compatibility hotfix
 Rooms are isolated by protocol (`v7:space:public`, `v7:carrier:public`, etc.) so new sessions do not share previous room identities. `/health` is non-cacheable and reports `flightVersion: 7`, `roomProtocol: v7`. The client shows the actual received protocol on mismatch. The compatibility check is not bypassed. Redeploy the Worker after pulling this commit.
 
 ### Continuous-flight update
-Minimum free-flight speeds: Viper 12, Raven 9, Titan 6 u/s. S reduces speed to the minimum; releasing S resumes cruise. Wall contact can still block physical motion. Static tutorial drones are anchored independently of player controls. Removed the mouse guide line while keeping aiming circles. Worker protocol 8 isolates new rooms; redeploy after pulling.
+Minimum free-flight speeds: Viper 30, Raven 24, Titan 18 u/s. S reduces speed to the minimum; releasing S resumes cruise. Raptor, Sentinel and Falcon maintain minimums of 21, 20 and 27 u/s respectively. Wall contact can still block physical motion. Static tutorial drones are anchored independently of player controls. Removed the mouse guide line while keeping aiming circles. Worker protocol 8 isolates new rooms; redeploy after pulling.
 
 ## Alpha 0.8 — cinematic hazards and combat feedback
 - Refined metallic ships, engine collars, intake details, nav lights, cratered rock variants with iron/dust/ice materials, high-contrast cockpit. Adaptive rendering remains enabled.
 - Open Space only: random meteors (18–35s spawn cadence, 55–80 u/s), comets (45–90s, 35–55 u/s), at most two active objects. Spawn from outside the flight volume with clearance from living pilots. Swept collision destroys unprotected ships regardless of shields. Tutorial is hazard-free. Decorative background asteroids are not collidable. Spawn protection remains respected.
-- Actual lock warnings and tracked inbound missiles, directional markers, mild red screen border; hazard crossing warnings estimate relative trajectory. Finite angular missile steering, seeker cone and lock-loss delay allow evasion via boost/turns and walls. No guaranteed evasive move. Red repair aura and electric-blue shield arcs use server-confirmed recovery timers.
+- Actual lock warnings and tracked inbound missiles, directional markers, mild red screen border; hazard crossing warnings estimate relative trajectory. Finite angular missile steering, seeker cone and lock-loss delay allow evasion via boost/turns and walls. Red repair aura and electric-blue shield arcs use server-confirmed recovery timers.
 - Protocol 9 isolates rooms; pull and redeploy Worker, then reload Pages. Browser GPU rendering and live multiplayer must be playtested.
 
 ### Cockpit layout refinement
@@ -109,7 +110,7 @@ Open Space includes a brighter procedural Sun with additive halo, an Earth-like 
 The standalone CC0 dish is no longer loaded or rendered. Two original complete satellite models (communications relay and observation probe) now travel slowly outside the playable arena. Both have a bus, solar arrays and integrated instruments. The ISS-inspired station remains. The legacy dish asset and its license credits remain archived in the repository. No server changes.
 
 ### Booster thermal protection and cockpit layout
-Depleting the boost charge to zero triggers OVERHEAT for three simulation seconds. Energy recharges at 20 units/s throughout; Shift release/repress does not bypass the lock. Holding Shift resumes boost once the lock expires. The HUD displays a countdown, and the server publishes boostOverheat. Protocol 10 requires Worker redeployment. The vertical altimeter is nested below the cockpit instead of beside it.
+Depleting the boost charge to zero triggers OVERHEAT for three simulation seconds. Energy recharges at 20 units/s throughout. Releasing and pressing the boost key does not bypass the lock. Holding Space resumes boost once the lock expires. The HUD displays a countdown, and the server publishes boostOverheat. Protocol 10 requires Worker redeployment. The vertical altimeter is nested below the cockpit instead of beside it.
 
 ### Audio and collision feedback
 Original Web Audio ambient score and synthesized weapon, lock, incoming missile, impact, damage, kill/death and recharge effects. Audio is opt-in via the header button; independent music/effects controls, bounded voice count. Carrier wall impacts above 12 u/s of lost velocity cause capped damage (shield first), with a .9s cooldown and respawn protection. Open-space boundaries are not solid objects; scenic asteroids and satellites remain decorative. Meteors and comets retain lethal collisions. Protocol 11 requires Worker redeployment.
@@ -159,3 +160,6 @@ Class-specific curved canopy geometry, integrated collars and localized metal fr
 
 ### Hybrid military hulls and ion exhaust
 Selective restoration of the pre-fuselage-refinement geometry (2ffe34d), with the newer metallic materials, dedicated cockpit glazing, and integrated cockpit frames retained. Imported Viper LODs and the original CC0-derived Raptor/Sentinel hulls are preserved. Added one batched transparent plasma mesh per nozzle: short idle emission, velocity-dependent cruise plume and smoothly blended elongated boost. Canvas fallback uses tapered gradients. No gameplay, map topology, protocol, or audio changes.
+
+### Evasive roll (protocol 17)
+Press either Shift key to roll 360° in 0.6 seconds. Incoming homing missiles immediately lose their lock. The cooldown starts when the roll begins and lasts 5 seconds. The flight HUD shows when the roll is ready. Deploy Worker and Pages together for online play.

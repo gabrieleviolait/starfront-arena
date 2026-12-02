@@ -1,10 +1,16 @@
 // Original Titan geometry inspired by the broad twin-pod silhouette of the optional
 // Quaternius CC0 spacecraft, not a rescaled copy of its vertices.
 import {cockpitGeometry} from './fuselage.js';
+import {cannonSteel} from './ship-materials.js?v=4';
 export const TITAN_MOUNTS=[[-3.05,.05,-5.27,.64],[3.05,.05,-5.27,.64],[-.79,-.23,-4.73,.40],[.79,-.23,-4.73,.40]];
 export const TITAN_NAV=[[-5.65,.18,-1.15],[5.65,.18,-1.15]];
 const M=[.43,.49,.55],A=[.60,.65,.69],D=[.18,.23,.28],R=[.30,.35,.40],G=[.074,.17,.22],O=[.62,.68,.39],S=[.76,.80,.83];
-export function titanGeometry(detail=true){
+export const TITAN_BARRELS = [-1,1].flatMap(side=>[-.21,.21].flatMap(offset=>[
+ [side*2.65+offset,-.46,2.85,3.95,.12,.12,cannonSteel(.49)],
+ [side*2.65+offset,-.46,3.8,4.14,.16,.14,cannonSteel(.65)],
+ [side*2.65+offset,-.46,4.05,4.15,.095,.095,cannonSteel(.13),true]
+]));
+export function titanGeometry(detail=true,engineNozzles=true){
  const out=[];
  const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  function tri(a,b,c,col){const n=cross(sub(b,a),sub(c,a)),d=Math.hypot(...n);if(d<1e-8)return;for(const p of [a,b,c])out.push(...p,...n.map(x=>x/d),...col)}
@@ -34,7 +40,6 @@ export function titanGeometry(detail=true){
  // Forward gun pods and twin barrels, backed by recessed dark sockets.
  block(side*2.65,-.50,2.05,.53,.42,1.30,D);
  hull(side*2.65,-.46,[[1.55,.40,.34],[2.8,.39,.34],[3.30,.30,.24]],A);
- for(const offset of [-.21,.21]){tube(side*2.65+offset,-.46,2.85,3.95,.12,.12,D);tube(side*2.65+offset,-.46,3.8,4.14,.16,.14,S);tube(side*2.65+offset,-.46,4.05,4.15,.095,.095,D,true)}
  // Rear side armour and heat sink.
  block(x,1.10,-2.16,.65,.14,.95,D);
  if(detail){
@@ -48,10 +53,11 @@ export function titanGeometry(detail=true){
  }
  // Paired compact dorsal weapon pods: visual only, no extra gameplay fire.
  block(side*.92,1.28,-1.48,.30,.19,.40,R);
- tube(side*.92,1.38,-1.62,-.69,.13,.10,D);
+ tube(side*.92,1.38,-1.62,-.69,.13,.10,cannonSteel(.49));
  }
+ for(const barrel of TITAN_BARRELS)tube(...barrel);
  // Four flanged nozzles, ring within ring, with recessed interior instead of flat exhaust.
- for(const [x,y,z,rad] of TITAN_MOUNTS){
+ if(engineNozzles)for(const [x,y,z,rad] of TITAN_MOUNTS){
  tube(x,y,z+.04,z+.65,rad*1.14,rad*1.24,R);
  tube(x,y,z-.03,z+.11,rad*1.15,rad*1.15,S);
  tube(x,y,z+.01,z+.49,rad*.81,rad*.61,D,true);

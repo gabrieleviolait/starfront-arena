@@ -3,6 +3,24 @@ import assert from 'node:assert/strict';
 import {SHIPS,makeWorld,spawn,snapshot,setInput,step,TICK} from '../public/sim.js';
 import {PROFILES,radarValues} from '../public/ship-radar.js';
 test('six distinct classes with strike and shield specialties',()=>{assert.equal(Object.keys(SHIPS).length,6);const r=SHIPS.raptor,s=SHIPS.sentinel;for(const [k,v] of Object.entries(SHIPS)){assert.ok(PROFILES[k]);assert.equal(radarValues(k).length,6);if(k!=='raptor'){assert.ok(r.damage>v.damage);assert.ok(r.damage/r.rate>v.damage/v.rate);assert.ok(r.missileDamage>v.missileDamage)}if(k!=='sentinel')assert.ok(s.shield>v.shield)}assert.ok(s.hp<SHIPS.heavy.hp);assert.ok(r.hp+r.shield<SHIPS.assault.hp+SHIPS.assault.shield);const w=makeWorld();for(const k of Object.keys(SHIPS)){const p=spawn(w,k,k,k);assert.equal(p.ship,k);assert.equal(p.hp,SHIPS[k].hp);assert.equal(p.shield,SHIPS[k].shield)}assert.equal(snapshot(w).players.length,6)});
+test('all six classes gain a modest amount of sustained laser fire at 20 Hz',()=>{
+  const oldInterval={interceptor:.14,assault:.23,heavy:.35,raptor:.32,sentinel:.30,falcon:.22};
+  for(const [ship,interval] of Object.entries(oldInterval)){
+    const w=makeWorld(),p=spawn(w,'a','A',ship);
+    Object.assign(p,{pos:[0,0,0],yaw:0,anchored:true});
+    w.disableHazards=true;
+    const duration=30;
+    for(let i=0;i<=duration/TICK;i++){
+      setInput(w,p,{fire:true});
+      step(w,TICK);
+    }
+    const shotsPerSecond=(w.nextShot-2)/duration;
+    const gain=shotsPerSecond*interval-1;
+    assert.ok(gain>.04&&gain<.12,ship+' gain '+gain);
+    assert.ok(Math.abs(shotsPerSecond-1/SHIPS[ship].rate)<=1/duration,ship);
+  }
+});
+
 test('Raptor authoritative laser uses class damage',()=>{const w=makeWorld(),p=spawn(w,'a','A','raptor');Object.assign(p,{pos:[0,0,0],yaw:0,pitch:0,protect:0});setInput(w,p,{fire:true,throttle:-1});step(w,TICK);assert.equal(w.shots[0].damage,SHIPS.raptor.damage)});
 
 test('strike damage advantage stays limited while each class retains its specialty',()=>{const {interceptor:v,assault:a,heavy:h,raptor:r,sentinel:s}=SHIPS;const dps=x=>x.damage/x.rate;assert.ok(dps(r)<=dps(h)*1.2);assert.ok(r.missileDamage<=h.missileDamage*1.15);assert.ok(dps(v)>=dps(r)*.70);assert.ok(dps(a)>=dps(r)*.75);assert.ok(dps(s)>=dps(r)*.70);assert.ok(v.speed>a.speed&&v.turn>a.turn);assert.ok(h.hp>Math.max(v.hp,a.hp,r.hp,s.hp));assert.ok(s.shield>h.shield);assert.ok(r.hp+r.shield<a.hp+a.shield)});

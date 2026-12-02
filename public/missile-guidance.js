@@ -1,4 +1,52 @@
-// Game-only missile steering: finite turning angle and finite seeker cone.
-export const MISSILE_RULES={turnRate:1.65,seekerAngle:Math.PI*.40,lostAfter:.28,life:5.2,maxSpeed:185};
-export function turnTowards(from,to,maxAngle){const norm=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n)},a=norm(from),b=norm(to),d=Math.max(-1,Math.min(1,a.reduce((s,x,i)=>s+x*b[i],0))),angle=Math.acos(d);if(angle<=maxAngle||angle<1e-7)return b;let tangent=b.map((x,i)=>x-d*a[i]);if(Math.hypot(...tangent)<1e-7){const ref=Math.abs(a[0])<.8?[1,0,0]:[0,1,0];const proj=ref.reduce((s,x,i)=>s+x*a[i],0);tangent=ref.map((x,i)=>x-proj*a[i])}tangent=norm(tangent);return a.map((x,i)=>x*Math.cos(maxAngle)+tangent[i]*Math.sin(maxAngle))}
-export function guideMissile(s,target,dt,visible=true){const n=Math.hypot(...s.vel)||1,dir=s.vel.map(x=>x/n);s.speed=Math.min(MISSILE_RULES.maxSpeed,(s.speed||82)+105*dt);let next=dir;if(s.target){if(!target||target.dead||target.protect){s.target=null}else{const delta=target.pos.map((x,i)=>x-s.pos[i]),dist=Math.hypot(...delta)||1,desired=delta.map(x=>x/dist),angle=Math.acos(Math.max(-1,Math.min(1,dir.reduce((sum,x,i)=>sum+x*desired[i],0))));if(!visible||angle>MISSILE_RULES.seekerAngle){s.lost=(s.lost||0)+dt;if(s.lost>=MISSILE_RULES.lostAfter)s.target=null}else{s.lost=0;next=turnTowards(dir,desired,MISSILE_RULES.turnRate*dt)}}}s.vel=next.map(x=>x*s.speed)}
+// Game-only missile steering with finite turn speed and seeker lock.
+export const MISSILE_RULES={
+ launchSpeed:132,acceleration:235,maxSpeed:300,turnRate:3.2,terminalTurnRate:6.4,
+ seekerAngle:Math.PI*.61,lostAfter:.55,life:6.3,fuse:2.6
+};
+
+const dot=(a,b)=>a.reduce((sum,value,i)=>sum+value*b[i],0);
+const norm=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n)};
+
+export function turnTowards(from,to,maxAngle){
+ const a=norm(from),b=norm(to),d=Math.max(-1,Math.min(1,dot(a,b))),angle=Math.acos(d);
+ if(angle<=maxAngle||angle<1e-7)return b;
+ let tangent=b.map((x,i)=>x-d*a[i]);
+ if(Math.hypot(...tangent)<1e-7){
+  const ref=Math.abs(a[0])<.8?[1,0,0]:[0,1,0],proj=dot(ref,a);
+  tangent=ref.map((x,i)=>x-proj*a[i]);
+ }
+ tangent=norm(tangent);
+ return a.map((x,i)=>x*Math.cos(maxAngle)+tangent[i]*Math.sin(maxAngle));
+}
+
+export function guideMissile(s,target,dt,visible=true,targetStart=target?.pos){
+ const rules=MISSILE_RULES,dir=norm(s.vel);
+ s.speed=Math.min(rules.maxSpeed,(s.speed||Math.hypot(...s.vel)||rules.launchSpeed)+rules.acceleration*dt);
+ let next=dir;
+ if(s.target){
+  if(!target||target.dead||target.protect)s.target=null;
+  else{
+   const delta=targetStart.map((x,i)=>x-s.pos[i]),distance=Math.hypot(...delta);
+   if(distance>1e-7){
+    const toward=delta.map(x=>x/distance);
+    if(!visible||dot(dir,toward)<Math.cos(rules.seekerAngle)){
+     s.lost=(s.lost||0)+dt;
+     if(s.lost>=rules.lostAfter)s.target=null;
+    }else{
+     s.lost=0;
+     const velocity=target.vel;
+     const radialSpeed=dot(velocity,toward);
+     const sidewaysSpeedSq=Math.max(0,dot(velocity,velocity)-radialSpeed**2);
+     const interceptSpeed=Math.max(s.speed,rules.maxSpeed*.82);
+     const closingSpeed=Math.sqrt(Math.max(0,interceptSpeed**2-sidewaysSpeedSq))-radialSpeed;
+     const lead=Math.min(.95,distance/Math.max(1,closingSpeed));
+     const desired=delta.map((x,i)=>x+velocity[i]*lead);
+     const terminal=Math.max(0,1-distance/120);
+     next=turnTowards(dir,desired,(rules.turnRate+(rules.terminalTurnRate-rules.turnRate)*terminal)*dt);
+     if(terminal>0&&dot(dir,norm(desired))<.7)s.speed=Math.max(rules.launchSpeed,s.speed-380*terminal*dt);
+    }
+   }
+  }
+ }
+ s.vel=next.map(x=>x*s.speed);
+}
