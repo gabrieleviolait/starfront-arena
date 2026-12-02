@@ -8,7 +8,7 @@ import {PROFILES} from '../public/ship-radar.js';
 import {PLASMA_PROFILES} from '../public/plasma.js';
 import {readFileSync} from 'node:fs';
 test('Renegade is a seventh independent selectable and networked class',()=>{
- assert.equal(FLIGHT_VERSION,39);assert.equal(Object.keys(SHIPS).length,7);
+ assert.equal(FLIGHT_VERSION,40);assert.equal(Object.keys(SHIPS).length,7);
  const p=spawn(makeWorld(),'r','R','renegade');
  assert.equal(p.ship,'renegade');assert.equal(p.hp,105);assert.equal(p.shield,85);
  assert.ok(SHIPS.renegade.turn>SHIPS.raptor.turn&&SHIPS.renegade.damage<SHIPS.raptor.damage);
