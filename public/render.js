@@ -4,7 +4,7 @@ import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engi
 import {SUN,CELESTIAL,stationPosition,SATELLITES,satellitePosition} from './space-scene.js';
 import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js';
 import {loadAsset} from './asset-loader.js';
-import {orbitFrame} from './hangar-orbit.js?v=2';
+import {orbitFrame} from './hangar-orbit.js?v=3';
 import {cockpitGeometry} from './fuselage.js';
 import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=4';
 import {conceptFighter,conceptModules,raptorWeaponMounts} from './concept-hulls.js?v=3';

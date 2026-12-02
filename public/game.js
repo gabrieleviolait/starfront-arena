@@ -1,3 +1,4 @@
+import {launchDurations,launchVisual,launchOrbit} from './launch-transition.js';
 import {createAudio} from './audio.js?v=6';
 import {drawNavigation} from './navigation.js?v=10';
 import {arcticZone} from './arctic-map.js';
@@ -9,8 +10,8 @@ import {SHIPS,makeWorld,spawn,setInput,snapshot,makeMatch,joinMatch,stepMatch,ma
 import {laserSightStatus} from './laser-sight.js?v=13';
 import {setupShipRadar} from './ship-radar.js?v=11';
 import {createTutorial} from './tutorial.js?v=17';
-import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js?v=2';
-import {createRenderer} from './render.js?v=36';import {SERVER_URL} from './config.js';
+import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js?v=3';
+import {createRenderer} from './render.js?v=37';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {advanceParticles,deckBurst,destructionBurst,sparks} from './ship-destruction.js';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
@@ -20,7 +21,7 @@ const gameEl=$('game'),touchHud=$('touch'),portrait=matchMedia('(orientation: po
 const rotateScreen=$('rotate-screen'),rotateFull=$('rotate-full');
 const touchButtons=new Map([...touchHud.querySelectorAll('[data-touch]')].map(button=>[button.dataset.touch,button]));
 const touchPresses=new Map(),queuedWeapons=new Set();
-let pendingLaunch=null,rotationPausedAt=null,radarBottom=12;
+let pendingLaunch=null,rotationPausedAt=null,radarBottom=12,launchSequence=null;
 gameEl.classList.toggle('touch-device',touch);
 let selectedMap='space',activeMap='space';let pendingStop=null;const emptyActions=()=>({repairHp:false,repairShield:false,evasiveRoll:false});
 let queuedAction=emptyActions(),lastAction=emptyActions(),tutorial=null,localState=null,localRevision=-1,scoreSignature='',feedSignature='',qualityMode='auto',renderScale=1,frameCount=0,frameWindow=0,slowWindows=0,fastWindows=0;let mode='lobby',ship='assault',world=null,myId='local',ws=null,remote=null,received=0,pred=null,seq=0,sendTimer=0,inputSum=[0,0,0],inputDt=0,acc=0,now=0,last=0,localInput=neutral(),keys=new Set(),mouse=[0,0],buttons=new Set(),fx=[],feed=[],hitFlash=0;const sound=createAudio();let chargeState=null,hitMarkerAt=-Infinity,hitMarkerMissile=false;
@@ -65,15 +66,65 @@ fullscreenButton.onclick=()=>{
 rotateFull.onclick=enterFullscreen;
 
 function requestFlight(start){
+ if(launchSequence||pendingLaunch||ws||mode!=='lobby')return;
+ resumeAudio(); // user gesture, before the presentation starts
+ const begin=()=>beginLaunch(start);
  if(touch&&portrait.matches){
-  resumeAudio();
-  pendingLaunch=start;
+  pendingLaunch=begin;
   syncOrientation();
  }else{
-  start();
+  begin();
   if(touch&&document.fullscreenElement)enterFullscreen();
  }
 }
+function beginLaunch(start){
+ if(launchSequence||mode!=='lobby')return;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ launchSequence={phase:'approach',at:performance.now(),start,reduced};
+ hangarOrbit.stop();
+ const el=$('launch-transition');
+ el.style.setProperty('--launch-cover','0');
+ gameEl.style.setProperty('--launch-ui','1');
+ el.hidden=false;gameEl.classList.add('launching');
+ $('hangar-play').disabled=true;
+ $('launch-status').textContent='PREPARAZIONE AL LANCIO';
+ $('launch-detail').textContent=SHIPS[ship].name.toUpperCase()+' / '+(start===startTutorial?'TUTORIAL':MAPS[selectedMap].name.toUpperCase());
+ $('launch-cancel').hidden=true;
+ $('lobby').inert=true;
+}
+function endLaunch(){
+ launchSequence=null;
+ $('launch-transition').hidden=true;
+ $('launch-cancel').hidden=true;
+ $('hangar-play').disabled=false;
+ $('lobby').inert=!rotateScreen.hidden;
+ gameEl.classList.remove('launching');
+ gameEl.style.removeProperty('--launch-ui');
+}
+function advanceLaunch(t,rendered=false){
+ const s=launchSequence;if(!s)return;
+ if(!rotateScreen.hidden)return;
+ const elapsed=Math.max(0,t-s.at),duration=launchDurations(s.reduced);
+ const v=launchVisual(s.phase,elapsed,s.reduced);
+ $('launch-transition').style.setProperty('--launch-cover',String(v.cover));
+ gameEl.style.setProperty('--launch-ui',String(v.ui));
+ if(s.phase==='approach'&&elapsed>=duration.approach){
+  s.phase='wait';s.at=t;
+  $('launch-transition').style.setProperty('--launch-cover','1');
+  $('launch-status').textContent=s.start===startOnline?'CONNESSIONE ALL’ARENA':'INGRESSO IN ARENA';
+  $('launch-cancel').hidden=false;
+  try{s.start()}catch(error){console.error(error);leave('Avvio non riuscito. Riprova.');return;}
+  if(mode==='lobby'&&!ws){endLaunch();$('hangar-play').focus();return;}
+ }else if(s.phase==='wait'&&rendered){
+  s.phase='reveal';s.at=t;
+  $('launch-status').textContent='AUTORIZZAZIONE AL VOLO';
+  $('launch-cancel').hidden=true;
+ }else if(s.phase==='wait'&&elapsed>12000){
+  leave('Avvio non riuscito. Verifica la connessione o prova Addestramento.');
+ }else if(s.phase==='reveal'&&elapsed>=duration.reveal){endLaunch();}
+}
+$('hangar-play').onclick=()=>$('join').click();
+$('launch-cancel').onclick=()=>leave('Lancio annullato.');
 
 function syncOrientation(){
  if(!touch)return;
@@ -148,7 +199,7 @@ for (const option of liveryOptions) option.onchange = () => {
 for(const b of document.querySelectorAll('[data-ship]'))b.onclick=()=>{ship=b.dataset.ship;preview.ship=ship;updateLivery();updateShipRadar(ship);for(const x of document.querySelectorAll('[data-ship]'))x.setAttribute('aria-pressed',String(x===b))};
 const exitButton=$('exit');
 function launch(m){resetStopUI();$('tutorial-complete').hidden=true;hangarOrbit.stop();chargeState=null;hitMarkerAt=laserFiredAt=-Infinity;damageFloats=[];mode=m;gameEl.classList.add('in-flight');activeMap=m==='tutorial'?'space':selectedMap;$('map-status').textContent=MAPS[activeMap].name.toUpperCase();localState=null;localRevision=-1;scoreSignature='';feedSignature='';$('tutorial-guide').hidden=m!=='tutorial';$('control-guide').open=!touch;$('lobby').hidden=true;$('flight-ui').hidden=false;exitButton.hidden=false;canvas.classList.add('free-flight');$('touch').hidden=!touch;clearFlightInput();feed=[];fx=[];pred=null;acc=0;sendTimer=0;updateMatchUI(null);net(m==='online'?'ONLINE':m==='tutorial'?'TUTORIAL':'ADDESTRAMENTO · PRIVATO');mouseLockButton.hidden=touch||!canvas.requestPointerLock;flightHelp.textContent=freeMouseHelp;syncOrientation()}
-function leave(msg=''){resetStopUI();$('tutorial-complete').hidden=true;let old=ws;ws=null;if(old)old.close();mode='lobby';gameEl.classList.remove('in-flight');activeMap='space';fx=[];tutorial=null;localState=null;$('tutorial-guide').hidden=true;world=null;remote=null;pred=null;clearFlightInput();if(mouseLocked())document.exitPointerLock();mouseLockButton.hidden=true;$('flight-ui').hidden=true;exitButton.hidden=true;updateMatchUI(null);canvas.classList.remove('free-flight');$('touch').hidden=true;$('lobby').hidden=false;$('join').disabled=$('practice').disabled=$('tutorial').disabled=$('map-select').disabled=false;net('STANDBY');if(msg)note(msg);if(touch)screen.orientation?.unlock?.();syncOrientation()}exitButton.onclick=()=>leave();
+function leave(msg=''){endLaunch();resetStopUI();$('tutorial-complete').hidden=true;let old=ws;ws=null;if(old)old.close();mode='lobby';gameEl.classList.remove('in-flight');activeMap='space';fx=[];tutorial=null;localState=null;$('tutorial-guide').hidden=true;world=null;remote=null;pred=null;clearFlightInput();if(mouseLocked())document.exitPointerLock();mouseLockButton.hidden=true;$('flight-ui').hidden=true;exitButton.hidden=true;updateMatchUI(null);canvas.classList.remove('free-flight');$('touch').hidden=true;$('lobby').hidden=false;$('join').disabled=$('practice').disabled=$('tutorial').disabled=$('map-select').disabled=false;net('STANDBY');if(msg)note(msg);if(touch)screen.orientation?.unlock?.();syncOrientation()}exitButton.onclick=()=>leave();
 $('practice').onclick=()=>requestFlight(startPractice);
 function startPractice(){
   resumeAudio();
@@ -253,7 +304,7 @@ function clearFlightInput(){
 }
 
 window.addEventListener('keydown',e=>{
- if(!flying()||!rotateScreen.hidden||completed())return;
+ if(!flying()||launchSequence||!rotateScreen.hidden||completed())return;
  if(stopOpen()){
   if(e.code==='Escape'||e.code==='KeyK'){e.preventDefault();if(!e.repeat)closeStop();}
   return;
@@ -342,7 +393,7 @@ canvas.addEventListener('mousemove',e=>{
 });
 // Mouse events report each button transition, including when another button is held.
 canvas.addEventListener('mousedown',e=>{
- if(!flying()||touch||stopOpen()||completed()||isStopped())return;
+ if(!flying()||launchSequence||touch||stopOpen()||completed()||isStopped())return;
  if(!mouseLocked())aimAt(e);
  if(e.button===0||e.button===2){buttons.add(e.button);e.preventDefault()}
 });
@@ -720,6 +771,7 @@ function frame(t){
   now=t/1000;
   const dt=last?Math.min((t-last)/1000,.15):.016;
   last=t;
+  advanceLaunch(t);
   const rotationBlocked=!rotateScreen.hidden;
   if(rotationBlocked&&mode!=='online'){
     requestAnimationFrame(frame);
@@ -729,7 +781,7 @@ function frame(t){
   if(flying()){
     performanceTick(t);
     const frozen=(mode==='online'?remote?.match:world.match)?.phase==='intermission';
-    localInput=frozen||rotationBlocked?neutral():readInput(dt);
+    localInput=frozen||rotationBlocked||launchSequence?neutral():readInput(dt);
     if(mode==='practice'||mode==='tutorial'){
       const matchNow=performance.now();
       acc=Math.min(.15,acc+dt);
@@ -778,7 +830,7 @@ function frame(t){
       inputSum[2]+=localInput.bank*dt;
       if(sendTimer>=.05&&ws?.readyState===WebSocket.OPEN){
         sendTimer=0;
-        const outgoing=frozen||rotationBlocked?localInput:{...actionInput(localInput),yaw:inputSum[0]/(inputDt||1),pitch:inputSum[1]/(inputDt||1),bank:inputSum[2]/(inputDt||1)};
+        const outgoing=frozen||rotationBlocked||launchSequence?localInput:{...actionInput(localInput),yaw:inputSum[0]/(inputDt||1),pitch:inputSum[1]/(inputDt||1),bank:inputSum[2]/(inputDt||1)};
         inputSum=[0,0,0];
         inputDt=0;
         ws.send(JSON.stringify({type:'input',seq:++seq,input:outgoing}));
@@ -829,7 +881,10 @@ function frame(t){
   feed=feed.filter(e=>now-e.t<8);
   hitFlash=Math.max(0,hitFlash-dt);
   const rearView=activeFlight&&(keys.has('KeyR')||touchPresses.has('rearView'));
-  const v=renderer.render(me,ps,shots,now,dt,fx,activeMap,hazards,mode==='lobby'?hangarOrbit.frame(canvas):null,mapTime,rearView);
+  const orbit=mode==='lobby'?hangarOrbit.frame(canvas):null;
+  const approach=launchSequence?.phase==='approach'?launchVisual('approach',t-launchSequence.at,launchSequence.reduced).orbit:0;
+  const v=renderer.render(me,ps,shots,now,dt,fx,activeMap,hazards,orbit?launchOrbit(orbit,approach):null,mapTime,rearView);
+  if(launchSequence?.phase==='wait'&&flying()&&me.id===myId&&!rotationBlocked)advanceLaunch(t,true);
   drawHud(me,ps,v,mapTime,rearView);
   drawThreats(me,ps,shots,hazards,v,activeFlight);
   if(flying()&&me.id===myId){

@@ -209,3 +209,6 @@ K opens a confirmation, then the ship brakes to zero. Orientation, weapons, lock
 
 ### Khemet visual pass — single-layer floor and Nile lighting
 The pyramid paving replaces sand at exactly the collision floor height using a disjoint ground partition; embedded underside faces are omitted. No collision or protocol changes. More irregular stone ashlar, wind-ripple sand normals and multiscale grain, weathering, small surface rubble, wet riverbanks, and animated wave normals with approximate sky reflection, sunlight glints and shallows. Canvas uses the same floor partition and simplified river shading.
+
+### Hangar quick PLAY and cinematic launch
+The centered PLAY button launches the existing online flow. All launch modes use a short camera approach and opacity transition, hold the cover while awaiting the first actual pilot frame, then fade into gameplay. Reduced motion skips the camera move; errors and cancellation restore the hangar. No protocol changes. Godot inspiration is conceptual: the supplied executable was not run and no compiled Godot code was reused.

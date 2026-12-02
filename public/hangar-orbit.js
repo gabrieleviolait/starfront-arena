@@ -24,5 +24,5 @@ export function setupHangarOrbit(root,reset,isActive){
  window.addEventListener('blur',()=>stop());
  root.addEventListener('keydown',e=>{if(!isActive()||e.target!==root)return;const d={ArrowLeft:[-14,0],ArrowRight:[14,0],ArrowUp:[0,-14],ArrowDown:[0,14]}[e.key];if(d){e.preventDefault();orbit=moveOrbit(orbit,...d)}});
  reset.addEventListener('click',()=>{stop();orbit={...DEFAULT_ORBIT}});
- return {stop,frame(canvas){const a=root.getBoundingClientRect(),c=canvas.getBoundingClientRect();const fit=a.width?clamp(c.height/Math.max(1,a.width)*.49,1,1.65):1;return {...orbit,fit,x:c.width?2*(a.left+a.width/2-c.left)/c.width-1:0,y:c.height?1-2*(a.top+a.height/2-c.top)/c.height:0}}};
+ return {stop,frame(canvas){const a=root.getBoundingClientRect(),c=canvas.getBoundingClientRect();const fit=a.width?clamp(c.height/Math.max(1,a.width)*.49,1,1.65):1;return {...orbit,fit,x:c.width?2*(a.left+a.width/2-c.left)/c.width-1:0,y:c.height?1-2*(a.top+a.height/2-Math.min(32,a.height*.09)-c.top)/c.height:0}}};
 }
