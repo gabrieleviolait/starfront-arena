@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SHIPS,TICK,makeWorld,spawn,drive,neutral,basis,dot,length,angleDelta,wrapAngle} from '../public/sim.js';
-import {chaseFrame,smoothChaseOffset} from '../public/render.js';
+import {chaseFrame,smoothChaseOffset,chaseDistance} from '../public/render.js';
 import {blendSteering,smoothAxes} from '../public/flight-controls.js';
 
 test('all six classes complete vertical loops in both directions with continuous orientation',()=>{
@@ -82,5 +82,36 @@ test('relative chase offset stays stable during high-speed vertical translation 
   }
   const next=smoothChaseOffset(offset,[0,-10,12],dt);
   assert.ok(length(next.map((v,k)=>v-offset[k]))<Math.hypot(7,8));
+ }
+});
+
+test('boost pulls the chase camera smoothly back on every ship without changing rear or hangar view',()=>{
+ for(const type of Object.keys(SHIPS)){
+  const p={ship:type,id:'pilot',boostBlend:0};
+  const base=chaseDistance(p);
+  assert.equal(base,type==='turtle'?25:type==='heavy'?21:17);
+  let prev=base;
+  for(let i=1;i<=100;i++){
+   p.boostBlend=i/100;
+   const distance=chaseDistance(p);
+   assert.ok(distance>prev&&distance-prev<base*.01);
+   prev=distance;
+  }
+  assert.ok(Math.abs(prev-base*1.45)<1e-10);
+  assert.equal(chaseDistance(p,true),base);
+  for(const flags of [{dead:1},{stopped:true},{id:'preview'}])assert.equal(chaseDistance({...p,...flags}),base);
+  let offset=null;
+  for(let i=100;i>=0;i--){
+   p.boostBlend=i/100;
+   const desired=[0,-chaseDistance(p),5.3];
+   const old=offset;
+   offset=smoothChaseOffset(offset,desired,1/60);
+   if(old)assert.ok(length(offset.map((v,k)=>v-old[k]))<base*.01);
+   const pos=[0,(100-i)*SHIPS[type].boost/60,0];
+   const eye=pos.map((v,k)=>v+offset[k]);
+   assert.ok(length(eye.map((v,k)=>v-pos[k]-offset[k]))<1e-9);
+  }
+  for(let i=0;i<120;i++)offset=smoothChaseOffset(offset,[0,-base,5.3],1/60);
+  assert.ok(Math.abs(offset[1]+base)<1e-6);
  }
 });

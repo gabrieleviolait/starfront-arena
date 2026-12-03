@@ -59,10 +59,18 @@ export function smoothChaseOffset(previous,desired,dt){
  if(!previous||length(sub(previous,desired))>85)return [...desired];
  return add(previous,mul(sub(desired,previous),-Math.expm1(-Math.max(0,dt)*9)));
 }
+// Restore the speed sensation explicitly, without world-space camera lag.
+// boostBlend already eases in/out during thrust, release and overheat.
+export function chaseDistance(ship,rearView=false){
+ const base=ship.ship==='turtle'?25:ship.ship==='heavy'?21:17;
+ if(rearView||ship.dead||ship.id==='preview'||ship.stopped)return base;
+ const blend=Number.isFinite(ship.boostBlend)?Math.max(0,Math.min(1,ship.boostBlend)):0;
+ return base*(1+.45*blend);
+}
 function chasePose(ship,rearView){
  const turtle=ship.ship==='turtle',heavy=ship.ship==='heavy';
  const b=ship.dead?basis(ship.yaw,0,0):basis(ship.yaw,ship.pitch,ship.roll+.76*(ship.bank||0)*MAX_BANK);
- const distance=turtle?25:heavy?21:17;
+ const distance=chaseDistance(ship,rearView);
  const offset=ship.dead
   ? add(add(mul(b.f,turtle?-27:heavy?-23:-18),mul(b.r,8)),mul(b.u,turtle?9.8:heavy?8.6:7.3))
   : add(mul(b.f,rearView?distance:-distance),mul(b.u,turtle?7.4:heavy?6.1:5.3));
