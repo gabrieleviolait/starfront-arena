@@ -301,3 +301,6 @@ Arctic extent grows from ±1008 to ±1232 units on the existing 28-unit terrain 
 
 ### Recorded missile launch effect
 The locally bundled Missile Blast 2 recording replaces the procedural launch effect for local and nearby remote missiles. One recording per salvo, reduced volume for a single projectile and distance attenuation for remote launches. Existing procedural effect remains a fallback during loading or decode failure. Separate incoming-missile warnings, FX/music controls and protocol unchanged. See public/assets/audio/CREDITS.md.
+
+### Responsive hangar layout
+Mobile/narrow screens use a dedicated model-only preview area followed by PLAY, mode selection and orbit controls in normal document flow. The camera fits and centers the ship in that preview area, including touch landscape devices wider than 900 CSS pixels. Desktop framing remains unchanged. Responsive hangar rules are consolidated in the existing public/style.css; no additional stylesheet or server protocol changes.

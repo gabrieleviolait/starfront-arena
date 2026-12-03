@@ -15,14 +15,29 @@ export function orbitFrame(ship,orbit,width,height,focal){
  const eye=sub(add(ship.pos,offset),add(mul(right,sx),mul(up,sy)));
  return {eye,forward,right,up};
 }
+// Keep the desktop framing formula; the responsive layout supplies its
+// dedicated model-only rectangle instead of the combined controls region.
+export function orbitRegion(a,c,separate=false){
+ const fit=separate
+  ?Math.max(1,.80*c.height/Math.max(1,Math.min(a.width,a.height)))
+  :a.width?clamp(c.height/Math.max(1,a.width)*.49,1,1.65):1;
+ return {fit,x:c.width?2*(a.left+a.width/2-c.left)/c.width-1:0,
+ y:c.height?1-2*(a.top+a.height/2-(separate?0:Math.min(32,a.height*.09))-c.top)/c.height:0};
+}
 export function setupHangarOrbit(root,reset,isActive){
+ const stage=root.querySelector('.orbit-preview-space');
  let orbit={...DEFAULT_ORBIT},drag=null;
  function stop(e){if(!drag||(e&&e.pointerId!==drag.id))return;const id=drag.id;drag=null;root.classList.remove('orbit-dragging');if(root.hasPointerCapture?.(id))root.releasePointerCapture(id)}
- root.addEventListener('pointerdown',e=>{if(!isActive()||drag||e.button!==0||e.target.closest('button,select,input,label,.match-mode-control'))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};root.setPointerCapture(e.pointerId);root.classList.add('orbit-dragging');e.preventDefault()});
+ root.addEventListener('pointerdown',e=>{if(!isActive()||drag||e.button!==0||e.target.closest('button,select,input,label,.match-mode-control')||(stage?.offsetHeight&&!stage.contains(e.target)))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};root.setPointerCapture(e.pointerId);root.classList.add('orbit-dragging');e.preventDefault()});
  root.addEventListener('pointermove',e=>{if(!isActive()||drag?.id!==e.pointerId)return;orbit=moveOrbit(orbit,e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(type,stop);
  window.addEventListener('blur',()=>stop());
  root.addEventListener('keydown',e=>{if(!isActive()||e.target!==root)return;const d={ArrowLeft:[-14,0],ArrowRight:[14,0],ArrowUp:[0,-14],ArrowDown:[0,14]}[e.key];if(d){e.preventDefault();orbit=moveOrbit(orbit,...d)}});
  reset.addEventListener('click',()=>{stop();orbit={...DEFAULT_ORBIT}});
- return {stop,frame(canvas){const a=root.getBoundingClientRect(),c=canvas.getBoundingClientRect();const fit=a.width?clamp(c.height/Math.max(1,a.width)*.49,1,1.65):1;return {...orbit,fit,x:c.width?2*(a.left+a.width/2-c.left)/c.width-1:0,y:c.height?1-2*(a.top+a.height/2-Math.min(32,a.height*.09)-c.top)/c.height:0}}};
+ return {stop,frame(canvas){
+  const area=stage?.getBoundingClientRect(),separate=!!(area?.width&&area?.height);
+  const a=separate?area:root.getBoundingClientRect(),c=canvas.getBoundingClientRect();
+  return {...orbit,...orbitRegion(a,c,separate)};
+ }};
+
 }

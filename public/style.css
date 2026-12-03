@@ -170,10 +170,11 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 .lobby{background:radial-gradient(ellipse at 0% 40%,#050b15e8 0%,#050b1577 30%,#050b1500 70%);gap:clamp(12px,2.4vw,36px)}
 .ship-profile{border-inline:0;margin-left:0}
 .hangar-orbit{position:relative;align-self:flex-start;flex:1 1 0;min-width:120px;height:clamp(280px,70vh,680px);cursor:grab;touch-action:none;user-select:none;outline:none;border:0;background:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:15px}
+.orbit-preview-space{display:none}
 .hangar-orbit.orbit-dragging{cursor:grabbing}.hangar-orbit:focus-visible .orbit-controls{outline:1px solid var(--cyan);outline-offset:4px}
 .orbit-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;color:#b5d1e0;font:10px/1.3 monospace;text-shadow:0 1px 5px #000;pointer-events:none}.orbit-controls>span:first-child{font-size:20px;color:var(--cyan)}.orbit-controls button{pointer-events:auto;font:10px monospace;padding:5px 8px;background:#08121bd9;color:#bcecff}
 @media(min-width:901px){.launch{width:min(550px,40%);flex:0 1 min(550px,40%)}.ship-profile{width:min(340px,29%);flex:0 1 min(340px,29%)}.launch h1{font-size:clamp(29px,4.7vw,72px)}}
-@media(max-width:900px){.lobby{background:radial-gradient(ellipse at 0% 65%,#050b15d9 0%,#050b1555 75%)}.hangar-orbit{order:-1;flex:none;width:100%;height:clamp(240px,38vh,330px);min-width:0;padding-bottom:6px}.ship-profile{margin:0 auto 15px}}
+@media(max-width:900px){.lobby{background:radial-gradient(ellipse at 0% 65%,#050b15d9 0%,#050b1555 75%)}.ship-profile{margin:0 auto 15px}}
 
 .livery-choice{border:0;padding:0;margin:12px 0 0;min-width:0}
 .livery-choice legend{padding:0;color:#95aec4;font:600 10px monospace;letter-spacing:1.3px}
@@ -360,7 +361,7 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 #game.launching #lobby{opacity:var(--launch-ui,1);pointer-events:none}
 #game.launching #flight-ui,#game.launching #touch{pointer-events:none}
 #game:has(#rotate-screen:not([hidden])) #launch-transition{visibility:hidden}
-@media(max-width:850px){.orbit-interface{bottom:4px;gap:7px}.hangar-play{min-height:49px;max-width:200px;padding:7px 17px}.play-copy strong{font-size:20px}.play-icon{font-size:19px}}
+
 @media(prefers-reduced-motion:reduce){.launch-track i{animation:none;width:100%}.hangar-play{transition:none}}
 
 /* Shared live/final score table; TAB overlay never captures flight input. */
@@ -380,10 +381,10 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 [data-team=blue]{--team-color:#69baff}[data-team=red]{--team-color:#ff7988}.team-count b,#your-team{color:var(--team-color,#c6deec)}
 .match-table .team-heading th{position:static;text-align:left;color:var(--team-color);background:#142333;border-top:1px solid var(--team-color);padding:7px}.match-table tr[data-team] td:first-child{color:var(--team-color)}
 #scores>div[data-team] span{border-left:2px solid var(--team-color);padding-left:5px}
-@media(max-width:850px){.match-mode-control{width:min(200px,100%)}.match-mode-control select{font-size:10px;padding:5px}.orbit-interface{gap:5px}}
+
 
 .match-mode-control{touch-action:manipulation}.match-mode-control select{cursor:pointer;touch-action:manipulation}
-@media(max-width:900px){.hangar-orbit{height:clamp(280px,43vh,380px)}}
+
 
 /* Flight HUD refinement — no external fonts or full-screen blur. */
 #control-guide[hidden]{display:none!important}
@@ -454,3 +455,23 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 #feed .feed-notice{color:#c1d9e8;font-size:10px}
 @media(max-width:999px){#feed .feed-pilot{max-width:85px}#feed .feed-self{flex-shrink:1}#feed .feed-row{gap:2px;padding:2px 3px}#feed .feed-symbol{width:15px;height:15px}}
 @media(max-width:700px){#feed{font-size:9px;gap:3px}#feed .feed-assist-label{display:none}#feed .feed-pilot{max-width:68px;padding:1px 2px}}
+
+/* Responsive hangar — keep the ship preview and launch controls in separate rows.
+   The existing desktop three-column arrangement and absolute overlay are unchanged. */
+@media (max-width:900px), (hover:none) and (pointer:coarse){
+ #lobby{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:20px;padding:10px max(16px,env(safe-area-inset-right)) max(52px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:linear-gradient(180deg,rgba(5,11,21,.06),rgba(5,11,21,.24) 190px,rgba(5,11,21,.78) 430px);overscroll-behavior-y:contain}
+ #lobby .launch{width:min(550px,100%);flex:none;align-self:center;margin:0}
+ #lobby .ship-profile{width:min(380px,100%);flex:none;align-self:center;margin:0 auto 15px}
+ #hangar-orbit{order:-1;flex:none;align-self:center;width:100%;min-width:0;height:auto;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;touch-action:auto;user-select:auto}
+ #hangar-orbit .orbit-preview-space{display:block;flex:none;width:100%;height:clamp(170px,36svh,300px);cursor:grab;touch-action:none;user-select:none}
+ #hangar-orbit.orbit-dragging .orbit-preview-space{cursor:grabbing}
+ #hangar-orbit .orbit-interface{position:static;left:auto;bottom:auto;transform:none;width:min(360px,100%);gap:8px;pointer-events:auto;touch-action:pan-y}
+ #hangar-orbit .hangar-play{width:100%;max-width:none;min-height:54px;padding:8px 18px}
+ #hangar-orbit .play-copy strong{font-size:24px}
+ #hangar-orbit .play-icon{font-size:20px}
+ #hangar-orbit .match-mode-control{width:100%;min-width:0}
+ #hangar-orbit .match-mode-control select{width:100%;min-height:44px;font-size:12px;padding:8px}
+ #hangar-orbit .match-mode-control label{margin:0 0 2px}
+ #hangar-orbit .orbit-controls{width:100%;pointer-events:auto;touch-action:pan-y}
+ #hangar-orbit .orbit-controls button{min-height:32px}
+}
