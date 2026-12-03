@@ -18,7 +18,7 @@ import {cockpitGeometry} from './fuselage.js';
 import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=6';
 import {conceptFighter,conceptModules,raptorWeaponMounts} from './concept-hulls.js?v=3';
 import {raptorGeometry} from './raptor-geometry.js?v=2';
-import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=4';
+import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=5';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
 import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=11';
 import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
@@ -360,7 +360,7 @@ function engineModel(nozzles,detailed=false){
 const rearEngines=Object.fromEntries(Object.entries(SHIP_NOZZLES).map(([ship,models])=>[
  ship,{asset:models.asset&&engineModel(models.asset,ship!=='interceptor'),procedural:engineModel(models.procedural,ship!=='interceptor')}
 ]));
-const plasmaMesh=mesh(plasmaGeometry()),viperPlasmaMesh=mesh(plasmaGeometry(6,8)),plasmaFrames=new Map(),shieldFrames=new Map(),electricMesh=mesh([]);
+const plasmaMesh=mesh(plasmaGeometry(12,20,true)),viperPlasmaMesh=mesh(plasmaGeometry(6,8,true)),missilePlasmaMesh=mesh(plasmaGeometry()),plasmaFrames=new Map(),shieldFrames=new Map(),electricMesh=mesh([]);
 const ships=Object.fromEntries(Object.keys(SHIPS).map(ship=>{
  const vertices=shipVertices(ship);
  if(ship!=='raptor')for(const v of conceptModules(vertices,ship==='renegade'?'raptor':ship))vertices.push(v);
@@ -848,7 +848,7 @@ for(const s of shots){if(!visible(s.pos,s.missile?24:16))continue;const b=projec
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
   gl.depthMask(false);
   gl.uniform3fv(u.uPlasma,[.72,.8,(t+s.id*.07)%32]);
-  draw(plasmaMesh,nozzle,b,[MISSILE_EXHAUST_RADIUS,MISSILE_EXHAUST_RADIUS,MISSILE_EXHAUST_LENGTH],[1,.49,.19],17);
+  draw(missilePlasmaMesh,nozzle,b,[MISSILE_EXHAUST_RADIUS,MISSILE_EXHAUST_RADIUS,MISSILE_EXHAUST_LENGTH],[1,.49,.19],17);
   gl.depthMask(true);
   gl.disable(gl.BLEND);
  }else if(s.owner===me.id){draw(cube,add(s.pos,mul(f,-7.5)),b,[.14,.14,7.5],[.24,1,.38],1);draw(cube,add(s.pos,mul(f,-.65)),b,[.15,.15,.65],[.81,1,.87],1)}else{draw(cube,s.pos,b,[.08,.08,2.8],[.16,1,.23],1);if(quality>=.8)draw(cube,s.pos,b,[.032,.032,2.7],[.78,1,.82],1)}}drawParticles([...particles,...trail]);return {project,eye,forward,right,up,width,height,stats:{triangles:submittedTriangles,draws:submittedDraws}};}
@@ -1312,7 +1312,7 @@ for(const f of faces){
 }
 const mounts=engines?.mounts??(p.ship==='heavy'?TITAN_MOUNTS:[[-k*1.35,0,-3.83],[k*1.35,0,-3.83]]);
  if(p.dead){wreckSmoke.emit(p,mounts,b,scale,dt,map);return}
- const state=plasmaState(cpuPlasmaFrames,p,dt);for(const [x,y,z,nozzle=.30] of mounts){const d=plasmaDimensions(p.ship,state,nozzle),a=project(transform([x,y,z-.045])),b=project(transform([x,y,z-.045-d.length]));if(!a||!b)continue;const r=Math.max(.65,d.radius*scale*focal/a.z*height/2),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),color=d.color.map(v=>Math.round(v*255)).join(',');ctx.save();ctx.globalCompositeOperation='lighter';const halo=r*(engines?1.8:2.7),glow=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,halo);glow.addColorStop(0,engines?'rgba(226,250,255,.62)':'rgba(226,250,255,.82)');glow.addColorStop(.38,'rgba('+color+',.32)');glow.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(a.x,a.y,halo,0,Math.PI*2);ctx.fill();if(len>.5){const nx=-dy/len,ny=dx/len,pulse=.94+.06*Math.sin(t*7.85);for(const core of [false,true]){const w=r*(core?.39:1.0)*pulse,g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,core?'rgba(234,252,255,.92)':'rgba('+color+',.35)');g.addColorStop(.34,core?'rgba('+color+',.67)':'rgba('+color+',.23)');g.addColorStop(1,'rgba(35,75,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a.x+nx*w,a.y+ny*w);ctx.quadraticCurveTo(a.x+dx*.42+nx*w*.7,a.y+dy*.42+ny*w*.7,b.x,b.y);ctx.quadraticCurveTo(a.x+dx*.42-nx*w*.7,a.y+dy*.42-ny*w*.7,a.x-nx*w,a.y-ny*w);ctx.closePath();ctx.fill()}}ctx.restore()}}
+ const state=plasmaState(cpuPlasmaFrames,p,dt),rearFacing=Math.max(0,-dot(unit(sub(eye,p.pos)),b.f)),rearGlow=Math.min(1,Math.max(0,(rearFacing-.12)/.60));for(const [x,y,z,nozzle=.30] of mounts){const d=plasmaDimensions(p.ship,state,nozzle),a=project(transform([x,y,z-.045])),b=project(transform([x,y,z-.045-d.length]));if(!a||!b)continue;const r=Math.max(.65,d.radius*scale*focal/a.z*height/2),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),color=d.color.map(v=>Math.round(v*255)).join(',');ctx.save();ctx.globalCompositeOperation='lighter';const halo=r*(engines?1.8:2.7),glow=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,halo);glow.addColorStop(0,engines?'rgba(226,250,255,.62)':'rgba(226,250,255,.82)');glow.addColorStop(.38,'rgba('+color+',.32)');glow.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(a.x,a.y,halo,0,Math.PI*2);ctx.fill();if(rearGlow>0){const disk=r*.90,hot=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,disk);hot.addColorStop(0,'rgba(235,250,255,'+(.96*rearGlow)+')');hot.addColorStop(.38,'rgba(214,243,255,'+(.90*rearGlow)+')');hot.addColorStop(.70,'rgba('+color+','+(.55*rearGlow)+')');hot.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=hot;ctx.beginPath();ctx.arc(a.x,a.y,disk,0,Math.PI*2);ctx.fill();}if(len>.5){const nx=-dy/len,ny=dx/len,pulse=.94+.06*Math.sin(t*7.85);for(const core of [false,true]){const w=r*(core?.39:1.0)*pulse,g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,core?'rgba(234,252,255,.92)':'rgba('+color+',.35)');g.addColorStop(.34,core?'rgba('+color+',.67)':'rgba('+color+',.23)');g.addColorStop(1,'rgba(35,75,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a.x+nx*w,a.y+ny*w);ctx.quadraticCurveTo(a.x+dx*.42+nx*w*.7,a.y+dy*.42+ny*w*.7,b.x,b.y);ctx.quadraticCurveTo(a.x+dx*.42-nx*w*.7,a.y+dy*.42-ny*w*.7,a.x-nx*w,a.y-ny*w);ctx.closePath();ctx.fill()}}ctx.restore()}}
 function drawParticles(particles,map,mapTime){
   const visible=particles.map(p=>({p,center:project(p.pos)})).filter(({center})=>
    center&&center.x>-100&&center.x<width+100&&center.y>-100&&center.y<height+100);

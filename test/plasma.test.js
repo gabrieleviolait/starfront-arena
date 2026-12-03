@@ -24,3 +24,34 @@ test('mesh is finite, tapered and contains an inner core and outer envelope',()=
  for(let i=0;i<a.length;i+=9){assert.ok(a.slice(i,i+9).every(Number.isFinite));assert.ok(Math.abs(Math.hypot(...a.slice(i+3,i+6))-1)<1e-5);assert.ok(a[i+2]>=-1&&a[i+2]<=0);markers.add(a[i+6]);if(a[i+2]===0)base=Math.max(base,Math.hypot(a[i],a[i+1]));if(a[i+2]===-1)tip=Math.max(tip,Math.hypot(a[i],a[i+1]));}
  assert.equal(markers.size,2);assert.ok(tip<base*.02);assert.match(PLASMA_GLSL,/return vec4/);
 });
+
+test('ship exhaust diameter is wider without changing its length or boost response',()=>{
+ for(const [ship,profile] of Object.entries(PLASMA_PROFILES)){
+  for(const state of [{speed:0,boost:0},{speed:.5,boost:0},{speed:1,boost:1}]){
+   const d=plasmaDimensions(ship,state,.30),boost=state.boost*state.boost*(3-2*state.boost);
+   const previous=.30*profile.width*(.98+.16*state.speed+.48*boost);
+   assert.ok(Math.abs(d.radius/previous-1.35)<1e-10);
+   assert.ok(Math.abs(d.length-(.88+2.30*state.speed+6.80*boost)*profile.length)<1e-10);
+  }
+ }
+});
+test('rear glow adds a filled aft-facing cross-section while leaving missile geometry unchanged',()=>{
+ for(const [segments,sides] of [[12,20],[6,8]]){
+  const base=plasmaGeometry(segments,sides),ship=plasmaGeometry(segments,sides,true);
+  assert.deepEqual(ship.slice(0,base.length),base);
+  const cap=ship.slice(base.length);
+  assert.equal(cap.length,Math.max(16,sides)*27);
+  let radius=0,centers=0;
+  for(let i=0;i<cap.length;i+=9){
+   assert.ok(cap.slice(i,i+9).every(Number.isFinite));
+   assert.deepEqual(Array.from(cap.slice(i+3,i+9)),[0,0,-1,2,2,2]);
+   assert.ok(cap[i+2]<0&&cap[i+2]>-.05);
+   const r=Math.hypot(cap[i],cap[i+1]);
+   if(r===0)centers++;
+   radius=Math.max(radius,r);
+  }
+  assert.equal(centers,Math.max(16,sides));
+  assert.ok(Math.abs(radius-.90)<1e-6);
+ }
+ assert.match(PLASMA_GLSL,/smoothstep\(\.12,\.72,dot\(N,V\)\)/);
+});

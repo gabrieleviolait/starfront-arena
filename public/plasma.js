@@ -25,16 +25,24 @@ export function plasmaDimensions(ship,state,nozzle=.30){
  const profile=PLASMA_PROFILES[ship]||PLASMA_PROFILES.assault;
  const b=clamp(finite(state.boost),0,1),s=clamp(finite(state.speed),0,1.3),r=clamp(finite(nozzle,.30),.08,1.2);
  const boost=b*b*(3-2*b);
- return {radius:r*profile.width*(.98+.16*s+.48*boost),length:(.88+2.30*s+6.80*boost)*profile.length*Math.sqrt(r/.30),boost,speed:s,color:profile.color};
+ return {radius:r*profile.width*1.35*(.98+.16*s+.48*boost),length:(.88+2.30*s+6.80*boost)*profile.length*Math.sqrt(r/.30),boost,speed:s,color:profile.color};
 }
 // Axis is -Z. Concentric core and diffuse envelope share a single vertex buffer.
-export function plasmaGeometry(segments=12,sides=20){
+export function plasmaGeometry(segments=12,sides=20,rearGlow=false){
  const out=[];
  const radius=t=>Math.max(.006,(1-t)**.70*(.85+.22*Math.sin(Math.PI*t)));
  for(const core of [false,true]){
   const scale=core?.42:1.0,marker=core?1:.22;
   const p=(i,j)=>{const t=i/segments,a=j*2*Math.PI/sides,r=radius(t)*scale;return [r*Math.cos(a),r*Math.sin(a),-t,Math.cos(a),Math.sin(a),-.25,marker,marker,marker]};
   for(let i=0;i<segments;i++)for(let j=0;j<sides;j++){const a=p(i,j),b=p(i+1,j),c=p(i+1,j+1),d=p(i,j+1);for(const q of [a,b,c,a,c,d]){const n=Math.hypot(q[3],q[4],q[5]);out.push(...q.slice(0,3),q[3]/n,q[4]/n,q[5]/n,...q.slice(6));}}
+ }
+ // A soft luminous cross-section prevents the open cone from disappearing axially.
+ // Its normal points aft; the shader suppresses it from side and front views.
+ if(rearGlow){
+  const count=Math.max(16,sides),z=-.025,capRadius=.90;
+  const point=a=>[capRadius*Math.cos(a),capRadius*Math.sin(a),z,0,0,-1,2,2,2];
+  const center=[0,0,z,0,0,-1,2,2,2];
+  for(let j=0;j<count;j++)out.push(...center,...point((j+1)*Math.PI*2/count),...point(j*Math.PI*2/count));
  }
  return new Float32Array(out);
 }
@@ -45,6 +53,16 @@ vec4 plasmaSurface(vec3 p,float layer,vec3 tint,vec3 N,vec3 V){
  float boost=clamp(uPlasma.x,0.,1.);
  float cruise=clamp(uPlasma.y,0.,1.3);
  float phase=uPlasma.z;
+ if(layer>1.5){
+  float facing=smoothstep(.12,.72,dot(N,V));
+  float r=length(p.xy)/.90;
+  float hot=1.-smoothstep(.20,.68,r);
+  float halo=1.-smoothstep(.48,1.,r);
+  float flicker=.95+.05*sin(6.2831853*phase*1.7);
+  vec3 col=mix(tint,vec3(.92,.98,1.),hot);
+  float alpha=facing*halo*mix(.60,.96,hot)*flicker;
+  return vec4(clamp(col,0.,1.),clamp(alpha,0.,.98));
+ }
  float core=step(.5,layer);
  float pulse=.91+.09*sin(6.2831853*(t*2.7-phase*1.25));
  float shear=.91+.09*sin(6.2831853*(t*4.1-phase*1.75)+p.x*4.+p.y*2.);
