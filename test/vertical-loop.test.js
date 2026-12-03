@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SHIPS,TICK,makeWorld,spawn,drive,neutral,basis,dot,length,angleDelta,wrapAngle} from '../public/sim.js';
-import {chaseFrame} from '../public/render.js';
+import {chaseFrame,smoothChaseOffset} from '../public/render.js';
 import {blendSteering,smoothAxes} from '../public/flight-controls.js';
 
 test('all six classes complete vertical loops in both directions with continuous orientation',()=>{
@@ -69,5 +69,18 @@ test('camera axes stay finite and orthonormal throughout a loop, including clipp
    for(const axis of [c.forward,c.right,c.up])assert.ok(Math.abs(length(axis)-1)<1e-8);
    assert.ok(Math.abs(dot(c.forward,c.right))<1e-8&&Math.abs(dot(c.forward,c.up))<1e-8);
   }
+ }
+});
+
+test('relative chase offset stays stable during high-speed vertical translation and smooth turns',()=>{
+ for(const hz of [30,60,144]){
+  let offset=null;const dt=1/hz,desired=[0,-17,4];
+  for(let i=0;i<2*hz;i++){
+   const ship=[0,i*dt*197,0];offset=smoothChaseOffset(offset,desired,dt);
+   assert.deepEqual(offset,desired);
+   const eye=ship.map((v,k)=>v+offset[k]);assert.ok(length(eye.map((v,k)=>v-ship[k]-desired[k]))<1e-10);
+  }
+  const next=smoothChaseOffset(offset,[0,-10,12],dt);
+  assert.ok(length(next.map((v,k)=>v-offset[k]))<Math.hypot(7,8));
  }
 });

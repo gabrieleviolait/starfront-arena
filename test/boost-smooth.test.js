@@ -14,3 +14,17 @@ test('boost adds airflow while lowering the cruise hum',()=>{
  assert.equal(inactive.gain,0);
  assert.equal(inactive.windGain,0);
 });
+
+test('booster alone is equivalent to W plus booster, including vertical ascent',()=>{
+ for(const ship of Object.keys(SHIPS))for(const pitch of [0,Math.PI/2]){
+  const a=spawn(makeWorld(),'a','A',ship),b=spawn(makeWorld(),'b','B',ship);
+  for(const p of [a,b])Object.assign(p,{pos:[0,0,0],yaw:0,pitch,roll:0,vel:[0,0,0]});
+  for(let n=0;n<100;n++){
+   for(const p of [a,b])p.pos=[0,0,0];
+   drive(a,{...neutral(),boost:true},.05);drive(b,{...neutral(),boost:true,throttle:1},.05);
+   assert.deepEqual(a.vel,b.vel);
+  }
+  assert.ok(Math.abs(length(a.vel)-SHIPS[ship].boost)<.3);
+  drive(a,{...neutral(),throttle:-1,boost:true},.05);assert.equal(a.boosting,false);
+ }
+});
