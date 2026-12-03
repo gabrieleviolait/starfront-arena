@@ -55,3 +55,14 @@ test('rear glow adds a filled aft-facing cross-section while leaving missile geo
  }
  assert.match(PLASMA_GLSL,/smoothstep\(\.12,\.72,dot\(N,V\)\)/);
 });
+
+test('Raven has a wider flame on all nozzles without altering other class profiles',()=>{
+ assert.equal(PLASMA_PROFILES.assault.width,1.10);
+ assert.deepEqual(Object.fromEntries(Object.entries(PLASMA_PROFILES).filter(([ship])=>ship!=='assault').map(([ship,profile])=>[ship,profile.width])),{interceptor:.80,turtle:1.13,heavy:1.10,raptor:.93,sentinel:1.03,renegade:.93,falcon:.77});
+ for(const nozzle of [.71*.68,.37*.68,.65*.68,.34*.68]){
+  for(const state of [{speed:0,boost:0},{speed:.5,boost:0},{speed:1,boost:1}]){
+   const b=state.boost,previous=nozzle*.92*1.35*(.98+.16*state.speed+.48*b);
+   assert.ok(Math.abs(plasmaDimensions('assault',state,nozzle).radius/previous-1.10/.92)<1e-10);
+  }
+ }
+});
