@@ -295,7 +295,7 @@ export function createAudio(initialMap){
   nextLock=t+.27-.15*progress;
  }
  }
- function play(kind,level=1,launchCount=2){if(!audible())return;const t=ac.currentTime,limit={laser:.085,enemyLaser:.18,missile:.18,enemyMissile:.28,wall:.3,damage:.10,hit:.08,recharge:.7,shieldCharge:.7}[kind]||.12;if(t-(last.get(kind)??-10)<limit)return;last.set(kind,t);const v=Math.max(.08,Math.min(1,level)),o=(type,a,b,dur,amp,delay=0)=>osc(fx,type,a,b,dur,amp*v,t+delay),n=(dur,amp,a,b,delay=0,type)=>hiss(t+delay,dur,amp*v,a,b,type);
+ function play(kind,level=1,launchCount=2){if(!audible())return;const t=ac.currentTime,limit={laser:.085,enemyLaser:.18,missile:.18,enemyMissile:.28,wall:.3,damage:.10,damageHeavy:.14,shieldHit:.10,hit:.08,recharge:.7,shieldCharge:.7}[kind]||.12;if(t-(last.get(kind)??-10)<limit)return;last.set(kind,t);const v=Math.max(.08,Math.min(1,level)),o=(type,a,b,dur,amp,delay=0)=>osc(fx,type,a,b,dur,amp*v,t+delay),n=(dur,amp,a,b,delay=0,type)=>hiss(t+delay,dur,amp*v,a,b,type);
  switch(kind){
  case 'laser':case 'enemyLaser':o('sawtooth',1320,170,.13,.115);o('sine',710,95,.17,.13);break;
  case 'missile':case 'enemyMissile':{
@@ -312,8 +312,9 @@ export function createAudio(initialMap){
   break;
  }
  case 'hit':o('triangle',1050,600,.08,.11);o('sine',1650,1200,.08,.09,.045);break;
- case 'damage':n(.17,.18,3100,380);o('triangle',155,55,.20,.18);break;
- case 'shieldHit':o('sine',510,170,.21,.17);n(.12,.12,4500,900,0,'bandpass');break;
+ case 'damage':n(.17,.22,3100,380);o('triangle',155,55,.20,.23);o('sine',510,210,.085,.12);break;
+ case 'damageHeavy':n(.29,.27,2600,170);o('triangle',125,38,.30,.26);o('sine',430,130,.13,.12);break;
+ case 'shieldHit':o('sine',510,170,.21,.23);n(.12,.16,4500,900,0,'bandpass');o('triangle',240,100,.10,.10);break;
  case 'kill':n(.55,.18,1600,130);o('sine',104,42,.5,.18);[392,523,659].forEach((a,i)=>o('triangle',a,a,.16,.12,.13+i*.11));break;
  case 'death':n(1.05,.32,2100,70);o('sine',100,26,.95,.25);o('triangle',260,55,.65,.13);break;
  case 'wall':n(.24,.23,2300,260);o('triangle',125,42,.24,.20);break;
