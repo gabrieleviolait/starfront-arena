@@ -1,11 +1,11 @@
 // Original super-heavy hull, combining Titan keel and Sentinel-style shield plates.
-import {titanGeometry} from './titan-geometry.js?v=1';
+import {titanGeometry} from './titan-geometry.js?v=2';
 import {loft} from './fuselage.js';
 import {cannonSteel} from './ship-materials.js?v=11';
 import {TURTLE_SCALE,TURTLE_PLANFORM,TURTLE_DORSAL} from './turtle-spec.js?v=2';
 const armor=[.46,.51,.56],rim=[.65,.70,.74],dark=[.17,.23,.28],blue=[.12,.46,.68],emit=[-4,0,0];
 export function turtleGeometry(detail=true){
- const out=Array.from(titanGeometry(detail,false));
+ const out=Array.from(titanGeometry(detail,false,true));
  for(let i=0;i<out.length;i+=9){
   for(let k=0;k<3;k++)out[i+k]*=TURTLE_SCALE[k];
   const n=out.slice(i+3,i+6).map((v,k)=>v/TURTLE_SCALE[k]),l=Math.hypot(...n)||1;
@@ -25,7 +25,9 @@ export function turtleGeometry(detail=true){
   plate(side*5.55,.37,-1.91,1.35,.67,2.31,armor);
   plate(side*5.55,.92,-1.95,1.07,.23,1.90,rim);
   plate(side*6.45,.75,-1.80,.26,.18,1.14,blue);
-  loft(out,[[-5.48,.60,.59,.16],[-4.82,.85,.77,.16],[-3.72,.88,.74,.18],[-2.1,.71,.56,.22],[-1.3,.35,.30,.22]],dark,{x:side*5.45,sides,exponent:.63});
+  // Rounded exhaust shoulder: pull the solid nacelle cap ahead of the
+  // open nozzle, then flare smoothly into the side armour.
+  loft(out,[[-5.28,.45,.44,.16],[-5.13,.53,.52,.16],[-4.96,.68,.63,.16],[-4.72,.80,.72,.16],[-4.40,.86,.75,.17],[-3.72,.88,.74,.18],[-2.1,.71,.56,.22],[-1.3,.35,.30,.22]],dark,{x:side*5.45,sides:detail?16:10,exponent:.82});
   // Each dorsal turret is a single functional cannon (six barrels total).
   plate(side*1.59,1.77,-1.15,.42,.33,.96,dark);
   plate(side*1.59,2.02,-.88,.34,.19,.70,armor);

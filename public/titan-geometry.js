@@ -10,13 +10,13 @@ export const TITAN_BARRELS = [-1,1].flatMap(side=>[-.21,.21].flatMap(offset=>[
  [side*2.65+offset,-.46,3.8,4.14,.16,.14,cannonSteel(.65)],
  [side*2.65+offset,-.46,4.05,4.15,.095,.095,cannonSteel(.13),true]
 ]));
-export function titanGeometry(detail=true,engineNozzles=true){
+export function titanGeometry(detail=true,engineNozzles=true,turtleCut=false){
  const out=[];
  const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  function tri(a,b,c,col){const n=cross(sub(b,a),sub(c,a)),d=Math.hypot(...n);if(d<1e-8)return;for(const p of [a,b,c])out.push(...p,...n.map(x=>x/d),...col)}
  function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
  // Bevelled rectangular cross sections, front +Z, offset pods.
- function hull(x,y,sections,col){const ring=([z,w,h])=>[[-w*.65,-h], [w*.65,-h],[w,-h*.55],[w,h*.55],[w*.65,h],[-w*.65,h],[-w,h*.55],[-w,-h*.55]].map(p=>[p[0]+x,p[1]+y,z]);
+ function hull(x,y,sections,col,shape=p=>p){const ring=([z,w,h])=>[[-w*.65,-h], [w*.65,-h],[w,-h*.55],[w,h*.55],[w*.65,h],[-w*.65,h],[-w,h*.55],[-w,-h*.55]].map(p=>shape([p[0]+x,p[1]+y,z]));
  const rings=sections.map(ring);for(let i=0;i<rings.length-1;i++){const a=rings[i],b=rings[i+1];for(let j=0;j<8;j++){const k=(j+1)%8,shade=j===4?1.12:j===0?.73:.92;quad(a[j],a[k],b[k],b[j],col.map(v=>Math.min(1,v*shade)))}}
  for(let i=1;i<7;i++){tri(rings[0][0],rings[0][i+1],rings[0][i],col.map(v=>v*.8));const b=rings[rings.length-1];tri(b[0],b[i],b[i+1],col)}
  }
@@ -32,7 +32,20 @@ export function titanGeometry(detail=true,engineNozzles=true){
  const x=side*3.05;
  // Armoured outriggers: thick structural roots and thick engine housings, not thin wings.
  hull(side*1.95,-.10,[[-3.8,1.04,.45],[-2.85,1.52,.62],[1.35,1.58,.53],[2.35,.86,.27]],R);
- hull(x,.05,[[-4.98,1.06,.87],[-3.5,1.36,1.05],[-.1,1.39,.99],[1.75,1.08,.72],[2.95,.62,.45],[3.35,.39,.30]],M);
+ // Turtle only: a rounded scallop in the outboard aft shoulder opens
+ // the line of sight toward the smaller lateral afterburner.
+ const tail=turtleCut?[[-4.98,1.06,.87],[-4.74,1.109,.899],[-4.46,1.165,.933],[-4.18,1.222,.967],[-3.90,1.279,1.001]]:[[-4.98,1.06,.87]];
+ const cut=p=>{
+  if(!turtleCut)return p;
+  const [px,py,pz]=p,local=(px-x)*side;
+  if(local<=0||pz>=-3.5)return p;
+  const t=Math.max(0,Math.min(1,(-3.5-pz)/1.48));
+  // Ellipsoidal envelope with a smooth fade; keep upper/lower bevels.
+  const sphere=Math.sqrt(Math.max(0,1-(1-t)*(1-t)));
+  const outboard=Math.min(1,local/.95)**3,vertical=Math.max(.35,1-.55*Math.abs(py-.05));
+  return [px-side*.34*sphere*outboard*vertical,py,pz];
+ };
+ hull(x,.05,[...tail,[-3.5,1.36,1.05],[-.1,1.39,.99],[1.75,1.08,.72],[2.95,.62,.45],[3.35,.39,.30]],M,cut);
  hull(x,.65,[[-3.9,.89,.38],[-2.8,1.07,.59],[.5,1.00,.49],[1.65,.65,.28]],A);
  hull(side*4.55,-.03,[[-3.55,.73,.32],[-2.3,1.10,.42],[-.6,1.18,.39],[.8,.68,.26],[1.45,.29,.15]],R);
  block(side*4.63,.32,-1.55,.69,.15,.91,A);

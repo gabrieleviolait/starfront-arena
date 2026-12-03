@@ -70,7 +70,7 @@ test('class-specific engine shells have deep open throats and bounded mechanical
   }
  }
  const titan=nozzlePlumes(SHIP_NOZZLES.heavy.procedural,'heavy');
- for(let i=0;i<titan.length;i++)for(let j=0;j<4;j++)assert.ok(Math.abs(titan[i][j]-TITAN_MOUNTS[i][j])<1e-10);
+ for(let i=0;i<titan.length;i++)for(let j=0;j<4;j++)assert.ok(Math.abs(titan[i][j]-TITAN_MOUNTS[i][j]*(j===3&&Math.abs(TITAN_MOUNTS[i][0])<1.2?1.20:1))<1e-10);
  const sample=[[0,0,-4,.6,.8]];
  assert.ok(nozzleFaces(sample,16,true,'heavy').length>nozzleFaces(sample,16,true,'interceptor').length);
 });

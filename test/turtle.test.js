@@ -7,7 +7,8 @@ import {titanGeometry} from '../public/titan-geometry.js';
 import {TURTLE_RADIUS,TURTLE_MUZZLES,TURTLE_NOZZLES} from '../public/turtle-spec.js';
 import {SHIP_MATERIALS,COCKPIT_TINTS} from '../public/ship-materials.js';
 import {shipLamps} from '../public/ship-lights.js';
-import {SHIP_NOZZLES} from '../public/ship-engines.js';
+import {rearDorsalModules} from '../public/concept-hulls.js';
+import {SHIP_NOZZLES,nozzlePlumes} from '../public/ship-engines.js';
 import {shieldEnvelope} from '../public/shield-electric.js';
 import {radarValues} from '../public/ship-radar.js';
 import {mapFlightClear,MAPS} from '../public/maps.js';
@@ -52,6 +53,31 @@ test('super-heavy spawn is safe across all six maps and all twelve slots',()=>{
   for(let slot=0;slot<12;slot++){
    const p=spawn(w,'p'+slot,'P','turtle',false,'base',slot);
    assert.ok(mapFlightClear(map,p.pos,p.pos,TURTLE_RADIUS,w.time),map+' slot '+slot);
+  }
+ }
+});
+
+test('Turtle aft dorsal deck has mounted mechanical geometry within the existing envelope',()=>{
+ for(const detailed of [false,true]){
+  const mesh=turtleGeometry(detailed),m=rearDorsalModules(mesh,'turtle');
+  assert.ok(m.length>10000&&m.length%27===0&&m.length/27<2600);
+  assert.ok(m.every(Number.isFinite));
+  const points=[];for(let i=0;i<m.length;i+=9){points.push(m.slice(i,i+3));assert.ok(Math.abs(Math.hypot(...m.slice(i+3,i+6))-1)<1e-5);}
+  assert.ok(points.some(([x,y,z])=>Math.abs(x)<.7&&y>2&&z<-4.4));
+  for(const side of [-1,1])assert.ok(points.some(([x,y,z])=>Math.abs(x-side*4.12)<.6&&y>1.5&&z<-4.3));
+  assert.ok(points.every(p=>Math.hypot(...p)<=TURTLE_RADIUS+.01));
+ }
+});
+test('Turtle only enlarges both central nozzle diameters and keeps all six anchors',()=>{
+ for(const model of ['procedural','canvas']){
+  const nozzles=SHIP_NOZZLES.turtle[model],plumes=nozzlePlumes(nozzles,'turtle');
+  assert.equal(nozzles.length,6);
+  for(let i=0;i<6;i++){
+   const [x,y,z,r,d]=TURTLE_NOZZLES[i],factor=Math.abs(x)<1.5?1.20:1;
+   assert.deepEqual(nozzles[i].slice(0,3),[x,y,z]);
+   assert.equal(nozzles[i][4],d);
+   assert.ok(Math.abs(nozzles[i][3]-r*factor)<1e-10);
+   assert.ok(Math.abs(plumes[i][3]-r*factor*.68)<1e-10);
   }
  }
 });

@@ -197,9 +197,9 @@ export function conceptModules(data,type){
 // floating Y coordinate. All additions are behind the cockpit, above the hull,
 // and forward of the plasma mouths; no gameplay hardpoints change.
 export function rearDorsalModules(data,type){
- if(!['heavy','assault','falcon'].includes(type))return [];
- const s=surfaceSampler(data),out=[],heavy=type==='heavy',scout=type==='falcon';
- const paint=heavy?[.37,.43,.48]:scout?[.50,.55,.61]:[.40,.46,.51];
+ if(!['heavy','assault','falcon','turtle'].includes(type))return [];
+ const s=surfaceSampler(data),out=[],heavy=type==='heavy',scout=type==='falcon',turtle=type==='turtle';
+ const paint=turtle?[.30,.37,.42]:heavy?[.37,.43,.48]:scout?[.50,.55,.61]:[.40,.46,.51];
  const frame=[.53,.58,.62],carbon=[.09,.12,.15],rib=[.34,.40,.45];
  function mount(x,z,w,l,rise,color=paint){
   // Sample both the chamfered footprint and its centre. Shrink if the
@@ -248,7 +248,33 @@ export function rearDorsalModules(data,type){
   }
   stripe(out,x,y+.080,z+l*.48,w*.35,.016,carbon);
  }
- if(heavy){
+ if(turtle){
+  // Super-heavy aft deck: a stepped service spine on the existing armour.
+  const spine=mount(0,-4.95,.86,.64,.27);
+  if(spine){
+   const {x,y,z,w,l}=spine;
+   armor(out,x,y+.095,z,w*.65,.125,l*.78,frame);
+   hatch(x,y+.22,z+l*.33,w*.48,l*.25);
+   grille(x,y+.22,z-l*.36,w*.46,l*.32,5);
+  }
+  const apu=mount(0,-3.50,.52,.45,.28,joint);
+  if(apu){
+   armor(out,0,apu.y+.06,apu.z,apu.w*.75,.10,apu.l*.76,paint);
+   grille(0,apu.y+.16,apu.z,apu.w*.56,apu.l*.53,5);
+  }
+  for(const side of [-1,1]){
+   const bank=mount(side*1.04,-5.30,.30,.45,.13,joint);
+   if(bank)grille(bank.x,bank.y,bank.z,bank.w*.72,bank.l*.78,6);
+   // Main pod aft service casing; leave the existing forward cyan strip visible.
+   const pod=mount(side*4.12,-4.70,.57,.45,.19);
+   if(pod){
+    grille(pod.x,pod.y,pod.z-pod.l*.28,pod.w*.72,pod.l*.40,6);
+    hatch(pod.x,pod.y,pod.z+pod.l*.38,pod.w*.57,pod.l*.23);
+   }
+   const outer=mount(side*6.02,-3.65,.32,.38,.10,joint);
+   if(outer)grille(outer.x,outer.y,outer.z,outer.w*.68,outer.l*.70,4);
+  }
+ }else if(heavy){
   // A broad central service spine linking the aft keel to the dorsal deck.
   const spine=mount(0,-3.78,.65,.76,.27);
   if(spine){

@@ -6,17 +6,17 @@ import {createPlanetTextures,createCanvasPlanets} from './planet-textures.js?v=3
 import {PLANET_UNIFORMS,PLANET_GLSL,PLANET_SURFACE_GLSL,PLANET_VISUALS,planetAngle,planetLOD} from './planet-materials.js?v=3';
 import {asteroidGeometry,asteroidLOD,createAsteroidLODCache,createCanvasAsteroidCache} from './asteroid-geometry.js?v=3';
 import {spaceStarField,STAR_COUNT,STAR_LOW_COUNT} from './space-atmosphere.js';
-import {turtleGeometry} from './turtle-geometry.js?v=2';
-import {titanGeometry,TITAN_MOUNTS,TITAN_BARRELS} from './titan-geometry.js?v=1';
+import {turtleGeometry} from './turtle-geometry.js?v=3';
+import {titanGeometry,TITAN_MOUNTS,TITAN_BARRELS} from './titan-geometry.js?v=2';
 import {shipLamps,shipLedIntensity} from './ship-lights.js?v=5';
-import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=10';
+import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=11';
 import {SUN,CELESTIAL,stationPosition,SATELLITES,satellitePosition} from './space-scene.js?v=2';
 import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js?v=3';
 import {loadAsset} from './asset-loader.js';
 import {orbitFrame} from './hangar-orbit.js?v=11';
 import {cockpitGeometry} from './fuselage.js';
 import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=6';
-import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=4';
+import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=5';
 import {raptorGeometry} from './raptor-geometry.js?v=2';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=6';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
@@ -363,7 +363,7 @@ const rearEngines=Object.fromEntries(Object.entries(SHIP_NOZZLES).map(([ship,mod
 const plasmaMesh=mesh(plasmaGeometry(12,20,true)),viperPlasmaMesh=mesh(plasmaGeometry(6,8,true)),missilePlasmaMesh=mesh(plasmaGeometry()),plasmaFrames=new Map(),shieldFrames=new Map(),electricMesh=mesh([]);
 const ships=Object.fromEntries(Object.keys(SHIPS).map(ship=>{
  const vertices=shipVertices(ship);
- if(ship==='heavy')vertices.push(...rearDorsalModules(vertices,ship));
+ if(ship==='heavy'||ship==='turtle')vertices.push(...rearDorsalModules(vertices,ship));
  if(ship!=='raptor')for(const v of conceptModules(vertices,ship==='renegade'?'raptor':ship))vertices.push(v);
  if(ship!=='interceptor')for(const v of hullDetailVertices(vertices,ship))vertices.push(v);
  appendShipLamps(vertices,ship,'procedural');
@@ -1271,8 +1271,8 @@ function face(points,color,engine=false){
 }
 if(p.ship==='turtle'||p.ship==='assault'||p.ship==='falcon'||p.ship==='raptor'||p.ship==='heavy'){
  if(!cpuConcepts.has(p.ship)){
-  const base=p.ship==='turtle'?turtleGeometry(false):p.ship==='raptor'?raptorGeometry():p.ship==='heavy'?Array.from(titanGeometry(false,false)):conceptFighter(p.ship);
-  if(p.ship==='heavy')base.push(...rearDorsalModules(base,'heavy'));
+  const base=p.ship==='turtle'?Array.from(turtleGeometry(false)):p.ship==='raptor'?raptorGeometry():p.ship==='heavy'?Array.from(titanGeometry(false,false)):conceptFighter(p.ship);
+  if(p.ship==='heavy'||p.ship==='turtle')base.push(...rearDorsalModules(base,p.ship));
   cpuConcepts.set(p.ship,detailFaces(base));
  }
  for(const {points,color} of cpuConcepts.get(p.ship))face(points,color[0]<0?color:isGlassColor(...color)?'#17384e':'#'+color.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join(''));

@@ -1,16 +1,18 @@
 import {TURTLE_NOZZLES} from './turtle-spec.js?v=2';
 import {RAPTOR_NOZZLES} from './raptor-geometry.js?v=2';
-import {TITAN_MOUNTS} from './titan-geometry.js?v=1';
+import {TITAN_MOUNTS} from './titan-geometry.js?v=2';
 // Visual scale only. Flight physics use the unscaled simulation dimensions.
 export const shipVisualScale=ship=>ship==='sentinel'?1.15:1;
 
 // Each nozzle is [x, y, mouthZ, outerRadius, depth] in unscaled hull coordinates.
 const pair=(x,y,z,radius,depth)=>[[-x,y,z,radius,depth],[x,y,z,radius,depth]];
 
-const titanNozzles=TITAN_MOUNTS.map(([x,y,z,r])=>[x,y,z,r*1.15,.68]);
+// Enlarge only the inner pair; preserve nozzle positions and the other four/six mounts.
+const titanNozzles=TITAN_MOUNTS.map(([x,y,z,r])=>[x,y,z,r*1.15*(Math.abs(x)<1.2?1.20:1),.68]);
+const turtleNozzles=TURTLE_NOZZLES.map(([x,y,z,r,d])=>[x,y,z,r*(Math.abs(x)<1.5?1.20:1),d]);
 export const SHIP_NOZZLES={
  heavy:{procedural:titanNozzles,canvas:titanNozzles},
- turtle:{procedural:TURTLE_NOZZLES,canvas:TURTLE_NOZZLES},
+ turtle:{procedural:turtleNozzles,canvas:turtleNozzles},
  assault:{
   procedural:[[0,-.045,-4.23,.71,.83],...pair(1.35,-.035,-3.85,.37,.70)],
   canvas:[[0,-.035,-3.79,.65,.79],...pair(1.34,.025,-3.53,.34,.55)]
