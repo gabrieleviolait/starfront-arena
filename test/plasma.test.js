@@ -1,3 +1,4 @@
+import {SHIP_NOZZLES,nozzlePlumes} from '../public/ship-engines.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PLASMA_PROFILES,plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from '../public/plasma.js';
@@ -65,4 +66,12 @@ test('Raven has a wider flame on all nozzles without altering other class profil
    assert.ok(Math.abs(plasmaDimensions('assault',state,nozzle).radius/previous-1.10/.92)<1e-10);
   }
  }
+});
+
+test('Renegade and Sentinel exhaust coordinates and radii are unchanged across renderers',()=>{
+ const expected={
+  renegade:{asset:[[0,-.25,-4.23,.54],[-2.65,-.34,-3.86,.26],[2.65,-.34,-3.86,.26]],procedural:[[0,.01,-4.30,.56],[-1.35,-.03,-3.70,.30],[1.35,-.03,-3.70,.30]],canvas:[[0,-.03,-3.84,.49],[-1.35,.025,-3.52,.25],[1.35,.025,-3.52,.25]]},
+  sentinel:{asset:[[-.59,-.24,-3.65,.46],[.59,-.24,-3.65,.46]],procedural:[[-2.7145,.05,-4.90,.71],[2.7145,.05,-4.90,.71]],canvas:[[-1.35,.025,-3.53,.39],[1.35,.025,-3.53,.39]]}
+ };
+ for(const [ship,models] of Object.entries(expected))for(const [model,mounts] of Object.entries(models))assert.deepEqual(nozzlePlumes(SHIP_NOZZLES[ship][model],ship),mounts.map(([x,y,z,r])=>[x,y,z,r*.68]));
 });

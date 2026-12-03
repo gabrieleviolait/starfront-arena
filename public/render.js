@@ -8,19 +8,19 @@ import {asteroidGeometry,asteroidLOD,createAsteroidLODCache,createCanvasAsteroid
 import {spaceStarField,STAR_COUNT,STAR_LOW_COUNT} from './space-atmosphere.js';
 import {turtleGeometry} from './turtle-geometry.js?v=3';
 import {titanGeometry,TITAN_MOUNTS,TITAN_BARRELS} from './titan-geometry.js?v=2';
-import {shipLamps,shipLedIntensity} from './ship-lights.js?v=5';
-import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=11';
+import {shipLamps,shipLedIntensity} from './ship-lights.js?v=6';
+import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=12';
 import {SUN,CELESTIAL,stationPosition,SATELLITES,satellitePosition} from './space-scene.js?v=2';
 import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js?v=3';
 import {loadAsset} from './asset-loader.js';
 import {orbitFrame} from './hangar-orbit.js?v=11';
 import {cockpitGeometry} from './fuselage.js';
-import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=6';
-import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=5';
+import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=7';
+import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=6';
 import {raptorGeometry} from './raptor-geometry.js?v=2';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=6';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
-import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=11';
+import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=12';
 import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=4';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=4';
@@ -363,8 +363,8 @@ const rearEngines=Object.fromEntries(Object.entries(SHIP_NOZZLES).map(([ship,mod
 const plasmaMesh=mesh(plasmaGeometry(12,20,true)),viperPlasmaMesh=mesh(plasmaGeometry(6,8,true)),missilePlasmaMesh=mesh(plasmaGeometry()),plasmaFrames=new Map(),shieldFrames=new Map(),electricMesh=mesh([]);
 const ships=Object.fromEntries(Object.keys(SHIPS).map(ship=>{
  const vertices=shipVertices(ship);
- if(ship==='heavy'||ship==='turtle')vertices.push(...rearDorsalModules(vertices,ship));
- if(ship!=='raptor')for(const v of conceptModules(vertices,ship==='renegade'?'raptor':ship))vertices.push(v);
+ if(['heavy','turtle','renegade','sentinel'].includes(ship))vertices.push(...rearDorsalModules(vertices,ship));
+ if(ship!=='raptor')for(const v of conceptModules(vertices,ship))vertices.push(v);
  if(ship!=='interceptor')for(const v of hullDetailVertices(vertices,ship))vertices.push(v);
  appendShipLamps(vertices,ship,'procedural');
  return [ship,mesh(vertices)];
@@ -389,7 +389,8 @@ function loadSpecialShips(){if(!assetLoading){const viperLOD=Promise.allSettled(
   for(const side of [-1,1])appendSentinelShieldPod(vertices,side*2.1);
   appendFaces(vertices,cannonPairFaces(...SENTINEL_CANNONS));
  }
- for(const v of conceptModules(vertices,legacy?'raptor':type))vertices.push(v);
+ vertices.push(...rearDorsalModules(vertices,type));
+ for(const v of conceptModules(vertices,type))vertices.push(v);
  for(const v of hullDetailVertices(vertices,type))vertices.push(v);
  appendShipLamps(vertices,type,'asset');
  specialShips[type]={mesh:mesh(vertices),engine:data.engine};
@@ -1246,7 +1247,9 @@ function face(points,color,engine=false){
   const shade=(.12+.15*ash)*light;
   color=cssColor([shade,shade*.9,shade*.82]);
  }else if(Array.isArray(color)){
-  if(color[0]===-6){
+  if(color[0]===-7){
+    color=color[1]<.5?'#f01238':'#1abffa';
+   }else if(color[0]===-6){
    color='#ff2529';
   }else if(color[0]===-5){
    color='#d9dfe4';
@@ -1287,7 +1290,7 @@ const nose=[0,0,(p.ship==='interceptor'||p.ship==='falcon')?5:p.ship==='heavy'?3
 }
 if(source){
  const mounts=p.ship==='renegade'?raptorWeaponMounts(source):[];
- const modules=p.ship==='raptor'?[]:[...mounts,...conceptModules([...source,...mounts],p.ship==='renegade'?'raptor':p.ship)];
+ const modules=p.ship==='raptor'?[]:[...mounts,...rearDorsalModules(source,p.ship),...conceptModules([...source,...mounts],p.ship)];
  const details=hullDetailVertices([...source,...modules],p.ship,{underside:false,maxTriangles:1050});
  cpuHullDetails.set(p.ship,detailFaces([...modules,...details]));
  source=null;

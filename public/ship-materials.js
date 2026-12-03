@@ -8,8 +8,8 @@ export const SHIP_MATERIALS=Object.freeze({
  turtle:{hull:[.29,.37,.39],finish:[.48,.82,.78],accent:[.27,.73,.66],detail:1},
  heavy:{hull:[.35,.40,.45],finish:[.45,.78,.79],accent:[.62,.65,.38],detail:1},
  raptor:{hull:[.34,.345,.36],finish:[.235,.89,.95],accent:[.95,.055,.085],detail:1},
- sentinel:{hull:[.47,.53,.59],finish:[.35,.81,.88],accent:[.17,.54,.88],detail:1},
- renegade:{hull:[.30,.34,.40],finish:[.28,.83,.88],accent:[.80,.13,.20],detail:1},
+ sentinel:{hull:[.45,.52,.59],finish:[.32,.85,.91],accent:[.17,.54,.88],detail:1},
+ renegade:{hull:[.27,.30,.35],finish:[.36,.86,.90],accent:[.80,.13,.20],detail:1},
  falcon:{hull:[.63,.67,.70],finish:[.24,.86,.92],accent:[.76,.61,.27],detail:1}
 });
 // Negative red is reserved for fixed finishes and emissive details in the vertex colors.
@@ -60,6 +60,7 @@ vec3 cannonSurface(float shade,vec3 N,vec3 V){
  return vec3(shade*(.48+.42*light+.16*edge)+.24*spec*light);
 }
 vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
+ if(paint.r<-6.5)return paint.g<.5?vec3(.94,.07,.22):vec3(.10,.75,.98);
  if(paint.r<-5.5)return vec3(1.,.055,.075);
  if(paint.r<-4.5)return vec3(.80,.83,.86)*(.70+.30*max(N.y,0.));
  if(paint.r<-3.5)return min(vec3(1.),uAccent*.95+vec3(.13));

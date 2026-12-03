@@ -125,13 +125,22 @@ export function nozzleFaces(nozzles,sides=16,detailed=false,ship='assault'){
   }
   // Central afterburner: a segmented outer retaining collar, independent
   // of the hot aperture, with lighter narrow clamps on the Falcon.
-  if((ship==='assault'||ship==='falcon')&&Math.abs(x)<.01){
-   const n=ship==='assault'?8:6,w=Math.PI/n*.55;
+  if((ship==='assault'||ship==='falcon'||ship==='renegade')&&Math.abs(x)<.01){
+   const n=ship==='falcon'?6:8,w=Math.PI/n*.55;
    for(let j=0;j<n;j++){
     const a=j*2*Math.PI/n;
     radial(a-w,a+w,.94,1.015,.035,steel);
     strip(a-w,a+w,1.015,1.045,.035,.15,collar);
     strip(a-w,a+w,1.045,1.005,.15,.23,flange);
+   }
+  }
+  if(ship==='sentinel'){
+   // Compact segmented armour protecting the outer lip, leaving the bore open.
+   for(let j=0;j<8;j++){
+    const a=j*Math.PI/4,w=.13;
+    radial(a-w,a+w,.94,1.055,.035,steel);
+    strip(a-w,a+w,1.055,1.095,.035,.16,collar);
+    strip(a-w,a+w,1.095,1.035,.16,.24,flange);
    }
   }
   if(detailed){

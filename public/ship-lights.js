@@ -69,3 +69,6 @@ export function shipLedIntensity(t){
  const level = Math.min(1,Math.max(0,(Math.sin(phase*Math.PI*2)+.55)*1.25));
  return .05+.95*level*level*(3-2*level);
 }
+
+// Fixed emissive indicators, separate from navigation lights and shield logic.
+export const technicalLightPaint=ship=>ship==='renegade'?[-7,0,0]:[-7,1,0];

@@ -15,3 +15,5 @@ test('Total Black recolors hull while preserving glass, fixed details and indepe
  assert.doesNotMatch(renderer,/p.dead\|\|p.livery==='total-black'/);
  assert.doesNotMatch(renderer,/color=totalBlack\?/);
 });
+
+test('technical lights remain separate from selectable hull paint',()=>{assert.match(SHIP_SURFACE_GLSL,/paint.r<-6.5/);assert.match(SHIP_SURFACE_GLSL,/vec3\(\.94,\.07,\.22\):vec3\(\.10,\.75,\.98\)/);const renderer=readFileSync(new URL('../public/render.js',import.meta.url),'utf8');assert.match(renderer,/color\[0\]===-7/);});
