@@ -121,6 +121,17 @@ export function nozzleFaces(nozzles,sides=16,detailed=false,ship='assault'){
    radial(a-w*.73,a+w*.73,.66,.72,.10,burnt);
    radial(a-w*.73,a-w*.48,.66,.72,.098,seal);
   }
+  // Central afterburner: a segmented outer retaining collar, independent
+  // of the hot aperture, with lighter narrow clamps on the Falcon.
+  if((ship==='assault'||ship==='falcon')&&Math.abs(x)<.01){
+   const n=ship==='assault'?8:6,w=Math.PI/n*.55;
+   for(let j=0;j<n;j++){
+    const a=j*2*Math.PI/n;
+    radial(a-w,a+w,.94,1.015,.035,steel);
+    strip(a-w,a+w,1.015,1.045,.035,.15,collar);
+    strip(a-w,a+w,1.045,1.005,.15,.23,flange);
+   }
+  }
   if(detailed){
    // Inset fasteners on the annular rear face (never across the exhaust).
    for(let j=0;j<8;j++){

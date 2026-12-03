@@ -9,14 +9,14 @@ import {spaceStarField,STAR_COUNT,STAR_LOW_COUNT} from './space-atmosphere.js';
 import {turtleGeometry} from './turtle-geometry.js?v=2';
 import {titanGeometry,TITAN_MOUNTS,TITAN_BARRELS} from './titan-geometry.js?v=1';
 import {shipLamps,shipLedIntensity} from './ship-lights.js?v=5';
-import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=9';
+import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=10';
 import {SUN,CELESTIAL,stationPosition,SATELLITES,satellitePosition} from './space-scene.js?v=2';
 import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js?v=3';
 import {loadAsset} from './asset-loader.js';
 import {orbitFrame} from './hangar-orbit.js?v=11';
 import {cockpitGeometry} from './fuselage.js';
 import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=6';
-import {conceptFighter,conceptModules,raptorWeaponMounts} from './concept-hulls.js?v=3';
+import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=4';
 import {raptorGeometry} from './raptor-geometry.js?v=2';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=6';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
@@ -363,6 +363,7 @@ const rearEngines=Object.fromEntries(Object.entries(SHIP_NOZZLES).map(([ship,mod
 const plasmaMesh=mesh(plasmaGeometry(12,20,true)),viperPlasmaMesh=mesh(plasmaGeometry(6,8,true)),missilePlasmaMesh=mesh(plasmaGeometry()),plasmaFrames=new Map(),shieldFrames=new Map(),electricMesh=mesh([]);
 const ships=Object.fromEntries(Object.keys(SHIPS).map(ship=>{
  const vertices=shipVertices(ship);
+ if(ship==='heavy')vertices.push(...rearDorsalModules(vertices,ship));
  if(ship!=='raptor')for(const v of conceptModules(vertices,ship==='renegade'?'raptor':ship))vertices.push(v);
  if(ship!=='interceptor')for(const v of hullDetailVertices(vertices,ship))vertices.push(v);
  appendShipLamps(vertices,ship,'procedural');
@@ -1189,7 +1190,6 @@ const cpuLights=Object.fromEntries(Object.keys(SHIPS).map(ship=>[ship,shipLamps(
 const cpuCannons={
  sentinel:cannonPairFaces(...SENTINEL_CANNONS),
  interceptor:cannonPairFaces(...VIPER_CANNONS),
- heavy:TITAN_BARRELS.flatMap(cannonTubeFaces),
  turtle:[],
  assault:[-1,1].flatMap(side=>wingBarrels(side*2.28).flatMap(cannonTubeFaces)),
  raptor:[],
@@ -1269,14 +1269,13 @@ function face(points,color,engine=false){
  }
  faces.push({pr,z:pr.reduce((s,v)=>s+v.z,0)/pr.length,color});
 }
-if(p.ship==='turtle'||p.ship==='assault'||p.ship==='falcon'||p.ship==='raptor'){
- if(!cpuConcepts.has(p.ship))cpuConcepts.set(p.ship,detailFaces(p.ship==='turtle'?turtleGeometry(false):p.ship==='raptor'?raptorGeometry():conceptFighter(p.ship)));
+if(p.ship==='turtle'||p.ship==='assault'||p.ship==='falcon'||p.ship==='raptor'||p.ship==='heavy'){
+ if(!cpuConcepts.has(p.ship)){
+  const base=p.ship==='turtle'?turtleGeometry(false):p.ship==='raptor'?raptorGeometry():p.ship==='heavy'?Array.from(titanGeometry(false,false)):conceptFighter(p.ship);
+  if(p.ship==='heavy')base.push(...rearDorsalModules(base,'heavy'));
+  cpuConcepts.set(p.ship,detailFaces(base));
+ }
  for(const {points,color} of cpuConcepts.get(p.ship))face(points,color[0]<0?color:isGlassColor(...color)?'#17384e':'#'+color.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join(''));
-}else if(p.ship==='heavy'){
- const hullFaces=(x,y,rings,col)=>{const ring=([z,w,h])=>[[-w*.70,-h],[w*.70,-h],[w,h*.55],[w*.70,h],[-w*.70,h],[-w,h*.55]].map(q=>[x+q[0],y+q[1],z]);const pts=rings.map(ring);for(let i=0;i<pts.length-1;i++)for(let j=0;j<6;j++)face([pts[i][j],pts[i][(j+1)%6],pts[i+1][(j+1)%6],pts[i+1][j]],j===3?'#a2afb9':col);face(pts[0].slice().reverse(),'#344652');face(pts[pts.length-1],col)};
- hullFaces(0,0,[[-4.7,1.53,.76],[-3.2,1.82,1.04],[.25,1.85,1.05],[2.65,1.60,.87],[4.55,.70,.38]],'#697986');
- hullFaces(0,1.05,[[.25,.78,.26],[.85,.94,.46],[1.8,.85,.39],[2.65,.50,.23]],'#23566d');
- for(const side of [-1,1]){hullFaces(side*1.95,-.10,[[-3.8,1.04,.45],[-2.85,1.52,.62],[1.35,1.58,.53],[2.35,.86,.27]],'#4e626f');hullFaces(side*3.05,.05,[[-5.15,1.06,.87],[-3.5,1.36,1.05],[-.1,1.39,.99],[1.75,1.08,.72],[3.35,.39,.30]],'#657b8a');hullFaces(side*4.55,-.03,[[-3.55,.73,.32],[-2.3,1.10,.42],[-.6,1.18,.39],[1.45,.29,.15]],'#526471');hullFaces(side*2.65,-.50,[[1,.46,.34],[2.8,.39,.34],[4.14,.20,.16]],'#364954');face([[side*4.05,.39,-2.30],[side*5.48,.39,-2.30],[side*5.48,.39,-.9],[side*4.05,.39,-.9]],accent)}
 }else{
 const nose=[0,0,(p.ship==='interceptor'||p.ship==='falcon')?5:p.ship==='heavy'?3.6:4],a=[-1.0*k,0,-1.7],c=[1.0*k,0,-1.7],top=[0,p.ship==='heavy'?1.18:(p.ship==='interceptor'||p.ship==='falcon')?.6:.84,-1.15],bottom=[0,-.55,-1.7],rear=[0,0,-3.4];face([nose,a,top],'#71879b');face([nose,top,c],'#a2b3c2');face([nose,c,bottom],'#536675');face([nose,bottom,a],'#35495a');face([a,rear,top],'#465d71');face([top,rear,c],'#758da0');face([a,bottom,rear],'#283949');face([bottom,c,rear],'#435564');face([[0,.87,-.4],[-.45,.65,1.05],[0,.43,2.4],[.45,.65,1.05]],'#266580');for(const sign of [-1,1]){let x=sign*k;const wing=p.ship==='heavy'?[[x*.68,0,1.05],[x*3.0,0,.4],[x*3.28,-.18,-2.8],[x*.86,-.05,-2.8]]:(p.ship==='interceptor'||p.ship==='falcon')?[[x*.68,0,1.6],[x*2.35,-.12,-2.1],[x*3.25,-.18,-3.5],[x*.86,-.05,-2.8]]:[[x*.68,0,1.05],[x*3.1,-.12,-2.05],[x*3.35,-.18,-2.75],[x*.86,-.05,-2.45]];
  const falcon=p.ship==='falcon';

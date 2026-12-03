@@ -94,6 +94,7 @@ export function conceptFighter(type){
   for(let i=0;i<3;i++){const j=(i+1)%3;face(out,[left[i],left[j],right[j],right[i]],i===0?edge:joint);}
   face(out,[right[1],[right[1][0],right[1][1]-.12,right[1][2]-.04],right[2]],light);
  }
+ out.push(...rearDorsalModules(out,type));
  return out;
 }
 // Add mounted three-dimensional modules to the existing heavy or imported
@@ -188,6 +189,111 @@ export function conceptModules(data,type){
    const yy=top-.035,xx=x+side*w*.88;
    face(out,[[xx,yy-.06,z-l*.45],[xx,yy+.06,z-l*.45],[xx,yy+.06,z+l*.45],[xx,yy-.06,z+l*.45]],light,[side,0,0]);
   }else stripe(out,x,top+.133,z+l*.73,w*.54,.035);
+ }
+ return out;
+}
+
+// Dedicated rear service structures. Anchor to the actual mesh, not a guessed
+// floating Y coordinate. All additions are behind the cockpit, above the hull,
+// and forward of the plasma mouths; no gameplay hardpoints change.
+export function rearDorsalModules(data,type){
+ if(!['heavy','assault','falcon'].includes(type))return [];
+ const s=surfaceSampler(data),out=[],heavy=type==='heavy',scout=type==='falcon';
+ const paint=heavy?[.37,.43,.48]:scout?[.50,.55,.61]:[.40,.46,.51];
+ const frame=[.53,.58,.62],carbon=[.09,.12,.15],rib=[.34,.40,.45];
+ function mount(x,z,w,l,rise,color=paint){
+  // Sample both the chamfered footprint and its centre. Shrink if the
+  // surface falls away near a swept edge; bury the feet into the skin.
+  for(const scale of [1,.85,.7]){
+   const W=w*scale,L=l*scale,ys=[s.sample(x,z),s.sample(x-W*.65,z-L*.70),s.sample(x+W*.65,z-L*.70),s.sample(x-W*.65,z+L*.70),s.sample(x+W*.65,z+L*.70)];
+   if(ys.some(y=>y===null))continue;
+   const lo=Math.min(...ys)-.055,hi=Math.max(...ys)+rise;
+   if(hi-lo>1.0)continue;
+   armor(out,x,(lo+hi)/2,z,W,(hi-lo)/2,L,color);
+   return {x,z,w:W,l:L,y:hi};
+  }
+  return null;
+ }
+ // Small mechanical fasteners and ribs use inexpensive closed boxes.
+ function micro(x,y,z,w,h,l,color){
+  const p=(a,b,c)=>[x+a*w,y+b*h,z+c*l];
+  for(const [normal,points] of [
+   [[0,1,0],[p(-1,1,-1),p(-1,1,1),p(1,1,1),p(1,1,-1)]],
+   [[0,-1,0],[p(-1,-1,-1),p(1,-1,-1),p(1,-1,1),p(-1,-1,1)]],
+   [[1,0,0],[p(1,-1,-1),p(1,1,-1),p(1,1,1),p(1,-1,1)]],
+   [[-1,0,0],[p(-1,-1,-1),p(-1,-1,1),p(-1,1,1),p(-1,1,-1)]],
+   [[0,0,-1],[p(-1,-1,-1),p(-1,1,-1),p(1,1,-1),p(1,-1,-1)]],
+   [[0,0,1],[p(-1,-1,1),p(1,-1,1),p(1,1,1),p(-1,1,1)]]
+  ])face(out,points,color,normal);
+ }
+ function grille(x,y,z,w,l,count=5){
+  // Dark recessed tray enclosed by raised metal rails. The crossbars are
+  // actual bevelled solids, not painted lines on the hull.
+  armor(out,x,y+.012,z,w,.025,l,carbon);
+  const yy=y+.041;
+  for(const side of [-1,1]){
+   micro(x+side*w*.84,yy,z,w*.14,.028,l*.83,frame);
+   micro(x,yy,z+side*l*.83,w*.70,.028,l*.095,frame);
+  }
+  for(let i=0;i<count;i++){
+   const p=(i+.5)/count*1.40-.70;
+   micro(x,yy,z+p*l,w*.66,.025,l*.045,rib);
+  }
+ }
+ function hatch(x,y,z,w,l){
+  armor(out,x,y+.023,z,w,.035,l,joint);
+  armor(out,x,y+.055,z,w*.82,.023,l*.82,paint);
+  for(const side of [-1,1])for(const end of [-1,1]){
+   micro(x+side*w*.66,y+.080,z+end*l*.59,.026,.014,.028,edge);
+  }
+  stripe(out,x,y+.080,z+l*.48,w*.35,.016,carbon);
+ }
+ if(heavy){
+  // A broad central service spine linking the aft keel to the dorsal deck.
+  const spine=mount(0,-3.78,.65,.76,.27);
+  if(spine){
+   const {x,y,z,w,l}=spine;
+   armor(out,x,y+.075,z,w*.57,.105,l*.73,frame);
+   hatch(x,y+.180,z+l*.20,w*.38,l*.28);
+   grille(x,y+.180,z-l*.40,w*.40,l*.28,4);
+  }
+  // Avionics/APU hump forward of the spine, between the existing weapon pods.
+  const apu=mount(0,-2.70,.43,.37,.31,joint);
+  if(apu){
+   armor(out,0,apu.y+.07,apu.z,apu.w*.75,.10,apu.l*.73,paint);
+   grille(0,apu.y+.17,apu.z,apu.w*.52,apu.l*.52,4);
+  }
+  for(const side of [-1,1]){
+   // Independent cooling banks on the rear keel shoulders.
+   const bank=mount(side*.94,-4.04,.24,.46,.10,joint);
+   if(bank)grille(bank.x,bank.y,bank.z,bank.w*.72,bank.l*.73,6);
+   // Reinforced fairing and maintenance hatch on each main engine pod.
+   const pod=mount(side*3.05,-4.33,.55,.48,.20);
+   if(pod){
+    grille(pod.x,pod.y,pod.z-pod.l*.28,pod.w*.72,pod.l*.40,5);
+    hatch(pod.x,pod.y,pod.z+pod.l*.38,pod.w*.57,pod.l*.23);
+   }
+  }
+ }else{
+  const spine=mount(0,scout?-3.12:-3.06,scout?.25:.37,scout?.59:.70,scout?.11:.20);
+  if(spine){
+   const {x,y,z,w,l}=spine;
+   armor(out,x,y+.035,z,w*.57,scout?.045:.075,l*.76,frame);
+   // Twin narrow thermal ducts on Raven; cleaner compact vents on Falcon.
+   for(const side of [-1,1]){
+    grille(x+side*w*.58,y,z-l*.15,w*.30,l*.48,scout?3:5);
+   }
+   hatch(x,y+(scout?.08:.11),z+l*.44,w*.38,l*.18);
+  }
+  for(const side of [-1,1]){
+   // Low swept fairings join the central afterburner to the two nacelles.
+   const f=mount(side*(scout?.57:.76),-3.10,scout?.12:.17,scout?.43:.52,scout?.075:.13,joint);
+   if(f){
+    armor(out,f.x,f.y+.020,f.z,f.w*.70,.040,f.l*.76,paint);
+    if(!scout)grille(f.x,f.y+.060,f.z,f.w*.56,f.l*.46,3);
+    else stripe(out,f.x,f.y+.061,f.z,f.w*.42,f.l*.25,carbon);
+   }
+  }
  }
  return out;
 }

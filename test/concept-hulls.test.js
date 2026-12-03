@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {conceptFighter,conceptModules,raptorWeaponMounts} from '../public/concept-hulls.js';
+import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from '../public/concept-hulls.js';
 import {titanGeometry} from '../public/titan-geometry.js';
 import {isGlassColor} from '../public/cockpit.js';
 import {hullDetailVertices} from '../public/hull-detail.js';
@@ -56,5 +56,28 @@ test('Raptor has finite structural cannon mounts on both sides of imported hull'
    if(Math.abs(mounts[i]-side*1.72)<.36&&mounts[i+2]>1.25)front=true;
   }
   assert.ok(root&&front);
+ }
+});
+
+test('Titan dorsal service spine, aft cooling banks and pod fairings have real bounded geometry',()=>{
+ const base=titanGeometry(false,false),copy=Array.from(base),m=rearDorsalModules(base,'heavy');
+ assert.ok(m.length>10000&&m.length%27===0&&m.length/27<2500);
+ assert.deepEqual(Array.from(base),copy);
+ const points=[];for(let i=0;i<m.length;i+=9){points.push(m.slice(i,i+3));assert.ok(m.slice(i,i+9).every(Number.isFinite));assert.ok(Math.abs(Math.hypot(...m.slice(i+3,i+6))-1)<1e-5);}
+ assert.ok(points.some(([x,y,z])=>Math.abs(x)<.45&&y>1&&z<-3.3));
+ for(const side of [-1,1]){
+  assert.ok(points.some(([x,y,z])=>Math.abs(x-side*3.05)<.5&&y>.9&&z<-3.9));
+  assert.ok(points.some(([x,y,z])=>Math.abs(x-side*.94)<.3&&y>.7&&z<-3.7));
+ }
+ assert.ok(points.every(([x,y,z])=>Math.abs(x)<3.7&&y>0&&z>-5&&z<-2.2));
+ assert.deepEqual(rearDorsalModules(base,'sentinel'),[]);
+});
+test('Raven and Falcon aft fairings retain their separate silhouettes',()=>{
+ for(const type of ['assault','falcon']){
+  const v=conceptFighter(type);
+  const xLimit=type==='assault'?.25:.17;
+  const minHeight=type==='assault'?.8:.6;
+  let spine=false;for(let i=0;i<v.length;i+=9)if(Math.abs(v[i])<xLimit&&v[i+1]>minHeight&&v[i+2]<-2.8&&v[i+2]>-3.8)spine=true;
+  assert.ok(spine,type);
  }
 });
