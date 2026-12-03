@@ -1,9 +1,9 @@
 import {CONTACT_COLORS,contactState} from './contact-colors.js?v=11';
-import {SPACE_RADIUS,CARRIER_BOUNDS,VOLUMES,PASSAGES} from './maps.js?v=3';
+import {SPACE_RADIUS,CARRIER_BOUNDS,VOLUMES,PASSAGES} from './maps.js?v=4';
 import {DOME_ROOM} from './carrier-dome.js';
 import {CITY_EXTENT,CITY_BUILDINGS,CITY_BRIDGES} from './city-map.js';
 import {ARCTIC_EXTENT,FJORD_BRIDGE,ICE_TUNNELS,ICE_FLOES,arcticCoast,floePosition} from './arctic-map.js?v=2';
-import {JUNGLE_EXTENT,JUNGLE_LANDMARKS,jungleRiver} from './jungle-map.js';
+import {JUNGLE_EXTENT,JUNGLE_LANDMARKS,jungleRiver} from './jungle-map.js?v=2';
 import {SPACE_OBSTACLES} from './space-obstacles.js';
 // North-up map: +X east, -Z north. Altitude is shown separately.
 const carrierExtent=Math.max(CARRIER_BOUNDS.max[0]-CARRIER_BOUNDS.min[0],CARRIER_BOUNDS.max[2]-CARRIER_BOUNDS.min[2])/2;

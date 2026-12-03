@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {JUNGLE_FLOOR,TEMPLE_Z,jungleClear} from '../public/jungle-map.js';
+import {JUNGLE_FLOOR,TEMPLE_Z,JUNGLE_STONE,JUNGLE_LANDMARKS,jungleClear} from '../public/jungle-map.js';
 import {MAPS,altitudeLimits,mapCamera,mapFlightClear,mapSpawn,mapWallHit,moveOnMap} from '../public/maps.js';
 import {SHIPS,makeWorld,spawn,step,snapshot,findLock,ATTACK_RANGES} from '../public/sim.js';
 
@@ -49,4 +49,24 @@ test('jungle geometry blocks movement, weapons and camera at the same walls',()=
  step(world,.1);
  assert.equal(world.shots.length,0);
  assert.equal(snapshot(world).map,'jungle');
+});
+
+test('the small jungle shrine has four wider solid terraces supporting every column',()=>{
+ const x=-455,z=85;
+ for(let i=0;i<4;i++){
+  const w=104-i*10,d=79-i*10,y=JUNGLE_FLOOR+i*14;
+  assert.ok(JUNGLE_STONE.some(s=>s.style==='stone'&&s.min[0]===x-w&&s.max[0]===x+w&&s.min[2]===z-d&&s.max[2]===z+d&&s.min[1]===y&&s.max[1]===y+11));
+  assert.ok(JUNGLE_STONE.some(s=>s.style==='trim'&&s.min[0]===x-w-2&&s.max[0]===x+w+2&&s.min[2]===z-d-2&&s.max[2]===z+d+2&&s.min[1]===y+11&&s.max[1]===y+14));
+ }
+ const columns=JUNGLE_STONE.filter(s=>s.style==='carving'&&s.min[1]===-20&&s.max[1]===32&&s.min[2]===49&&s.max[2]===63);
+ assert.equal(columns.length,4);
+ const top=JUNGLE_STONE.find(s=>s.style==='trim'&&s.min[0]===x-76&&s.max[0]===x+76&&s.max[1]===-20&&s.min[2]===z-51);
+ assert.ok(top);
+ for(const c of columns){
+  for(const k of [0,2]){assert.ok(c.min[k]-top.min[k]>=8);assert.ok(top.max[k]-c.max[k]>=8);}
+  for(const px of [c.min[0]+.1,c.max[0]-.1])for(const pz of [c.min[2]+.1,c.max[2]-.1])assert.equal(jungleClear([px,-21,pz]),false);
+ }
+ assert.equal(jungleClear([x-70,-25,56]),false);
+ assert.ok(mapWallHit('jungle',[x-80,-25,56],[x-70,-25,56])<1);
+ assert.deepEqual(JUNGLE_LANDMARKS.find(l=>l.x===x),{x,z,w:212,d:162});
 });

@@ -1,4 +1,4 @@
-import {JUNGLE_FLOOR,JUNGLE_STONE,JUNGLE_WOOD,JUNGLE_CROWNS,TEMPLE_Z,jungleRandom,jungleRiver} from './jungle-map.js';
+import {JUNGLE_FLOOR,JUNGLE_STONE,JUNGLE_WOOD,JUNGLE_CROWNS,TEMPLE_Z,jungleRandom,jungleRiver} from './jungle-map.js?v=2';
 import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=3';
 import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,ridgeProfile,groundDetailAllowed,templeTorches,smoothTimberNormal} from './jungle-detail.js?v=2';
 

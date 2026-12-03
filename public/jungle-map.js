@@ -7,7 +7,7 @@ export const JUNGLE_STONE = [];
 export const JUNGLE_WOOD = [];
 export const JUNGLE_CROWNS = [];
 export const JUNGLE_LANDMARKS = [
- {x:0,z:TEMPLE_Z,w:344,d:320},{x:-455,z:85,w:156,d:134},
+ {x:0,z:TEMPLE_Z,w:344,d:320},{x:-455,z:85,w:212,d:162},
  {x:310,z:268,w:312,d:48},{x:310,z:-512,w:258,d:38},
 ];
 export function jungleRiver(z){
@@ -111,7 +111,8 @@ bridge(310,268,312,48,19);
 bridge(310,-512,258,38,-1);
 
 for(let i=0;i<4;i++){
- const x=-455,z=85,w=78-i*11,d=67-i*10,y=JUNGLE_FLOOR+i*14;
+ // Widen the small shrine terraces so every outer column is supported by stone.
+ const x=-455,z=85,w=104-i*10,d=79-i*10,y=JUNGLE_FLOOR+i*14;
  stone(x-w,x+w,y,y+11,z-d,z+d);
  stone(x-w-2,x+w+2,y+11,y+14,z-d-2,z+d+2,'trim');
 }
