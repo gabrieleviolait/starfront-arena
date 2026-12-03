@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {hullDetailVertices,DETAILED_SHIPS,detailFaces,faceSource} from '../public/hull-detail.js';
-import {titanGeometry} from '../public/titan-geometry.js';
+import {titanGeometry,TITAN_MOUNTS} from '../public/titan-geometry.js';
 import {SHIP_MATERIALS} from '../public/ship-materials.js';
-import {nozzleFaces,SHIP_NOZZLES} from '../public/ship-engines.js';
+import {nozzleFaces,nozzlePlumes,SHIP_NOZZLES} from '../public/ship-engines.js';
 
 function slab(){
  const a=[];
@@ -43,4 +43,34 @@ test('nozzle fasteners keep original geometry and plume attachment points',()=>{
   assert.equal(refined.length,base.length+16*spec.length);
   assert.ok(refined.every(f=>f.points.flat().every(Number.isFinite)));
  }
+});
+
+test('class-specific engine shells have deep open throats and bounded mechanical detail',()=>{
+ for(const [ship,models] of Object.entries(SHIP_NOZZLES)){
+  for(const [model,nozzles] of Object.entries(models)){
+   for(const spec of nozzles){
+    const [x,y,z,r,d]=spec,faces=nozzleFaces([spec],16,true,ship);
+    assert.ok(faces.length>100&&faces.length<520,ship+' '+model+' '+faces.length);
+    assert.deepEqual(faces,nozzleFaces([spec],16,true,ship));
+    for(const {points,color} of faces){
+     assert.ok(color.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+     for(const p of points){
+      assert.ok(p.every(Number.isFinite));
+      assert.ok(Math.hypot(p[0]-x,p[1]-y)<=r*1.23+1e-8);
+      assert.ok(p[2]>=z-.019*d-1e-8&&p[2]<=z+d+1e-8);
+      if(p[2]<=z+.10*d)assert.ok(Math.hypot(p[0]-x,p[1]-y)>=r*.65-1e-8);
+     }
+    }
+    const cap=faces.find(f=>f.points.length>=8&&f.points.every(p=>Math.abs(p[2]-z-.58*d)<1e-8));
+    assert.ok(cap,'recessed chamber '+ship+' '+model);
+    const plume=nozzlePlumes([spec],ship)[0];
+    assert.deepEqual(plume.slice(0,3),[x,y,z]);
+    if(ship!=='heavy')assert.equal(plume[3],r*.68);
+   }
+  }
+ }
+ const titan=nozzlePlumes(SHIP_NOZZLES.heavy.procedural,'heavy');
+ for(let i=0;i<titan.length;i++)for(let j=0;j<4;j++)assert.ok(Math.abs(titan[i][j]-TITAN_MOUNTS[i][j])<1e-10);
+ const sample=[[0,0,-4,.6,.8]];
+ assert.ok(nozzleFaces(sample,16,true,'heavy').length>nozzleFaces(sample,16,true,'interceptor').length);
 });

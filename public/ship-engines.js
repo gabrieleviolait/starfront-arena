@@ -1,12 +1,15 @@
 import {TURTLE_NOZZLES} from './turtle-spec.js?v=2';
 import {RAPTOR_NOZZLES} from './raptor-geometry.js?v=2';
+import {TITAN_MOUNTS} from './titan-geometry.js?v=1';
 // Visual scale only. Flight physics use the unscaled simulation dimensions.
 export const shipVisualScale=ship=>ship==='sentinel'?1.15:1;
 
 // Each nozzle is [x, y, mouthZ, outerRadius, depth] in unscaled hull coordinates.
 const pair=(x,y,z,radius,depth)=>[[-x,y,z,radius,depth],[x,y,z,radius,depth]];
 
+const titanNozzles=TITAN_MOUNTS.map(([x,y,z,r])=>[x,y,z,r*1.15,.68]);
 export const SHIP_NOZZLES={
+ heavy:{procedural:titanNozzles,canvas:titanNozzles},
  turtle:{procedural:TURTLE_NOZZLES,canvas:TURTLE_NOZZLES},
  assault:{
   procedural:[[0,-.045,-4.23,.71,.83],...pair(1.35,-.035,-3.85,.37,.70)],
@@ -39,45 +42,91 @@ export const SHIP_NOZZLES={
  }
 };
 
-export function nozzlePlumes(nozzles){
- return nozzles.map(([x,y,z,radius])=>[x,y,z,radius*.68]);
+export function nozzlePlumes(nozzles,ship){
+ return nozzles.map(([x,y,z,radius])=>[x,y,z,ship==='heavy'?radius/1.15:radius*.68]);
 }
 
-const housing=[.28,.32,.36],steel=[.53,.56,.60],flange=[.70,.73,.77];
-const seal=[.105,.12,.14],liner=[.43,.31,.23],throat=[.085,.15,.20],chamber=[.055,.066,.08];
-// Z is measured forward from the mouth, so the profile folds back into the nozzle.
+// Layered thermal alloy, carbon seals, ceramic liner and heat-discoloured metal.
+const housing=[.23,.27,.31],steel=[.48,.53,.58],flange=[.64,.69,.74];
+const seal=[.075,.085,.10],liner=[.28,.25,.22],throat=[.065,.105,.14],chamber=[.025,.035,.045];
+const collar=[.34,.40,.45],burnt=[.30,.26,.23],rib=[.42,.47,.51],recess=[.045,.055,.065];
+const ENGINE_STYLES=Object.freeze({
+ interceptor:{armour:.035,panels:4,case:[.25,.32,.38]},
+ falcon:{armour:.055,panels:4,case:[.29,.35,.40]},
+ assault:{armour:.075,panels:6,case:[.30,.36,.38]},
+ raptor:{armour:.10,panels:6,case:[.20,.23,.27]},
+ renegade:{armour:.10,panels:6,case:[.20,.23,.27]},
+ sentinel:{armour:.12,panels:8,case:[.23,.34,.43]},
+ heavy:{armour:.14,panels:8,case:[.27,.31,.35]},
+ turtle:{armour:.16,panels:8,case:[.28,.30,.32]}
+});
+// Z points forward from the mouth. The surface turns into the recessed throat.
+// Keep the original mouth coordinates and open aperture: plasma is independent.
 const PROFILE=[
- [1,.75,housing],[.70,.92,housing],[.64,1,steel],[.50,1,steel],
- [.46,.91,seal],[.33,.91,housing],[.21,1,steel],[.045,1,steel],
- [0,.94,flange],[0,.76,flange],[.08,.72,liner],[.32,.56,liner],
- [.37,.53,throat],[.44,.50,chamber]
+ [1,.75,housing],[.79,.83,housing],[.71,.96,collar],[.65,1,steel],
+ [.57,1,steel],[.54,.91,seal],[.46,.91,housing],[.43,.97,collar],
+ [.35,.97,collar],[.30,.90,seal],[.22,.90,housing],[.16,1,steel],
+ [.065,1,steel],[.025,.98,flange],[0,.94,flange],[0,.78,collar],
+ [.035,.75,burnt],[.095,.73,liner],[.18,.69,liner],[.24,.65,burnt],
+ [.28,.65,seal],[.31,.59,throat],[.44,.55,throat],[.58,.51,chamber]
 ];
 
-export function nozzleFaces(nozzles,sides=16,detailed=false){
- const faces=[];
+export function nozzleFaces(nozzles,sides=16,detailed=false,ship='assault'){
+ const faces=[],style=ENGINE_STYLES[ship]||ENGINE_STYLES.assault;
  for(const [x,y,z,radius,depth] of nozzles){
   const segments=radius<.25?Math.min(sides,8):sides;
   const angles=Array.from({length:segments},(_,i)=>i*Math.PI*2/segments);
-  const rings=PROFILE.map(([offset,width])=>angles.map(a=>[
-   x+Math.cos(a)*radius*width,y+Math.sin(a)*radius*width,z+offset*depth
-  ]));
+  const point=(a,r,zz)=>[x+Math.cos(a)*radius*r,y+Math.sin(a)*radius*r,z+zz*depth];
+  const add=(points,color)=>faces.push({points,color});
+  // Angular armour varies by class, but tapers to the unchanged circular mouth.
+  const rings=PROFILE.map(([offset,width],i)=>angles.map(a=>{
+   const armour=i<12?style.armour*Math.sin(Math.PI*offset)*(.5+.5*Math.cos(a*4)):0;
+   return point(a,width+armour,offset);
+  }));
   for(let i=1;i<rings.length;i++){
-   const a=rings[i-1],b=rings[i],color=PROFILE[i][2];
+   const a=rings[i-1],b=rings[i],material=PROFILE[i][2];
+   const color=material===housing?style.case:material;
    for(let j=0;j<segments;j++){
     const next=(j+1)%segments;
-    // Alternating metal segments give the casing seams and the liner visible tiles.
-    const shade=(color===steel||color===liner)&&j%2===0?.73:1;
-    faces.push({points:[a[j],b[j],b[next],a[next]],color:color.map(v=>v*shade)});
+    const shade=material===steel||material===liner||material===burnt?(j%2===0?.78:1):1;
+    add([a[j],b[j],b[next],a[next]],color.map(v=>v*shade));
    }
   }
-  faces.push({points:[...rings.at(-1)].reverse(),color:chamber});
+  add([...rings.at(-1)].reverse(),chamber);
+  // Individual external actuator / heat-sink cassettes: recessed dark plates,
+  // raised metallic end flanges and three slots, all behind the nozzle mouth.
+  const strip=(a,b,r0,r1,back,front,color)=>{
+   const A=point(a,r0,back),B=point(b,r0,back),C=point(b,r1,front),D=point(a,r1,front);
+   add([A,B,C,D],color);
+  };
+  const radial=(a,b,inner,outer,zz,color)=>add([
+   point(a,inner,zz),point(a,outer,zz),point(b,outer,zz),point(b,inner,zz)
+  ].reverse(),color);
+  const count=radius<.25?4:style.panels;
+  for(let j=0;j<count;j++){
+   const a=j*2*Math.PI/count,w=Math.PI/count*.53;
+   const rr=1.05+style.armour;
+   // Faceted boxes around the outer collar, with real raised side walls.
+   const back=.20,front=.48;
+   strip(a-w,a+w,rr,rr,back,front,recess);
+   strip(a-w,a+w,1.005,rr,.15,back,rib);
+   strip(a-w,a+w,rr,1.005,front,.54,style.case);
+   add([point(a-w,1.005,.15),point(a-w,rr,back),point(a-w,rr,front),point(a-w,1.005,.54)],style.case);
+   add([point(a+w,1.005,.54),point(a+w,rr,front),point(a+w,rr,back),point(a+w,1.005,.15)],style.case);
+   for(let k=0;k<3;k++){
+    const at=.235+k*.072;
+    strip(a-w*.83,a+w*.83,rr+.009,rr+.009,at,at+.025,k===0?steel:rib);
+   }
+   // Ceramic liner petals with shaded joints, outside the hot central bore.
+   radial(a-w*.73,a+w*.73,.66,.72,.10,burnt);
+   radial(a-w*.73,a-w*.48,.66,.72,.098,seal);
+  }
   if(detailed){
-   // Recessed mouth fasteners and dark expansion joints within the existing rim.
-   const point=(a,r,zz)=>[x+Math.cos(a)*radius*r,y+Math.sin(a)*radius*r,zz];
+   // Inset fasteners on the annular rear face (never across the exhaust).
    for(let j=0;j<8;j++){
-    const a=j*Math.PI/4,w=.068,zz=z-.009;
-    faces.push({points:[point(a-w,.78,zz),point(a-w,.91,zz),point(a+w,.91,zz),point(a+w,.78,zz)].reverse(),color:[.20,.23,.26]});
-    faces.push({points:[point(a-w*.55,.80,zz-.004),point(a-w*.55,.89,zz-.004),point(a+w*.55,.89,zz-.004),point(a+w*.55,.80,zz-.004)].reverse(),color:flange});
+    const a=j*Math.PI/4,w=.068;
+    radial(a-w,a+w,.80,.91,-.012,seal);
+    radial(a-w*.55,a+w*.55,.82,.89,-.018,flange);
    }
   }
  }
