@@ -1,4 +1,4 @@
-import {skyVert,sceneVert} from './jungle-light.js';
+import {skyVert,sceneVert} from './jungle-light.js?v=4';
 export {skyVert,sceneVert};
 const noiseSource=`
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -44,14 +44,14 @@ void main(){
   float macro=noise(p.xz*.0047),mid=noise(p.xz*.038),drift=noise(p.xz*.009);
   float dune=sin(dot(p.xz,vec2(.017,.009))+drift*5.);
   float phase=dot(p.xz,vec2(.32,.13))+drift*13.+mid*2.;
-  float ripple=sin(phase)+.28*sin(phase*2.);
+  float ripple=sin(phase)+.24*sin(phase*2.+mid*2.);
   float grains=uLow?fine:noise(p.xz*1.4);
   vec3 sand=mix(vec3(.91,.81,.63),vec3(.72,.60,.42),macro);
   sand=mix(sand,vec3(.66,.56,.40),mid*.35);
   sand+=vec3(.035,.031,.023)*dune+vec3(.037,.029,.016)*ripple*close;
   sand+=(.045*(fine-.5)+.025*(grains-.5))*close;
   // Small-scale wind ripple normal: bright crests and shaded lee sides.
-  float relief=cos(phase)*.115*close;
+  float relief=(cos(phase)+.25*cos(phase*2.+mid*2.))*.13*close;
   vec3 sandNormal=normalize(n+vec3(relief,0.,relief*.40));
   light=.40+.66*max(dot(sandNormal,sun),0.)+.09*max(n.y,0.);
   if(material>7.5)sand*=.90+.14*broad;
@@ -64,7 +64,9 @@ void main(){
   sand=mix(sand,vec3(.48,.44,.32),wet*.67*(1.-water));
   float shadow=rectShade(p.xz,vec2(-490.,-316.),vec2(325.,317.));
   shadow=max(shadow,rectShade(p.xz,vec2(205.,507.),vec2(190.,170.))*.65);
-  sand*=1.-shadow*.22*step(material,.5);
+  float footDrift=shadow*smoothstep(.35,.76,drift)*(.4+.6*mid);
+  sand=mix(sand,vec3(.76,.64,.45),footDrift*.24*step(material,.5));
+  sand*=1.-shadow*.26*step(material,.5);
   // Three traveling wave fields. Derivatives are analytic, so specular
   // highlights follow the moving water instead of the old mismatched noise.
   vec2 xz=p.xz;
@@ -77,11 +79,13 @@ void main(){
   vec3 wn=normalize(vec3(-slopes.x,1.,-slopes.y)),view=normalize(uEye-p);
   float shallow=smoothstep(width-35.,width-1.,bank);
   float fresnel=.025+.78*pow(1.-clamp(dot(wn,view),0.,1.),5.);
-  vec3 deep=mix(vec3(.055,.20,.205),vec3(.11,.31,.28),warp);
+  vec3 deep=mix(vec3(.035,.145,.16),vec3(.09,.27,.25),warp);
   vec3 waterColor=mix(deep,vec3(.33,.48,.35),shallow*.83);
   // Approximate sky reflection, not a second reflected scene render.
   vec3 reflection=reflect(-view,wn);
   vec3 reflectedSky=mix(vec3(.89,.80,.65),vec3(.25,.49,.69),pow(max(reflection.y,0.),.43));
+  float bankSediment=shallow*smoothstep(.38,.76,noise(vec2(xz.x*.045,xz.y*.021-uTime*.08)));
+  waterColor=mix(waterColor,vec3(.31,.36,.225),bankSediment*.29);
   waterColor=mix(waterColor,reflectedSky,fresnel);
   float spec=max(dot(reflection,sun),0.);
   waterColor+=vec3(.95,.83,.63)*(.30*pow(spec,24.)+.70*pow(spec,110.));
@@ -102,11 +106,16 @@ void main(){
   float weather=noise(p.xz*.027+p.y*.033);
   float pores=noise(p.xz*.78+p.y*.63);
   float worn=smoothstep(.67,.92,weather);
-  color*=.79+.24*weather+.11*mineral;
+  color*=.76+.28*weather+.13*mineral;
   color+=(fine-.5)*.045*close-(.025+.024*worn)*smoothstep(.75,.95,pores)*close;
   float strata=noise(vec2((p.x+p.z)*.035,p.y*.22));
   color=mix(color,vec3(.59,.50,.36),smoothstep(.69,.94,strata)*.22);
-  color=mix(color,vec3(.73,.65,.50),(1.-smoothstep(-65.,-15.,p.y))*.18);
+  float sandDust=(1.-smoothstep(-70.,-18.,p.y))*smoothstep(.26,.75,weather);
+  color=mix(color,vec3(.77,.68,.49),sandDust*.34);
+  if(!uLow){
+   float crack=1.-smoothstep(.009,.034,abs(noise(vec2((p.x+p.z)*.084,p.y*.16))-.5));
+   color*=1.-crack*smoothstep(.53,.82,weather)*.19*close;
+  }
  }else if(material<3.5){
   float horizontal=step(.62,abs(n.y)),row=floor(p.y/8.5);
   float lane=abs(n.x)>abs(n.z)?p.z:p.x;
@@ -119,10 +128,31 @@ void main(){
   if(material>1.5&&material<2.5){
    float band=step(.72,fract((p.y+76.)/37.))*(1.-horizontal);
    vec2 g=fract(vec2(lane/13.,p.y/9.));
-   float glyph=max((1.-smoothstep(.055,.10,abs(g.x-.5)))*step(.18,g.y)*step(g.y,.82),(1.-smoothstep(.055,.10,abs(g.y-.5)))*step(.20,g.x)*step(g.x,.80));
-   color=mix(color,vec3(.37,.23,.12),band*glyph*.48*close);
+   // Stylized decorative relief motifs, not purported readable hieroglyphs.
+   float glyph=0.;
+   float symbol=mod(floor(lane/13.),3.);
+   if(symbol<1.){
+    vec2 k=(g-vec2(.5,.55))*vec2(1.,1.8);
+    glyph=1.-smoothstep(.025,.055,abs(length(k)-.27));
+    glyph=max(glyph,(1.-smoothstep(.035,.075,abs(g.x-.5)))*step(.12,g.y)*step(g.y,.38));
+   }else if(symbol<2.){
+    float wing=abs(g.y-(.34+.42*abs(g.x-.5)));
+    glyph=(1.-smoothstep(.035,.07,wing))*step(.15,g.x)*step(g.x,.85);
+    glyph=max(glyph,(1.-smoothstep(.025,.055,abs(g.x-.5)))*step(.26,g.y)*step(g.y,.76));
+   }else{
+    glyph=(1.-smoothstep(.025,.06,abs(g.x-.5)))*step(.12,g.y)*step(g.y,.83);
+    glyph=max(glyph,(1.-smoothstep(.035,.065,abs(g.y-.62)))*step(.23,g.x)*step(g.x,.77));
+    glyph=max(glyph,(1.-smoothstep(.025,.05,abs(length((g-vec2(.5,.76))*vec2(1.,1.6))-.13))));
+   }
+   float worn=.55+.45*smoothstep(.22,.75,broad);
+   vec3 pigment=mix(vec3(.43,.29,.16),vec3(.30,.39,.39),step(1.5,symbol));
+   color=mix(color,pigment,band*glyph*.57*close*worn);
   }
-  if(material>2.5)color*=.93+.09*sin(p.y*.59);
+  if(material>2.5){
+   float rings=sin(p.y*.59);
+   color*=.92+.10*rings;
+   color=mix(color,vec3(.51,.43,.28),smoothstep(.91,.995,rings)*.16);
+  }
  }else if(material<4.5){
   float bark=noise(p.xz*.8+p.y*.06);
   color*=.67+.40*bark+.12*sin(p.y*1.1);
@@ -145,8 +175,10 @@ void main(){
   float lamp=exp(-abs(fract((p.z+390.)/48.)-.5)*4.)*inside;
   color+=vec3(.19,.085,.025)*lamp;
  }else color*=light;
- float mist=smoothstep(430.,6300.,d)*.74+(1.-smoothstep(-50.,150.,p.y))*smoothstep(600.,3900.,d)*.16;
+ float mist=smoothstep(430.,6300.,d)*.69+(1.-smoothstep(-50.,190.,p.y))*smoothstep(360.,3700.,d)*.24;
  mist*=1.-inside*.85;
- gl_FragColor=vec4(mix(clamp(color,0.,1.),haze,min(.94,mist)),1.);
+ float forwardScatter=pow(max(0.,dot(normalize(p-uEye),sun)),8.);
+ vec3 dustyHaze=mix(haze,vec3(.96,.80,.54),forwardScatter*.38);
+ gl_FragColor=vec4(mix(clamp(color,0.,1.),dustyHaze,min(.94,mist)),1.);
 }
 `;

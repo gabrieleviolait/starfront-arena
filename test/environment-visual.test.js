@@ -31,3 +31,21 @@ test('jungle high and low scene meshes are finite and bounded',()=>{
  assert.ok(low.every(f=>f.points.flat().every(Number.isFinite)));
  assert.match(sceneFrag,/lowHaze/);
 });
+
+import {JUNGLE_STONE,TEMPLE_Z,jungleRiver} from '../public/jungle-map.js';
+import {jungleFloorDetailAllowed} from '../public/jungle-detail.js';
+import {egyptSceneFrag} from '../public/egypt-light.js';
+import {buildEgyptScene} from '../public/egypt-scene.js';
+test('environment realism keeps new ground clutter out of temple, shrine, river and travel corridor',()=>{
+ for(const [x,z] of [[0,TEMPLE_Z],[-455,85],[0,500],[jungleRiver(0),0]])assert.equal(jungleFloorDetailAllowed(x,z,jungleRiver,TEMPLE_Z,JUNGLE_STONE,8),false);
+ assert.equal(jungleFloorDetailAllowed(-900,900,jungleRiver,TEMPLE_Z,JUNGLE_STONE,8),true);
+});
+test('refined environments retain separate surface shaders and bounded scenic detail',()=>{
+ assert.match(ARCTIC_SURFACE_GLSL,/shoreWave/);assert.match(ARCTIC_SURFACE_GLSL,/tunnelLight/);assert.match(ARCTIC_SURFACE_GLSL,/fineCrack/);
+ assert.match(sceneFrag,/sediment/);assert.match(sceneFrag,/transmission/);assert.match(sceneFrag,/runoff/);
+ assert.match(egyptSceneFrag,/bankSediment/);assert.match(egyptSceneFrag,/sandDust/);assert.match(egyptSceneFrag,/forwardScatter/);
+ const low=buildEgyptScene(false),detail=buildEgyptScene(true);
+ assert.ok(low.length<120000&&low.every(f=>f.points.flat().every(Number.isFinite)));
+ assert.ok(detail.reduce((n,b)=>n+b.vertices.length/10,0)<650000);
+ assert.ok(detail.every(b=>b.vertices.length%30===0&&b.vertices.every(Number.isFinite)));
+});

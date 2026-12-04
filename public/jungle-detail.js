@@ -14,7 +14,8 @@ export function buildCanopyShadow(crowns,floor,size=SHADOW_SIZE,extent=SHADOW_EX
   for(let j=Math.max(0,Math.floor(z-rz));j<Math.min(size,Math.ceil(z+rz));j++)for(let i=Math.max(0,Math.floor(x-rx));i<Math.min(size,Math.ceil(x+rx));i++){
    const dx=(i+.5-x)/rx,dz=(j+.5-z)/rz,d=Math.hypot(dx,dz);
    const edge=.77+.10*Math.sin(Math.atan2(dz,dx)*5+seed*19);
-   const opacity=(1-smooth(edge,1,d))*(.53+.25*seed);
+   const gaps=.83+.17*Math.sin(dx*9.5+seed*24)*Math.cos(dz*8.3-seed*13);
+   const opacity=(1-smooth(edge,1,d))*(.53+.25*seed)*gaps;
    const k=j*size+i;data[k]=Math.round(255*(1-(1-data[k]/255)*(1-opacity)));
   }
  }
@@ -26,7 +27,7 @@ export function barkPanels(a,b,c,d,centerA,centerB,seed,side){
  if(width<5)return [[a,b,c,d]];
  const ring=(u,v)=>{
   const p=lerp(lerp(a,b,u),lerp(d,c,u),v),axis=lerp(centerA,centerB,v);
-  const depth=(u===0||u===1||v===0||v===1)?0:(.013+.018*(.5+.5*Math.sin(seed*31+side*2.7+v*9+u*13)));
+  const depth=(u===0||u===1||v===0||v===1)?0:(.012+.028*(.5+.5*Math.sin(seed*31+side*2.7+v*7+u*19)));
   return lerp(p,axis,depth);
  };
  const us=[0,.29,.63,1],vs=[0,.37,.73,1],out=[];
@@ -67,4 +68,9 @@ export function smoothTimberNormal(p,a,b,faceNormal){
  const r=p.map((v,i)=>v-a[i]-axis[i]*t),len=Math.hypot(...r)||1;
  const n=r.map((v,i)=>v/len*.72+faceNormal[i]*.28),nl=Math.hypot(...n)||1;
  return n.map(v=>v/nl);
+}
+
+// Reserve the footprint of every existing ruin, including the small shrine.
+export function jungleFloorDetailAllowed(x,z,river,templeZ,stones,padding=6){
+ return groundDetailAllowed(x,z,river,templeZ)&&!stones.some(({min,max})=>x>=min[0]-padding&&x<=max[0]+padding&&z>=min[2]-padding&&z<=max[2]+padding);
 }

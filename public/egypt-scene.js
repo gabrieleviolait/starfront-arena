@@ -1,5 +1,5 @@
 import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom} from './egypt-map.js?v=2';
-import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=3';
+import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=4';
 const sun=[-.48,.76,-.438],tau=Math.PI*2;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const palette={
@@ -61,24 +61,33 @@ export function buildEgyptScene(detailed=true){
    const recess=.17+.12*(.5+.5*Math.sin(idx*1.7+row*.31));
    const outer=[point(left,y0,recess),point(right,y0,recess),point(right,y1,recess),point(left,y1,recess)];
    const inner=[point(left+b,y0+b,0),point(right-b,y0+b,0),point(right-b,y1-b,0),point(left+b,y1-b,0)];
-   const tone=.94+.13*Math.sin(row*1.13+idx*2.39+plane*.037);
+   const tone=.93+.10*Math.sin(row*1.13+idx*2.39+plane*.037)+.07*Math.cos(idx*.47+row*.16);
    const casing=elevation>.86&&Math.sin(idx*.9+row*.18)>.0;
    const stone=casing?[.86,.80,.69]:color;
    face(inner,stone.map(v=>v*tone),9,n);
-   for(let j=0;j<4;j++){const k=(j+1)%4;const q=[outer[j],outer[k],inner[k],inner[j]],raw=cross(sub(q[1],q[0]),sub(q[2],q[0]));const normal=dot(raw,n)<0?raw.map(v=>-v):raw;face(q,stone.map(v=>v*tone*.83),9,normal);}
+   for(let j=0;j<4;j++){const k=(j+1)%4;const q=[outer[j],outer[k],inner[k],inner[j]],raw=cross(sub(q[1],q[0]),sub(q[2],q[0]));const normal=dot(raw,n)<0?raw.map(v=>-v):raw;face(q,stone.map(v=>v*tone*(j===0?.73:j===2?.94:.85)),9,normal);}
    left=right;idx++;
   }
   return true;
  }
  for(const s of EGYPT_SOLIDS){
   const [col,mat]=palette[s.style]||palette.stone;
-  const color=col.map(v=>v*(.95+.10*s.seed));
+  const color=col.map(v=>v*(.87+.20*s.seed));
   for(const f of s.faces){
    // Bottom faces embedded in the terrain cannot be seen from above.
    // Removing them also avoids coplanar depth contention with the floor.
    if(f.normal[1]<-.999&&f.points.every(p=>Math.abs(p[1]-F)<1e-7))continue;
    if(detailed&&s.style==='pyramid'&&stoneRiser(f,s,color))continue;
    face(f.points,color,mat,f.normal);
+   // Painted/recessed-looking decorative borders follow the actual sloping
+   // temple faces. Tiny depth bias only; no new collision or tunnel volume.
+   if(s.style==='temple'&&f.points.length===4&&Math.abs(f.normal[1])<.35){
+    const [a,b,c,d]=f.points,span=Math.hypot(...sub(b,a)),rise=Math.hypot(...sub(d,a));
+    if(span>25&&rise>35&&Math.abs(b[1]-a[1])<.01&&Math.abs(d[1]-a[1])>25){
+     const at=(u,v)=>a.map((q,k)=>(q+(b[k]-q)*u)*(1-v)+(d[k]+(c[k]-d[k])*u)*v+f.normal[k]*.065);
+     for(const [lo,hi,col] of [[.79,.815,[.48,.33,.18]],[.825,.849,[.45,.49,.40]],[.861,.875,[.65,.50,.29]]])face([at(.035,lo),at(.965,lo),at(.965,hi),at(.035,hi)],col,6,f.normal,true);
+    }
+   }
   }
  }
  // Recessed-looking wall lights: keep all navigation volumes clear.
@@ -102,7 +111,7 @@ export function buildEgyptScene(detailed=true){
     for(const s of [-1,1]){
      const tip=[p[0]+dx*w*.42+s*dz*w,p[1]-w*.38,p[2]+dz*w*.42-s*dx*w];
      const mid=[(p[0]+tip[0])*.5,(p[1]+tip[1])*.5+.35,(p[2]+tip[2])*.5];
-     const c=[.19+rand()*.10,.32+rand()*.17,.08];
+     const c=[.16+rand()*.15,.28+rand()*.20,.065+.035*seed];
      face([p,mid,q],c,5,null,true);face([mid,tip,q],c.map(v=>v*.83),5,null,true);
     }
    }
@@ -113,7 +122,8 @@ export function buildEgyptScene(detailed=true){
  for(let i=0;i<(detailed?440:100);i++){
   const z=-1740+rand()*3480,s=rand()<.5?-1:1,x=nile(z)+s*(nileHalf(z)+3+rand()*23);
   if(Math.abs(z+850)<42||Math.abs(z-830)<42)continue;
-  const h=1.6+rand()*4.6,w=.35+rand()*.65;
+  const patch=.7+.3*Math.sin(z*.038+s*1.8);
+  const h=(1.6+rand()*4.6)*patch,w=.35+rand()*.65;
   for(let j=0;j<3;j++){
    const a=rand()*tau,dx=Math.cos(a),dz=Math.sin(a);
    face([[x-dx*w,F+.03,z-dz*w],[x+dx*w,F+.03,z+dz*w],[x+dz*h*.3,F+h,z-dx*h*.3]],[.36+rand()*.08,.42+rand()*.12,.16],5,null,true);
@@ -126,7 +136,8 @@ export function buildEgyptScene(detailed=true){
   if(Math.abs(x)>1700||Math.abs(z)>1700||Math.abs(x-nile(z))<nileHalf(z)+42)continue;
   if(Math.abs(x-G.x)<75||Math.abs(z-G.z)<75)continue;
   if(EGYPT_PYRAMIDS.some(p=>Math.abs(x-p.x)<p.half+20&&Math.abs(z-p.z)<p.half+20))continue;
-  const w=1.5+rand()*5.5,d=1+rand()*4,h=.25+rand()*.65;
+  if(EGYPT_SOLIDS.some(s=>x>s.min[0]-8&&x<s.max[0]+8&&z>s.min[2]-8&&z<s.max[2]+8))continue;
+  const w=1.5+rand()*5.5,d=1+rand()*4,h=.18+rand()*.58;
   const ring=Array.from({length:6},(_,j)=>{const a=j*tau/6,rr=.77+rand()*.23;return [x+Math.cos(a)*w*rr,F,z+Math.sin(a)*d*rr];});
   const top=ring.map(q=>[x+(q[0]-x)*.58,F+h,z+(q[2]-z)*.64]);
   const c=[.69+rand()*.12,.59+rand()*.08,.43+rand()*.08];
@@ -136,8 +147,16 @@ export function buildEgyptScene(detailed=true){
  // Far silhouettes of desert ridges beyond the arena, never collidable.
  for(let i=0;i<36;i++){
   const a=i*2.39996,r=2600+rand()*2000,x=Math.cos(a)*r,z=Math.sin(a)*r,w=180+rand()*430,h=45+rand()*160;
-  const base=[[x-w,F,z-w*.7],[x+w,F,z-w*.7],[x+w,F,z+w*.7],[x-w,F,z+w*.7]],peak=[x+w*(rand()-.5),F+h,z+w*(rand()-.5)];
-  for(let j=0;j<4;j++)face([base[j],base[(j+1)%4],peak],[.68,.49,.28],8);
+  const sides=detailed?12:8,seed=rand(),peak=[x+w*(rand()-.5)*.8,F+h,z+w*(rand()-.5)*.65];
+  const ring=(scale,y)=>Array.from({length:sides},(_,j)=>{
+   const a=j*tau/sides,r=scale*(.86+.11*Math.sin(a*3+seed*17)+.06*Math.cos(a*7));
+   return [x+Math.cos(a)*w*r+(peak[0]-x)*(1-scale),F+y*(.9+.1*Math.sin(a*4+seed)),z+Math.sin(a)*w*.7*r+(peak[2]-z)*(1-scale)];
+  });
+  const a=ring(1,0),b=ring(.56,h*.46),c=ring(.20,h*.79);
+  for(let j=0;j<sides;j++){
+   const k=(j+1)%sides,col=[.69,.53,.33].map(v=>v*(.90+.13*Math.sin(j*2.4+seed)));
+   face([a[j],b[j],b[k],a[k]],col,8);face([b[j],c[j],c[k],b[k]],col,8);face([c[j],peak,c[k]],col,8);
+  }
  }
  return detailed?[...batches.values()]:faces;
 }
@@ -187,14 +206,14 @@ export function createEgyptCanvas(ctx,project,projectWall,fillWall){
   for(let z=-5000;z<5000;z+=78){
    const a=nile(z),b=nile(z+78),w=nileHalf(z),w2=nileHalf(z+78),q=projectWall([[a-w,F+.01,z],[b-w2,F+.01,z+78],[b+w2,F+.01,z+78],[a+w,F+.01,z]]);
    if(q){
-    fillWall(q,'#397774');
+    fillWall(q,'#285d60');
     const strip=(side,t0,t1)=>projectWall([[a+side*w*t0,F,z],[b+side*w2*t0,F,z+78],[b+side*w2*t1,F,z+78],[a+side*w*t1,F,z]]);
     for(const side of [-1,1]){
-     const edge=strip(side,.86,1);if(edge)fillWall(edge,'#648d78');
+     const edge=strip(side,.86,1);if(edge)fillWall(edge,'#638571');
      const shallows=strip(side,.96,1);if(shallows)fillWall(shallows,'#819d87');
     }
     const center=strip(1,.08+.08*Math.sin(z*.017-time*.7),.12+.08*Math.sin(z*.017-time*.7));
-    if(center)fillWall(center,'#528c88');
+    if(center)fillWall(center,'#487d7d');
    }
   }
   const visible=[];

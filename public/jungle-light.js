@@ -1,5 +1,5 @@
 import {JUNGLE_STONE,TEMPLE_Z} from './jungle-map.js';
-import {templeTorches,torchLightGLSL} from './jungle-detail.js?v=2';
+import {templeTorches,torchLightGLSL} from './jungle-detail.js?v=3';
 const torchCode= torchLightGLSL(templeTorches(JUNGLE_STONE,TEMPLE_Z));
 const noiseSource=`
 float hash(vec2 p){
@@ -98,13 +98,14 @@ void main(){
   float shore=1.-smoothstep(channel+1.,channel+17.,bank);
   float mud=noise(p.xz*.052);
   float litter=noise(p.xz*.72);
-  vec3 soil=mix(vec3(.13,.21,.075),vec3(.35,.29,.15),mottling);
+  vec3 soil=mix(vec3(.105,.155,.066),vec3(.32,.255,.135),mottling);
   soil=mix(soil,vec3(.43,.37,.20),smoothstep(.56,.85,mud)*.63);
   if(!uLow){
    float leaves=smoothstep(.68,.87,litter)*smoothstep(.40,.74,mud);
    soil=mix(soil,vec3(.43,.29,.12),leaves*.62);
   }
-  soil=mix(soil,vec3(.49,.436,.257),shore*.85);
+  soil=mix(soil,vec3(.31,.29,.175),shore*.78);
+  soil*=1.-shadow*.12;
   float path=(1.-smoothstep(17.,31.,abs(p.x)+6.*mottling))*smoothstep(-425.,-308.,p.z)*(1.-smoothstep(475.,755.,p.z));
   soil=mix(soil,vec3(.53,.44,.27),path*.82);
   color=soil*(.55+.53*grove)+.043*litter;
@@ -120,9 +121,12 @@ void main(){
    vec3 reflected=reflect(-view,wn);
    vec3 sky=mix(vec3(.54,.70,.65),vec3(.20,.48,.68),clamp(reflected.y,0.,1.));
    sky=mix(sky,vec3(.10,.24,.13),shadow*.64);
-   float glint=pow(max(0.,dot(reflect(-sun,wn),view)),uLow?48.:112.);
+   float alignment=max(0.,dot(reflect(-sun,wn),view));
+   float glint=pow(alignment,uLow?48.:112.)+.13*pow(alignment,18.);
    float shallows=1.-smoothstep(0.,16.,channel-bank);
-   vec3 stream=mix(vec3(.045,.20,.17),vec3(.23,.37,.23),shallows*.74+mottling*.18);
+   vec3 stream=mix(vec3(.025,.135,.12),vec3(.28,.39,.235),shallows*.78+mottling*.12);
+   float sediment=smoothstep(.35,.76,noise(vec2(p.x*.095,p.z*.034-uTime*.08)));
+   stream=mix(stream,vec3(.26,.26,.13),sediment*shallows*.25);
    stream=mix(stream,sky,fresnel)+vec3(1.,.86,.55)*glint*(1.-shadow)*.62;
    float foam=smoothstep(.67,.83,noise(vec2(p.x*.37,p.z*.26-uTime*.62))+.12*sin(w2));
    foam*=smoothstep(channel-9.,channel-2.,bank)*(1.-smoothstep(channel-1.,channel+1.,bank));
@@ -156,13 +160,14 @@ void main(){
    float erosion=noise(surface*.24),fissure=abs(noise(surface*.085+vec2(erosion*1.3,0.))-.5);
    float crack=(1.-smoothstep(.012,.036,fissure))*smoothstep(.44,.77,erosion);
    float pit=smoothstep(.71,.91,noise(surface*1.65));
-   float moss=smoothstep(.51,.77,noise(surface*.11)*.72+.28*mottling+shadow*.17);
+   float moss=smoothstep(.48,.79,noise(surface*.11)*.68+.26*mottling+shadow*.24+.05*max(n.y,0.));
    color=mix(color,vec3(.17,.25,.085)*(.76+.42*erosion),moss*.62);
    float damp=noise(vec2(lane*.095,p.y*.015));
    float stain=smoothstep(.52,.81,damp)*(.5+.5*noise(surface*.31));
    float grain=noise(surface*2.6),grainX=noise((surface+vec2(.13,0.))*2.6),grainY=noise((surface+vec2(0.,.13))*2.6);
    float relief=(grain-grainX)*.12+(grain-grainY)*.15;
-   color*=1.-crack*.26-pit*.12-stain*.19;
+   float runoff=smoothstep(.57,.84,noise(vec2(lane*.19,p.y*.012)));
+   color*=1.-crack*.33-pit*.16-stain*.22-runoff*.12*(1.-horizontal);
    color*=1.+relief;
   }
  }else if(material<2.5){
@@ -174,7 +179,7 @@ void main(){
   float groove=1.-smoothstep(.04,.35,grain);
   float fissure=(1.-smoothstep(.014,.075,abs(noise(barkUV*vec2(1.8,.58))-.5)));
   float flakes=noise(vec2(lane*1.35,p.y*.23));
-  color*= (.70+bark*.38)*(1.-groove*(uLow?.12:.28)-fissure*.14);
+  color*= (.65+bark*.42)*(1.-groove*(uLow?.12:.35)-fissure*.18);
   color=mix(color,vec3(.31,.28,.20),smoothstep(.60,.91,flakes)*.28);
   float rootMoss=(1.-smoothstep(-65.,15.,p.y))*smoothstep(.35,.68,mottling)*.75;
   color=mix(color,vec3(.19,.27,.095),max(rootMoss,mottling*max(n.y,0.)*.50));
@@ -192,7 +197,8 @@ void main(){
   float foliage=noise(p.xz*.15+p.y*.13);
   float backlight=pow(max(0.,dot(normalize(uEye-p),-sun)),3.)*.25;
   color*=.70+.43*foliage;
-  color+=vec3(.14,.20,.045)*backlight;
+  float transmission=pow(max(0.,dot(-n,sun)),2.);
+  color+=vec3(.20,.29,.065)*(backlight+.16*transmission)*(1.-shadow*.55);
   if(!uLow){
    float leafGrain=noise(p.xz*.69+p.y*.37);
    color*=.86+.25*leafGrain;
@@ -217,7 +223,7 @@ void main(){
  if(inside>0.){
   float lamp=0.;
   ${torchCode}
-  float flicker=.92+.052*sin(uTime*9.3)+.028*sin(uTime*15.3+p.z*.22);
+  float flicker=.88+.075*sin(uTime*9.3)+.035*sin(uTime*15.3+p.z*.22)+.025*sin(uTime*23.1+p.y*.19);
   color+=vec3(.65,.32,.10)*lamp*inside*flicker;
  }
  if(material>5.5&&material<6.5)color=(vColor+vec3(.18,.09,0.))*(.91+.09*sin(p.y+uTime*14.));
@@ -233,7 +239,7 @@ void main(){
   float open=1.-.5*(canopyShadow(mix(uEye,p,.32))+canopyShadow(mix(uEye,p,.65)));
   float beam=pow(max(dot(ray,sun),0.),7.)*open*open;
   float humidity=(1.-smoothstep(40.,320.,(p.y+uEye.y)*.5))*smoothstep(45.,580.,distanceToEye);
-  litFog+=vec3(.33,.25,.09)*beam*humidity*.63;
+  litFog+=vec3(.36,.29,.13)*beam*humidity*.76;
  }
  gl_FragColor=vec4(mix(color,litFog,mist),1.);
 }

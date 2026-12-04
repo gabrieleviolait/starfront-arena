@@ -1,7 +1,7 @@
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js?v=2';
-import {icePanels,orientedNormal,mountainProfile,coastFoam} from './arctic-detail.js?v=1';
-import {createArcticForest,forestShadow} from './arctic-forest.js?v=4';
+import {icePanels,orientedNormal,mountainProfile,coastFoam} from './arctic-detail.js?v=2';
+import {createArcticForest,forestShadow} from './arctic-forest.js?v=5';
 import {readRock,uploadRGBA} from './arctic-assets.js?v=1';
 
 const colors={
@@ -52,7 +52,7 @@ export function arcticSolidFaces(solid,detailed=true){
 
 function groundFaces(step){
   const faces=[];
-  const rocks=[.30,.41,.50],blueIce=[.51,.74,.83];
+  const rocks=[.29,.31,.34],blueIce=[.43,.64,.76];
   for(let iz=0;iz<ARCTIC_GRID_CELLS;iz+=step){
     for(let ix=0;ix<ARCTIC_GRID_CELLS;ix+=step){
       const a=arcticGridPoint(ix,iz),b=arcticGridPoint(ix+step,iz),
@@ -63,7 +63,8 @@ function groundFaces(step){
         const [x,y,z]=points[0];
         const streak=.5+.5*Math.sin(z*.031+x*.043+Math.cos(z*.051));
         const base=mix(rocks,blueIce,streak*.65+.26);
-        const coverage=Math.min(1,Math.max(0,(n[1]-.31)*1.75+y*.0009));
+        const windward=.5+.5*Math.sin(x*.014+z*.023);
+        const coverage=Math.min(1,Math.max(0,(n[1]-.42)*2.12+y*.00055+windward*.16));
         faces.push(makeFace(points,mix(base,colors.snow,coverage),n));
       }
     }
@@ -100,7 +101,7 @@ function bridgeDetails(){
     box(faces,[x,y+5.025,z-.52],[x+11,y+5.067,z+.52],'snow');
     for(const side of [-1,1]){
       const zz=z+side*(halfWidth-3.8);
-      const w=1.3+random()*2.2,l=5+random()*13;
+      const w=1.4+random()*3.2,l=5+random()*13;
       const a=[x-3,y+5.055,zz],b=[x+l,y+5.055,zz+side*w*.3];
       const c=[x+l-2,y+5.055,zz-side*w],d=[x-5,y+5.055,zz-side*w*.5];
       faces.push(makeFace(side===1?[a,b,c,d]:[d,c,b,a],mix(colors.snow,colors.glacier,.12+random()*.23),[0,1,0]));
@@ -109,7 +110,7 @@ function bridgeDetails(){
       for(const dx of [-1.4,1.4]){
         const xx=x+dx;
         const pts=[[xx-.35,y-2.3,rail],[xx+.35,y-2.3,rail],[xx+.35,y-1.6,rail],[xx-.35,y-1.6,rail]];
-        faces.push(makeFace(side>0?pts:pts.reverse(),[.55,.66,.72],[0,0,side]));
+        faces.push(makeFace(side>0?pts:pts.reverse(),[.49,.54,.57],[0,0,side]));
       }
     }
     const xx=x-7;
@@ -339,7 +340,8 @@ function trees(){
         const y=arcticHeight(x,z);
         if(y<8||y>88||Math.abs(z-FJORD_BRIDGE.z)<55||
           ICE_TUNNELS.some(a=>Math.abs(x-a.x)<a.width+34&&z>a.z0-35&&z<a.z1+35))continue;
-        const h=7+random()**1.25*20,angle=random()*6.28,spread=h*(.23+random()*.10);
+        const beltScale=.82+.29*(.5+.5*Math.sin(belt*.021+side));
+        const h=(6+random()**1.25*25)*beltScale,angle=random()*6.28,spread=h*(.20+random()*.16);
         instances.push({pos:[x,y-.3,z],h,angle,species:Math.sin(x*.021+z*.017+angle)>.12?'pine':'spruce'});
         // Dark trunk visible below the irregular snow-laden branch tiers.
         beam(faces,[x,y,z],[x+Math.cos(angle)*h*.025,y+h*.68,z+Math.sin(angle)*h*.025],h*.024,[.19,.15,.12]);
@@ -403,12 +405,12 @@ function brokenIce(){
       const z=(random()-.5)*1900;
       const x=arcticCoast(z,side)-side*(20+random()**1.55*167);
       if(Math.abs(z-FJORD_BRIDGE.z)<35||arcticHeight(x,z)>.25)continue;
-      const radius=1.6+random()**2*9,angle=random()*6.28,y=.15+random()*.32;
+      const radius=1.2+random()**2*12,angle=random()*6.28,y=.12+random()*.36;
       const points=Array.from({length:6},(_,j)=>{
         const theta=angle+j*Math.PI/3,r=radius*(.66+random()*.33);
         return [x+Math.cos(theta)*r,y,z+Math.sin(theta)*r*.69];
       });
-      const tint=mix(colors.floe,colors.snow,.51+random()*.42);
+      const tint=mix(colors.floe,colors.snow,.32+random()*.61);
       faces.push(makeFace(points,tint,[0,1,0]));
       // Thin visible fractured edges, under the snow cap.
       for(let j=0;j<points.length;j++){
@@ -490,16 +492,17 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   c=mix(deep,sky,reflectance);
   c+=vec3(1.,.77,.49)*(glint*.83+broad*.065);
   float bank=(1.-smoothstep(3.,27.,abs(coastal)));
-  float foam=bank*smoothstep(.57,.84,n(vec3(p.x*.22,p.z*.14-t*.27,2.))+sin(a+b)*.13);
+  float shoreWave=.5+.5*sin(coastal*.48-t*1.6+sin(p.z*.047)*2.);
+  float foam=bank*smoothstep(.51,.83,n(vec3(p.x*.22,p.z*.14-t*.27,2.))+sin(a+b)*.13)*(.38+.62*shoreWave);
   float cap=smoothstep(.89,.99,.5+.25*sin(a)+.25*sin(b))*fade*.12;
   c=mix(c,vec3(.65,.77,.79),foam*.66+cap);
  } else if(kind==22.) {
   float detail=n(vec3(p.x*.081,p.y*.16,p.z*.083));
   float drift=fb(vec3(p.x*.022,p.y*.041,p.z*.035));
   float wind=fb(p*vec3(.034,.12,.17));
-  float snow=smoothstep(.24,.76,normal.y+drift*.22);
-  float rock=smoothstep(.46,.79,fb(p*vec3(.075,.035,.067)))*(1.-snow);
-  vec3 stone=mix(vec3(.19,.24,.29),vec3(.43,.48,.51),detail);
+  float snow=smoothstep(.38,.86,normal.y+(drift-.5)*.24+clamp(p.y*.0003,0.,.12));
+  float rock=(1.-snow)*(.68+.32*smoothstep(.35,.76,fb(p*vec3(.075,.035,.067))));
+  vec3 stone=mix(vec3(.17,.20,.24),vec3(.46,.45,.43),detail);
   if(uRockReady>.5){
    vec3 w=pow(abs(normal),vec3(4.));w/=max(.001,w.x+w.y+w.z);
    vec3 q=p*.075;
@@ -511,14 +514,15 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
     diffuse=max(0.,dot(normalize(normal+bump*.34),sun));
    }
   }
-  c=mix(c,stone,rock*.85);
+  c=mix(c,stone*(.64+.44*diffuse),rock*.92);
   float powder=smoothstep(.35,.76,wind)*snow;
   vec3 snowLight=mix(vec3(.47,.61,.76),vec3(.93,.95,.97),.45+.55*diffuse);
   c=mix(c*(.77+.22*diffuse+.17*drift),snowLight,powder*.76);
   if(detailMode>0.){
    float nearFade=1.-smoothstep(170.,720.,length(p-uEye));
    float sastrugi=sin(p.x*.43+p.z*.14+wind*5.);
-   c*=1.+sastrugi*nearFade*powder*.06;
+   float crust=sin(p.x*.92-p.z*.38+wind*8.);
+   c*=1.+(sastrugi*.07+crust*.025)*nearFade*powder;
    float glitter=pow(hashIce(floor(p*.88)),12.)*pow(max(0.,dot(normal,normalize(sun+view))),8.);
    c+=glitter*nearFade*snow*.20;
   }
@@ -539,21 +543,31 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   blue=mix(blue,vec3(.71,.83,.88),compressed*.42);
   float fissure=(1.-smoothstep(.009,.039,abs(n(local*vec3(.12,.035,.12))-.49)))*ice;
   float crossCrack=(1.-smoothstep(.006,.025,abs(n(local*vec3(.045,.23,.055))-.51)))*ice;
-  blue*=1.-fissure*.47-crossCrack*.18;
+  float fineCrack=detailMode>0.?(1.-smoothstep(.007,.023,abs(n(local*vec3(.31,.075,.29))-.5)))*ice:0.;
+  blue*=1.-fissure*.47-crossCrack*.18-fineCrack*.14;
+  blue+=vec3(.13,.21,.23)*compressed*ice*.17;
   float scatter=pow(max(0.,dot(-normal,sun)),2.)*.18;
   blue+=vec3(.12,.42,.54)*scatter+vec3(.48,.80,.91)*vein*.13;
   vec3 snowCap=mix(vec3(.54,.69,.79),vec3(.92,.95,.97),.45+.55*diffuse);
   c=mix(blue*(.69+.38*diffuse),snowCap,snow);
   float gloss=pow(max(0.,dot(reflect(-sun,normal),view)),48.);
   c+=vec3(.51,.76,.87)*(fresnel*.13+gloss*.26)*ice;
+  float tunnelLight=0.;
+  tunnelLight=max(tunnelLight,(1.-smoothstep(8.,24.,abs(abs(p.x-(-486.))-68.)))*(1.-smoothstep(9.,25.,abs(p.y-48.)))*smoothstep(-662.,-655.,p.z)*(1.-smoothstep(-403.,-396.,p.z))*pow(max(0.,cos((p.z-(-655.))*.33069)),6.));
+  tunnelLight=max(tunnelLight,(1.-smoothstep(8.,24.,abs(abs(p.x-(480.))-64.)))*(1.-smoothstep(9.,25.,abs(p.y-55.)))*smoothstep(264.,271.,p.z)*(1.-smoothstep(495.,502.,p.z))*pow(max(0.,cos((p.z-(271.))*.33069)),6.));
+  c+=vec3(.29,.19,.09)*tunnelLight*.44;
  } else if(kind==27.) {
-  c*=.84+.16*diffuse;
+  float tunnelGrain=n(p*vec3(.16,.44,.28));
+  float seam=1.-smoothstep(.025,.075,abs(fract(p.x/13.)-.5));
+  float lampPool=pow(max(0.,cos((abs(p.x)-1528.)*.24166)),7.);
+  c*=.64+.24*tunnelGrain+.12*diffuse-seam*.16;
+  c+=vec3(.28,.22,.13)*lampPool*.26;
   return c;
  } else if(kind==26.) {
   float grain=n(p*vec3(.70,.40,.70));
   float slush=fb(p*vec3(.08,.14,.21));
   float marking=smoothstep(.48,.82,c.r);
-  float roadIce=smoothstep(.58,.82,slush)*(1.-marking);
+  float roadIce=smoothstep(.51,.82,slush)*(1.-marking);
   c*=.81+.22*diffuse+.15*grain;
   c=mix(c,vec3(.23,.33,.41),roadIce*.46);
   c+=vec3(.11,.18,.23)*fresnel*roadIce*.39;
@@ -564,7 +578,10 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   float lamp=smoothstep(.75,.95,c.r)*(1.-smoothstep(.70,.84,c.g));
   float coat=smoothstep(.49,.76,frost)*(.22+.78*max(normal.y,0.));
   float spec=pow(max(0.,dot(normal,normalize(sun+view))),28.);
-  c*=.77+.30*diffuse+.10*speck;
+  float weld=1.-smoothstep(.022,.065,abs(fract(p.x/24.)-.5));
+  float streak=smoothstep(.52,.80,n(p*vec3(.12,.027,.12)));
+  c*=.77+.30*diffuse+.10*speck-weld*.09*(1.-snow);
+  c=mix(c,vec3(.37,.28,.22),streak*.12*(1.-snow)*(1.-lamp));
   c=mix(c,vec3(.63,.76,.83),coat*.43*(1.-lamp));
   c+=vec3(.18,.24,.31)*(fresnel*.26+spec*.22)*(1.-snow)*(1.-lamp);
   c=mix(c,vec3(1.,.61,.23),lamp*.92);
@@ -576,7 +593,7 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
  }
  float distanceToEye=length((p-uEye)*.001);
  float lowMist=exp(-max(0.,p.y)*.009);
- float fog=1.-exp(-distanceToEye*(kind==21.?.48:.35)-distanceToEye*lowMist*.24);
+ float fog=1.-exp(-distanceToEye*(kind==21.?.44:.29)-distanceToEye*lowMist*.32);
  return mix(c,fjordHaze(-view),fog*.91);
 }
 `;
@@ -774,7 +791,7 @@ export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,qu
   }
   const waterOutline=projectWall(water[0].points);
   if(waterOutline){
-    fillWall(waterOutline,'#28495f');
+    fillWall(waterOutline,'#203f53');
     // Cheap directional glints and shore foam on the Canvas fallback.
     for(let z=-1100;z<1100;z+=44){
      for(const side of [-1,1]){

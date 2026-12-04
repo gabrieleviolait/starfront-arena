@@ -31,8 +31,9 @@ export function forestShadow(instances,size=256,extent=1024){
   for(const [x,z,r,strength] of [[pos[0],pos[2],h*.23,.49],[pos[0]+h*.60,pos[2]+h*.68,h*.38,.24]]){
    const px=(x+extent)*s,pz=(z+extent)*s,rad=Math.max(1,r*s);
    for(let j=Math.max(0,Math.floor(pz-rad));j<Math.min(size,Math.ceil(pz+rad));j++)for(let i=Math.max(0,Math.floor(px-rad));i<Math.min(size,Math.ceil(px+rad));i++){
-    const d=Math.hypot(i+.5-px,j+.5-pz)/rad;if(d>=1)continue;
-    const k=j*size+i;data[k]=Math.max(data[k],Math.round(255*strength*(1-d*d)));
+    const dx=(i+.5-px)/rad,dz=(j+.5-pz)/rad;
+    const d=Math.hypot(dx,dz);if(d>=1)continue;
+    const k=j*size+i;data[k]=Math.max(data[k],Math.round(255*strength*(1-d*d)*(.85+.15*Math.cos(dx*8+dz*5+pos[0]*.05))));
    }
   }
  }
@@ -87,7 +88,9 @@ void main(){
  vec3 n=normalize(vNormal),sun=normalize(vec3(-.66,.20,-.73));
  float diffuse=max(0.,dot(n,sun));
  vec3 base=tex.rgb*pow(max(uTint*vColor,vec3(.001)),vec3(.4545));
- vec3 color=base*(vec3(.63,.73,.85)+diffuse*vec3(.46,.40,.30));
+ float snowMask=smoothstep(.42,.78,min(base.r,base.g));
+ vec3 color=base*(mix(vec3(.53,.65,.68),vec3(.72,.80,.91),snowMask)+diffuse*vec3(.46,.40,.30));
+ color*=.91+.09*max(n.y,0.);
  // The baked color already contains the exact same snow/foliage lighting.
  // Undo premultiplied filtering against the transparent framebuffer background.
  if(uBillboard>.5)color=clamp(tex.rgb/max(tex.a,.015),0.,1.);

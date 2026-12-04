@@ -19,7 +19,7 @@ export function icePanels(points,normal,planes,seed=0){
   return p.map((v,i)=>v-normal[i]*limit);
  };
  const mid=recess(center,.52+.40*Math.sin(seed*2.7+1.6));
- const inside=points.map((p,i)=>recess(mix(p,center,.47),.3+.6*(.5+.5*Math.sin(i*3.1+seed))));
+ const inside=points.map((p,i)=>recess(mix(p,center,.36+.20*(.5+.5*Math.sin(i*2.39+seed*3))),.22+.72*(.5+.5*Math.sin(i*3.1+seed))));
  const out=[];
  for(let i=0;i<points.length;i++){
   const j=(i+1)%points.length;
@@ -33,10 +33,12 @@ export function orientedNormal(points,reference){
  return raw.map(v=>v/l*(dot(raw,reference)<0?-1:1));
 }
 export function mountainProfile(angle,seed){
- return .82+.12*Math.sin(angle*3+seed*9)+.08*Math.sin(angle*7+seed*23)+.045*Math.cos(angle*11+seed*7);
+ return .81+.105*Math.sin(angle*3+seed*9)+.075*Math.sin(angle*7+seed*23)+.045*Math.cos(angle*11+seed*7)+.035*Math.sin(angle*17+seed*31);
 }
 export function coastFoam(x,z,time,coast){
  const side=x<0?-1:1,dist=(coast(z,side)-x)*side;
  if(dist<0||dist>27)return 0;
- return Math.max(0,1-dist/27)*(.5+.5*Math.sin(z*.09-time*1.5+Math.sin(z*.033)*2));
+ const swell=.5+.5*Math.sin(z*.09-time*1.5+Math.sin(z*.033)*2);
+ const ripple=.5+.5*Math.sin(dist*.52-z*.037-time*1.9);
+ return Math.max(0,1-dist/27)*(.28+.72*swell)*(.38+.62*ripple);
 }

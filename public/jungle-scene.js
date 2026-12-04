@@ -1,6 +1,6 @@
 import {JUNGLE_FLOOR,JUNGLE_STONE,JUNGLE_WOOD,JUNGLE_CROWNS,TEMPLE_Z,jungleRandom,jungleRiver} from './jungle-map.js?v=2';
-import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=3';
-import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,ridgeProfile,groundDetailAllowed,templeTorches,smoothTimberNormal} from './jungle-detail.js?v=2';
+import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=4';
+import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,ridgeProfile,jungleFloorDetailAllowed,templeTorches,smoothTimberNormal} from './jungle-detail.js?v=3';
 
 const sun=JUNGLE_SUN;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -12,7 +12,7 @@ const stoneColors={
  stone:[.55,.49,.33],foundation:[.37,.37,.24],trim:[.68,.59,.39],stair:[.61,.51,.32],
  carving:[.74,.61,.37],vault:[.46,.39,.27],
 };
-const green=[[.18,.34,.15],[.19,.41,.135],[.295,.48,.12],[.13,.37,.22],[.36,.50,.177]];
+const green=[[.13,.30,.105],[.18,.38,.12],[.29,.43,.115],[.105,.32,.19],[.32,.46,.17]];
 
 export function buildScene(detailed){
  const random=jungleRandom(812031),batches=new Map(),faces=[];
@@ -43,7 +43,7 @@ export function buildScene(detailed){
    face(ids.map(i=>p[i]),color,material);
   }
  }
- for(const {min,max,style,seed} of JUNGLE_STONE)block(min,max,shade(stoneColors[style],.85+seed*.24));
+ for(const {min,max,style,seed} of JUNGLE_STONE)block(min,max,shade(stoneColors[style],.79+seed*.32));
  // Jamb insets and friezes repeat the stepped motif of the terrace profile.
  for(const z of [TEMPLE_Z+168,TEMPLE_Z-158]){
   for(const x of [-75,-33,33,75]){
@@ -162,13 +162,14 @@ export function buildScene(detailed){
  }
  for(const {p,r,seed} of JUNGLE_CROWNS){
   const palette=green[Math.floor(seed*green.length)];
-  dome(p,r*.88,r*.43,r*.77,palette,7,seed,detailed?12:7);
+  const form=.85+.25*seed;
+  dome(p,r*.88*form,r*(.35+.19*seed),r*.77/form,palette,7,seed,detailed?12:7);
   if(!detailed)continue;
   detail=true;
   for(let i=0;i<6;i++){
    const angle=i*2.39996+seed*8;
    const dx=Math.cos(angle),dz=Math.sin(angle);
-   const lobe=[p[0]+dx*r*.62,p[1]+(random()-.3)*r*.51,p[2]+dz*r*.60];
+   const lobe=[p[0]+dx*r*(.48+.20*seed),p[1]+(random()-.3)*r*.64,p[2]+dz*r*.60];
    const size=r*(.28+random()*.29);
    const fork=[p[0]+dx*r*.28,p[1]+r*.07,p[2]+dz*r*.28];
    twig(p,fork,r*.036,[.28,.22,.13]);twig(fork,lobe,r*.026,[.30,.24,.14]);
@@ -181,7 +182,7 @@ export function buildScene(detailed){
    }
   }
   // Palm-like crowns on a subset of existing trees, with no new solid trunks.
-  if(seed<.19)for(let i=0;i<6;i++)frond(p,i*tau/6+seed*9,r*.68,palette);
+  if(seed<.19)for(let i=0;i<7;i++)frond(p,i*tau/7+seed*9,r*(.58+.32*seed),palette);
   detail=false;
  }
  // Near-detail leaves along existing non-solid vines and outer carved jambs.
@@ -207,7 +208,7 @@ export function buildScene(detailed){
  }
  if(detailed)for(let i=0;i<950;i++){
   const x=(random()-.5)*2700,z=(random()-.5)*2480;
-  if(!groundDetailAllowed(x,z,jungleRiver,TEMPLE_Z))continue;
+  if(!jungleFloorDetailAllowed(x,z,jungleRiver,TEMPLE_Z,JUNGLE_STONE,16))continue;
   const p=[x,JUNGLE_FLOOR+.15,z];
   const size=4+random()*11,count=4+Math.floor(random()*4);
   for(let j=0;j<count;j++){
@@ -220,26 +221,58 @@ export function buildScene(detailed){
   for(let i=0;i<12;i++){
    const p=[x+(random()-.5)*53,JUNGLE_FLOOR+.15,z+(random()-.5)*57];
    const size=9+random()*15,palette=green[i%green.length];
+   if(!jungleFloorDetailAllowed(p[0],p[2],jungleRiver,TEMPLE_Z,JUNGLE_STONE,size))continue;
    for(let j=0;j<5;j++)frond(p,j*tau/5+random(),size*(.74+random()*.4),palette);
   }
  }
  // Tiny fern and palm seedlings stay close to the floor; no extra flight obstacles.
  for(let i=0;i<(detailed?410:90);i++){
   const z=(botanic()-.5)*2200,x=(botanic()-.5)*2200;
-  if(!groundDetailAllowed(x,z,jungleRiver,TEMPLE_Z))continue;
+  if(!jungleFloorDetailAllowed(x,z,jungleRiver,TEMPLE_Z,JUNGLE_STONE,16))continue;
   const p=[x,JUNGLE_FLOOR+.07,z],size=2.3+botanic()*3.2;
   for(let j=0;j<(detailed?5:3);j++)leaf(p,j*tau/5+botanic(),size,size*.18,size*.19,green[i%green.length]);
+ }
+ // Low buttress-root skirts attached to the existing tree bases. Limit their
+ // length to the original trunk footprint, with no new obstacle geometry.
+ const rootRandom=jungleRandom(14191);
+ for(const {start,end,style} of JUNGLE_WOOD){
+  if(style==='vine')continue;
+  const center=ring=>ring[0].map((_,k)=>ring.reduce((sum,p)=>sum+p[k],0)/ring.length);
+  const a=center(start),b=center(end);
+  if(Math.abs(a[1]-JUNGLE_FLOOR)>.5||b[1]-a[1]<12)continue;
+  const radius=Math.max(...start.map(q=>Math.hypot(q[0]-a[0],q[2]-a[2])));
+  if(radius<2||!jungleFloorDetailAllowed(a[0],a[2],jungleRiver,TEMPLE_Z,JUNGLE_STONE,radius))continue;
+  for(let j=0;j<(detailed?5:3);j++){
+   const angle=j*tau/5+rootRandom()*.5,dx=Math.cos(angle),dz=Math.sin(angle);
+   const p=[a[0]+dx*radius*.93,JUNGLE_FLOOR+.08,a[2]+dz*radius*.93];
+   const q=[a[0]+dx*radius*.52,JUNGLE_FLOOR+radius*.65,a[2]+dz*radius*.52];
+   const left=[a[0]+dx*radius*.56-dz*radius*.16,JUNGLE_FLOOR+.06,a[2]+dz*radius*.56+dx*radius*.16];
+   const right=[a[0]+dx*radius*.56+dz*radius*.16,JUNGLE_FLOOR+.06,a[2]+dz*radius*.56-dx*radius*.16];
+   face([p,q,left],[.24,.19,.11],2);face([p,right,q],[.29,.23,.14],2);
+  }
  }
  // Low leaf litter and grass clusters stay beneath normal flight clearance.
  const litterRandom=jungleRandom(3817);
  for(let i=0;i<(detailed?820:210);i++){
   const x=(litterRandom()-.5)*2500,z=(litterRandom()-.5)*2300;
-  if(Math.abs(x-jungleRiver(z))<75||Math.abs(x)<185&&Math.abs(z-TEMPLE_Z)<185||Math.abs(x)<42&&z>-440&&z<760)continue;
+  if(!jungleFloorDetailAllowed(x,z,jungleRiver,TEMPLE_Z,JUNGLE_STONE))continue;
   const y=JUNGLE_FLOOR+.06;
   for(let j=0;j<3;j++){
    const a=litterRandom()*tau,dx=Math.cos(a),dz=Math.sin(a),l=1.8+litterRandom()*2.8,w=.28+litterRandom()*.26;
    const color=j===0?[.28,.24,.13]:green[i%green.length];
    face([[x-dz*w,y,z+dx*w],[x+dz*w,y,z-dx*w],[x+dx*l,y+.35+litterRandom()*.65,z+dz*l]],color,3);
+  }
+ }
+ // Small fallen masonry chips around the outer ruin perimeter. Keep the
+ // full temple/shrine footprint, river and main travel corridor clear.
+ const debris=jungleRandom(98715);
+ for(const [cx,cz,rx,rz] of [[0,TEMPLE_Z,190,185],[-455,85,116,94]]){
+  for(let i=0;i<(detailed?90:22);i++){
+   const a=debris()*tau,scale=1+debris()*.27,x=cx+Math.cos(a)*rx*scale,z=cz+Math.sin(a)*rz*scale;
+   if(!jungleFloorDetailAllowed(x,z,jungleRiver,TEMPLE_Z,JUNGLE_STONE,8))continue;
+   const w=.8+debris()*2.4,h=.12+debris()*.30,y=JUNGLE_FLOOR;
+   const p=[[x-w,y,z-w*.6],[x+w,y,z-w*.5],[x+w*.7,y,z+w*.6],[x-w*.8,y,z+w*.4]],q=[x+w*.14,y+h,z-w*.07];
+   for(let k=0;k<4;k++)face([p[(k+1)%4],p[k],q],[.36+debris()*.10,.34,.23],1);
   }
  }
  detail=false;
@@ -363,13 +396,13 @@ export function createJungleCanvas(ctx,project,projectWall,fillWall){
    for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(p.x+r*(i-1.5)*.51,p.y+Math.sin(i*2)*r*.09,r*.66,r*(.19+.04*i),0,0,tau);ctx.fill();}
   }
   const ground=projectWall([[-6500,JUNGLE_FLOOR,-6500],[-6500,JUNGLE_FLOOR,6500],[6500,JUNGLE_FLOOR,6500],[6500,JUNGLE_FLOOR,-6500]]);
-  if(ground)fillWall(ground,'#596b3c');
+  if(ground)fillWall(ground,'#485a34');
   for(let z=-3300;z<3300;z+=78){
    const y=JUNGLE_FLOOR+.03,a=jungleRiver(z),b=jungleRiver(z+78);
    const water=projectWall([[a-52,y,z],[b-52,y,z+78],[b+52,y,z+78],[a+52,y,z]]);
    if(water){
     const t=.5+.5*Math.sin(z*.039-time*1.4);
-    fillWall(water,'rgb('+[Math.round(39+t*20),Math.round(104+t*21),Math.round(89+t*21)].join(',')+')');
+    fillWall(water,'rgb('+[Math.round(27+t*17),Math.round(81+t*23),Math.round(70+t*19)].join(',')+')');
     const ripple=z+30+Math.sin(time*1.1+z*.035)*16,rx=jungleRiver(ripple);
     const line=projectWall([[rx-30,y+.015,ripple],[rx+28,y+.015,ripple+4],[rx+28,y+.015,ripple+6],[rx-30,y+.015,ripple+2]]);
     if(line)fillWall(line,'rgba(172,211,182,.26)');
