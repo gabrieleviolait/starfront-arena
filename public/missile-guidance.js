@@ -1,7 +1,7 @@
 // Game-only missile steering with finite turn speed and seeker lock.
 export const MISSILE_RULES={
  launchSpeed:132,acceleration:235,maxSpeed:300,turnRate:3.2,terminalTurnRate:6.4,
- seekerAngle:Math.PI*75/180,lostAfter:.55,life:6.6,fuse:2.6
+ seekerAngle:Math.PI*75/180,lostAfter:.55,life:7.5,fuse:2.6
 };
 const CHAOZ_MISSILE_RULES=Object.freeze({...MISSILE_RULES,launchSpeed:264,acceleration:470,maxSpeed:600,turnRate:6.4,terminalTurnRate:12.8});
 export const missileRules=shot=>shot.chaoz===true?CHAOZ_MISSILE_RULES:MISSILE_RULES;

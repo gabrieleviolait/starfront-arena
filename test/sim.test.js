@@ -177,7 +177,7 @@ test('missiles reach a Viper flying away on boost from the longest lock range',(
   Object.assign(p,{pos:[0,0,500],yaw:0,pitch:0,anchored:true,protect:0,lockId:target.id,lockTime:1});
   Object.assign(target,{pos:[0,0,500-range],yaw:0,pitch:0,vel:[0,0,-speed],boostBlend:1,protect:0,damageAgo:0});
 
-  for(let i=0;i<140;i++){
+  for(let i=0;i<160;i++){
     setInput(w,p,{missile:i===0});
     setInput(w,target,{throttle:1,boost:true});
     step(w,TICK);
