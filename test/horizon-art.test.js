@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HORIZON_ART,HORIZON_VARIANTS,horizonVariants,horizonPanels,egyptDunePanels,cleanEgyptRidgeRGBA,arcticFeaturePanels,citySkylineCrop,egyptArtworkCrop,cleanSandEdges,egyptFeaturePanels,egyptFeatureAlpha} from '../public/horizon-art.js';
+import {HORIZON_ART,HORIZON_VARIANTS,horizonVariants,horizonPanels,egyptDunePanels,cleanEgyptRidgeRGBA,arcticFeaturePanels,citySkylineCrop,egyptArtworkCrop,cleanSandEdges,egyptFeaturePanels,egyptFeatureAlpha,egyptCliffReturn} from '../public/horizon-art.js';
 test('all terrestrial horizon layers use permanent exterior coordinates and bounded geometry',()=>{
  for(const [map,profile] of Object.entries(HORIZON_ART)){
   const panels=HORIZON_VARIANTS.flatMap(v=>horizonPanels(map,v,750,80));
@@ -47,7 +47,7 @@ test('fjord glacier fronts are offshore and forest strips are true-scale and ter
 test('city skyline crops exclude the painted central smoke and white-matte source',()=>{assert.deepEqual(citySkylineCrop('far-a'),[0,300]);assert.deepEqual(citySkylineCrop('far-b'),[440,740]);});
 
 test('dune art is not duplicated in the architecture strip and dune ends taper to ground',()=>{
- assert.deepEqual(egyptArtworkCrop('dunes',754),[0,365]);assert.deepEqual(egyptArtworkCrop('near-b',754),[555,754]);assert.deepEqual(egyptArtworkCrop('settlement',754),[365,550]);
+ assert.deepEqual(egyptArtworkCrop('dunes',754),[0,365]);assert.deepEqual(egyptArtworkCrop('near-b',754),[555,720]);assert.deepEqual(egyptArtworkCrop('settlement',754),[365,550]);
  for(const p of egyptDunePanels(365,50)){const first=p.cells[0].points,last=p.cells.at(-1).points;assert.ok(first[0][1]-first[3][1]<p.height*.05);assert.ok(last[1][1]-last[2][1]<p.height*.05);}
 });
 test('sand matte correction removes pale edge without altering saturated interior',()=>{
@@ -100,4 +100,13 @@ test('four verified new panoramas cover every angle including the wrap seam with
  }
  const fallback=horizonVariants('city').flatMap(v=>horizonPanels('city',v,300,74));
  for(let i=0;i<360;i++){const a=i*tau/360;assert.ok(fallback.some(p=>Math.abs(Math.atan2(Math.sin(a-p.center),Math.cos(a-p.center)))<=CITY_SKYLINE_SPAN*(.5-.075)+1e-8));}
+});
+
+test('Egypt cliff return joins solid rock without an internal alpha seam',()=>{
+ const w=30,h=12,d=new Uint8ClampedArray(w*h*4);
+ for(let y=3;y<h-3;y++)for(let x=0;x<w;x++)d.set([155,103,63,x>=w-2?90:255],(y*w+x)*4);
+ const joined=egyptCliffReturn(d,w,h),a=(x,y)=>joined.data[(y*joined.width+x)*4+3];
+ for(let y=3;y<h-3;y++)for(let x=w-3;x<=w+2;x++)assert.equal(a(x,y),255);
+ assert.equal(a(w,0),0);assert.equal(a(w,h-1),0);
+ assert.equal(d[(4*w+w-1)*4+3],90);
 });

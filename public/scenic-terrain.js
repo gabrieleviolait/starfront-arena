@@ -1,6 +1,7 @@
 // Permanent exterior geometry. Shared by the native WebGL and Canvas scenes.
 // Independent RNG streams ensure existing playable assets never move.
 import {scenicRing,SCENIC_PROFILES} from './scenic-world.js?v=1';
+import {egyptDryFootprint,egyptDryX} from './egypt-dry-banks.js?v=1';
 const tau=Math.PI*2;
 const rng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const tint=(c,t)=>c.map(v=>Math.min(1,v*t));
@@ -230,8 +231,9 @@ export function egyptScenicTemples(floor,nile,nileHalf){
   }
   const transform=([px,py,pz])=>[x+s*(px*cs+pz*sn),floor+py*s,z+s*(-px*sn+pz*cs)];
   // Entire complex clears the river and the playable square.
-  if(Math.abs(x-nile(z))<nileHalf(z)+400)continue;
-  for(const face of local)out.push({...face,points:face.points.map(transform)});
+  const faces=local.map(face=>({...face,points:face.points.map(transform)}));
+  if(!egyptDryFootprint(faces.flatMap(face=>face.points)))continue;
+  out.push(...faces);
  }
  return out;
 }
@@ -240,7 +242,7 @@ export function egyptExterior(floor,nile,nileHalf){
  const out=[],r=rng(SCENIC_PROFILES.egypt.seed+73);
  // Settlements along both banks outside the arena; no overlap with the river.
  for(const sign of [-1,1])for(let i=0;i<4;i++){
-  const z=sign*(2520+i*690),side=i%2===0?1:-1,x=nile(z)+side*(nileHalf(z)+210);
+  const z=sign*(2520+i*690),side=i%2===0?1:-1,x=egyptDryX(nile(z)+side*(nileHalf(z)+210),28);
   for(let j=0;j<12;j++){
    const pz=z+(j%4-1.5)*42,px=x+side*(Math.floor(j/4)*51+r()*8);
    const h=12+r()*16,w=13+r()*6,d=12+r()*7;
@@ -255,10 +257,10 @@ export function egyptExterior(floor,nile,nileHalf){
  out.push(...egyptScenicTemples(floor,nile,nileHalf));
  // Independent distant dunes, outside the playable square and away from the Nile.
  for(const item of scenicRing({seed:SCENIC_PROFILES.egypt.seed+73,count:26,inner:3900,outer:5350,minY:floor,maxY:floor})){
-  const [x,y,z]=item.position,w=150+r()*130;
-  if(Math.abs(x-nile(z))<nileHalf(z)+w+130)continue;
-  // Rounded asymmetric sand ridge, smoothly joined to the desert floor.
+  const [originalX,y,z]=item.position,w=150+r()*130;
+  // A rotated dune extends in X by both local axes, not just its centre.
   const height=35+r()*78,angle=item.yaw,cs=Math.cos(angle),sn=Math.sin(angle),rows=10,cols=12;
+  const x=egyptDryX(originalX,w*(Math.abs(cs)+.68*Math.abs(sn)));
   const sample=(i,j)=>{
    const u=2*i/cols-1,v=2*j/rows-1,crest=.18+.16*Math.sin(u*2.6+angle);
    const env=Math.max(0,1-u*u)**1.5*Math.max(0,1-v*v)**1.5;

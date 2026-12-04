@@ -1,4 +1,5 @@
-import {arcticBankSurface} from './scenic-terrain.js?v=8';
+import {arcticBankSurface} from './scenic-terrain.js?v=egypt-drybanks2';
+import {egyptDryArcCenter} from './egypt-dry-banks.js?v=1';
 // Fixed, exterior-only artwork from the supplied Infinite Horizons sheets.
 // No gameplay dependency, external URL, dynamic billboard, LOD or random spawning.
 const TAU=Math.PI*2;
@@ -42,7 +43,7 @@ export function egyptFeaturePanels(kind,w,h){
  const cliff=kind==='cliff',p=HORIZON_ART.egypt,radius=cliff?p.near:4950;
  const span=cliff?.36:.19,height=Math.min(cliff?p.nearHeight:245,radius*span*h/w*(cliff?1.55:.95));
  return Array.from({length:4},(_,i)=>{
-  const center=(2*i+1)*TAU/8+.52-(cliff?0:.37),mirror=i%2===1;
+  const center=egyptDryArcCenter((2*i+1)*TAU/8+.52-(cliff?0:.37),radius,span),mirror=i%2===1;
   const point=(u,v)=>{const a=center+(u-.5)*span;return [Math.cos(a)*radius,p.floor-10+height*(1-v),Math.sin(a)*radius];};
   const cells=Array.from({length:12},(_,j)=>{
    const u=j/12,v=(j+1)/12,a=mirror?1-u:u,b=mirror?1-v:v;
@@ -195,7 +196,7 @@ export function egyptArtworkCrop(variant,width){
  const px=n=>Math.round(width*n/754);
  if(variant==='dunes')return [0,px(365)];
  if(variant==='settlement')return [px(365),px(550)];
- if(variant==='near-b')return [px(555),width];
+ if(variant==='near-b')return [px(555),px(720)];
  return [0,width];
 }
 // Keep naturally transparent sky and antialiasing. Strengthen only the
@@ -210,27 +211,54 @@ export function egyptFeatureAlpha(data,w,h){
  }
  return result;
 }
+// Reflect a cropped, opaque rock cross-section, not the original fading
+// outer border. Copy RGBA directly so the seam cannot acquire canvas alpha.
+export function egyptCliffReturn(data,w,h){
+ const extension=Math.max(1,Math.round(w*.78)),width=w+extension;
+ const result=new Uint8ClampedArray(width*h*4);
+ for(let y=0;y<h;y++){
+  result.set(data.subarray(y*w*4,(y+1)*w*4),y*width*4);
+  for(let j=0;j<extension;j++){
+   const x=Math.round((w-1)*(1-j/Math.max(1,extension-1)));
+   const from=(y*w+x)*4,to=(y*width+w+j)*4;
+   result.set(data.subarray(from,from+4),to);
+  }
+  // Recover a narrow low-alpha cut inside solid rock only. Never fill sky
+  // or the intentional fade at the ground contact.
+  if(y<h-3){
+   let best=-1;
+   for(let x=Math.max(0,w-12);x<w;x++){
+    const i=(y*w+x)*4;
+    if(data[i+3]>=240&&(best<0||data[i+3]>data[best+3]))best=i;
+   }
+   if(best>=0)for(let x=w-3;x<=w+2;x++){
+    const i=(y*width+x)*4;
+    if(result[i+3]<240)result.set(data.subarray(best,best+4),i);
+   }
+  }
+ }
+ return {data:result,width,height:h};
+}
 function egyptArtwork(image,variant){
  const [x,end]=egyptArtworkCrop(variant,image.width),canvas=document.createElement('canvas');
  const width=end-x,cliff=variant==='near-b',feature=cliff||variant==='settlement';
- // The rock is clipped at the right edge of the source. Extend it with an
- // asymmetric reflected return, so both outer ends use the natural silhouette.
- const extension=cliff?Math.round(width*.78):0;
- canvas.width=width+extension;canvas.height=image.height;
- const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return image;
- const w=canvas.width,h=canvas.height;
+ canvas.width=width;canvas.height=image.height;
+ let ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return image;
+ const h=canvas.height;
  ctx.drawImage(image,x,0,width,h,0,0,width,h);
+ let pixels=ctx.getImageData(0,0,width,h);
+ // Clean the original silhouette before reflecting: a joined internal
+ // boundary must never be treated as an external matte edge.
+ pixels.data.set(cleanSandEdges(cleanEgyptRidgeRGBA(pixels.data,width,h),width,h));
+ if(feature)pixels.data.set(egyptFeatureAlpha(pixels.data,width,h));
  if(cliff){
-  ctx.save();ctx.translate(w,0);ctx.scale(-1,1);
-  ctx.drawImage(image,x,0,width,h,0,0,extension,h);ctx.restore();
+  const joined=egyptCliffReturn(pixels.data,width,h);
+  canvas.width=joined.width;ctx=canvas.getContext('2d',{willReadFrequently:true});
+  pixels=ctx.createImageData(joined.width,h);pixels.data.set(joined.data);
  }
- const pixels=ctx.getImageData(0,0,w,h);
- pixels.data.set(cleanSandEdges(cleanEgyptRidgeRGBA(pixels.data,w,h),w,h));
- if(feature)pixels.data.set(egyptFeatureAlpha(pixels.data,w,h));
- // Only the low dune artwork retains its narrow edge blend.
- if(variant==='dunes')for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const edge=Math.max(0,Math.min(1,x/5,(w-1-x)/5)),base=Math.max(0,Math.min(1,(h-1-y)/5));
-  pixels.data[(y*w+x)*4+3]*=edge*base;
+ if(variant==='dunes')for(let y=0;y<h;y++)for(let x=0;x<width;x++){
+  const edge=Math.max(0,Math.min(1,x/5,(width-1-x)/5)),base=Math.max(0,Math.min(1,(h-1-y)/5));
+  pixels.data[(y*width+x)*4+3]*=edge*base;
  }
  ctx.putImageData(pixels,0,0);return canvas;
 }
@@ -241,8 +269,8 @@ export function egyptDunePanels(w,h){
  const panels=[];
  for(let sector=0;sector<4;sector++)for(let j=0;j<2;j++){
   const id=sector*2+j,radius=(j?4650:4250)+[0,90,-70,130][sector];
-  const center=sector*TAU/4+.48+(j?.17:-.36)+.035*Math.sin(sector*2.7+j);
   const span=.25+.022*Math.sin(id*2.13);
+  const center=egyptDryArcCenter(sector*TAU/4+.48+(j?.17:-.36)+.035*Math.sin(sector*2.7+j),radius,span);
   const height=Math.min(190,radius*span*h/w*(.97+.16*Math.sin(id*1.7+.3)));
   const point=(u,v)=>{const a=center+(u-.5)*span,edge=Math.min(1,u/.13,(1-u)/.13),taper=.035+.965*edge*edge*(3-2*edge);return [Math.cos(a)*radius,HORIZON_ART.egypt.floor-10+height*(1-v)*taper,Math.sin(a)*radius];};
   const cells=Array.from({length:12},(_,k)=>{

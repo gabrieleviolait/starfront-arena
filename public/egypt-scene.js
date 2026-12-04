@@ -1,4 +1,5 @@
-import {egyptExterior} from './scenic-terrain.js?v=7';
+import {egyptExterior} from './scenic-terrain.js?v=egypt-drybanks2';
+import {egyptDryX} from './egypt-dry-banks.js?v=1';
 import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom,NILE_BRIDGE_RAMP_LENGTH,nileBridgeRampHeight} from './egypt-map.js?v=4';
 import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=7';
 import {createEgyptPalmRenderer} from './egypt-palm.js?v=2';
@@ -170,7 +171,9 @@ export function buildEgyptScene(detailed=true){
  }
  // Far silhouettes of desert ridges beyond the arena, never collidable.
  for(let i=0;i<36;i++){
-  const a=i*2.39996,r=2600+rand()*2000,x=Math.cos(a)*r,z=Math.sin(a)*r,w=180+rand()*430,h=45+rand()*160;
+  const a=i*2.39996,r=2600+rand()*2000,z=Math.sin(a)*r,w=180+rand()*430,h=45+rand()*160;
+  // The maximum radial profile is 1.03*w; include the whole ridge.
+  const x=egyptDryX(Math.cos(a)*r,w*1.04);
   const sides=detailed?12:8,seed=rand(),peak=[x+w*(rand()-.5)*.8,F+h,z+w*(rand()-.5)*.65];
   const ring=(scale,y)=>Array.from({length:sides},(_,j)=>{
    const a=j*tau/sides,r=scale*(.86+.11*Math.sin(a*3+seed*17)+.06*Math.cos(a*7));
