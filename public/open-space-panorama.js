@@ -1,6 +1,7 @@
-// Open Space only: immutable, world-anchored 2.5D scenery, behind all gameplay meshes.
-// All original artwork is procedural; no third-party downloads, collision or network state.
+// Open Space and Carrier: immutable, world-anchored 2.5D scenery behind gameplay meshes.
+// Procedural base plus optional local artistic overlays; no collision or network state.
 import {galaxyColor} from './galactic-sky.js?v=1';
+import {getSkyArt,addSkyArt,SKY_ART_STRENGTH} from './sky-art.js?v=1';
 const PI=Math.PI,TAU=2*PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const OPEN_SPACE_RADII=Object.freeze({nebula:24000});
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -65,13 +66,13 @@ function sample(tex,d,out){
 export function createOpenSpaceGL(gl,program){
  const vs='attribute vec2 p;varying mediump vec2 v;void main(){v=p;gl_Position=vec4(p,1.,1.);}';
  const precision=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision?'highp':'mediump';
- const fs=`precision ${precision} float;varying mediump vec2 v;uniform vec3 right,up,forward,cloudEye;uniform float aspect,focal;uniform sampler2D sky,cloud;
+ const fs=`precision ${precision} float;varying mediump vec2 v;uniform vec3 right,up,forward,cloudEye;uniform float aspect,focal;uniform sampler2D sky,cloud,deepArt,nebulaArt;uniform float artReady,deepStrength,nebulaStrength;
  vec2 uv(vec3 d){return vec2(atan(d.z,d.x)/6.283185307+.5,.5-asin(clamp(d.y,-1.,1.))/3.141592654);}
  vec3 shell(vec3 e,vec3 d){float b=dot(e,d);return e+d*(sqrt(max(0.,1.-dot(e,e)+b*b))-b);}
- void main(){vec3 d=normalize(forward+right*v.x*aspect/focal+up*v.y/focal);vec3 c=texture2D(sky,uv(d)).rgb;vec4 n=texture2D(cloud,uv(shell(cloudEye,d)));c=mix(c,n.rgb,n.a);gl_FragColor=vec4(c,1.);}`;
- const p=program(vs,fs),attr=gl.getAttribLocation(p,'p'),names=['right','up','forward','cloudEye','aspect','focal','sky','cloud'],u=Object.fromEntries(names.map(k=>[k,gl.getUniformLocation(p,k)]));
+ void main(){vec3 d=normalize(forward+right*v.x*aspect/focal+up*v.y/focal);vec3 c=texture2D(sky,uv(d)).rgb;vec2 deepUV=uv(d),shellUV=uv(shell(cloudEye,d));vec4 n=texture2D(cloud,shellUV);c=mix(c,n.rgb,n.a);if(artReady>.5){c=min(vec3(1.),c+texture2D(deepArt,deepUV).rgb*deepStrength+texture2D(nebulaArt,shellUV).rgb*nebulaStrength);}gl_FragColor=vec4(c,1.);}`;
+ const p=program(vs,fs),attr=gl.getAttribLocation(p,'p'),names=['right','up','forward','cloudEye','aspect','focal','sky','cloud','deepArt','nebulaArt','artReady','deepStrength','nebulaStrength'],u=Object.fromEntries(names.map(k=>[k,gl.getUniformLocation(p,k)]));
  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
- const textures=Object.values(openSpaceTextures()).map(({width,height,data},i)=>{
+ const upload=({width,height,data},i)=>{
   const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -81,11 +82,27 @@ export function createOpenSpaceGL(gl,program){
   // bilinear sampling is continuous at the seam on all WebGL 1 implementations.
   // This only affects the panorama; planetary and object textures are unchanged.
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);return tex;
- });
+ };
+ const textures=Object.values(openSpaceTextures()).map(upload);
+ let artTextures=null,artAttempted=false;
+ getSkyArt();
  gl.activeTexture(gl.TEXTURE0);
  return ({eye,right,up,forward,aspect,focal})=>{
+  const art=getSkyArt();
+  if(art&&!artAttempted){
+   artAttempted=true;
+   if(gl.getParameter(gl.MAX_TEXTURE_SIZE)>=art.deep.width){
+    const pending=[];
+    try{pending.push(upload(art.deep,2));pending.push(upload(art.nebula,3));artTextures=pending;}
+    catch(error){pending.forEach(tex=>gl.deleteTexture(tex));console.warn('Optional sky art upload failed:',error);}
+   }
+  }
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.BLEND);gl.useProgram(p);
   textures.forEach((tex,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(u[['sky','cloud'][i]],i);});
+  if(artTextures){artTextures.forEach((tex,i)=>{gl.activeTexture(gl.TEXTURE0+2+i);gl.bindTexture(gl.TEXTURE_2D,tex);});}
+  // Valid base samplers until both overlays are uploaded; no incomplete textures.
+  gl.uniform1i(u.deepArt,artTextures?2:0);gl.uniform1i(u.nebulaArt,artTextures?3:1);
+  gl.uniform1f(u.artReady,artTextures?1:0);gl.uniform1f(u.deepStrength,SKY_ART_STRENGTH.deep);gl.uniform1f(u.nebulaStrength,SKY_ART_STRENGTH.nebula);
   for(const [key,val] of Object.entries({right,up,forward,cloudEye:eye.map(v=>v/OPEN_SPACE_RADII.nebula)}))gl.uniform3fv(u[key],val);
   gl.uniform1f(u.aspect,aspect);gl.uniform1f(u.focal,focal);
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(attr);
@@ -93,20 +110,25 @@ export function createOpenSpaceGL(gl,program){
  };
 }
 export function createOpenSpaceCanvas(){
- let tile,last;
- const color=[0,0,0,0],n=[0,0,0,0];
+ let tile,last,lastArt;
+ const color=[0,0,0,0],n=[0,0,0,0],deep=[0,0,0,0],nebula=[0,0,0,0];
+ getSkyArt();
  return (ctx,{eye,right,up,forward,width,height,focal})=>{
   tile??=document.createElement('canvas');
   const w=192,h=Math.max(48,Math.min(256,Math.round(w*height/width))),aspect=width/height,sig=[...eye,...right,...up,...forward,aspect,focal];
-  if(!last||tile.height!==h||sig.some((v,i)=>v!==last[i])){
+  const art=getSkyArt();
+  if(!last||lastArt!==art||tile.height!==h||sig.some((v,i)=>v!==last[i])){
    tile.width=w;tile.height=h;const c=tile.getContext('2d'),im=c.createImageData(w,h),{sky,cloud}=openSpaceTextures();
    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const x=(2*(i+.5)/w-1)*aspect/focal,y=(1-2*(j+.5)/h)/focal;
     let d=forward.map((v,k)=>v+right[k]*x+up[k]*y);const len=Math.hypot(...d);d=d.map(v=>v/len);
-    sample(sky,d,color);sample(cloud,panoramaDirection(eye,d,OPEN_SPACE_RADII.nebula),n);
-    const p=(j*w+i)*4;for(let k=0;k<3;k++)im.data[p+k]=lerp(color[k],n[k],n[3]/255);im.data[p+3]=255;
+    const shell=panoramaDirection(eye,d,OPEN_SPACE_RADII.nebula);
+    sample(sky,d,color);sample(cloud,shell,n);
+    for(let k=0;k<3;k++)color[k]=lerp(color[k],n[k],n[3]/255);
+    if(art){sample(art.deep,d,deep);sample(art.nebula,shell,nebula);addSkyArt(color,deep,nebula);}
+    const p=(j*w+i)*4;for(let k=0;k<3;k++)im.data[p+k]=color[k];im.data[p+3]=255;
    }
-   c.putImageData(im,0,0);last=sig;
+   c.putImageData(im,0,0);last=sig;lastArt=art;
   }
   ctx.drawImage(tile,0,0,width,height);
  };

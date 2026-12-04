@@ -64,3 +64,7 @@ Open Space and Carrier use eight staggered deterministic sky lanes with short, f
 ## Subtle stellar variability
 
 Both space maps retain the complete 4,200-star field. A deterministic minority of brighter points has individual slow brightness variations and brief smooth glints, with an independent static GPU attribute and matching Canvas calculation. No star is spawned, removed or moved by the effect. This is cinematic stellar variability, not atmospheric scintillation in vacuum.
+
+## Experimental artistic sky overlays (Open Space and Leviathan)
+
+The two original 2048 × 1024 RGBA overlays from the supplied Ready asset pack are stored in `public/assets/scenic/space/` and composited in the shared panorama renderer. Deep sky uses direction-only coordinates; the nebula follows the existing 24,000-unit world-fixed shell. Both WebGL and Canvas use premultiplied emissive art, conservative fixed strengths (.55/.60), and bilinear longitude wrap. The procedural backdrop remains available when the files fail to load. Append `?skyart=off` for A/B comparison without touching any gameplay, geometry or other maps. All changes are isolated in a single revertible Git commit.
