@@ -512,20 +512,38 @@ function botTraffic(w,p,forward,preferred,speed){
   return steering?unit(steering):preferred;
 }
 
-function botInput(w,p,targetLoads){
+// Only react to incoming guided missiles and visible hostile pilots.
+function botIncomingMissiles(w){
+  const incoming=new Map();
+  for(const shot of w.shots){
+    if(!shot.missile||!shot.target||shot.life<=0)continue;
+    const p=w.players.get(shot.target);
+    if(!p?.bot||p.dead||p.protect||isStealthed(p)||sameTeam(p,w.players.get(shot.owner)))continue;
+    const distance=length(sub(shot.pos,p.pos));
+    if(distance>170)continue;
+    const old=incoming.get(p.id);
+    if(!old||distance<old.distance)incoming.set(p.id,{distance});
+  }
+  return incoming;
+}
+function botInput(w,p,targetLoads,incoming){
   const s=flightStats(p),carrier=p.map==='carrier';
   const {f:forward,r:right}=basis(p.yaw,p.pitch);
   let flight=botFlights.get(p);
   if(!flight){
     const climb=[...String(p.id)].reduce((sum,c)=>sum+c.charCodeAt(0),0)%2===0?.34:-.34;
-    flight={target:null,breakUntil:0,breakCourse:forward,climb};
+    flight={target:null,breakUntil:0,breakCourse:forward,climb,evadeUntil:0};
     botFlights.set(p,flight);
   }
 
-  let target=null,score=Infinity,visible=false,distance=Infinity,offset;
+  let target=null,score=Infinity,visible=false,distance=Infinity,offset,pressure=false,rearPressure=false;
   for(const other of w.players.values()){
     if(other===p||other.dead||isStealthed(other)||sameTeam(p,other))continue;
     const delta=sub(other.pos,p.pos),range=length(delta);
+    if(!p.protect&&!other.protect&&range<430&&other.lockId===p.id&&other.lockTime>.5&&mapLineClear(p.map,p.pos,other.pos,w.time)){
+      pressure=true;
+      if(dot(forward,unit(delta))<-.2)rearPressure=true;
+    }
     const sameTarget=other.id===flight.target;
     const pursuers=(targetLoads.get(other.id)??0)-Number(sameTarget);
     const cost=range+(other.protect>0?35:0)-(sameTarget?30:0)+pursuers*(carrier?85:150);
@@ -550,6 +568,27 @@ function botInput(w,p,targetLoads){
   const safetySpeed=hasAtmosphericFlight(p.map)||p.boosting||p.chaoz?Math.max(speed*gravitySpeedFactor(p.map,forward[1]),length(p.vel)):speed;
   const margin=s.radius+4;
   const lookahead=safetySpeed*(carrier?.75:1)+10;
+  const missileThreat=incoming?.distance??Infinity;
+  const underFire=p.damageAgo<1.4;
+  const vulnerable=p.shield<s.shield*.55||p.hp<s.hp*.72;
+  const ready=!p.protect&&!p.stopped&&p.skillCd<=1e-8;
+  const stealth=isStealthed(p),barrier=barrierActive(p,w.time);
+  const stealthSkill=ready&&p.ship==='interceptor'&&!stealth&&
+    (missileThreat<135||rearPressure||(underFire&&vulnerable)||
+     (visible&&!target.protect&&distance>210&&distance<390&&dot(forward,unit(offset))>.75&&dot(basis(target.yaw,target.pitch).f,unit(offset))>.4));
+  const barrierSkill=ready&&hasBarrierSkill(p.ship)&&!barrier&&
+    (missileThreat<105||(pressure&&vulnerable)||(underFire&&vulnerable));
+  // Commit to a short escape course rather than oscillating each tick.
+  const evade=!p.protect&&!barrier&&!barrierSkill&&
+    (missileThreat<100||(rearPressure&&vulnerable)||(underFire&&p.hp<s.hp*.45&&p.ship==='interceptor'));
+  if(evade&&w.time>=flight.breakUntil){
+    const threatOffset=target&&visible?offset:forward;
+    const side=target&&visible?passingSide(p,target,right,threatOffset,20):Math.sign(flight.climb);
+    flight.breakCourse=unit(add(add(forward,mul(right,side*.95)),[0,flight.climb*.95,0]));
+    flight.breakUntil=w.time+(carrier?1.25:1.75);
+    flight.evadeUntil=flight.breakUntil;
+    flight.climb=-flight.climb;
+  }
   if(visible&&w.time>=flight.breakUntil){
     const closing=dot(sub(p.vel,target.vel),unit(offset));
     const breakRange=(carrier?30:54)+clamp(closing,0,p.chaoz?250:100)*(carrier?.25:.35);
@@ -592,7 +631,11 @@ function botInput(w,p,targetLoads){
   const pitch=angleDelta(targetPitch,p.pitch);
   const coastingClear=flightClear(p,add(p.pos,mul(p.vel,carrier?.65:.45)),s.radius+1,w.time);
   const alignment=dot(forward,course);
-  const desiredSpeed=speed*(.45+.55*clamp(alignment,0,1));
+  // Match a slower target's pace on an aligned pursuit instead of constantly overshooting.
+  let desiredSpeed=speed*(.45+.55*clamp(alignment,0,1));
+  if(!carrier&&!breaking&&visible&&distance<175&&alignment>.9&&dot(unit(offset),unit(target.vel))>.65){
+    desiredSpeed=Math.min(desiredSpeed,Math.max(s.minSpeed, length(target.vel)+(distance-75)*.45));
+  }
   const throttle=coastingClear?(desiredSpeed/s.speed-.32)/.68:-.5;
   const onAttack=visible&&aimClear&&!breaking&&target.protect<=0&&dot(course,aim)>.98;
   // Use boost for safe pursuit and long unobstructed approaches, including
@@ -602,18 +645,34 @@ function botInput(w,p,targetLoads){
   const ahead=visible?distance:target&&flight.waypoint?length(sub(flight.waypoint,p.pos)):0;
   const pursueRange=Math.max(carrier?145:125,closing*.9+boostSpeed*.38);
   const boostPath=boostSpeed*(carrier?1.05:.95)+margin;
-  const boost=!!target&&!breaking&&coastingClear&&ahead>pursueRange&&alignment>(p.boosting?.94:.965)&&
+  const escaping=w.time<flight.evadeUntil;
+  const boost=coastingClear&&((!!target&&!breaking&&ahead>pursueRange)||escaping)&&alignment>(p.boosting?.94:.965)&&
     (p.chaoz||(!p.boostLocked&&(p.boostOverheat||0)<=0&&p.energy>(p.boosting?12:28)))&&
     flightClear(p,add(p.pos,mul(course,boostPath)),margin+2,w.time)&&
     dot(botTraffic(w,p,forward,course,boostSpeed),course)>.995;
+  // Missile Storm is unguided: require a clear predicted intercept within range.
+  let barrageSkill=false;
+  if(ready&&SHIP_SKILLS[p.ship]===BARRAGE_RULES&&onAttack&&!barrierActive(target,w.time)&&distance<BARRAGE_RULES.range-12){
+    const lead=add(offset,mul(target.vel,distance/(BARRAGE_RULES.speed*(p.chaoz?2:1))));
+    const range=length(lead);
+    barrageSkill=range<BARRAGE_RULES.range-8&&dot(forward,unit(lead))>.999&&
+      mapLineClear(p.map,p.pos,add(p.pos,lead),w.time);
+  }
+  // Stay cloaked long enough to reposition; firing through the ordinary weapon
+  // path then ends Stealth and starts the same cooldown as for a human pilot.
+  const holdFire=stealthSkill||(stealth&&(w.time-p.stealthSince<1.5||escaping||missileThreat<100));
   return {
     ...neutral(),
     yaw:clamp(turn*2,-1,1),
     pitch:clamp(pitch*2,-1,1),
     throttle,
     boost,
-    fire:onAttack&&distance<ATTACK_RANGES[p.ship].laser*.65&&dot(forward,aim)>.998,
-    missile:onAttack&&distance<ATTACK_RANGES[p.ship].missile*.9&&p.lockId===target.id,
+    repairHp:!p.protect&&p.hpCd<=0&&p.hp<=s.hp*(1-REPAIR_HP),
+    repairShield:!p.protect&&p.shieldCd<=0&&p.shield<=s.shield*(1-REPAIR_SHIELD)&&(p.damageAgo<5||p.shield<s.shield*.35),
+    skill:stealthSkill||barrierSkill||barrageSkill,
+    evasiveRoll:!p.protect&&!stealth&&!stealthSkill&&!barrier&&!barrierSkill&&missileThreat<65&&p.rollCd<=0,
+    fire:!holdFire&&onAttack&&distance<ATTACK_RANGES[p.ship].laser*.65&&dot(forward,aim)>.998,
+    missile:!holdFire&&onAttack&&distance<ATTACK_RANGES[p.ship].missile*.9&&p.lockId===target.id,
   };
 }
 export function findLock(players,p,b=basis(p.yaw,p.pitch,p.roll),time=0,manualSelect=false){
@@ -777,12 +836,12 @@ export function step(w,dt=TICK){
   w.time+=dt;
   for(const p of w.players.values()){
     p.skillCd=Math.max(0,(p.skillCd||0)-dt);
-    if(hasBarrierSkill(p.ship)&&!p.dead&&!p.bot){
+    if(hasBarrierSkill(p.ship)&&!p.dead){
       if(p.barrierUntil>0&&!barrierActive(p,w.time)){p.barrierUntil=0;p.skillCd=BARRIER_RULES.cooldown;}
       if(p.skillRequested){if(!p.stopped&&!barrierActive(p,w.time)&&p.skillCd<=1e-8)p.barrierUntil=w.time+BARRIER_RULES.duration;p.skillRequested=false;}
       continue;
     }
-    if(p.ship!=='interceptor'||p.dead||p.bot)continue;
+    if(p.ship!=='interceptor'||p.dead)continue;
     if(isStealthed(p)&&w.time+1e-8>=p.stealthUntil)endStealth(w,p);
     if(p.skillRequested){
       if(isStealthed(p))endStealth(w,p);
@@ -796,7 +855,17 @@ export function step(w,dt=TICK){
     const target=botFlights.get(p)?.target;
     if(target!=null)targetLoads.set(target,(targetLoads.get(target)??0)+1);
   }
-  for(const p of bots)botInputs.set(p.id,botInput(w,p,targetLoads));
+  const incoming=botIncomingMissiles(w);
+  for(const p of bots)botInputs.set(p.id,botInput(w,p,targetLoads,incoming.get(p.id)));
+  // Apply defensive skills before any pilot moves or fires, independent of slot order.
+  for(const p of bots){
+    const i=botInputs.get(p.id);
+    if(i.skill&&p.skillCd<=1e-8&&!p.stopped){
+      if(p.ship==='interceptor'&&!isStealthed(p))startStealth(w,p);
+      else if(hasBarrierSkill(p.ship)&&!barrierActive(p,w.time))p.barrierUntil=w.time+BARRIER_RULES.duration;
+    }
+    if(i.evasiveRoll)p.rollRequested=true;
+  }
   for(const p of w.players.values()){const s=SHIPS[p.ship];if(p.dead>0){stepDestroyedShip(w,p,dt);continue;}p.hpFx=Math.max(0,(p.hpFx||0)-dt);p.shieldFx=Math.max(0,(p.shieldFx||0)-dt);p.protect=Math.max(0,p.protect-dt);p.damageAgo+=dt;p.missileCd-=dt;p.hpCd=Math.max(0,p.hpCd-dt);p.shieldCd=Math.max(0,p.shieldCd-dt);if(p.damageAgo>5)p.shield=Math.min(s.shield,p.shield+8*dt);const i=p.bot?botInputs.get(p.id):w.time-p.lastInput>.55?neutral():p.input;applyRepair(w,p,i);p.impactCd=Math.max(0,(p.impactCd||0)-dt);const b=drive(p,i,dt,w.time-dt);if(!w.freeFlight&&hasCover(w.map)&&p.impactSpeed>=12&&!p.protect&&!barrierActive(p,w.time)&&!p.anchored&&p.impactCd<=0){p.impactCd=.9;const damage=Math.min(45,Math.round((p.impactSpeed-10)*.32));const shield=Math.min(p.shield,damage),hull=Math.min(p.hp,damage-shield);p.shield-=shield;p.hp=Math.max(0,p.hp-hull);p.damageAgo=0;event(w,'impact',{id:p.id,damage,shield,amount:shield+hull,pos:[...p.pos]});if(!p.hp){kill(w,p,{name:w.map==='arctic'?'Impatto sul fiordo':w.map==='city'?'Impatto urbano':w.map==='space'?'Collisione con ostacolo':w.map==='egypt'?'Impatto nel deserto':'Collisione scafo'});continue}}const manualSelect=!p.stopped&&!p.bot&&p.lockRequested; p.lockRequested=false;
     const lock=p.stopped?null:findLock(w.players.values(),p,b,w.time,manualSelect);
     if(manualSelect)p.manualLockId=lock?.id??null;
@@ -812,7 +881,7 @@ export function step(w,dt=TICK){
       p.cd=s.rate+Math.min(0,cooldown);
       shoot(w,p,b,false);
     }
-    if(SHIP_SKILLS[p.ship]===BARRAGE_RULES&&!p.stopped&&!p.bot&&p.skillRequested&&p.skillCd<=1e-8)fireBarrage(w,p,b);
+    if(SHIP_SKILLS[p.ship]===BARRAGE_RULES&&!p.stopped&&(p.bot?i.skill:p.skillRequested)&&p.skillCd<=1e-8)fireBarrage(w,p,b);
     p.skillRequested=false;
     if(!p.stopped&&i.missile&&p.missileCd<=0&&lock&&p.lockTime>=1&&shoot(w,p,b,true,lock)){
       p.missileCd=3.2; // The seeker remains locked while the target remains valid.
