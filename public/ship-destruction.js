@@ -46,6 +46,22 @@ export function destructionBurst(pos,velocity,scale){
   return particles;
 }
 
+export function missileStorm(pos,frame,scale=1){
+ return particle('storm',pos,[0,0,0],.58,Math.max(.7,scale)*7.5,{frame});
+}
+export function stormVisual(p){
+ const t=clamp(p.age/p.life,0,1),zoom=.30+1.10*Math.sin(Math.PI*Math.min(1,t)*.78);
+ return {radius:p.radius*zoom,opacity:Math.min(1,t*18)*(1-t)**1.65};
+}
+export function barrageBurst(pos){
+ const particles=[particle('flash',pos,[0,0,0],.22,2.1,{growth:25})];
+ for(let i=0;i<5;i++){
+  const dir=unit(scatter());
+  particles.push(particle('fire',add(pos,mul(dir,1.3)),mul(dir,randomBetween(9,17)),randomBetween(.24,.50),randomBetween(.65,1.1),{drag:2.5,growth:6}));
+  particles.push(particle('smoke',pos,mul(dir,randomBetween(5,9)),randomBetween(.55,.95),.85,{drag:2,growth:3}));
+ }
+ return [...particles,...sparks(pos,7,.8)];
+}
 export function deckBurst(pos,scale){
   const dust=Array.from({length:7},()=>{
     const [x,,z]=scatter();
@@ -81,6 +97,7 @@ export function advanceParticles(particles,dt,map){
 }
 
 export function particleVisual(p){
+  if(p.kind==='storm')return {...stormVisual(p),color:[.65,.88,1]};
   const age=clamp(p.age/p.life,0,1), left=1-age;
   const opacity=p.kind==='smoke'?.9*Math.min(1,.60+age*8)*left**1.18
     : p.kind==='metal'?Math.min(1,left*4):left**1.5;

@@ -33,7 +33,8 @@ export function cockpitWarning(kind,progress=0,beat=0,distance=Infinity){
 }
 // Short ejector thump followed by a rising ignition and a receding rocket hiss.
 export function missileLaunchPattern(count=2){
- const pulses=Array.from({length:count===1?1:2},(_,i)=>({delay:i*.072,amplitude:count===1?1:.76}));
+ const n=Math.max(1,Math.min(6,Math.round(Number(count)||2)));
+ const pulses=Array.from({length:n},(_,i)=>({delay:i*(n>2?.022:.072),amplitude:n===1?1:n>2?.43:.76}));
  return {pulses,tailDelay:.045,tailDuration:.48};
 }
 const AUDIO_ASSETS=new URL('./assets/audio/',import.meta.url);
@@ -330,7 +331,7 @@ export function createAudio(initialMap){
  switch(kind){
  case 'laser':case 'enemyLaser':o('sawtooth',1320,170,.13,.115);o('sine',710,95,.17,.13);break;
  case 'missile':case 'enemyMissile':{
-  if(missileSample?.play(t,v,launchCount))break;
+  if(launchCount<=2&&missileSample?.play(t,v,launchCount))break;
   const {pulses,tailDelay,tailDuration}=missileLaunchPattern(launchCount);
   for(const {delay,amplitude:a} of pulses){
    // A mechanical ejector and sharp ignition, clearly unlike the laser zap.

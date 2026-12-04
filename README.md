@@ -305,3 +305,7 @@ The locally bundled Missile Blast 2 recording replaces the procedural launch eff
 
 ### Responsive hangar layout
 Mobile/narrow screens use a dedicated model-only preview area followed by PLAY, mode selection and orbit controls in normal document flow. The camera fits and centers the ship in that preview area, including touch landscape devices wider than 900 CSS pixels. Desktop framing remains unchanged. Responsive hangar rules are consolidated in the existing public/style.css; no additional stylesheet or server protocol changes.
+
+### Experimental skill — missile barrage
+
+Press **3** (or the SKILL touch button) to launch six parallel, unguided missiles. Independent 30-second cooldown; no missile lock required and the ordinary missile reload is unchanged. Initial tuning: 240 units of flight, 330 u/s, 4.5-unit proximity fuse, 13-unit blast radius beyond hull, 24 direct damage or up to 10 splash damage per missile. CHAOZ doubles projectile speed but not range. All classes share this prototype; bots do not activate it. Test locally in training before merging or deploying.

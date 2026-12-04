@@ -43,11 +43,11 @@ import {LOWER_DECK_PROPS,lowerDeckArcs} from './carrier-lower-deck.js';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,DOME_GLASS,DOME_FRAMES,DOME_FLOOR} from './carrier-dome.js';
 import {CARGO_ROOT} from './carrier-cargo.js';
 import {CARGO_SCENES} from './carrier-cargo-scene.js?v=2';
-import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckClearance} from './sim.js?v=60';
+import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckClearance} from './sim.js?v=61';
 import {laserSightCenter} from './laser-sight.js?v=32';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=3';
 
-import {createWreckSmoke,particleVisual} from './ship-destruction.js';
+import {createWreckSmoke,particleVisual} from './ship-destruction.js?v=barrage1';
 import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices} from './shield-electric.js?v=3';
 
 const CARRIER_NEAR = .5;
@@ -227,6 +227,16 @@ if(uKind==18.){
   vec3 ice=mix(c,vec3(.96,.985,1.),(1.-smoothstep(0.,.70,r))*.52);
   gl_FragColor=vec4(ice,density*uFx.x);
   return;
+ }
+ if(uKind==34.){
+  float r=length(vLocal.xy),a=atan(vLocal.y,vLocal.x);
+  float wav=.70+.025*sin(a*13.+uFx.y*6.)+.012*sin(a*29.);
+  float ring=exp(-pow((r-wav)/.044,2.));
+  float halo=exp(-pow((r-wav)/.13,2.))*.40;
+  float inner=exp(-pow((r-.52)/.017,2.))*.32;
+  float rays=pow(.5+.5*cos(a*24.+sin(a*7.)*.9),8.)*exp(-pow((r-.76)/.19,2.))*.24;
+  float alpha=clamp(ring+halo+inner+rays,0.,1.)*uFx.x*(1.-smoothstep(.88,1.,r));
+  gl_FragColor=vec4(mix(vec3(.35,.68,1.),vec3(.95,.99,1.),ring),alpha);return;
  }
  if(uKind==19.||uKind==20.){
  float r=length(vLocal.xy);
@@ -794,7 +804,9 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
   for(const {p,radius,opacity,color} of lights){
    gl.uniform2f(u.uFx,opacity,p.seed);
-   if(p.kind==='spark'){
+   if(p.kind==='storm'){
+    draw(haloMesh,p.pos,p.frame,radius,color,34);
+   }else if(p.kind==='spark'){
     const tail=Math.max(radius*2,length(p.vel)*.019);
     const angle=Math.atan2(dot(p.vel,up),dot(p.vel,right));
     const r=add(mul(right,Math.cos(angle)),mul(up,Math.sin(angle)));
@@ -1502,6 +1514,16 @@ function drawParticles(particles,map,mapTime){
     ctx.closePath();
     ctx.fill();
     ctx.restore();
+   }else if(p.kind==='storm'){
+    for(const [ratio,line,alpha] of [[.70,.13,.30],[.70,.038,1],[.52,.016,.38]]){
+     ctx.beginPath();let started=false;
+     for(let i=0;i<=72;i++){
+      const angle=i*Math.PI/36,r=radius*(ratio+.018*Math.sin(angle*13));
+      const q=project(add(p.pos,add(mul(p.frame.r,r*Math.cos(angle)),mul(p.frame.u,r*Math.sin(angle)))));
+      if(!q){started=false;continue;}if(started)ctx.lineTo(q.x,q.y);else{ctx.moveTo(q.x,q.y);started=true;}
+     }
+     ctx.globalAlpha=opacity*alpha;ctx.strokeStyle='#c8eeff';ctx.lineWidth=Math.max(.7,size*line);ctx.stroke();
+    }
    }else if(p.kind==='spark'){
     const tail=project(add(p.pos,mul(p.vel,-.025)));
     if(!tail)continue;

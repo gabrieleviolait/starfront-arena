@@ -7,7 +7,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=5';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=58;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=59;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:106,boost:197,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:105,minSpeed:24,speed:86,boost:160,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -56,8 +56,11 @@ export function shipRoll(p){
   const progress=isRolling(p)?(ROLL_COOLDOWN-p.rollCd)/ROLL_DURATION:0;
   return p.roll+Math.PI*2*progress;
 }
-export const neutral=()=>({yaw:0,pitch:0,roll:0,bank:0,throttle:0,strafe:0,lift:0,boost:false,fire:false,missile:false,changeLock:false,repairHp:false,repairShield:false,evasiveRoll:false,stopFlight:false,resumeFlight:false});
-export function cleanInput(d){const axis=k=>typeof d?.[k]==='number'&&Number.isFinite(d[k])?clamp(d[k],-1,1):0;return {yaw:axis('yaw'),pitch:axis('pitch'),roll:axis('roll'),bank:axis('bank'),throttle:axis('throttle'),strafe:axis('strafe'),lift:axis('lift'),boost:d?.boost===true,fire:d?.fire===true,missile:d?.missile===true,changeLock:d?.changeLock===true,repairHp:d?.repairHp===true,repairShield:d?.repairShield===true,evasiveRoll:d?.evasiveRoll===true,stopFlight:d?.stopFlight===true,resumeFlight:d?.resumeFlight===true}}
+export const BARRAGE_RULES=Object.freeze({id:'barrage',cooldown:30,count:6,range:240,speed:330,fuse:4.5,blastRadius:13,damage:24,splash:10});
+// Per-class registry: all eight share the experimental ability for now.
+export const SHIP_SKILLS=Object.freeze(Object.fromEntries(Object.keys(SHIPS).map(id=>[id,BARRAGE_RULES])));
+export const neutral=()=>({yaw:0,pitch:0,roll:0,bank:0,throttle:0,strafe:0,lift:0,boost:false,fire:false,missile:false,skill:false,changeLock:false,repairHp:false,repairShield:false,evasiveRoll:false,stopFlight:false,resumeFlight:false});
+export function cleanInput(d){const axis=k=>typeof d?.[k]==='number'&&Number.isFinite(d[k])?clamp(d[k],-1,1):0;return {yaw:axis('yaw'),pitch:axis('pitch'),roll:axis('roll'),bank:axis('bank'),throttle:axis('throttle'),strafe:axis('strafe'),lift:axis('lift'),boost:d?.boost===true,fire:d?.fire===true,missile:d?.missile===true,skill:d?.skill===true,changeLock:d?.changeLock===true,repairHp:d?.repairHp===true,repairShield:d?.repairShield===true,evasiveRoll:d?.evasiveRoll===true,stopFlight:d?.stopFlight===true,resumeFlight:d?.resumeFlight===true}}
 export const cleanName=(n)=>String(n??'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,20)||'Pilot';
 export const ASSIST_WINDOW=5;
 // Per-life damage history stays on the server, never in player snapshots.
@@ -126,7 +129,7 @@ export function spawn(w,id,name,ship='assault',bot=false,livery='base',slot=w.pl
   if(!Object.hasOwn(SHIPS,ship))ship='assault';
   const s=SHIPS[ship];
   const p={id,name:cleanName(name),ship,livery:cleanLivery(livery),bot,map:w.map,chaoz:w.chaoz===true,team:w.match?.mode==='tdm'?teamForSlot(slot):null,roll:0,bank:0,bankRate:0,
-    hp:s.hp,shield:s.shield,energy:100,kills:0,assists:0,deaths:0,dead:0,protect:2,cd:0,missileCd:0,rollCd:0,
+    hp:s.hp,shield:s.shield,energy:100,kills:0,assists:0,deaths:0,dead:0,protect:2,cd:0,missileCd:0,skillCd:0,skillRequested:false,rollCd:0,
     rollRequested:false,lockRequested:false,manualLockId:null,stopped:false,damageAgo:99,input:neutral(),lastInput:w.time,seq:0,lockId:null,lockTime:0,
     wallReleaseTime:0,wallReleaseNormal:null,hpCd:0,shieldCd:0,hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0,gravityFactor:1};
   placePilot(w,p,slot);
@@ -371,7 +374,7 @@ function kill(w,p,owner){
   p.wallContact=false;
   p.wallReleaseTime=0;p.wallReleaseNormal=null;
   p.lockId=null;
-  p.lockTime=0;p.manualLockId=null;p.lockRequested=false;
+  p.lockTime=0;p.manualLockId=null;p.lockRequested=false;p.skillRequested=false;
   p.deaths++;
   p.hp=0;
   if(w.map==='carrier'){
@@ -409,7 +412,7 @@ function stepDestroyedShip(w,p,dt){
   const s=SHIPS[p.ship],slot=p.slot??[...w.players.keys()].indexOf(p.id);
   placePilot(w,p,slot+p.deaths,true);
   Object.assign(p,{roll:0,bank:0,bankRate:0,rollCd:0,rollRequested:false,stopped:false,hp:s.hp,shield:s.shield,energy:100,
-    protect:2,dead:0,cd:.4,missileCd:1.5,hpCd:0,shieldCd:0,hpFx:0,shieldFx:0,
+    protect:2,dead:0,cd:.4,missileCd:1.5,skillRequested:false,hpCd:0,shieldCd:0,hpFx:0,shieldFx:0,
     hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0,gravityFactor:1,
     impactCd:0,impactSpeed:0,lockId:null,lockTime:0,manualLockId:null,lockRequested:false,wallContact:false,wallReleaseTime:0,wallReleaseNormal:null});
   delete p.wreckGrounded;
@@ -422,7 +425,7 @@ function hit(w,p,s){
   p.shield-=shield;
   p.hp-=hull;
   rememberDamage(w,p,s.owner,shield+hull);
-  event(w,'hit',{id:p.id,owner:s.owner,shield,damage:s.damage,amount:shield+hull,missile:s.missile,shotId:s.id,side:s.side,pos:[...p.pos]});
+  event(w,'hit',{id:p.id,owner:s.owner,shield,damage:s.damage,amount:shield+hull,missile:s.missile,...(s.skill?{skill:s.skill}:{}),shotId:s.id,side:s.side,pos:[...p.pos]});
   if(!p.hp)kill(w,p,w.players.get(s.owner));
 }
 export function setInput(w,p,input,seq=0){
@@ -431,11 +434,12 @@ export function setInput(w,p,input,seq=0){
   // Stop is a persistent, server-authoritative state, not a pause.
   if(!p.dead&&!p.anchored&&!p.bot){
     if(next.resumeFlight||next.throttle>.35||next.boost)p.stopped=false;
-    else if(next.stopFlight){p.stopped=true;p.lockId=null;p.lockTime=0;p.manualLockId=null;p.lockRequested=false;p.rollRequested=false;if(isRolling(p))p.rollCd=ROLL_COOLDOWN-ROLL_DURATION;}
+    else if(next.stopFlight){p.stopped=true;p.lockId=null;p.lockTime=0;p.manualLockId=null;p.lockRequested=false;p.skillRequested=false;p.rollRequested=false;if(isRolling(p))p.rollCd=ROLL_COOLDOWN-ROLL_DURATION;}
   }
   // Keep the press until the simulation ticks, even if a release arrives first.
   if(!p.dead&&!p.stopped&&next.evasiveRoll&&!p.input.evasiveRoll)p.rollRequested=true;
   if(!p.dead&&!p.stopped&&!p.bot&&next.changeLock&&!p.input.changeLock)p.lockRequested=true;
+  if(!p.dead&&!p.stopped&&!p.bot&&next.skill&&!p.input.skill)p.skillRequested=true;
   p.input=next;
   p.lastInput=w.time;
   p.seq=Number.isSafeInteger(seq)?seq:0;
@@ -635,11 +639,11 @@ function shotTarget(players,owner,origin,segment,limit,shot,previous,tickFractio
   let target=null, fraction=Infinity;
   for(const p of players){
     if(p.id===owner||p.dead>0||p.protect>0||(team&&p.team===team))continue;
-    if(shot?.missile&&(shot.evadedTarget===p.id||isRolling(p)))continue;
+    if(shot?.missile&&!shot.skill&&(shot.evadedTarget===p.id||isRolling(p)))continue;
     const start=previous?.get(p.id)||p.pos;
     const movement=mul(sub(p.pos,start),tickFraction);
     const offset=sub(origin,start),relative=sub(segment,movement);
-    const radius=SHIPS[p.ship].radius+(shot?.missile?MISSILE_RULES.fuse:0);
+    const radius=SHIPS[p.ship].radius+(shot?.skill===BARRAGE_RULES.id?BARRAGE_RULES.fuse:shot?.missile?MISSILE_RULES.fuse:0);
     const c=dot(offset,offset)-radius*radius;
     const closing=-dot(offset,relative);
     const discriminant=closing*closing-dot(relative,relative)*c;
@@ -699,6 +703,50 @@ function shoot(w,p,b,missile,target=null){
   event(w,'fire',{id:p.id,missile,target:target?.id||null,pos:[...p.pos],...(missile?{launchCount:clear.filter(Boolean).length}:{})});
   return true;
 }
+// All six unguided rounds share the launch pose and a parallel forward axis.
+export function barrageOrigins(p,b=basis(p.yaw,p.pitch,p.roll)){
+ const r=SHIPS[p.ship].radius,spacing=Math.max(1.7,r*.65);
+ const center=add(add(p.pos,mul(b.f,r+1.6)),mul(b.u,-.15));
+ return Array.from({length:BARRAGE_RULES.count},(_,i)=>add(center,mul(b.r,(i-2.5)*spacing)));
+}
+function explodeBarrage(w,s,pos,direct=null,previous=null,fraction=1,time=w.time){
+ s.life=0;
+ event(w,'skillExplosion',{owner:s.owner,shotId:s.id,pos:[...pos],radius:BARRAGE_RULES.blastRadius,missile:true});
+ for(const p of w.players.values()){
+  if(p.id===s.owner||p.dead||p.protect||sameTeam(w.players.get(s.owner),p)||(s.team&&s.team===p.team))continue;
+  const start=previous?.get(p.id)||p.pos,at=add(start,mul(sub(p.pos,start),fraction));
+  const edge=Math.max(0,length(sub(at,pos))-SHIPS[p.ship].radius);
+  if(p!==direct&&(edge>=BARRAGE_RULES.blastRadius||!mapLineClear(w.map,pos,at,time)))continue;
+  const damage=p===direct?BARRAGE_RULES.damage:Math.round(BARRAGE_RULES.splash*(1-edge/BARRAGE_RULES.blastRadius));
+  if(damage>0)hit(w,p,{...s,damage});
+ }
+}
+function fireBarrage(w,p,b){
+ const rules=SHIP_SKILLS[p.ship],speed=rules.speed*(p.chaoz?2:1);
+ for(const [i,pos] of barrageOrigins(p,b).entries()){
+  const s={id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(b.f,speed),speed,life:rules.range/speed,damage:rules.damage,missile:true,target:null,side:i<3?-1:1,skill:rules.id,bornAt:w.time};
+  if(hasCover(w.map)&&!mapLineClear(w.map,p.pos,pos,w.time)){
+   const f=mapWallHit(w.map,p.pos,pos,w.time),delta=sub(pos,p.pos);
+   explodeBarrage(w,s,add(p.pos,mul(delta,Math.max(0,f-.15/Math.max(.15,length(delta))))));
+  }else w.shots.push(s);
+ }
+ const excess=w.shots.length-900;if(excess>0)w.shots.splice(0,excess);
+ event(w,'fire',{id:p.id,missile:true,skill:rules.id,target:null,pos:[...p.pos],stormOrigin:add(p.pos,mul(b.f,SHIPS[p.ship].radius+4)),stormBasis:{r:b.r,u:b.u,f:b.f},stormScale:SHIPS[p.ship].radius/3.3,launchCount:rules.count});
+ p.skillCd=rules.cooldown;
+}
+function stepBarrage(w,s,dt,previous){
+ if(s.bornAt===w.time)return;
+ const elapsed=Math.min(dt,s.life),old=s.pos,segment=mul(s.vel,elapsed),end=add(old,segment),time=w.time-dt;
+ const wall=mapWallHit(w.map,old,end,time,time+elapsed);
+ const {target,fraction}=shotTarget(w.players.values(),s.owner,old,segment,wall,s,previous,elapsed/dt,time,s.team);
+ const impact=target?fraction:wall;
+ s.pos=add(old,mul(segment,impact));s.life=Math.max(0,s.life-elapsed);
+ const outside=w.map==='space'&&(Math.hypot(s.pos[0],s.pos[2])>ARENA+60||Math.abs(s.pos[1])>SPACE_ALTITUDE+60);
+ if(target||wall<1||s.life<=1e-8||outside){
+  const pos=wall<1&&!target?add(old,mul(segment,Math.max(0,wall-.15/Math.max(.15,length(segment))))):s.pos;
+  explodeBarrage(w,s,pos,target,previous,impact*elapsed/dt,time+elapsed*impact);
+ }
+}
 function applyRepair(w,p,i){const s=SHIPS[p.ship];for(const [field,cd,pressed,key,ratio,cooldown] of [['hp','hpCd','hpPressed','repairHp',REPAIR_HP,HP_COOLDOWN],['shield','shieldCd','shieldPressed','repairShield',REPAIR_SHIELD,SHIELD_COOLDOWN]]){const active=i[key]===true;if(active&&!p[pressed]&&p[cd]<=0&&p[field]<s[field]){const amount=Math.min(s[field]-p[field],Math.round(s[field]*ratio));p[field]+=amount;p[cd]=cooldown;p[field==='hp'?'hpFx':'shieldFx']=1.35;event(w,'repair',{id:p.id,kind:field,amount});}p[pressed]=active;}}
 export function step(w,dt=TICK){
   const previous=new Map(),bots=[];
@@ -711,7 +759,7 @@ export function step(w,dt=TICK){
     if(target!=null)targetLoads.set(target,(targetLoads.get(target)??0)+1);
   }
   for(const p of bots)botInputs.set(p.id,botInput(w,p,targetLoads));
-  for(const p of w.players.values()){const s=SHIPS[p.ship];if(p.dead>0){stepDestroyedShip(w,p,dt);continue;}p.hpFx=Math.max(0,(p.hpFx||0)-dt);p.shieldFx=Math.max(0,(p.shieldFx||0)-dt);p.protect=Math.max(0,p.protect-dt);p.damageAgo+=dt;p.missileCd-=dt;p.hpCd=Math.max(0,p.hpCd-dt);p.shieldCd=Math.max(0,p.shieldCd-dt);if(p.damageAgo>5)p.shield=Math.min(s.shield,p.shield+8*dt);const i=p.bot?botInputs.get(p.id):w.time-p.lastInput>.55?neutral():p.input;applyRepair(w,p,i);p.impactCd=Math.max(0,(p.impactCd||0)-dt);const b=drive(p,i,dt,w.time-dt);if(!w.freeFlight&&hasCover(w.map)&&p.impactSpeed>=12&&!p.protect&&!p.anchored&&p.impactCd<=0){p.impactCd=.9;const damage=Math.min(45,Math.round((p.impactSpeed-10)*.32));const shield=Math.min(p.shield,damage),hull=Math.min(p.hp,damage-shield);p.shield-=shield;p.hp=Math.max(0,p.hp-hull);p.damageAgo=0;event(w,'impact',{id:p.id,damage,shield,amount:shield+hull,pos:[...p.pos]});if(!p.hp){kill(w,p,{name:w.map==='arctic'?'Impatto sul fiordo':w.map==='city'?'Impatto urbano':w.map==='space'?'Collisione con ostacolo':w.map==='egypt'?'Impatto nel deserto':'Collisione scafo'});continue}}const manualSelect=!p.stopped&&!p.bot&&p.lockRequested; p.lockRequested=false;
+  for(const p of w.players.values()){const s=SHIPS[p.ship];p.skillCd=Math.max(0,(p.skillCd||0)-dt);if(p.dead>0){stepDestroyedShip(w,p,dt);continue;}p.hpFx=Math.max(0,(p.hpFx||0)-dt);p.shieldFx=Math.max(0,(p.shieldFx||0)-dt);p.protect=Math.max(0,p.protect-dt);p.damageAgo+=dt;p.missileCd-=dt;p.hpCd=Math.max(0,p.hpCd-dt);p.shieldCd=Math.max(0,p.shieldCd-dt);if(p.damageAgo>5)p.shield=Math.min(s.shield,p.shield+8*dt);const i=p.bot?botInputs.get(p.id):w.time-p.lastInput>.55?neutral():p.input;applyRepair(w,p,i);p.impactCd=Math.max(0,(p.impactCd||0)-dt);const b=drive(p,i,dt,w.time-dt);if(!w.freeFlight&&hasCover(w.map)&&p.impactSpeed>=12&&!p.protect&&!p.anchored&&p.impactCd<=0){p.impactCd=.9;const damage=Math.min(45,Math.round((p.impactSpeed-10)*.32));const shield=Math.min(p.shield,damage),hull=Math.min(p.hp,damage-shield);p.shield-=shield;p.hp=Math.max(0,p.hp-hull);p.damageAgo=0;event(w,'impact',{id:p.id,damage,shield,amount:shield+hull,pos:[...p.pos]});if(!p.hp){kill(w,p,{name:w.map==='arctic'?'Impatto sul fiordo':w.map==='city'?'Impatto urbano':w.map==='space'?'Collisione con ostacolo':w.map==='egypt'?'Impatto nel deserto':'Collisione scafo'});continue}}const manualSelect=!p.stopped&&!p.bot&&p.lockRequested; p.lockRequested=false;
     const lock=p.stopped?null:findLock(w.players.values(),p,b,w.time,manualSelect);
     if(manualSelect)p.manualLockId=lock?.id??null;
     else if(p.manualLockId!==lock?.id)p.manualLockId=null;
@@ -726,6 +774,8 @@ export function step(w,dt=TICK){
       p.cd=s.rate+Math.min(0,cooldown);
       shoot(w,p,b,false);
     }
+    if(!p.stopped&&!p.bot&&p.skillRequested&&p.skillCd<=1e-8)fireBarrage(w,p,b);
+    p.skillRequested=false;
     if(!p.stopped&&i.missile&&p.missileCd<=0&&lock&&p.lockTime>=1&&shoot(w,p,b,true,lock)){
       p.missileCd=3.2; // The seeker remains locked while the target remains valid.
     }
@@ -733,6 +783,7 @@ export function step(w,dt=TICK){
   const evaded=new Set();
   for(const s of w.shots){
     if(s.life<=0)continue;
+    if(s.skill===BARRAGE_RULES.id){stepBarrage(w,s,dt,previous);continue;}
     // CHAOZ shots are born at the end-of-tick muzzle pose. Advancing them
     // against the previous target pose would put them a full tick ahead.
     if(s.chaoz&&s.bornAt===w.time)continue;
@@ -760,7 +811,7 @@ export function step(w,dt=TICK){
   for(const id of evaded)event(w,'evade',{id});
   w.shots=w.shots.filter(s=>s.life>0);
   stepHazards(w,dt,previous,p=>SHIPS[p.ship].radius,(p,h)=>{if(w.freeFlight)return;const shield=p.shield,amount=shield+p.hp;p.shield=0;event(w,'hazardHit',{id:p.id,kind:h.kind,amount,shield,pos:[...p.pos]});kill(w,p,{name:h.kind==='comet'?'Cometa':'Meteorite',kills:0});});}
-export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target,side,chaoz,travel})=>({id,owner,pos,vel,missile,target,...(chaoz?{chaoz:true,travel}:{}),...(missile?{side}:{})}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
+export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target,side,chaoz,travel,skill})=>({id,owner,pos,vel,missile,target,...(skill?{skill}:{}),...(chaoz?{chaoz:true,travel}:{}),...(missile?{side}:{})}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
 
 const MATCH_MS=10*60*1000, INTERMISSION_MS=10*1000;
 const botNames=['Wraith','Orion','Echo','Nova','Spectre','Astra','Draco','Vega','Nyx','Atlas','Sirius','Lyra'];

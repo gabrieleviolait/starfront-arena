@@ -512,3 +512,6 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 
 /* Free exploration. */
 .free-flight-launch{grid-column:1/-1;background:#11232c;border-color:#487583;color:#c7edf5}.free-flight-launch:hover,.free-flight-launch:focus-visible{background:#1b3440}.free-exploration .score,.free-exploration #feed,.free-exploration #match-clock,.free-exploration #live-scoreboard,.free-exploration #match-results{display:none!important}#free-flight-indicator{font:700 11px monospace;letter-spacing:1px;color:#8ce5ff}#free-flight-indicator[hidden]{display:none}
+
+/* Experimental barrage cooldown, independent of HP/shield and ADV. */
+.repair-bar>.skill-status{grid-column:1/-1;color:#f6cb83;justify-content:flex-start}.repair-bar>.skill-status b{margin-left:auto}.repair-bar>.skill-status.skill-charging{color:#a7afbc}.touch-right [data-touch=skill]{border-color:#9c7945;color:#f6cb83}
