@@ -63,6 +63,24 @@ export function arcticFeaturePanels(variant,w,h){
  }
  return panels;
 }
+// Both city variants come from the dark cyan skyline. Exclude the painted
+// smoke/fire in the middle and the white-matte alternate sheet.
+export const citySkylineCrop=variant=>variant==='far-a'?[0,300]:[440,740];
+function cityArtwork(image,variant){
+ const [x,end]=citySkylineCrop(variant),canvas=document.createElement('canvas');
+ canvas.width=end-x;canvas.height=image.height;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return image;
+ ctx.drawImage(image,x,0,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
+ const im=ctx.getImageData(0,0,canvas.width,canvas.height),w=canvas.width;
+ for(let y=0;y<canvas.height;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4,t=Math.max(0,Math.min(1,x/18,(w-1-x)/18));
+  im.data[i+3]*=t*t*(3-2*t);
+  // Keep the original blue lighting, suppress pale edge contamination.
+  const a=im.data[i+3]/255;
+  if(a<.97){const k=.68+.32*a;for(let c=0;c<3;c++)im.data[i+c]*=k;}
+ }
+ ctx.putImageData(im,0,0);return canvas;
+}
 function arcticArtwork(image,variant){
  if(variant!=='near-a')return image;
  // Source sheet combines mountains (left) and an ice cliff (right).
@@ -161,11 +179,12 @@ function loader(){
   if(!loaded.has(map))loaded.set(map,(async()=>{
    const m=await manifest();if(!m)return null;
    // All enabled textures must be ready before a map can display its art.
+   const citySource=map==='city'?decode(new URL('city/far-a.webp',base)):null;
    const list=await Promise.all(horizonVariants(map).map(async variant=>{
-    const row=m.assets.find(a=>a.map===map&&a.name===variant);if(!row)throw Error('Missing horizon manifest entry');
-    const image=await decode(new URL(map+'/'+variant+'.webp',base));
+    const row=m.assets.find(a=>a.map===map&&a.name===(map==='city'?'far-a':variant));if(!row)throw Error('Missing horizon manifest entry');
+    const image=citySource?await citySource:await decode(new URL(map+'/'+variant+'.webp',base));
     if(image.width!==row.size?.[0]||image.height!==row.size?.[1])throw Error('Horizon size mismatch');
-    const clean=map==='egypt'&&variant.startsWith('far')?egyptArtwork(image):map==='arctic'?arcticArtwork(image,variant):image;
+    const clean=map==='egypt'&&variant.startsWith('far')?egyptArtwork(image):map==='arctic'?arcticArtwork(image,variant):map==='city'?cityArtwork(image,variant):image;
     return {variant,image:clean,panels:horizonPanels(map,variant,clean.width,clean.height)};
    }));
    if(map==='egypt'){

@@ -138,3 +138,7 @@ Sun of Khemet derives eight fixed dune strips from the sand-only first 340 pixel
 ### Arctic scale and sea extension
 
 The ice-cliff portion of `arctic/near-a.webp` is isolated at preload, then used as two fixed offshore fronts at z=+6250 and -6550. The water render-only extent is expanded to ±8200, far mountain panorama to radius 7900 and the Arctic-only camera far plane to 11500. Sixteen forest strips are limited to 35 world units in height and rooted along the actual triangulated lower mountain surface. The original source files, playable bounds, bridge, tunnels and collision system are unchanged. Visual review remains necessary.
+
+### Neon Ruins animated fires and skyline cleanup
+
+The two city horizon variants are now extracted from the dark cyan `far-a.webp` skyline, excluding the painted central smoke and the pale alternate source. The original source art remains on disk. Nine fixed render-only fire emitters on damaged building roofs and exterior towers use deterministic rising, expanding, wind-drifted smoke particles, animated fire and sparks. WebGL depth-tests alpha blended particles; Canvas integrates projected particles in its depth-sorted scenery. Outer tower geometry is simplified in static batches while retaining stepped silhouettes and cyan detail, to recover the existing scene budget. No server, collision or other map changes. Browser visual review remains necessary.

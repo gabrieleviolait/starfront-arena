@@ -1,6 +1,7 @@
+import {cityFireParticles,paintCityFireCanvas} from './city-fire.js?v=1';
 import {
  CITY_MOON,CITY_STARS,CITY_LIGHT_COLORS,cityBeaconIntensity,CITY_LED_RATE,cityLedIntensity,createCityScene,CITY_SKY_GLSL,CITY_SURFACE_GLSL
-} from './city-scene.js?v=4';
+} from './city-scene.js?v=5';
 import {CITY_BEACONS,CITY_FLOOR} from './city-map.js';
 import {CITY_FACADES,FACADE_TEXTURE_SIZE,createFacadePattern,paintFacade} from './city-facades.js';
 
@@ -310,8 +311,10 @@ export function createCityCanvas(ctx){
    const ground=mode===3?2:center[1]<CITY_FLOOR+.3?1:0;
    visible.push({i,polygon,depth,ground});
   }
+  for(const s of cityFireParticles(t)){const p=toCamera(s.pos);if(p[2]>.52){const [x,y]=screen(p),r=s.size*scale/p[2];if(x+r>0&&x-r<width&&y+r>0&&y-r<height)visible.push({fire:s,x,y,r,depth:p[2],ground:0});}}
   visible.sort((a,b)=>b.ground-a.ground||b.depth-a.depth);
-  for(const {i,polygon,depth} of visible){
+  for(const {i,polygon,depth,fire,x,y,r} of visible){
+   if(fire){paintCityFireCanvas(ctx,fire,x,y,r);continue;}
    const {center,normal,color,mode,seed}=faces[i];
    const fog=(1-Math.exp(-Math.max(0,depth)*.00057))*.91;
    const strength=mode===4?cityBeaconIntensity(t,seed):mode===5?.67:mode===6?1:mode===7?cityLedIntensity(t,seed):roughness[i];

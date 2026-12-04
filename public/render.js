@@ -1,4 +1,5 @@
-import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=5';
+import {createCityFireGL} from './city-fire.js?v=1';
+import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=6';
 import {packStaticBatches} from './static-batch.js?v=1';
 import {geometryJob} from './geometry-client.js?v=2';
 import {laserLength} from './projectile-presentation.js?v=1';
@@ -35,7 +36,7 @@ import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=relief2';
 import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=relief2';
-import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=urban-fjord1';
+import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=city-fire1';
 import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=fjord-scale2';
 import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED,COMMAND_VIEW_Z} from './carrier-interior.js?v=2';
 import {LOWER_DECK_PROPS,lowerDeckArcs} from './carrier-lower-deck.js';
@@ -324,7 +325,7 @@ const arcticDepth=[(arcticFar+cityNear)/(arcticFar-cityNear),-2*arcticFar*cityNe
 const jungleFar=11500;
 const jungleDepth=[(jungleFar+cityNear)/(jungleFar-cityNear),-2*jungleFar*cityNear/(jungleFar-cityNear)];
 
-let drawCity,drawArctic,drawSpaceStructures,drawOrbitalFleet;
+let drawCity,drawArctic,drawSpaceStructures,drawOrbitalFleet,drawCityFire;
 let drawJungle,drawEgypt;
 // The clipped indoor camera stays inside the hull.
 const far = CARRIER_FAR, near = CARRIER_NEAR;
@@ -833,6 +834,7 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
   drawStars(t);
  }
  const artStats=horizonArt.draw(map,{eye,right,up,forward,aspect,focal},depth);submittedDraws+=artStats.draws;submittedTriangles+=artStats.triangles;
+ if(map==='city'){drawCityFire??=createCityFireGL(gl,program,uniforms);drawCityFire(t,{eye,right,up,forward},loc=>cameraUniforms(loc,depth));}
  gl.useProgram(main);
  boundMesh=null;
  resetInstanceAttributes();
@@ -987,7 +989,7 @@ function preparationTasks(map){
  if(map==='space')return [...common,...sky,...Array.from({length:12},(_,i)=>({id:'rock-'+i,label:'Geometria asteroidi '+(i+1)+'/12',run:()=>rockLOD.prepare(i,SCENIC_GEOMETRY.rockMesh)})),{id:'orbital-fleet',label:'Flotte orbitali',run:async()=>{if(!drawOrbitalFleet){try{drawOrbitalFleet=createSpaceStructuresGL(mesh,OPEN_SPACE_FLEET,await geometryJob('structures',{fleet:true}));}catch{drawOrbitalFleet=createSpaceStructuresGL(mesh,OPEN_SPACE_FLEET);}}}},{id:'space-structures',label:'Asteroidi attraversabili e collisioni',run:async()=>{if(!drawSpaceStructures){try{drawSpaceStructures=createSpaceStructuresGL(mesh,undefined,await geometryJob('structures',{fleet:false}));}catch{drawSpaceStructures=createSpaceStructuresGL(mesh);}}}}];
  if(map==='carrier')return [...common,...sky,{id:'carrier-fleet',label:'Flotta esterna Leviathan',run:prepareCarrierFleet}];
  return [...common,{id:'map-'+map,label:'Geometrie e shader '+map,run:()=>{
-  if(map==='city')drawCity??=createCityGL(gl,program,uniforms,fragmentPrecision);
+  if(map==='city'){drawCity??=createCityGL(gl,program,uniforms,fragmentPrecision);drawCityFire??=createCityFireGL(gl,program,uniforms);}
   if(map==='arctic')drawArctic??=createArcticGL(gl,program,fragmentPrecision);
   if(map==='egypt')drawEgypt??=createEgyptGL(gl,program,fragmentPrecision);
   if(map==='jungle')drawJungle??=createJungleGL(gl,program,fragmentPrecision);

@@ -74,10 +74,16 @@ export function createCityScene(){
  }
 
  // Layered silhouettes, stepped crowns and structural ribs; no change to physical towers.
- function exteriorTower(x,z,w,d,h,style,seed,tint){
+ function exteriorTower(x,z,w,d,h,style,seed,tint,detailed=true){
   const y=CITY_FLOOR,trim=tint.map(v=>v*1.48),metal=[.085,.125,.16];
   const body=(cx,cy,cz,hw,hh,hd,cap=0)=>box([cx,cy,cz],[hw,hh,hd],tint,1,seed,axes,{style,trim:cap});
   const plinth=h*.14,shaft=h*(style===1?.59:.70);
+  if(!detailed){
+   body(x,y+h*.39,z,w*.88,h*.39,d*.86);
+   body(x+w*(style===2?.13:0),y+h*.89,z,w*.57,h*.11,d*.61,1);
+   if(seed%3===0)box([x,y+h*.42,z+d*.865],[w*.025,h*.39,.65],[.10,.42,.64],5,seed);
+   return;
+  }
   box([x,y+plinth*.5,z],[w*1.05,plinth*.5,d*1.05],trim,2,seed);
   body(x,y+plinth+shaft*.5,z,w*.88,shaft*.5,d*.86);
   const remaining=h-plinth-shaft,offset=style===2?w*.16:0;
@@ -137,7 +143,7 @@ export function createCityScene(){
    const x=Math.cos(a)*d,z=Math.sin(a)*d,h=96+rand()*482;
    const w=30+rand()*71,depth=30+rand()*65;
    const tint=[[.029,.035,.045],[.035,.038,.049],[.026,.038,.045]][i%3];
-   exteriorTower(x,z,w,depth,h*(ring===2?.76:1),i%3,i+55*ring,tint);
+   exteriorTower(x,z,w,depth,h*(ring===2?.76:1),i%3,i+55*ring,tint,ring===0);
   }
  }
 
@@ -279,7 +285,7 @@ export function createCityScene(){
  // supplies lit windows; skyline construction cannot consume the original RNG.
  for(const {x,y,z,w,d,h,style,seed,spire,light} of cityExterior(CITY_FLOOR)){
   const color=[[.048,.065,.09],[.058,.059,.085],[.045,.072,.078]][style];
-  exteriorTower(x,z,w,d,h*.56,style,seed,color);
+  exteriorTower(x,z,w,d,h*.56,style,seed,color,false);
  }
  return faces;
 }

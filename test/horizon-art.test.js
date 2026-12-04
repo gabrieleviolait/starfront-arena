@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HORIZON_ART,HORIZON_VARIANTS,horizonVariants,horizonPanels,egyptDunePanels,cleanEgyptRidgeRGBA,arcticFeaturePanels} from '../public/horizon-art.js';
+import {HORIZON_ART,HORIZON_VARIANTS,horizonVariants,horizonPanels,egyptDunePanels,cleanEgyptRidgeRGBA,arcticFeaturePanels,citySkylineCrop} from '../public/horizon-art.js';
 test('all terrestrial horizon layers use permanent exterior coordinates and bounded geometry',()=>{
  for(const [map,profile] of Object.entries(HORIZON_ART)){
   const panels=HORIZON_VARIANTS.flatMap(v=>horizonPanels(map,v,750,80));
@@ -42,3 +42,5 @@ test('fjord glacier fronts are offshore and forest strips are true-scale and ter
  for(const panel of trees){assert.ok(panel.height<=35&&panel.height>20);for(const cell of panel.cells)for(const p of cell.points.slice(2)){assert.ok(Math.abs(p[0])>2050);assert.ok(Math.abs(p[1]-(arcticBankSurface(p[0],p[2])-1.5))<1e-8);}}
  assert.deepEqual(trees,arcticFeaturePanels('near-b',470,66));
 });
+
+test('city skyline crops exclude the painted central smoke and white-matte source',()=>{assert.deepEqual(citySkylineCrop('far-a'),[0,300]);assert.deepEqual(citySkylineCrop('far-b'),[440,740]);});
