@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/optimize-assets.yml'
       - 'scripts/optimize-assets.py'
+      - 'public/asset-formats.js'
 permissions:
   contents: write
 concurrency:

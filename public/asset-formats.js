@@ -23,7 +23,7 @@ export function preferredAudioURL(original,media,variants=ASSET_VARIANTS){
  const fallback=new URL(original,import.meta.url).href;
  return media?.canPlayType?.('audio/ogg; codecs="opus"')?optimizedAssetURL(fallback,variants):fallback;
 }
-export async function decodePreferredAudio(ac,original,request=fetch,media=typeof Audio==='undefined'?null:new Audio(),variants=ASSET_VARIANTS){
+export async function decodePreferredAudio(ac,original,request=fetch,media=typeof document==='undefined'?null:document.createElement?.('audio'),variants=ASSET_VARIANTS){
  const fallback=new URL(original,import.meta.url).href,preferred=preferredAudioURL(fallback,media,variants);
  for(const url of new Set([preferred,fallback])){
   try{
