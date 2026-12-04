@@ -22,7 +22,6 @@ const rises=Array.from({length:tiers},(_,tier)=>{
  });
 });
 const apex=[centerX,DOME_BASE+height,centerZ];
-const deckCenter=[centerX,DOME_BASE,centerZ];
 export const DOME_GLASS=[],DOME_FRAMES=[];
 const roofPlanes=[];
 for(let tier=0;tier<tiers;tier++){
@@ -37,21 +36,68 @@ for(let tier=0;tier<tiers;tier++){
   roofPlanes.push({normal:outward,limit:dot(outward,points[0])});
   DOME_GLASS.push({points,normal});
 
-  const middle=points[0].map((_,axis)=>points.reduce((sum,p)=>sum+p[axis],0)/points.length);
-  const edgeIndexes=[];
-  if(tier===0||tier%3===0)edgeIndexes.push(0);
-  if(j%4===0)edgeIndexes.push(1);
-  if(i%4===0)edgeIndexes.push(points.length-1);
-  if(upper&&(tier+1)%3===0)edgeIndexes.push(2);
-  for(const edge of edgeIndexes){
-   const a=points[edge],b=points[(edge+1)%points.length];
-   const base=tier===0&&edge===0;
-   const width=base?.32:.09;
-   const strip=[a,b,mix(b,middle,width),mix(a,middle,width)].map(p=>mix(p,deckCenter,.001));
-   DOME_FRAMES.push({points:strip,
-    normal,color:base?[.13,.53,.73]:[.30,.42,.52],lit:base});
+
+ }
+}
+
+
+// Visual-only canopy profiles: shared cross-sections eliminate the gaps between segments.
+const add=(a,b)=>a.map((v,i)=>v+b[i]);
+const scale=(a,k)=>a.map(v=>v*k);
+const unit=a=>scale(a,1/Math.hypot(...a));
+const inward=p=>unit([(centerX-p[0])/(radiusX*radiusX),
+ (DOME_BASE-p[1])/(height*height),(centerZ-p[2])/(radiusZ*radiusZ)]);
+const graphite=[.115,.17,.22],titanium=[.27,.36,.44],bevel=[.17,.25,.32];
+function emit(points,toward,color,lit=false){
+ let normal=unit(cross(sub(points[1],points[0]),sub(points[2],points[0])));
+ if(dot(normal,toward)<0){points=points.slice().reverse();normal=scale(normal,-1);}
+ DOME_FRAMES.push({points,normal,color,lit});
+}
+function profilePath(path,closed,width,offset,depth,accent=false){
+ const n=path.length;
+ const sections=path.map((p,i)=>{
+  const prev=path[closed?(i+n-1)%n:Math.max(0,i-1)],next=path[closed?(i+1)%n:Math.min(n-1,i+1)];
+  const N=inward(p),side=unit(cross(unit(sub(next,prev)),N));
+  const root=add(p,scale(N,offset));
+  const point=(w,h)=>add(add(root,scale(side,w*width)),scale(N,h));
+  return {N,points:[point(-1,0),point(-.61,depth),point(.61,depth),point(1,0)]};
+ });
+ for(let i=0;i<(closed?n:n-1);i++){
+  const a=sections[i],b=sections[(i+1)%n],N=unit(add(a.N,b.N)),A=a.points,B=b.points;
+  emit([A[0],B[0],B[1],A[1]],N,bevel);
+  emit([A[1],B[1],B[2],A[2]],N,titanium);
+  emit([A[2],B[2],B[3],A[3]],N,graphite);
+  if(accent&&i%4===0){
+   const p=(u,v)=>add(mix(mix(A[1],A[2],v),mix(B[1],B[2],v),u),scale(N,.07));
+   emit([p(.06,.27),p(.21,.27),p(.21,.73),p(.06,.73)],N,[.20,.72,.92],true);
   }
  }
+}
+for(let i=0;i<sectors;i+=4)profilePath(rises.map(row=>row[i]),false,.78,1.05,.48);
+// Keep a clear panoramic cap above the crown ring. Rings sit forward of ribs.
+for(const tier of [3,6,9])profilePath(rises[tier],true,tier===9?.82:1.04,1.72,.55,true);
+
+// Low continuous plinth with mitred joints, bevels and recessed cyan light pipes.
+const rimProfile=[[1.4,.16],[1.4,3.55],[2.25,4.35],[4.0,4.35],[5.3,3.05],[5.3,.16]];
+const rim=rises[0].map(p=>{
+ const dir=unit([centerX-p[0],0,centerZ-p[2]]);
+ return {dir,points:rimProfile.map(([inset,y])=>[p[0]+dir[0]*inset,DOME_BASE+y,p[2]+dir[2]*inset])};
+});
+for(let i=0;i<sectors;i++){
+ const a=rim[i],b=rim[(i+1)%sectors],A=a.points,B=b.points;
+ const N=unit(add(a.dir,b.dir)),up=[0,1,0],slope=unit(add(N,up));
+ emit([A[0],B[0],B[1],A[1]],scale(N,-1),graphite);
+ emit([A[1],B[1],B[2],A[2]],up,bevel);
+ emit([A[2],B[2],B[3],A[3]],up,titanium);
+ emit([A[3],B[3],B[4],A[4]],slope,bevel);
+ emit([A[4],B[4],B[5],A[5]],N,graphite);
+ const face=(u,v,offset)=>add(mix(mix(A[4],A[5],v),mix(B[4],B[5],v),u),scale(N,offset));
+ const band=(u0,u1,v0,v1,offset,color,lit)=>emit(
+  [face(u0,v0,offset),face(u1,v0,offset),face(u1,v1,offset),face(u0,v1,offset)],N,color,lit);
+ band(.035,.965,.16,.63,.055,[.035,.075,.105],false);
+ band(.075,.86,.27,.39,.11,[.10,.66,.92],true);
+ band(.075,.86,.40,.48,.12,[.38,.86,1],true);
+ band(.90,.935,.27,.48,.12,[.17,.48,.66],true);
 }
 
 function clip(poly,axis,position,sign){
