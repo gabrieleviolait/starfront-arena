@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeWorld,spawn,setInput,step,snapshot,SHIPS,SHIP_SKILLS,BARRAGE_RULES as R,barrageOrigins,basis,dot,sub,length,TICK,cleanInput} from '../public/sim.js';
+import {makeWorld,spawn,setInput,step,snapshot,SHIPS,SHIP_SKILLS,BARRAGE_RULES as R,BARRAGE_ROWS,barrageOrigins,basis,dot,sub,length,TICK,cleanInput} from '../public/sim.js';
 import {missileStorm,particleVisual,barrageBurst} from '../public/ship-destruction.js';
 import {missileLaunchPattern} from '../public/audio.js';
 function setup(ship='assault'){
@@ -10,26 +10,25 @@ function setup(ship='assault'){
 }
 function enemy(w,id,pos,team=null){const p=spawn(w,id,id,'turtle');Object.assign(p,{pos,team,anchored:true,protect:0,damageAgo:0});return p;}
 function fire(w,p){setInput(w,p,{skill:true});setInput(w,p,{});step(w);}
-test('all Missile Storm classes fire six fixed parallel missiles without lock or ordinary reload',()=>{
+test('all Missile Storm classes fire 18 fixed parallel missiles in five racks without lock or ordinary reload',()=>{
  for(const id of Object.keys(SHIPS).filter(id=>SHIP_SKILLS[id]===R)){
   const {w,p}=setup(id);assert.equal(SHIP_SKILLS[id],R);
-  p.missileCd=2;fire(w,p);assert.equal(w.shots.length,6);assert.equal(p.skillCd,30);
+  p.missileCd=2;fire(w,p);assert.equal(w.shots.length,R.count);assert.equal(p.skillCd,30);
   assert.ok(Math.abs(p.missileCd-(2-TICK))<1e-8);
   const b=basis(0,0),origins=barrageOrigins(p,b);
-  for(let i=0;i<6;i++){const s=w.shots[i];assert.deepEqual(s.pos,origins[i]);assert.equal(s.target,null);assert.equal(s.missile,true);assert.ok(Math.abs(dot(s.vel,b.f)-330)<1e-8);}
-  const gap=length(sub(origins[1],origins[0]));
-  for(let i=2;i<6;i++)assert.ok(Math.abs(length(sub(origins[i],origins[i-1]))-gap)<1e-8);
+  for(let i=0;i<R.count;i++){const s=w.shots[i];assert.deepEqual(s.pos,origins[i]);assert.equal(s.target,null);assert.equal(s.missile,true);assert.ok(Math.abs(dot(s.vel,b.f)-330)<1e-8);}
+  
   const state=snapshot(w);assert.equal(state.players[0].skillCd,30);assert.ok(state.shots.every(s=>s.skill==='barrage'));
-  const e=state.events.find(e=>e.type==='fire');assert.equal(e.launchCount,6);assert.ok(dot(sub(e.stormOrigin,p.pos),b.f)>0);assert.deepEqual(e.stormBasis.f,b.f);
+  const e=state.events.find(e=>e.type==='fire');assert.equal(e.launchCount,R.count);assert.ok(dot(sub(e.stormOrigin,p.pos),b.f)>0);assert.deepEqual(e.stormBasis.f,b.f);
  }
 });
-test('six unguided rounds expire at range and do not auto-repeat',()=>{
+test('18 unguided rounds expire at range and do not auto-repeat',()=>{
  const {w,p}=setup();fire(w,p);const starts=w.shots.map(s=>[...s.pos]);
  setInput(w,p,{skill:true});for(let i=0;i<18;i++)step(w);
- assert.equal(w.shots.length,0);const e=w.events.filter(e=>e.type==='skillExplosion');assert.equal(e.length,6);
+ assert.equal(w.shots.length,0);const e=w.events.filter(e=>e.type==='skillExplosion');assert.equal(e.length,R.count);
  e.forEach((v,i)=>assert.ok(Math.abs(length(sub(v.pos,starts[i]))-R.range)<1e-6));
  p.skillCd=0;step(w);assert.equal(w.shots.length,0);
- setInput(w,p,{});fire(w,p);assert.equal(w.shots.length,6);
+ setInput(w,p,{});fire(w,p);assert.equal(w.shots.length,R.count);
  assert.equal(cleanInput({skill:1}).skill,false);
 });
 test('proximity and reduced splash damage are missile hits; allies and owner are safe',()=>{
@@ -38,12 +37,13 @@ test('proximity and reduced splash damage are missile hits; allies and owner are
  const before=ally.shield;fire(w,p);for(let i=0;i<15;i++)step(w);
  const hits=w.events.filter(e=>e.type==='hit');assert.ok(hits.some(e=>e.id===direct.id&&e.damage===R.damage));assert.ok(hits.some(e=>e.id===splash.id&&e.damage>0&&e.damage<=R.splash));assert.ok(hits.every(e=>e.missile&&e.skill==='barrage'));assert.equal(ally.shield,before);assert.equal(p.shield,SHIPS[p.ship].shield);
 });
-test('Missile Storm has no frontal disc and salvo audio retains six pulses',()=>{
+test('Missile Storm has no frontal disc and salvo audio supports all 18 pulses',()=>{
  const b=basis(.2,.3,.4),p=missileStorm([1,2,3],b,1,'pilot');
  assert.equal(p.owner,'pilot');assert.deepEqual(p.vel,[0,0,0]);
  assert.equal(particleVisual(p).opacity,0);assert.equal(particleVisual(p).radius,0);
  assert.ok(p.life>=1);assert.ok(barrageBurst([0,0,0]).length>10);
  assert.equal(missileLaunchPattern(6).pulses.length,6);
+ const pattern=missileLaunchPattern(R.count);assert.equal(pattern.pulses.length,18);assert.ok(pattern.pulses.at(-1).delay<.3);assert.ok(pattern.pulses.every(p=>p.amplitude>0&&p.amplitude<.43));
 });
 import {stormChargeArcs,stormChargeStrength,stormCharges,shieldArcVertices,STORM_ARC_PALETTE} from '../public/shield-electric.js';
 import {missileMounts} from '../public/missile-mounts.js';
@@ -71,4 +71,20 @@ test('overload tracks the existing storm owner and fades independently of the bl
  p.age=p.life*.85;assert.ok(stormCharges([p]).get('pilot').strength<.3);
  p.age=p.life;assert.equal(stormCharges([p]).size,0);
  assert.equal(stormChargeStrength(1.15),0);
+});
+
+test('multi-rack geometry remains symmetric and rotates with the ship',()=>{
+ const {p}=setup('raptor');p.pos=[21,35,-48];
+ const b=basis(.7,-.3,1.1),origins=barrageOrigins(p,b),radius=SHIPS[p.ship].radius,spacing=Math.max(1.7,radius*.65);
+ const coords=origins.map(o=>{const d=sub(o,p.pos);return [dot(d,b.r),dot(d,b.u)+.15,dot(d,b.f)];});
+ let offset=0;
+ for(const [row,n] of BARRAGE_ROWS.entries()){
+  const points=coords.slice(offset,offset+n);offset+=n;
+  for(const [i,[x,y,z]] of points.entries()){
+   assert.ok(Math.abs(x-(i-(n-1)/2)*spacing)<1e-8);
+   assert.ok(Math.abs(y-(2-row)*spacing)<1e-8);
+   assert.ok(Math.abs(z-(radius+1.6))<1e-8);
+  }
+ }
+ assert.equal(offset,18);
 });
