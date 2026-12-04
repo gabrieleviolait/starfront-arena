@@ -29,7 +29,7 @@ export function buildEgyptScene(detailed=true){
   const nn=n.map(v=>v/len),center=[0,1,2].map(i=>points.reduce((s,p)=>s+p[i],0)/points.length);
   if(!detailed){faces.push({points,n:nn,center,material,fill:color.map(v=>v*(material===7?1:.52+.55*Math.max(0,dot(nn,sun))))});return;}
   const scenic=exterior||material===0||material===10,key=exterior?'exterior:'+material:activePalm!==null?'palm:'+activePalm:scenic?'floor':Math.floor(center[0]/420)+','+Math.floor(center[2]/420)+','+detail+','+(material===4||material===5?'plant':material===11||material===12?'bridge':'other');
-  if(!batches.has(key))batches.set(key,{vertices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],detail,scenic,palmIndex:activePalm});
+  if(!batches.has(key))batches.set(key,{vertices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],detail,scenic,floorBatch:key==='floor',palmIndex:activePalm});
   const b=batches.get(key);
   // Plant clusters and bridge masonry remain in the scene at all distances.
   b.persistent=!!b.persistent||material===5||material===4||material===11||material===12||activePalm!==null;

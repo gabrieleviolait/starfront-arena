@@ -99,7 +99,8 @@ test('pyramid paving replaces sand without any overlapping ground tiles or verti
   }
  }
  assert.equal(area,12400**2);
- const ground=buildEgyptScene(true).filter(b=>b.scenic);
+ const batches=buildEgyptScene(true),ground=batches.filter(b=>b.floorBatch);
+ assert.ok(batches.some(b=>b.scenic&&!b.floorBatch),'exterior scenery is separate from the floor');
  assert.equal(ground.length,1);
  assert.equal(ground[0].vertices.length,tiles.length*60);
  const faces=buildEgyptScene(false);

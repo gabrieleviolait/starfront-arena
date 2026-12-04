@@ -9,6 +9,8 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 // unchanged files. Range requests stay on native HTTP streaming.
 async function assetResponse(event){
  const req=event.request;
+ // A/B flag works even if a Service Worker was installed on an earlier visit.
+ if(event.clientId){try{const client=await self.clients.get(event.clientId);if(client&&new URL(client.url).searchParams.get('assetcache')==='off')return fetch(req);}catch{}}
  let cache,cached;
  try{cache=await caches.open(PUBLIC_CACHE);cached=await cache.match(req.url);}catch{}
  let response;

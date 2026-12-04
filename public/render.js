@@ -327,7 +327,8 @@ let drawJungle,drawEgypt;
 // The clipped indoor camera stays inside the hull.
 const far = CARRIER_FAR, near = CARRIER_NEAR;
 const carrierDepth = [(far + near) / (far - near), -2 * far * near / (far - near)];
-function mesh(data){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);return {b,count:data.length/9}}
+let staticMeshBytes=0;
+function mesh(data){staticMeshBytes+=data.length*4;const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);return {b,count:data.length/9}}
 const staticBatch=typeof location==='undefined'||new URLSearchParams(location.search).get('staticbatch')!=='off';
 if(staticBatch)mesh.pack=group=>{const packed=packStaticBatches(group),buffer=mesh(packed.vertices);return packed.ranges.map(({kind,first,count})=>({kind,model:{b:buffer.b,first,count}}));};
 const orbitalGroup=instanceBatch&&staticBatch?createInstanceGroups(1,44)[0]:null;
@@ -977,7 +978,7 @@ for(const s of shots){if(!visible(s.pos,s.missile?24:16))continue;const b=projec
   draw(missilePlasmaMesh,nozzle,b,[MISSILE_EXHAUST_RADIUS,MISSILE_EXHAUST_RADIUS,MISSILE_EXHAUST_LENGTH],[1,.49,.19],17);
   gl.depthMask(true);
   gl.disable(gl.BLEND);
- }else if(s.chaoz){const own=s.owner===me.id,len=laserLength(s,own);if(len<.01)continue;const center=add(s.pos,mul(f,-len/2)),tip=Math.min(len,1.3);draw(cube,center,b,[own?.14:.08,own?.14:.08,len/2],[.24,1,.38],1);if(own||quality>=.8)draw(cube,add(s.pos,mul(f,-tip/2)),b,[own?.15:.04,own?.15:.04,tip/2],[.81,1,.87],1)}else if(s.owner===me.id){draw(cube,add(s.pos,mul(f,-7.5)),b,[.14,.14,7.5],[.24,1,.38],1);draw(cube,add(s.pos,mul(f,-.65)),b,[.15,.15,.65],[.81,1,.87],1)}else{draw(cube,s.pos,b,[.08,.08,2.8],[.16,1,.23],1);if(quality>=.8)draw(cube,s.pos,b,[.032,.032,2.7],[.78,1,.82],1)}}drawParticles([...particles,...trail]);return {project,eye,forward,right,up,width,height,stats:{triangles:submittedTriangles,draws:submittedDraws}};}
+ }else if(s.chaoz){const own=s.owner===me.id,len=laserLength(s,own);if(len<.01)continue;const center=add(s.pos,mul(f,-len/2)),tip=Math.min(len,1.3);draw(cube,center,b,[own?.14:.08,own?.14:.08,len/2],[.24,1,.38],1);if(own||quality>=.8)draw(cube,add(s.pos,mul(f,-tip/2)),b,[own?.15:.04,own?.15:.04,tip/2],[.81,1,.87],1)}else if(s.owner===me.id){draw(cube,add(s.pos,mul(f,-7.5)),b,[.14,.14,7.5],[.24,1,.38],1);draw(cube,add(s.pos,mul(f,-.65)),b,[.15,.15,.65],[.81,1,.87],1)}else{draw(cube,s.pos,b,[.08,.08,2.8],[.16,1,.23],1);if(quality>=.8)draw(cube,s.pos,b,[.032,.032,2.7],[.78,1,.82],1)}}drawParticles([...particles,...trail]);return {project,eye,forward,right,up,width,height,stats:{triangles:submittedTriangles,draws:submittedDraws,meshBytes:staticMeshBytes}};}
 function preparationTasks(map){
  const common=[{id:'ships',label:'Modelli delle astronavi',optional:true,run:loadSpecialShips},{id:'crystal',label:'Modelli ambientali',optional:true,run:()=>crystalReady}];
  const sky=[{id:'planets',label:'Texture planetarie e upload GPU',optional:true,run:()=>planetTextures.preload()},{id:'panorama',label:'Via Lattea, nebulose e galassie',optional:true,run:()=>{openSpaceGL??=createOpenSpaceGL(gl,program);return openSpaceGL.prepare();}}];

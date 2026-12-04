@@ -1,3 +1,4 @@
+import {attachLocalBenchmark} from './performance-benchmark.js?v=1';
 const localizeHUD=value=>globalThis.StarfrontI18n?.t(value)??value;
 import {FEED_TTL,FEED_CAP,combatFeedEntry,visibleCombatFeed,createFeedRow} from './combat-feed.js?v=1';
 import {launchDurations,launchVisual,launchOrbit} from './launch-transition.js?v=2';
@@ -22,7 +23,7 @@ import {laserSightStatus} from './laser-sight.js?v=32';
 import {setupShipRadar} from './ship-radar.js?v=30';
 import {createTutorial} from './tutorial.js?v=37';
 import {setupHangarOrbit,hangarSceneYaw,moveOrbit} from './hangar-orbit.js?v=11';
-import {createRenderer} from './render.js?v=perf6';import {SERVER_URL} from './config.js';
+import {createRenderer} from './render.js?v=perf7';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {advanceParticles,deckBurst,destructionBurst,sparks} from './ship-destruction.js';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
@@ -1002,16 +1003,18 @@ document.addEventListener('visibilitychange',()=>{
  }
 });
 
+const localBenchmark=attachLocalBenchmark();
 function frame(t){
+  const benchmarkStart=localBenchmark?.enabled?performance.now():0;
   sound.tick(soundtrackMap());
   now=t/1000;
   const dt=last?Math.min((t-last)/1000,.15):.016;
   last=t;
   advanceLaunch(t);
-  if(launchSequence?.phase==='prepare'){requestAnimationFrame(frame);return;}
+  if(launchSequence?.phase==='prepare'){localBenchmark?.pause();requestAnimationFrame(frame);return;}
   const rotationBlocked=!rotateScreen.hidden;
   if(rotationBlocked&&mode!=='online'){
-    requestAnimationFrame(frame);
+    localBenchmark?.pause();requestAnimationFrame(frame);
     return;
   }
   let me=preview,ps=[preview],shots=[],hazards=[],match,mapTime=0;
@@ -1154,7 +1157,7 @@ function frame(t){
   const rearView=activeFlight&&!stoppedCamera&&(keys.has('KeyR')||touchPresses.has('rearView'));
   const orbit=mode==='lobby'?hangarOrbit.frame(canvas):null;
   const approach=launchSequence?.phase==='approach'?launchVisual('approach',t-launchSequence.at,launchSequence.reduced).orbit:0;
-  if(launchSequence?.preparing){requestAnimationFrame(frame);return;}
+  if(launchSequence?.preparing){localBenchmark?.pause();requestAnimationFrame(frame);return;}
   const v=renderer.render(me,ps,shots,now,dt,fx,activeMap,hazards,orbit?launchOrbit(orbit,approach):null,mapTime,rearView,stoppedCamera?stoppedOrbit:null);
   if(launchSequence?.phase==='wait'&&flying()&&me.id===myId&&!rotationBlocked)advanceLaunch(t,true);
   drawHud(me,ps,v,mapTime,rearView);
@@ -1166,6 +1169,10 @@ function frame(t){
       updateUI(me,ps,mapTime);
       updateMatchUI(match);
     }
+  }
+  if(localBenchmark?.enabled){
+   if(activeFlight&&!launchSequence&&!document.hidden)localBenchmark.record(t,{map:activeMap,mode,chaoz:activeChaoz,quality:qualityMode,renderer:renderer.fallback?'canvas':'webgl',cpuMs:performance.now()-benchmarkStart,draws:v.stats?.draws,triangles:v.stats?.triangles,meshBytes:v.stats?.meshBytes,heapBytes:performance.memory?.usedJSHeapSize,renderScale});
+   else localBenchmark.pause();
   }
   requestAnimationFrame(frame);
 }

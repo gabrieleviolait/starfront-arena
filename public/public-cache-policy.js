@@ -1,5 +1,5 @@
 // Only public, same-origin immutable-in-content media paths. No HTML, JS,
-// user state, endpoints, cross-origin requests, range fragments or credentials.
+// user state, endpoints, cross-origin requests, range fragments or authorization headers.
 export const PUBLIC_CACHE='starfront-public-media-v1',CACHE_PREFIX='starfront-public-media-',MAX_ENTRIES=80;
 export function isPublicAsset(request,origin){
  const u=new URL(request.url),h=request.headers;
