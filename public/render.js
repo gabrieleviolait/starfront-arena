@@ -1,4 +1,4 @@
-import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=2';
+import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=3';
 import {packStaticBatches} from './static-batch.js?v=1';
 import {geometryJob} from './geometry-client.js?v=2';
 import {laserLength} from './projectile-presentation.js?v=1';
@@ -35,8 +35,8 @@ import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=relief2';
 import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=relief2';
-import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=horizon-art1';
-import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=horizon-art1';
+import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=urban-fjord1';
+import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=urban-fjord1';
 import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED,COMMAND_VIEW_Z} from './carrier-interior.js?v=2';
 import {LOWER_DECK_PROPS,lowerDeckArcs} from './carrier-lower-deck.js';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,DOME_GLASS,DOME_FRAMES,DOME_FLOOR} from './carrier-dome.js';

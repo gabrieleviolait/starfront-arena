@@ -3,14 +3,14 @@
 const TAU=Math.PI*2;
 const freeze=Object.freeze;
 export const HORIZON_ART=freeze({
- city:freeze({floor:-64,far:5450,near:4750,clearance:1550,farHeight:1250,nearHeight:470,haze:[.20,.29,.39]}),
+ city:freeze({floor:-64,far:5950,near:4750,clearance:1550,farHeight:650,nearHeight:470,haze:[.12,.19,.29]}),
  arctic:freeze({floor:-18,far:5500,near:4600,clearance:1820,farHeight:1050,nearHeight:500,haze:[.59,.70,.79]}),
  jungle:freeze({floor:-76,far:6300,near:4800,clearance:1700,farHeight:1400,nearHeight:760,haze:[.54,.68,.57]}),
  egypt:freeze({floor:-76,far:4650,near:3650,clearance:2650,farHeight:800,nearHeight:430,haze:[.82,.72,.56]})
 });
 export const HORIZON_VARIANTS=freeze(['far-a','far-b','near-a','near-b']);
 // Architecture must remain opaque and truly three dimensional in Sun of Khemet.
-export const horizonVariants=map=>map==='egypt'?HORIZON_VARIANTS.filter(v=>v!=='near-a'):HORIZON_VARIANTS;
+export const horizonVariants=map=>map==='city'?HORIZON_VARIANTS.filter(v=>v.startsWith('far')):map==='egypt'?HORIZON_VARIANTS.filter(v=>v!=='near-a'):HORIZON_VARIANTS;
 export function horizonPanels(map,variant,w,h){
  const p=HORIZON_ART[map];
  if(!p||!horizonVariants(map).includes(variant)||!(w>0&&h>0))return [];

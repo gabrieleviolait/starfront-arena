@@ -34,15 +34,35 @@ export function cityExterior(floor){
  }
  return out;
 }
+// Broad continuous ridges on both fjord banks. No single apex or radial cones.
 export function arcticExterior(){
- const out=[],r=rng(SCENIC_PROFILES.arctic.seed),range=scenicRing({seed:SCENIC_PROFILES.arctic.seed,count:20,inner:3650,outer:5000,minY:-18,maxY:-18});
- for(const item of range){
-  const [x,y,z]=item.position,w=260+r()*180,d=260+r()*160,h=270+r()*390,phase=item.yaw;
-  const rings=hill(out,x,y,z,w,d,h,phase,[.73,.83,.89],22,20);
-  // Conifers rooted in actual mountain vertices, not floating billboards.
-  for(let i=0;i<rings[1].length;i+=2){
-   const [px,py,pz]=rings[1][i],height=23+r()*22;
-   for(let j=0;j<3;j++)cone(out,px,py-2+j*height*.22,pz,height*(.27-j*.045),height*.62,[.28,.43,.43],24,phase,6);
+ const out=[],random=rng(SCENIC_PROFILES.arctic.seed),rows=16,cols=80;
+ for(const side of [-1,1])for(const belt of [0,1]){
+  const inner=belt?3590:2050,outer=belt?5030:3660;
+  const height=(t,z)=>{
+   const end=Math.pow(Math.max(0,Math.cos(z/4400*Math.PI*.5)),.8);
+   const env=Math.pow(Math.max(0,Math.sin(t*Math.PI)),1.15);
+   const p=.47+.12*Math.sin(z*.0023+side)+.065*Math.cos(z*.0051+belt);
+   const ridge=Math.exp(-((t-p)**2)/.025);
+   const peaks=.62+.18*Math.sin(z*.0047+side*2+belt)+.13*Math.cos(z*.0091+side)+.07*Math.sin(z*.0173);
+   const gullies=.05*Math.sin(z*.039+t*12)+.035*Math.cos(z*.027-t*17);
+   return -18+end*env*(130+ridge*((belt?440:310)+(belt?260:180)*peaks)+gullies*400);
+  };
+  const grid=Array.from({length:rows+1},(_,i)=>Array.from({length:cols+1},(_,j)=>{
+   const t=i/rows,z=-4400+8800*j/cols;
+   return [side*(inner+(outer-inner)*t),height(t,z),z];
+  }));
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+   const a=grid[i][j],b=grid[i+1][j],c=grid[i+1][j+1],d=grid[i][j+1];
+   const shade=.93+.07*Math.sin(j*.37+i*.72);
+   for(const p of [[a,d,b],[b,d,c]])out.push({points:side>0?p:p.slice().reverse(),color:[.69,.79,.86].map(v=>v*shade),material:22});
+  }
+  // Small groves rooted on the new lower slopes, leaving the skyline exposed.
+  if(!belt)for(let j=3;j<cols-3;j+=2){
+   const t=.16+random()*.13,z=-4400+8800*j/cols+(random()-.5)*60;
+   const x=side*(inner+(outer-inner)*t),y=height(t,z),h=19+random()*23;
+   if(y<12)continue;
+   for(let k=0;k<3;k++)cone(out,x,y-2+k*h*.22,z,h*(.27-k*.045),h*.62,[.28,.43,.43],24,random()*tau,6);
   }
  }
  return out;

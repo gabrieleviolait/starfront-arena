@@ -1,7 +1,7 @@
-import {arcticExterior} from './scenic-terrain.js?v=1';
+import {arcticExterior} from './scenic-terrain.js?v=4';
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js?v=2';
-import {icePanels,orientedNormal,mountainProfile,coastFoam} from './arctic-detail.js?v=3';
+import {icePanels,orientedNormal,coastFoam} from './arctic-detail.js?v=3';
 import {createArcticForest,forestShadow} from './arctic-forest.js?v=7';
 import {readRock,uploadRGBA} from './arctic-assets.js?v=2';
 
@@ -385,33 +385,6 @@ function trees(){
   return {faces,coarse,instances};
 }
 
-function distantPeaks(){
-  const faces=[],random=arcticRandom(27753);
-  for(const [scale,height] of [[2720,490],[1660,375]]){
-    for(const side of [-1,1]){
-      for(let j=-5;j<=5;j++){
-        const x=side*(scale+(ARCTIC_EXTENT-1008)+random()*300),z=j*462+random()*224;
-        const seed=random(),h=height*(.65+random()*.78),sides=18;
-        if(scale===1660&&j>=-1&&j<=0)continue;
-        const rings=[0,.30,.62,.86].map((t,k)=>Array.from({length:sides},(_,i)=>{
-          const a=i*Math.PI*2/sides,r=mountainProfile(a,seed)*(1-t*.88);
-          return [x+Math.cos(a)*515*r+side*t*95,-10+h*t*(.87+.13*Math.cos(a*4+seed*17)),z+Math.sin(a)*440*r+t*65];
-        }));
-        const peak=[x+side*95,h,z+65];
-        for(let k=0;k<rings.length;k++)for(let i=0;i<sides;i++){
-          const next=(i+1)%sides,base=rings[k],upper=rings[k+1];
-          const points=upper?[base[i],upper[i],upper[next],base[next]]:[base[i],peak,base[next]];
-          const reference=[Math.cos(i*Math.PI*2/sides),.4,Math.sin(i*Math.PI*2/sides)];
-          const n=orientedNormal(points,reference);
-          const snow=Math.max(0,Math.min(1,n[1]*1.3+k*.14));
-          faces.push(makeFace(points,mix([.29,.40,.50],[.82,.88,.92],snow),n));
-        }
-      }
-    }
-  }
-  return faces;
-}
-
 function brokenIce(){
   const random=arcticRandom(37);
   return [-1,1].map(side=>{
@@ -446,7 +419,7 @@ let scene;
 export function arcticScene(){
   if(scene)return scene;
   const forest=trees();
-  const waterMesh=[],land=groundFaces(1,waterMesh),coarse=land,infra=arcticRoadInfrastructure(), horizon=[...distantPeaks(),...arcticScenicBanks(),...infra.mountain];
+  const waterMesh=[],land=groundFaces(1,waterMesh),coarse=land,infra=arcticRoadInfrastructure(), horizon=[...arcticScenicBanks(),...infra.mountain];
   const remoteForest=[];
   for(const f of arcticExterior())(f.material===24?remoteForest:horizon).push(makeFace(f.points,f.color));
   const ice=[],iceCoarse=[],bridge=[];

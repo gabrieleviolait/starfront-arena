@@ -126,3 +126,7 @@ The first benchmark confirmed state parity but exposed extra CPU from cache/inde
 ### Jungle and Egypt scenic refinement
 
 The overlapping conical jungle ridge generators are replaced by one fixed, smooth-normal 144 × 14 annular heightfield, with multi-scale canopy and limestone shading. Lower relief preserves the existing panoramic forest and mountain artwork; exterior forest and gameplay meshes remain unchanged. Sun of Khemet retires the translucent `egypt/near-a.webp` temple strip at runtime and uses four opaque exterior temple complexes with modeled shafts, plinths, capitals and pylons instead. All remaining horizon textures and original asset files are retained. Both changes apply to WebGL and Canvas, with no simulation or collision changes.
+
+### Neon Ruins and Fiordo Boreale refinement
+
+Neon Ruins uses only the distant skyline artwork; its midrange is native stepped 3D buildings, with recessed-looking ribs and a subdued blue/amber window palette. Existing physical towers and light cycles are retained. The fjord replaces both legacy exterior peak generators with four continuous terrain strips (two per side) and slope-rooted conifers; the flyable grid, bridge, tunnel and collision geometry are unchanged. Existing far mountain artwork is retained. Browser visual review remains necessary.

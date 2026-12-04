@@ -73,6 +73,30 @@ export function createCityScene(){
   box(mul(add(a,b),.5),[width/2,Math.hypot(...line)/2,width/2],color,mode,seed,[right,up,cross(right,up)]);
  }
 
+ // Layered silhouettes, stepped crowns and structural ribs; no change to physical towers.
+ function exteriorTower(x,z,w,d,h,style,seed,tint){
+  const y=CITY_FLOOR,trim=tint.map(v=>v*1.48),metal=[.085,.125,.16];
+  const body=(cx,cy,cz,hw,hh,hd,cap=0)=>box([cx,cy,cz],[hw,hh,hd],tint,1,seed,axes,{style,trim:cap});
+  const plinth=h*.14,shaft=h*(style===1?.59:.70);
+  box([x,y+plinth*.5,z],[w*1.05,plinth*.5,d*1.05],trim,2,seed);
+  body(x,y+plinth+shaft*.5,z,w*.88,shaft*.5,d*.86);
+  const remaining=h-plinth-shaft,offset=style===2?w*.16:0;
+  body(x+offset,y+plinth+shaft+remaining*.5,z,w*(style===0?.68:.57),remaining*.5,d*.60,1);
+  if(style===1||seed%4===0){
+   const upper=h*.22,dx=w*.39;
+   body(x-dx,y+h+upper*.5,z,w*.23,upper*.5,d*.34,1);
+   box([x-dx,y+h+upper+9,z],[w*.16,9,d*.27],metal,2,seed);
+  }else if(style===2){
+   box([x+offset,y+h+15,z],[w*.43,15,d*.39],metal,2,seed);
+  }
+  // Recessed-looking vertical divisions and muted cyan structural guides.
+  for(const s of [-1,1]){
+   const xx=x+s*w*.79;
+   box([xx,y+plinth+shaft*.5,z],[w*.034,shaft*.5,d*.89],metal,2,seed);
+   if(seed%3===0)box([xx,y+plinth+shaft*.52,z+d*.894],[w*.018,shaft*.44,.65],[.13,.53,.73],5,seed);
+  }
+  if(seed%5===0)box([x+offset,y+h+32,z],[2,32,2],steel,2,seed);
+ }
  const towerProfiles=new Map();
  for(const {style,damage,sections} of CITY_BUILDINGS){
   const crown=sections.at(damage?-2:-1);
@@ -113,12 +137,7 @@ export function createCityScene(){
    const x=Math.cos(a)*d,z=Math.sin(a)*d,h=96+rand()*482;
    const w=30+rand()*71,depth=30+rand()*65;
    const tint=[[.029,.035,.045],[.035,.038,.049],[.026,.038,.045]][i%3];
-   box([x,CITY_FLOOR+h/2,z],[w,h/2,depth],tint,1,i+55*ring,axes,{style:i%3,trim:0});
-   box([x,CITY_FLOOR+h+12,z],[w*.73,12,depth*.72],tint,1,i,axes,{style:i%3,trim:1});
-   if(i%4===0){
-    box([x,CITY_FLOOR+h+36,z],[1.5,26,1.5],steel,2,i);
-    box([x,CITY_FLOOR+h+63.3,z],[2.5,1.3,2.4],red,5,i);
-   }
+   exteriorTower(x,z,w,depth,h*(ring===2?.76:1),i%3,i+55*ring,tint);
   }
  }
 
@@ -260,10 +279,7 @@ export function createCityScene(){
  // supplies lit windows; skyline construction cannot consume the original RNG.
  for(const {x,y,z,w,d,h,style,seed,spire,light} of cityExterior(CITY_FLOOR)){
   const color=[[.048,.065,.09],[.058,.059,.085],[.045,.072,.078]][style];
-  box([x,y+h*.5,z],[w,h*.5,d],color,1,seed,axes,{style,trim:0});
-  box([x,y+h+24,z],[w*.71,24,d*.69],color,1,seed+1,axes,{style,trim:1});
-  if(spire)box([x,y+h+110,z],[5,65,5],[.13,.19,.24],2,seed);
-  if(light)box([x,y+h+50,z],[w*.72,2,d*.70],[1,1,1],6,seed);
+  exteriorTower(x,z,w,d,h*.56,style,seed,color);
  }
  return faces;
 }
@@ -355,7 +371,11 @@ vec3 cityFacade(vec3 glass,vec3 n,vec3 view,vec3 base,vec3 panel,float trim,floa
  float emission=max(fixedLight,litMask*pulse)*corner;
  float trimLight=(smoothstep(3.1,3.65,panel.z)-smoothstep(4.5,5.1,panel.z))*corner*trim;
  emission=max(emission,trimLight*(1.-smoothstep(850.,2400.,dist)));
- return mix(dark,vec3(1.),emission);
+ // Windows remain fixed or phased as before, but distant light is not pure white.
+ float tone=fract(sin(dot(mod(cell+vec2(group,3.),97.),vec2(12.9898,78.233)))*4375.8545);
+ vec3 lamp=mix(vec3(.48,.66,.80),vec3(.96,.80,.62),smoothstep(.72,.93,tone));
+ float distanceTone=1.-.30*smoothstep(350.,2800.,dist);
+ return mix(dark,lamp*distanceTone,emission*.88);
 }
 vec3 citySurface(vec3 world,vec3 n,vec3 base,float mode,float seed,float time,vec3 view,float dist){
  vec3 lit=base*(.74+.34*max(0.,dot(n,normalize(vec3(.28,.65,-.55)))));

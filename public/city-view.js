@@ -1,6 +1,6 @@
 import {
  CITY_MOON,CITY_STARS,CITY_LIGHT_COLORS,cityBeaconIntensity,CITY_LED_RATE,cityLedIntensity,createCityScene,CITY_SKY_GLSL,CITY_SURFACE_GLSL
-} from './city-scene.js?v=3';
+} from './city-scene.js?v=4';
 import {CITY_BEACONS,CITY_FLOOR} from './city-map.js';
 import {CITY_FACADES,FACADE_TEXTURE_SIZE,createFacadePattern,paintFacade} from './city-facades.js';
 
@@ -327,7 +327,7 @@ export function createCityCanvas(ctx){
    for(const [paint,rects] of panes[i]){
     const intensity=paint.startsWith('led:')?cityLedIntensity(t,Number(paint.slice(4))):null;
     if(intensity!==null&&intensity<.001)continue;
-    ctx.fillStyle=intensity===null?paint:cssColor([intensity,intensity,intensity]);
+    ctx.fillStyle=intensity===null?(paint==='#ffffff'?'#9ab7d2':paint):cssColor([.56*intensity,.72*intensity,.86*intensity]);
     ctx.beginPath();
     for(const rect of rects){
      const corners=clipNear(rect.map(toCamera));

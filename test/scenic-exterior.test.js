@@ -59,3 +59,5 @@ test('Egypt exterior temple columns are opaque solid geometry away from the play
  assert.ok(faces.some(f=>f.material===3));
  for(const f of faces)for(const [x,y,z] of f.points){assert.ok([x,y,z].every(Number.isFinite));assert.ok(Math.max(Math.abs(x),Math.abs(z))>1800);assert.ok(Math.abs(x-nile(z))>nileHalf(z));}
 });
+
+test('fjord exterior uses continuous triangulated ridges outside the playable banks and road',()=>{const ridges=arcticExterior().filter(f=>f.material===22);assert.equal(ridges.length,2*2*16*80*2);for(const face of ridges){assert.equal(face.points.length,3);for(const [x,y,z] of face.points)assert.ok(Math.abs(x)>=2050&&Number.isFinite(y)&&Number.isFinite(z));}});
