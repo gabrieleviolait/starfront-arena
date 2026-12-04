@@ -146,3 +146,7 @@ The two city horizon variants are now extracted from the dark cyan `far-a.webp` 
 ### Arctic woodland and coastal continuity
 
 Permanent native conifer geometry is distributed in eight staggered rows per bank; 112 true-scale forest strips reuse the existing texture across four lower-slope rows on each bank. Render-only snow capes extend north/south from the exact physical grid boundary and slope irregularly into the sea; the exterior side-bank end also tapers instead of ending in a straight wall. Offshore ice fronts move to z=+9650/-10100, distant mountains to radius 12300, exterior water to ±13200 and Arctic far plane to 20500. No physics or server change. Visual and performance review remains necessary.
+
+### Egypt, jungle and city polish
+
+Egypt uses disjoint dune and architectural source crops, narrow edge anti-aliasing, a warm-pixel matte cleanup, eight separated dune strips with geometric end taper, rounded exterior 3D dunes, and a more distant panorama. Jungle exterior trees share the playable bark/foliage palette and comparable dimensions, with two branch forks, flattened multi-lobe crowns and gentler foliage haze. The city preserves the two clean skyline crops but reduces their angular size rather than artificially upscaling limited source pixels, using native cyan facade ribs and flush panels to recover the existing 18,000-face budget. Existing fire, gameplay, physical geometry and source binaries remain unchanged. Actual browser appearance still requires review.

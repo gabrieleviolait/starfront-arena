@@ -38,8 +38,8 @@ test('jungle horizon fills all quadrants with permanent low-poly trees and layer
  const faces=jungleHorizon(-76);
  assert.deepEqual(faces,jungleHorizon(-76));
  const trunks=faces.filter(f=>f.material===2),crowns=faces.filter(f=>f.material===3),ridges=faces.filter(f=>f.material===4);
- assert.ok(trunks.length>=1500&&trunks.length<=2700);
- assert.equal(crowns.length,trunks.length/3*10);
+ assert.ok(trunks.length>=4500&&trunks.length<=8100);
+ assert.equal(trunks.length%9,0);assert.equal(crowns.length,trunks.length/9*30);
  assert.equal(ridges.length,144*14*2);
  for(const face of ridges){assert.equal(face.points.length,3);for(const n of face.normals){assert.ok(n[1]>0);assert.ok(Math.abs(Math.hypot(...n)-1)<1e-9);}}
  assert.deepEqual(ridges,jungleRidges(-76));
@@ -48,7 +48,7 @@ test('jungle horizon fills all quadrants with permanent low-poly trees and layer
   assert.ok(Math.max(Math.abs(x),Math.abs(z))>1200);
  }
  for(const sx of [-1,1])for(const sz of [-1,1]){
-  assert.ok(trunks.filter(f=>f.points[0][0]*sx>0&&f.points[0][2]*sz>0).length>300);
+  assert.ok(trunks.filter(f=>f.points[0][0]*sx>0&&f.points[0][2]*sz>0).length>900);
   assert.ok(ridges.some(f=>f.points[0][0]*sx>0&&f.points[0][2]*sz>0&&f.points.some(p=>p[1]>250)));
  }
  assert.ok(jungleExterior(-76).length<50000);

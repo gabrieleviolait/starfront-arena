@@ -1,7 +1,7 @@
 import {cityFireParticles,paintCityFireCanvas} from './city-fire.js?v=1';
 import {
  CITY_MOON,CITY_STARS,CITY_LIGHT_COLORS,cityBeaconIntensity,CITY_LED_RATE,cityLedIntensity,createCityScene,CITY_SKY_GLSL,CITY_SURFACE_GLSL
-} from './city-scene.js?v=5';
+} from './city-scene.js?v=6';
 import {CITY_BEACONS,CITY_FLOOR} from './city-map.js';
 import {CITY_FACADES,FACADE_TEXTURE_SIZE,createFacadePattern,paintFacade} from './city-facades.js';
 

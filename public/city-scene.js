@@ -81,7 +81,11 @@ export function createCityScene(){
   if(!detailed){
    body(x,y+h*.39,z,w*.88,h*.39,d*.86);
    body(x+w*(style===2?.13:0),y+h*.89,z,w*.57,h*.11,d*.61,1);
-   if(seed%3===0)box([x,y+h*.42,z+d*.865],[w*.025,h*.39,.65],[.10,.42,.64],5,seed);
+   if(seed%3===0){
+    const y0=y+h*.12,y1=y+h*.75,xx=x+w*.48;
+    panel(2,z+d*.86+.04,xx-w*.018,xx+w*.018,y0,y1,[.10,.42,.64],5,seed);
+    panel(0,x+w*.88+.04,z-d*.48-d*.018,z-d*.48+d*.018,y0,y1,[.10,.42,.64],5,seed);
+   }
    return;
   }
   box([x,y+plinth*.5,z],[w*1.05,plinth*.5,d*1.05],trim,2,seed);
@@ -96,10 +100,13 @@ export function createCityScene(){
    box([x+offset,y+h+15,z],[w*.43,15,d*.39],metal,2,seed);
   }
   // Recessed-looking vertical divisions and muted cyan structural guides.
+  // Flush ribs instead of six-face boxes; preserve skyline detail.
   for(const s of [-1,1]){
-   const xx=x+s*w*.79;
-   box([xx,y+plinth+shaft*.5,z],[w*.034,shaft*.5,d*.89],metal,2,seed);
-   if(seed%3===0)box([xx,y+plinth+shaft*.52,z+d*.894],[w*.018,shaft*.44,.65],[.13,.53,.73],5,seed);
+   const xx=x+s*w*.79,y0=y+plinth,y1=y0+shaft;
+   for(const side of [-1,1]){
+    panel(2,z+side*(d*.86+.04),xx-w*.033,xx+w*.033,y0,y1,metal,2,seed);
+    if(seed%3===0)panel(2,z+side*(d*.86+.09),xx-w*.013,xx+w*.013,y0+shaft*.07,y1-shaft*.05,[.13,.53,.73],5,seed);
+   }
   }
   if(seed%5===0)box([x+offset,y+h+32,z],[2,32,2],steel,2,seed);
  }

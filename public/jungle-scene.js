@@ -1,6 +1,6 @@
-import {jungleExterior} from './scenic-terrain.js?v=3';
+import {jungleExterior} from './scenic-terrain.js?v=7';
 import {JUNGLE_FLOOR,JUNGLE_STONE,JUNGLE_WOOD,JUNGLE_CROWNS,TEMPLE_Z,jungleRandom,jungleRiver} from './jungle-map.js?v=2';
-import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=6';
+import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=7';
 import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,jungleFloorDetailAllowed,templeTorches,smoothTimberNormal,ruinVines} from './jungle-detail.js?v=4';
 
 const sun=JUNGLE_SUN;
@@ -393,7 +393,7 @@ export function createJungleCanvas(ctx,project,projectWall,fillWall){
    const delta=sub(f.center,eye),depth=dot(delta,forward);
    if(f.material<3&&dot(f.n,delta)>0)continue;
    const points=projectWall(f.points);
-   if(points)visible.push({f,points,depth,haze:f.material===4?Math.min(.70,Math.hypot(...delta)/7200):Math.min(.83,Math.hypot(...delta)/4350)});
+   if(points)visible.push({f,points,depth,haze:f.material===4?Math.min(.70,Math.hypot(...delta)/7200):(f.material===2||f.material===3)&&Math.max(Math.abs(f.center[0]),Math.abs(f.center[2]))>1250?Math.min(.72,Math.hypot(...delta)/5900):Math.min(.83,Math.hypot(...delta)/4350)});
   }
   visible.sort((a,b)=>b.depth-a.depth);
   for(const {f,points,haze} of visible){

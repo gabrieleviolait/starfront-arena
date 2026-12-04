@@ -1,4 +1,4 @@
-import {egyptExterior} from './scenic-terrain.js?v=3';
+import {egyptExterior} from './scenic-terrain.js?v=7';
 import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom,NILE_BRIDGE_RAMP_LENGTH,nileBridgeRampHeight} from './egypt-map.js?v=4';
 import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=7';
 import {createEgyptPalmRenderer} from './egypt-palm.js?v=2';

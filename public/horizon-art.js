@@ -1,13 +1,13 @@
-import {arcticBankSurface} from './scenic-terrain.js?v=6';
+import {arcticBankSurface} from './scenic-terrain.js?v=7';
 // Fixed, exterior-only artwork from the supplied Infinite Horizons sheets.
 // No gameplay dependency, external URL, dynamic billboard, LOD or random spawning.
 const TAU=Math.PI*2;
 const freeze=Object.freeze;
 export const HORIZON_ART=freeze({
- city:freeze({floor:-64,far:5950,near:4750,clearance:1550,farHeight:650,nearHeight:470,haze:[.12,.19,.29]}),
+ city:freeze({floor:-64,far:6400,near:4750,clearance:1550,farHeight:480,nearHeight:470,haze:[.12,.19,.29]}),
  arctic:freeze({floor:-18,far:12300,near:4600,clearance:1820,farHeight:1800,nearHeight:500,haze:[.59,.70,.79]}),
  jungle:freeze({floor:-76,far:6300,near:4800,clearance:1700,farHeight:1400,nearHeight:760,haze:[.54,.68,.57]}),
- egypt:freeze({floor:-76,far:4650,near:3650,clearance:2650,farHeight:800,nearHeight:430,haze:[.82,.72,.56]})
+ egypt:freeze({floor:-76,far:5700,near:3850,clearance:2650,farHeight:860,nearHeight:430,haze:[.82,.72,.56]})
 });
 export const HORIZON_VARIANTS=freeze(['far-a','far-b','near-a','near-b']);
 // Architecture must remain opaque and truly three dimensional in Sun of Khemet.
@@ -17,8 +17,8 @@ export function horizonPanels(map,variant,w,h){
  if(!p||!horizonVariants(map).includes(variant)||!(w>0&&h>0))return [];
  if(map==='arctic'&&variant.startsWith('near'))return arcticFeaturePanels(variant,w,h);
  const far=variant.startsWith('far'),b=variant.endsWith('b'),radius=far?p.far:p.near;
- const span=far?TAU/8*1.17:TAU/8*.72;
- const height=Math.min(far?p.farHeight:p.nearHeight, radius*span*h/w*(far?2.45:1.55));
+ const span=map==='city'?.39:map==='egypt'&&!far?.38:far?TAU/8*1.17:TAU/8*.72;
+ const height=Math.min(far?p.farHeight:p.nearHeight, radius*span*h/w*(map==='city'?1:far?2.45:1.55));
  const phase=(far?0:.32)+(map==='egypt'?.20:map==='city'?.08:0);
  const panels=[];
  for(let i=b?1:0;i<8;i+=2){
@@ -127,19 +127,46 @@ export function cleanEgyptRidgeRGBA(data,w,h){
  }
  return result;
 }
-function egyptArtwork(image,dunes=false){
- const canvas=document.createElement('canvas');
- canvas.width=dunes?Math.min(image.width,340):image.width;canvas.height=image.height;
+// Correct neutral white contamination only near the alpha silhouette.
+export function cleanSandEdges(data,w,h){
+ const result=new Uint8ClampedArray(data);
+ const pale=i=>Math.min(data[i],data[i+1],data[i+2])>174&&Math.max(data[i],data[i+1],data[i+2])-Math.min(data[i],data[i+1],data[i+2])<40;
+ const idx=(x,y)=>(y*w+x)*4;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=idx(x,y),alpha=data[i+3];if(!alpha)continue;
+  let boundary=alpha<242;
+  for(let dy=-2;dy<=2&&!boundary;dy++)for(let dx=-2;dx<=2;dx++){
+   const xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h||data[idx(xx,yy)+3]<96){boundary=true;break;}
+  }
+  if(!boundary||(!pale(i)&&alpha>=242))continue;
+  let best=-1,dist=Infinity;
+  for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){
+   const xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;
+   const j=idx(xx,yy),d=dx*dx+dy*dy;
+   if(d<dist&&data[j+3]>235&&!pale(j)){best=j;dist=d;}
+  }
+  if(best>=0){for(let k=0;k<3;k++)result[i+k]=data[best+k];if(pale(i))result[i+3]=Math.min(alpha,145);}
+  else if(pale(i))result[i+3]=0;
+ }
+ return result;
+}
+export function egyptArtworkCrop(variant,width){
+ if(variant==='dunes')return [0,Math.min(width,365)];
+ if(variant==='near-b')return [Math.min(width-1,398),width];
+ return [0,width];
+}
+function egyptArtwork(image,variant){
+ const [x,end]=egyptArtworkCrop(variant,image.width),canvas=document.createElement('canvas');
+ canvas.width=end-x;canvas.height=image.height;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return image;
  const w=canvas.width,h=canvas.height;
- ctx.drawImage(image,0,0,w,h,0,0,w,h);
+ ctx.drawImage(image,x,0,w,h,0,0,w,h);
  const pixels=ctx.getImageData(0,0,w,h);
- pixels.data.set(cleanEgyptRidgeRGBA(pixels.data,w,h));
- if(dunes)for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  // Only the isolated sand portion, without the settlement or cliff.
-  const edge=Math.min(1,x/26,(w-1-x)/26);
-  const base=Math.min(1,(h-1-y)/5);
-  pixels.data[(y*w+x)*4+3]*=Math.max(0,edge*edge*(3-2*edge)*base);
+ pixels.data.set(cleanSandEdges(cleanEgyptRidgeRGBA(pixels.data,w,h),w,h));
+ // Narrow anti-alias margin only; dune ends taper geometrically to sand.
+ if(variant==='dunes'||variant==='near-b')for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const edge=Math.max(0,Math.min(1,x/5,(w-1-x)/5)),base=Math.max(0,Math.min(1,(h-1-y)/5));
+  pixels.data[(y*w+x)*4+3]*=edge*base;
  }
  ctx.putImageData(pixels,0,0);return canvas;
 }
@@ -149,11 +176,11 @@ export function egyptDunePanels(w,h){
  if(!(w>0&&h>0))return [];
  const panels=[];
  for(let sector=0;sector<4;sector++)for(let j=0;j<2;j++){
-  const id=sector*2+j,radius=(j?3890:3430)+[0,90,-70,130][sector];
-  const center=sector*TAU/4+.52+(j?.22:-.22)+.035*Math.sin(sector*2.7+j);
-  const span=.31+.025*Math.sin(id*2.13);
-  const height=Math.min(245,radius*span*h/w*(1.12+.20*Math.sin(id*1.7+.3)));
-  const point=(u,v)=>{const a=center+(u-.5)*span;return [Math.cos(a)*radius,HORIZON_ART.egypt.floor-22+height*(1-v),Math.sin(a)*radius];};
+  const id=sector*2+j,radius=(j?4650:4250)+[0,90,-70,130][sector];
+  const center=sector*TAU/4+.48+(j?.36:-.36)+.035*Math.sin(sector*2.7+j);
+  const span=.25+.022*Math.sin(id*2.13);
+  const height=Math.min(190,radius*span*h/w*(.97+.16*Math.sin(id*1.7+.3)));
+  const point=(u,v)=>{const a=center+(u-.5)*span,edge=Math.min(1,u/.13,(1-u)/.13),taper=.035+.965*edge*edge*(3-2*edge);return [Math.cos(a)*radius,HORIZON_ART.egypt.floor-10+height*(1-v)*taper,Math.sin(a)*radius];};
   const cells=Array.from({length:12},(_,k)=>{
    const u=k/12,v=(k+1)/12,a=id%2?1-u:u,b=id%2?1-v:v;
    return {points:[point(u,0),point(v,0),point(v,1),point(u,1)],uv:[[a,0],[b,0],[b,1],[a,1]]};
@@ -185,12 +212,12 @@ function loader(){
     const row=m.assets.find(a=>a.map===map&&a.name===(map==='city'?'far-a':variant));if(!row)throw Error('Missing horizon manifest entry');
     const image=citySource?await citySource:await decode(new URL(map+'/'+variant+'.webp',base));
     if(image.width!==row.size?.[0]||image.height!==row.size?.[1])throw Error('Horizon size mismatch');
-    const clean=map==='egypt'&&variant.startsWith('far')?egyptArtwork(image):map==='arctic'?arcticArtwork(image,variant):map==='city'?cityArtwork(image,variant):image;
-    return {variant,image:clean,panels:horizonPanels(map,variant,clean.width,clean.height)};
+    const clean=map==='egypt'?egyptArtwork(image,variant):map==='arctic'?arcticArtwork(image,variant):map==='city'?cityArtwork(image,variant):image;
+    return {variant,image:clean,source:image,panels:horizonPanels(map,variant,clean.width,clean.height)};
    }));
    if(map==='egypt'){
     const near=list.find(x=>x.variant==='near-b');
-    const dunes=egyptArtwork(near.image,true);
+    const dunes=egyptArtwork(near.source,'dunes');
     list.splice(list.indexOf(near),0,{variant:'dunes',image:dunes,panels:egyptDunePanels(dunes.width,dunes.height)});
    }
    return list;

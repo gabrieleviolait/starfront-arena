@@ -85,20 +85,30 @@ export function arcticExterior(){
 }
 // A compact tropical tree: three trunk sides, five crown sides and five
 // roof triangles. No textures, collision objects or camera-dependent LOD.
+// Tapered branches, flattened multi-lobe crowns and the arena foliage palette.
 function distantJungleTree(out,x,y,z,h,r,phase,green){
- const trunk=h*.61,root=r*.095,lean=r*.10;
- const base=i=>[x+Math.cos(phase+i*tau/3)*root,y,z+Math.sin(phase+i*tau/3)*root];
- const tip=i=>[x+lean+Math.cos(phase+i*tau/3)*root*.56,y+trunk,z+Math.sin(phase+i*tau/3)*root*.56];
- for(let i=0;i<3;i++)out.push({points:[base(i),tip(i),tip(i+1),base(i+1)],color:[.24,.24,.14],material:2});
- const ring=(i,upper)=>{
-  const a=phase+i*tau/5,k=1+.13*Math.sin(i*2.7+phase);
-  return [x+lean+Math.cos(a)*r*k*(upper?.70:1),y+h*(upper?.91:.58)+Math.sin(a*2+phase)*h*.035,z+Math.sin(a)*r*k*(upper?.70:1)];
- };
- const top=[x+lean+r*.14,y+h,z-r*.07];
- for(let i=0;i<5;i++){
-  const color=tint(green,.91+.11*Math.sin(i*2.4+phase));
-  out.push({points:[ring(i,false),ring(i,true),ring(i+1,true),ring(i+1,false)],color,material:3});
-  out.push({points:[ring(i,true),top,ring(i+1,true)],color:tint(color,1.08),material:3});
+ const lean=Math.sin(phase)*r*.16,root=r*.14,wood=[.30,.234,.14];
+ const fork=[x+lean,y+h*.61,z+r*.08],top=[x+lean*.9,y+h*.88,z];
+ function limb(a,b,r0,r1){
+  const A=i=>[a[0]+Math.cos(phase+i*tau/3)*r0,a[1],a[2]+Math.sin(phase+i*tau/3)*r0];
+  const B=i=>[b[0]+Math.cos(phase+i*tau/3)*r1,b[1],b[2]+Math.sin(phase+i*tau/3)*r1];
+  for(let i=0;i<3;i++)out.push({points:[A(i),B(i),B(i+1),A(i+1)],color:wood,material:2});
+ }
+ limb([x,y,z],top,root,root*.30);
+ function crown(p,rx,ry,rz,a){
+  const ring=i=>{const ang=a+i*tau/5,k=.9+.13*Math.sin(i*3.1+a);return [p[0]+rx*Math.cos(ang)*k,p[1]+ry*.10*Math.sin(i*2.8+a),p[2]+rz*Math.sin(ang)*k];};
+  const hi=[p[0]+rx*.14,p[1]+ry,p[2]],lo=[p[0],p[1]-ry*.55,p[2]];
+  for(let i=0;i<5;i++){
+   const c=tint(green,.91+.09*Math.sin(i*2.4+a));
+   out.push({points:[ring(i),hi,ring(i+1)],color:c,material:3});
+   out.push({points:[ring(i+1),lo,ring(i)],color:tint(c,.79),material:3});
+  }
+ }
+ crown(top,r*.74,r*.32,r*.70,phase);
+ for(let i=0;i<2;i++){
+  const a=phase+i*Math.PI*.86,end=[x+Math.cos(a)*r*.79,y+h*(.73+i*.07),z+Math.sin(a)*r*.79];
+  limb(fork,end,root*.42,root*.12);
+  crown(end,r*.65,r*.27,r*.58,a);
  }
 }
 export function jungleHorizon(floor){
@@ -112,9 +122,9 @@ export function jungleHorizon(floor){
   const edge=Math.max(Math.abs(x),Math.abs(z));
   const river=310+49*Math.sin((z-268)*.0063)+32*Math.sin((z-268)*.0031);
   const density=edge<2050?.87:.50;
-  if(edge<1300||edge>2820||Math.abs(x-river)<126||random()>density)continue;
-  const h=46+random()*77,r=20+random()*30,phase=random()*tau;
-  const green=[.085+random()*.10,.29+random()*.16,.085+random()*.085];
+  if(edge<1340||edge>2820||Math.abs(x-river)<184||random()>density)continue;
+  const h=96+random()*103,r=33+random()*32,phase=random()*tau;
+  const green=[[.13,.30,.105],[.18,.38,.12],[.29,.43,.115],[.105,.32,.19],[.32,.46,.17]][Math.min(4,Math.floor(random()*5))];random();random();
   candidates.push({x,z,h,r,phase,green,priority:random()+(edge<2050?.55:0)});
  }
  // Bounded geometry, with coverage spread in all four directions.
@@ -161,9 +171,9 @@ export function jungleExterior(floor){
  for(const item of scenicRing({seed:SCENIC_PROFILES.jungle.seed+31,count:62,inner:2600,outer:5450,minY:floor,maxY:floor})){
   const [x,y,z]=item.position,w=135+r()*125,d=125+r()*130,h=35+r()*115;
   const rings=hill(out,x,y,z,w,d,h,item.yaw,[.18,.32,.16],4,12);
-  for(let j=0;j<rings.length-1;j++)for(let i=0;i<12;i+=2){
-   const [px,py,pz]=rings[j][i],c=18+r()*22;
-   hill(out,px,py-5,pz,c,c*.85,c*.95,item.yaw+i,[.17+r()*.09,.36+r()*.12,.105],3,6);
+  for(let i=0;i<3;i++){
+   const [px,py,pz]=rings[1][i*4],c=30+r()*20;
+   distantJungleTree(out,px,py-5,pz,78+r()*58,c,item.yaw+i,[.15+r()*.09,.30+r()*.12,.10]);
   }
  }
  return out.concat(jungleHorizon(floor));
@@ -226,7 +236,19 @@ export function egyptExterior(floor,nile,nileHalf){
  for(const item of scenicRing({seed:SCENIC_PROFILES.egypt.seed+73,count:26,inner:3900,outer:5350,minY:floor,maxY:floor})){
   const [x,y,z]=item.position,w=150+r()*130;
   if(Math.abs(x-nile(z))<nileHalf(z)+w+130)continue;
-  hill(out,x,y,z,w,w*.64,52+r()*110,item.yaw,[.86,.68,.44],8,14);
+  // Rounded asymmetric sand ridge, smoothly joined to the desert floor.
+  const height=35+r()*78,angle=item.yaw,cs=Math.cos(angle),sn=Math.sin(angle),rows=10,cols=12;
+  const sample=(i,j)=>{
+   const u=2*i/cols-1,v=2*j/rows-1,crest=.18+.16*Math.sin(u*2.6+angle);
+   const env=Math.max(0,1-u*u)**1.5*Math.max(0,1-v*v)**1.5;
+   const lift=height*env*Math.exp(-((v-crest)**2)*1.8);
+   const px=u*w,pz=v*w*.68;
+   return [x+px*cs-pz*sn,y+lift,z+px*sn+pz*cs];
+  };
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+   const a=sample(i,j),b=sample(i+1,j),c=sample(i+1,j+1),d=sample(i,j+1);
+   for(const points of [[a,d,b],[b,d,c]])out.push({points,color:[.86,.68,.44],material:8});
+  }
  }
  return out;
 }

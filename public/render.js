@@ -1,5 +1,5 @@
 import {createCityFireGL} from './city-fire.js?v=1';
-import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=7';
+import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=8';
 import {packStaticBatches} from './static-batch.js?v=1';
 import {geometryJob} from './geometry-client.js?v=2';
 import {laserLength} from './projectile-presentation.js?v=1';
@@ -34,9 +34,9 @@ import {markImportedCockpit,isGlassColor} from './cockpit.js';
 import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=12';
 import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
-import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=relief2';
-import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=relief2';
-import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=city-fire1';
+import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=horizon-polish1';
+import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=horizon-polish1';
+import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=horizon-polish1';
 import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=fjord-forest4';
 import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED,COMMAND_VIEW_Z} from './carrier-interior.js?v=2';
 import {LOWER_DECK_PROPS,lowerDeckArcs} from './carrier-lower-deck.js';
@@ -317,8 +317,10 @@ const cu = uniforms(carrierProgram, 'uEye uRight uUp uForward uAspect uFocal uDe
 const carrierAttrs = ['aPos','aColor','aSurface'].map(name => gl.getAttribLocation(carrierProgram, name));
 const spaceFar=8500,spaceNear=.48;
 const spaceDepth=[(spaceFar+spaceNear)/(spaceFar-spaceNear),-2*spaceFar*spaceNear/(spaceFar-spaceNear)];
-const cityFar=7600,cityNear=.5;
+const cityFar=9000,cityNear=.5;
+const egyptFar=11000;
 const cityDepth=[(cityFar+cityNear)/(cityFar-cityNear),-2*cityFar*cityNear/(cityFar-cityNear)];
+const egyptDepth=[(egyptFar+cityNear)/(egyptFar-cityNear),-2*egyptFar*cityNear/(egyptFar-cityNear)];
 const arcticFar=20500;
 const arcticDepth=[(arcticFar+cityNear)/(arcticFar-cityNear),-2*arcticFar*cityNear/(arcticFar-cityNear)];
 // The ground reaches +/-6600; keep its far corners visible across the flight area.
@@ -809,7 +811,7 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
   const offset=sub(desired,me.pos);
   cam=smoothChaseOffset(camId!==me.id||camRearView!==rearView||(camDead&&!me.dead)?null:cam,offset,dt);camId=me.id;
   camDead=!!me.dead;camRearView=rearView;if(orbit&&me.id==='preview'){({eye,forward,right,up}=orbitFrame(me,orbit,width,height,focal));}else if(stoppedOrbit&&me.stopped&&!me.dead){({eye,forward,right,up}=stoppedOrbitFrame(me,b,stoppedOrbit,map,mapTime));}else{eye=mapCamera(map,me.pos,add(me.pos,cam),mapTime);({forward,right,up}=chaseFrame(b,focus,eye));}gl.clearColor(...(map==='space'?[.002,.004,.009,1]:[.008,.015,.031,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const indoors = map === 'carrier';
- const depth=indoors?carrierDepth:map==='space'?spaceDepth:map==='jungle'?jungleDepth:map==='arctic'?arcticDepth:cityDepth;
+ const depth=indoors?carrierDepth:map==='space'?spaceDepth:map==='jungle'?jungleDepth:map==='arctic'?arcticDepth:map==='egypt'?egyptDepth:cityDepth;
  
  if (indoors) {
   const showDome=eye[1]>DOME_APPROACH;

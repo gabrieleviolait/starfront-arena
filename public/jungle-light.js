@@ -238,6 +238,7 @@ void main(){
  float mist=smoothstep(165.,6600.,distanceToEye)*.76+smoothstep(180.,1550.,distanceToEye)*.16;
  mist=min(.95,mist+lowHaze*smoothstep(100.,1400.,distanceToEye)*.11);
  if(material>3.5&&material<4.5)mist*=.76;
+ if(material>1.5&&material<3.5)mist*=1.-.24*smoothstep(1150.,1450.,max(abs(p.x),abs(p.z)));
  vec3 fog=haze+vec3(.02,.07,.085)*clamp((p.y+80.)*.002,0.,1.);
  vec3 litFog=fog;
  if(!uLow&&inside<.1){

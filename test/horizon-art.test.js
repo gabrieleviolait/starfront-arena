@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HORIZON_ART,HORIZON_VARIANTS,horizonVariants,horizonPanels,egyptDunePanels,cleanEgyptRidgeRGBA,arcticFeaturePanels,citySkylineCrop} from '../public/horizon-art.js';
+import {HORIZON_ART,HORIZON_VARIANTS,horizonVariants,horizonPanels,egyptDunePanels,cleanEgyptRidgeRGBA,arcticFeaturePanels,citySkylineCrop,egyptArtworkCrop,cleanSandEdges} from '../public/horizon-art.js';
 test('all terrestrial horizon layers use permanent exterior coordinates and bounded geometry',()=>{
  for(const [map,profile] of Object.entries(HORIZON_ART)){
   const panels=HORIZON_VARIANTS.flatMap(v=>horizonPanels(map,v,750,80));
@@ -23,7 +23,7 @@ test('eight additional Egypt dune strips are fixed, exterior, varied and finite'
  const panels=egyptDunePanels(340,50);assert.equal(panels.length,8);assert.deepEqual(panels,egyptDunePanels(340,50));
  assert.equal(new Set(panels.map(p=>p.center)).size,8);
  assert.ok(new Set(panels.map(p=>p.height)).size>4);
- for(const p of panels){assert.ok(p.radius>=3300&&p.radius<=4100&&p.height>0);assert.equal(p.cells.length,12);for(const cell of p.cells)for(const [x,y,z] of cell.points){assert.ok(Math.hypot(x,z)>HORIZON_ART.egypt.clearance&&Number.isFinite(y));}}
+ for(const p of panels){assert.ok(p.radius>=4100&&p.radius<=4900&&p.height>0);assert.equal(p.cells.length,12);for(const cell of p.cells)for(const [x,y,z] of cell.points){assert.ok(Math.hypot(x,z)>HORIZON_ART.egypt.clearance&&Number.isFinite(y));}}
 });
 test('Egypt silhouette cleanup removes white matte, decontaminates edge RGB and preserves opaque interior',()=>{
  const w=3,h=6,data=new Uint8ClampedArray(w*h*4);
@@ -44,3 +44,12 @@ test('fjord glacier fronts are offshore and forest strips are true-scale and ter
 });
 
 test('city skyline crops exclude the painted central smoke and white-matte source',()=>{assert.deepEqual(citySkylineCrop('far-a'),[0,300]);assert.deepEqual(citySkylineCrop('far-b'),[440,740]);});
+
+test('dune art is not duplicated in the architecture strip and dune ends taper to ground',()=>{
+ assert.deepEqual(egyptArtworkCrop('dunes',754),[0,365]);assert.deepEqual(egyptArtworkCrop('near-b',754),[398,754]);
+ for(const p of egyptDunePanels(365,50)){const first=p.cells[0].points,last=p.cells.at(-1).points;assert.ok(first[0][1]-first[3][1]<p.height*.05);assert.ok(last[1][1]-last[2][1]<p.height*.05);}
+});
+test('sand matte correction removes pale edge without altering saturated interior',()=>{
+ const w=7,h=7,d=new Uint8ClampedArray(w*h*4);for(let y=1;y<6;y++)for(let x=1;x<6;x++)d.set([167,112,65,255],(y*w+x)*4);d.set([240,239,235,255],(3*w+1)*4);d.set([230,184,110,255],(3*w+3)*4);
+ const a=cleanSandEdges(d,w,h);assert.ok(a[(3*w+1)*4+3]<255);assert.deepEqual(Array.from(a.slice((3*w+3)*4,(3*w+3)*4+4)),[230,184,110,255]);
+});
