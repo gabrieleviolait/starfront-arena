@@ -47,7 +47,7 @@ import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckCle
 import {laserSightCenter} from './laser-sight.js?v=32';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=3';
 
-import {createWreckSmoke,particleVisual} from './ship-destruction.js?v=barrage1';
+import {createWreckSmoke,particleVisual} from './ship-destruction.js?v=barrage2';
 import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices} from './shield-electric.js?v=3';
 
 const CARRIER_NEAR = .5;
@@ -229,14 +229,21 @@ if(uKind==18.){
   return;
  }
  if(uKind==34.){
+  // Crimson assault reticle, with a bright core and concentric segmented
+  // rings. Explicit squares avoid undefined GLSL pow on negative inputs.
   float r=length(vLocal.xy),a=atan(vLocal.y,vLocal.x);
-  float wav=.70+.025*sin(a*13.+uFx.y*6.)+.012*sin(a*29.);
-  float ring=exp(-pow((r-wav)/.044,2.));
-  float halo=exp(-pow((r-wav)/.13,2.))*.40;
-  float inner=exp(-pow((r-.52)/.017,2.))*.32;
-  float rays=pow(.5+.5*cos(a*24.+sin(a*7.)*.9),8.)*exp(-pow((r-.76)/.19,2.))*.24;
-  float alpha=clamp(ring+halo+inner+rays,0.,1.)*uFx.x*(1.-smoothstep(.88,1.,r));
-  gl_FragColor=vec4(mix(vec3(.35,.68,1.),vec3(.95,.99,1.),ring),alpha);return;
+  float q=(r-.73)/.032,ring=exp(-q*q);
+  q=(r-.73)/.125;float halo=exp(-q*q)*.48;
+  q=(r-.55)/.025;float inner=exp(-q*q)*(.25+.75*smoothstep(-.35,.20,cos(a*8.)));
+  q=(r-.36)/.018;float core=exp(-q*q)*.85;
+  q=(r-.87)/.022;float outer=exp(-q*q)*smoothstep(.15,.55,cos(a*12.));
+  float spokes=smoothstep(.970,.998,cos(a*8.))*smoothstep(.20,.42,r)*(1.-smoothstep(.82,.99,r));
+  float ticks=smoothstep(.81,.98,cos(a*48.))*smoothstep(.57,.60,r)*(1.-smoothstep(.65,.69,r));
+  float crosshair=smoothstep(.985,.999,cos(a*4.))*(1.-smoothstep(.14,.37,r));
+  float energy=ring+inner+core+outer*.75+spokes*.85+ticks*.7+crosshair*.9;
+  float edge=1.-smoothstep(.89,1.,r);
+  float alpha=clamp(energy+halo,0.,1.)*uFx.x*edge;
+  gl_FragColor=vec4(mix(vec3(1.,.055,.025),vec3(1.,.91,.73),clamp(energy,0.,1.)),alpha);return;
  }
  if(uKind==19.||uKind==20.){
  float r=length(vLocal.xy);
@@ -1515,14 +1522,14 @@ function drawParticles(particles,map,mapTime){
     ctx.fill();
     ctx.restore();
    }else if(p.kind==='storm'){
-    for(const [ratio,line,alpha] of [[.70,.13,.30],[.70,.038,1],[.52,.016,.38]]){
+    for(const [ratio,line,alpha] of [[.73,.14,.42],[.73,.035,1],[.55,.026,.85],[.36,.018,.8],[.87,.02,.65]]){
      ctx.beginPath();let started=false;
      for(let i=0;i<=72;i++){
       const angle=i*Math.PI/36,r=radius*(ratio+.018*Math.sin(angle*13));
       const q=project(add(p.pos,add(mul(p.frame.r,r*Math.cos(angle)),mul(p.frame.u,r*Math.sin(angle)))));
       if(!q){started=false;continue;}if(started)ctx.lineTo(q.x,q.y);else{ctx.moveTo(q.x,q.y);started=true;}
      }
-     ctx.globalAlpha=opacity*alpha;ctx.strokeStyle='#c8eeff';ctx.lineWidth=Math.max(.7,size*line);ctx.stroke();
+     ctx.globalAlpha=opacity*alpha;ctx.strokeStyle=alpha<.5?'#ff3427':'#ffc0a1';ctx.lineWidth=Math.max(.7,size*line);ctx.stroke();
     }
    }else if(p.kind==='spark'){
     const tail=project(add(p.pos,mul(p.vel,-.025)));

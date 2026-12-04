@@ -41,6 +41,12 @@ test('proximity and reduced splash damage are missile hits; allies and owner are
 test('missile storm visual expands then fades in launch plane, and salvo audio has six pulses',()=>{
  const b=basis(.2,.3,.4),p=missileStorm([1,2,3],b,1);assert.deepEqual(p.frame,b);assert.deepEqual(p.vel,[0,0,0]);
  const start=stormVisual(p);p.age=.22;const middle=stormVisual(p);p.age=p.life;const end=stormVisual(p);
- assert.ok(middle.radius>start.radius&&middle.opacity>0);assert.equal(end.opacity,0);assert.ok(end.radius<middle.radius||end.radius< p.radius*1.4);
+ assert.ok(middle.radius>start.radius&&middle.opacity>.8);assert.ok(p.life>=1);assert.equal(end.opacity,0);assert.ok(end.radius<middle.radius||end.radius< p.radius*1.4);
  assert.ok(barrageBurst([0,0,0]).length>10);assert.equal(missileLaunchPattern(6).pulses.length,6);
+});
+
+test('storm effect stays luminous through launch and fades with a contracting ring',()=>{
+ const p=missileStorm([0,0,0],basis(0,0),1,'pilot');assert.equal(p.owner,'pilot');
+ p.age=p.life*.4;const peak=stormVisual(p);assert.ok(peak.radius>15&&peak.opacity===1);
+ p.age=p.life*.9;const tail=stormVisual(p);assert.ok(tail.radius<peak.radius&&tail.opacity<.2);
 });

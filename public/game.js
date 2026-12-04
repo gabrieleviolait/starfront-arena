@@ -23,9 +23,9 @@ import {laserSightStatus} from './laser-sight.js?v=32';
 import {setupShipRadar} from './ship-radar.js?v=30';
 import {createTutorial} from './tutorial.js?v=37';
 import {setupHangarOrbit,hangarSceneYaw,moveOrbit} from './hangar-orbit.js?v=11';
-import {createRenderer} from './render.js?v=barrage1';import {SERVER_URL} from './config.js';
+import {createRenderer} from './render.js?v=barrage2';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=2';
-import {advanceParticles,deckBurst,destructionBurst,sparks,barrageBurst,missileStorm} from './ship-destruction.js?v=barrage1';
+import {advanceParticles,deckBurst,destructionBurst,sparks,barrageBurst,missileStorm} from './ship-destruction.js?v=barrage2';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
 const modelStatus=$('model-status'),preparation=createPreparation();
 const mapTasks=map=>renderer.preparationTasks(map);
@@ -357,7 +357,7 @@ function events(list,players=[]){for(const e of list){const local=e.id===myId,ow
   if(own||near>.15)sound.play('remoteExplosion',own?.72:near*.65);
  }
  if(e.type==='fire'){
-  if(e.skill==='barrage'&&e.stormOrigin&&e.stormBasis)fx.push(missileStorm(e.stormOrigin,e.stormBasis,e.stormScale));
+  if(e.skill==='barrage'&&e.stormOrigin&&e.stormBasis)fx.push(missileStorm(e.stormOrigin,e.stormBasis,e.stormScale,e.id));
   if(local&&!e.missile)laserFiredAt=performance.now()/1000;
   if(local||near>.25)sound.play(e.missile?(local?'missile':'enemyMissile'):local?'laser':'enemyLaser',local?1:near*.35,e.launchCount??2);
  }
@@ -1156,7 +1156,16 @@ function frame(t){
     shots=shots.filter(s=>s.missile||s.owner!==myId).concat(visual);
   }else localLasers.reset();
   sound.updateEngine(activeFlight,me.boosting===true&&!(me.boostOverheat>0),length(me.vel||[0,0,0]),engineShip.speed,engineShip.boost);
-  fx=advanceParticles(fx.slice(-240),dt,activeMap);
+  // Preserve the launch ring under heavy particle load, and keep it ahead
+  // of the moving craft rather than leaving it behind in a single frame.
+  const storms=fx.filter(p=>p.kind==='storm').slice(-16);
+  fx=advanceParticles([...fx.filter(p=>p.kind!=='storm').slice(-240),...storms],dt,activeMap);
+  for(const p of storms){
+   const ship=ps.find(q=>q.id===p.owner);
+   if(!ship||ship.dead)continue;
+   const b=basis(ship.yaw,ship.pitch,ship.roll);
+   p.frame=b;p.pos=add(ship.pos,mul(b.f,SHIPS[ship.ship].radius+8));
+  }
   feed=feed.filter(e=>now-e.t<FEED_TTL).slice(-FEED_CAP);
   hitFlash=Math.max(0,hitFlash-dt);
   const orbitActive=activeFlight&&!!me.stopped&&isStopped()&&!touch&&!completed();
