@@ -33,8 +33,8 @@ export function cockpitWarning(kind,progress=0,beat=0,distance=Infinity){
 }
 // Short ejector thump followed by a rising ignition and a receding rocket hiss.
 export function missileLaunchPattern(count=2){
- const n=Math.max(1,Math.min(6,Math.round(Number(count)||2)));
- const pulses=Array.from({length:n},(_,i)=>({delay:i*(n>2?.022:.072),amplitude:n===1?1:n>2?.43:.76}));
+ const n=Math.max(1,Math.min(18,Math.round(Number(count)||2)));
+ const pulses=Array.from({length:n},(_,i)=>({delay:i*(n>6?.014:n>2?.022:.072),amplitude:n===1?1:n>6?.43*6/n:n>2?.43:.76}));
  return {pulses,tailDelay:.045,tailDuration:.48};
 }
 const AUDIO_ASSETS=new URL('./assets/audio/',import.meta.url);
