@@ -263,7 +263,7 @@ export function createCityScene(){
   box([x,y+h*.5,z],[w,h*.5,d],color,1,seed,axes,{style,trim:0});
   box([x,y+h+24,z],[w*.71,24,d*.69],color,1,seed+1,axes,{style,trim:1});
   if(spire)box([x,y+h+110,z],[5,65,5],[.13,.19,.24],2,seed);
-  if(light)box([x,y+h+50,z],[w*.72,2,d*.70],style===1?[.78,.18,.52]:[.16,.65,.96],6,seed);
+  if(light)box([x,y+h+50,z],[w*.72,2,d*.70],[1,1,1],6,seed);
  }
  return faces;
 }

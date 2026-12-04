@@ -22,13 +22,13 @@ export function egyptFloorTiles(){
  return tiles;
 }
 export function buildEgyptScene(detailed=true){
- const faces=[],batches=new Map(),rand=egyptRandom(6026001);let activePalm=null,palmSolidIndex=0;
+ const faces=[],batches=new Map(),rand=egyptRandom(6026001);let activePalm=null,palmSolidIndex=0,exterior=false;
  function face(points,color,material,normal,detail=false){
   const n=normal||cross(sub(points[1],points[0]),sub(points[2],points[0])),len=Math.hypot(...n);
   if(len<1e-8)return;
   const nn=n.map(v=>v/len),center=[0,1,2].map(i=>points.reduce((s,p)=>s+p[i],0)/points.length);
   if(!detailed){faces.push({points,n:nn,center,material,fill:color.map(v=>v*(material===7?1:.52+.55*Math.max(0,dot(nn,sun))))});return;}
-  const scenic=material===0||material===10,key=activePalm!==null?'palm:'+activePalm:scenic?'floor':Math.floor(center[0]/420)+','+Math.floor(center[2]/420)+','+detail+','+(material===4||material===5?'plant':material===11||material===12?'bridge':'other');
+  const scenic=exterior||material===0||material===10,key=exterior?'exterior:'+material:activePalm!==null?'palm:'+activePalm:scenic?'floor':Math.floor(center[0]/420)+','+Math.floor(center[2]/420)+','+detail+','+(material===4||material===5?'plant':material===11||material===12?'bridge':'other');
   if(!batches.has(key))batches.set(key,{vertices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],detail,scenic,palmIndex:activePalm});
   const b=batches.get(key);
   // Plant clusters and bridge masonry remain in the scene at all distances.
@@ -183,6 +183,7 @@ export function buildEgyptScene(detailed=true){
   }
  }
  // Remote settlements and dunes use fixed geometry on the existing Nile terrain.
+ exterior=true;
  for(const f of egyptExterior(F,nile,nileHalf))face(f.points,f.color,f.material);
  return detailed?[...batches.values()]:faces;
 }

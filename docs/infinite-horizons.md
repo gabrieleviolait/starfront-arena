@@ -18,7 +18,7 @@ Never add it to collision, AI navigation, radar, targeting or authoritative stat
 - Preserve the Canvas fallback and asset credits. Existing async asset fallback
   may still transition once when loading finishes; it must never be driven by distance.
 
-## Next integrations (not enabled in this commit)
+## Original integration roadmap (implemented in subsequent commits)
 
 1. Carrier: draw external fleet in drawCarrierSky before clearing celestial depth;
    preserve interior and glass occlusion, stable trajectories from match time.
@@ -40,3 +40,5 @@ Implemented in `public/open-space-panorama.js`: a procedural 1024 × 512 directi
 ## Exterior scenery integration
 
 Carrier reuses the multilevel panorama and adds 18 permanent ships on bounded, match-time trajectories with fixed original meshes and emissive engine geometry. The four terrestrial maps gain a fourth city skyline ring, remote snowy island ridges and rooted conifers, tropical canopy hills, and Nile settlements with distant dunes. The same new world-space geometry is used by WebGL and Canvas; existing playable geometry, seeds and authoritative simulation are unchanged. No external image assets or network requests are required. Visual quality and GPU/CPU frame time still require browser verification.
+
+Exterior Egyptian geometry uses two material batches, preserving all geometry while bounding draw calls; architectural roof accents follow the existing white-light convention.
