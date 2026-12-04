@@ -53,16 +53,31 @@ export function jungleWaterfallFaces(ridges,floor){
 // Soft, white rising spray at the drop and at the river connection.
 export function waterfallMist(time,floor){
  const out=[];
- // Dense low spray emerges in FRONT of the terrain, not inside the hill.
- // Tall wisps expand and drift downstream as their opacity decays.
- for(const [group,cz,cy,count,scale] of [[0,-2720,floor+18,36,1],[1,-2660,floor+8,22,.86],[2,-2770,floor+39,14,.68]]){
+ // Dense impact cloud, larger than before, then a soft spreading low veil.
+ for(const [group,cz,cy,count,scale,opacity] of [[0,-2720,floor+20,36,1.42,.34],[1,-2660,floor+10,22,1.30,.28],[2,-2770,floor+46,14,.96,.29],[3,-2630,floor+14,22,1.85,.055],[4,-2530,floor+10,16,2.1,.035]]){
   for(let i=0;i<count;i++){
-   const seed=i+group*47,phase=((time/(4.7+seed%5*.53)+i/count)%1+1)%1;
+   const seed=i+group*47,phase=((time/(5.2+seed%5*.57)+i/count)%1+1)%1;
    const a=seed*2.399963,drift=phase*58*scale;
-   const rise=phase*(65+(seed%7)*7)*scale;
+   const rise=phase*(65+(seed%7)*7)*scale*(group>=3?.48:1);
    const radius=(25+phase*61+(seed%5)*5)*scale;
    const z=cz+Math.sin(a)*(12+drift*.36)+phase*66*scale;
-   out.push({position:[waterfallCenter(z)+Math.cos(a)*(26+drift),cy+rise,z],radius,alpha:Math.sin(Math.PI*phase)*(.28+(seed%4)*.045)});
+   out.push({position:[waterfallCenter(z)+Math.cos(a)*(26+drift),cy+rise,z],radius,radiusY:radius*(group>=3?.43:.87),alpha:Math.sin(Math.PI*phase)*(opacity+(seed%4)*(group>=3?.008:.025)),layer:group>=3?'diffuse':'core'});
+  }
+ }
+ return out;
+}
+// Drifting orographic cloud banks: fixed world-space rings in front of the
+// existing panoramic mountain art. Soft opacity, independent slow winds.
+export function jungleMountainMist(time){
+ const out=[];
+ for(const [band,count,radius,baseY,spread] of [[0,18,4520,410,85],[1,24,5670,680,150]]){
+  for(let i=0;i<count;i++){
+   const seed=i+band*41,phase=seed*2.399963;
+   const angle=i/count*Math.PI*2+band*.13+time*(band?.0016:.0021)+.035*Math.sin(time*.026+phase);
+   const radial=radius+120*Math.sin(phase+time*.018);
+   const alpha=(.055+.045*(.5+.5*Math.sin(phase+time*.037)))*(band?.83:1);
+   const y=baseY+spread*Math.sin(phase)+45*Math.sin(time*.033+phase*.7);
+   out.push({position:[Math.cos(angle)*radial,y,Math.sin(angle)*radial],radius:230+115*(.5+.5*Math.sin(phase*1.6)),radiusY:42+33*(.5+.5*Math.cos(phase)),alpha,layer:'mountain'});
   }
  }
  return out;
@@ -77,21 +92,22 @@ gl_Position=vec4(dot(r,uRight)*uFocal/uAspect,dot(r,uUp)*uFocal,z*uDepth.x+uDept
 const frag=`
 precision mediump float;varying vec2 vUV;varying float vAlpha;
 void main(){float edge=1.-smoothstep(.15,1.,length(vUV));
-float cloud=.78+.15*sin(vUV.x*7.+sin(vUV.y*5.))*cos(vUV.y*6.)+.07*sin(vUV.x*17.+vUV.y*13.);
+float cloud=.76+.13*sin(vUV.x*5.+sin(vUV.y*4.))*cos(vUV.y*5.)+.065*sin(vUV.x*13.+vUV.y*11.);
 gl_FragColor=vec4(.96,.985,.99,edge*edge*cloud*vAlpha);}
 `;
-export function createWaterfallMistGL(gl,program,floor){
+function createMistGL(gl,program,sample,extent){
  const shader=program(vert,frag),buffer=gl.createBuffer();
  const names=['uEye','uRight','uUp','uForward','uDepth','uFocal','uAspect'];
  const uniforms=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(shader,n)]));
  const attrs=['aPoint','aUV','aAlpha'].map(n=>gl.getAttribLocation(shader,n));
  return (time,depth,camera,visible)=>{
-  if(!visible([315,floor+65,-2680],300))return;
+  if(extent&&!visible(extent.center,extent.radius))return;
   const {eye,right,up,forward,focal,aspect}=camera;
   const distance=p=>p.reduce((v,n,i)=>v+(n-eye[i])*forward[i],0);
-  const particles=waterfallMist(time,floor).sort((a,b)=>distance(b.position)-distance(a.position));
+  const particles=sample(time).filter(p=>!extent?visible(p.position,p.radius):true).sort((a,b)=>distance(b.position)-distance(a.position));
+  if(!particles.length)return;
   const data=[];
-  for(const {position,radius,alpha} of particles)for(const [x,y] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]])data.push(...position.map((v,k)=>v+radius*(x*right[k]+y*up[k])),x,y,alpha);
+  for(const {position,radius,radiusY=radius,alpha} of particles)for(const [x,y] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]])data.push(...position.map((v,k)=>v+radius*x*right[k]+radiusY*y*up[k]),x,y,alpha);
   const blend=gl.isEnabled(gl.BLEND),cull=gl.isEnabled(gl.CULL_FACE),mask=gl.getParameter(gl.DEPTH_WRITEMASK);
   const blendState=[gl.BLEND_SRC_RGB,gl.BLEND_DST_RGB,gl.BLEND_SRC_ALPHA,gl.BLEND_DST_ALPHA].map(p=>gl.getParameter(p));
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
@@ -104,11 +120,16 @@ export function createWaterfallMistGL(gl,program,floor){
   gl.depthMask(mask);if(blendState.every(Number.isFinite))gl.blendFuncSeparate(...blendState);if(!blend)gl.disable(gl.BLEND);if(cull)gl.enable(gl.CULL_FACE);
  };
 }
-export function drawWaterfallMistCanvas(ctx,project,time,floor,height){
- for(const {position,radius,alpha} of waterfallMist(time,floor)){
+export function createWaterfallMistGL(gl,program,floor){return createMistGL(gl,program,time=>waterfallMist(time,floor),{center:[315,floor+65,-2600],radius:570});}
+export function createJungleMountainMistGL(gl,program){return createMistGL(gl,program,jungleMountainMist,null);}
+function drawMistCanvas(ctx,project,particles,height){
+ for(const {position,radius,radiusY=radius,alpha} of particles){
   const p=project(position);if(!p||p.z<=0)continue;
   const r=Math.max(1,radius*height*.69/p.z),g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
   g.addColorStop(0,'rgba(246,252,255,'+alpha+')');g.addColorStop(.45,'rgba(246,252,255,'+(alpha*.66)+')');g.addColorStop(1,'rgba(246,252,255,0)');
-  ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,2*r,2*r);
+  ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,radiusY/radius);ctx.translate(-p.x,-p.y);ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,2*r,2*r);ctx.restore();
  }
 }
+
+export function drawWaterfallMistCanvas(ctx,project,time,floor,height){drawMistCanvas(ctx,project,waterfallMist(time,floor),height);}
+export function drawJungleMountainMistCanvas(ctx,project,time,height){drawMistCanvas(ctx,project,jungleMountainMist(time),height);}

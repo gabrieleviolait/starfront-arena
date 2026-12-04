@@ -1,7 +1,8 @@
 // Permanent exterior geometry. Shared by the native WebGL and Canvas scenes.
 // Independent RNG streams ensure existing playable assets never move.
 import {scenicRing,SCENIC_PROFILES} from './scenic-world.js?v=1';
-import {waterfallRidgeProfile,jungleWaterfallFaces} from './jungle-waterfall.js?v=jungle-waterfall2';
+import {jungleCaveInterior,jungleCaveMouth} from './jungle-cave.js?v=1';
+import {waterfallRidgeProfile,jungleWaterfallFaces} from './jungle-waterfall.js?v=jungle-atmosphere3';
 import {egyptDryFootprint,egyptDryX} from './egypt-dry-banks.js?v=2';
 const tau=Math.PI*2;
 const rng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -154,7 +155,7 @@ export function jungleHorizon(floor){
  candidates.sort((a,b)=>b.priority-a.priority);
  for(const {x,z,h,r,phase,green} of candidates.slice(0,900))distantJungleTree(out,x,floor,z,h,r,phase,green);
  const ridges=jungleRidges(floor);
- return out.concat(ridges,jungleWaterfallFaces(ridges,floor));
+ return out.concat(ridges,jungleWaterfallFaces(ridges,floor),jungleCaveInterior(floor),jungleCaveMouth(ridges,floor));
 }
 // Continuous forested limestone relief, rather than stacked conical peaks.
 // A fixed annular mesh, with a closed angular seam and smooth vertex normals.

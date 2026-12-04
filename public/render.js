@@ -35,7 +35,8 @@ import {markImportedCockpit,isGlassColor} from './cockpit.js';
 import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=12';
 import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
-import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=jungle-waterfall2';
+import {createJungleMountainMistGL} from './jungle-waterfall.js?v=jungle-atmosphere3';
+import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=jungle-atmosphere3';
 import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=egypt-drybanks3';
 import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=city-skyline2';
 import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=fjord-woods6';
@@ -332,7 +333,7 @@ const jungleFar=11500;
 const jungleDepth=[(jungleFar+cityNear)/(jungleFar-cityNear),-2*jungleFar*cityNear/(jungleFar-cityNear)];
 
 let drawCity,drawArctic,drawSpaceStructures,drawOrbitalFleet,drawCityFire;
-let drawJungle,drawEgypt;
+let drawJungle,drawEgypt,drawMountainMist;
 // The clipped indoor camera stays inside the hull.
 const far = CARRIER_FAR, near = CARRIER_NEAR;
 const carrierDepth = [(far + near) / (far - near), -2 * far * near / (far - near)];
@@ -841,6 +842,7 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
   drawStars(t);
  }
  const artStats=horizonArt.draw(map,{eye,right,up,forward,aspect,focal},depth);submittedDraws+=artStats.draws;submittedTriangles+=artStats.triangles;
+ if(map==='jungle'){drawMountainMist??=createJungleMountainMistGL(gl,program);drawMountainMist(t,depth,{eye,right,up,forward,focal,aspect},visible);}
  if(map==='city'){drawCityFire??=createCityFireGL(gl,program,uniforms);drawCityFire(t,{eye,right,up,forward},loc=>cameraUniforms(loc,depth));}
  gl.useProgram(main);
  boundMesh=null;

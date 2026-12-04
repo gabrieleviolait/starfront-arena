@@ -84,17 +84,25 @@ float waterfallCoverage(vec3 p){
  float edge=abs(p.x-waterfallCenter(p.z))+edgeNoise;
  return (1.-smoothstep(waterfallWidth(p.z)-5.,waterfallWidth(p.z)+5.,edge))*smoothstep(-3595.,-3505.,p.z)*(1.-smoothstep(-2710.,-2655.,p.z));
 }
+float caveProfile(vec3 p){
+ float dx=(p.x-302.)/91.;
+ float dy=max(0.,(p.y+76.-50.)/128.);
+ return dx*dx+dy*dy;
+}
 vec3 fallingWater(vec3 p,vec3 n,vec3 view){
  // Flow runs downhill continuously, not in independent horizontal bands.
  float steep=1.-smoothstep(.20,.82,abs(n.y));
- float flow=(p.y*.038-p.z*.011)+uTime*2.5;
+ float flow=(p.y*.038-p.z*.011)+uTime*(1.9+.6*steep);
  float lane=(p.x-waterfallCenter(p.z))*.105;
  float warp=noise(vec2(lane*.65,flow*.21));
  float ribbons=noise(vec2(lane*2.4+warp*.45,flow*.38));
  float fine=noise(vec2(lane*7.5+warp*.40,flow*.65));
  float turbulent=smoothstep(.35,.76,noise(vec2(lane*1.6,flow*.95)));
- float foam=smoothstep(.28,.80,ribbons*.68+fine*.20+turbulent*.12);
- vec3 water=mix(vec3(.20,.43,.48),vec3(.87,.95,.97),.40+foam*.57);
+ float sheet=noise(vec2(lane*.72+warp*.18,flow*.16));
+ float foam=smoothstep(.26,.85,ribbons*.52+fine*.19+turbulent*.15+sheet*.14);
+ vec3 water=mix(vec3(.23,.44,.47),vec3(.90,.96,.97),.22+foam*.69);
+ float channels=smoothstep(.48,.82,noise(vec2(lane*1.9,flow*.12)));
+ water=mix(water,vec3(.40,.63,.66),channels*.24);
  float fresnel=pow(1.-abs(dot(n,view)),3.);
  water=mix(water,vec3(.88,.96,.98),fresnel*.23);
  water=mix(water,vec3(.96,.98,.99),turbulent*(.20+.13*steep));
@@ -117,6 +125,10 @@ void main(){
  vec3 view=normalize(uEye-p);
  float shadow=canopyShadow(p);
  float material=vMaterial;
+ if(material>8.5&&material<9.5){
+  float wet=noise(p.xz*.08+p.y*.045);
+  gl_FragColor=vec4(vColor*(.70+.30*wet)+vec3(.025,.034,.029),1.);return;
+ }
  float light=.48+.55*max(dot(sun,n),0.)+.12*max(n.y,0.);
  float mottling=noise(p.xz*.035+p.y*.023);
  float grove=smoothstep(.23,.67,uLow?mottling:noise(p.xz*.012+p.y*.022));
@@ -125,7 +137,7 @@ void main(){
   float bank=abs(p.x-river)+6.*noise(p.xz*.034);
   float pool=(1.-smoothstep(65.,230.,abs(p.z+2660.)));
   float channel=51.+5.*sin(p.z*.013)+pool*35.;
-  float water=(1.-smoothstep(channel-2.5,channel+2.5,bank))*smoothstep(-2820.,-2720.,p.z);
+  float water=(1.-smoothstep(channel-2.5,channel+2.5,bank))*smoothstep(-2820.,-2720.,p.z)*(1.-smoothstep(3360.,3450.,p.z));
   float shore=1.-smoothstep(channel+1.,channel+17.,bank);
   float mud=noise(p.xz*.052);
   float litter=noise(p.xz*.72);
@@ -176,6 +188,7 @@ void main(){
    float downstream=(1.-smoothstep(-2600.,-2290.,p.z))*smoothstep(-2730.,-2640.,p.z);
    float foamTrails=downstream*smoothstep(.59,.83,noise(vec2(lane*.095,p.z*.022-uTime*.38)))*.32;
    stream=mix(stream,vec3(.88,.94,.92),max(max(foam*.38,impactFoam),foamTrails));
+   stream=mix(stream,vec3(.016,.043,.039),smoothstep(2950.,3360.,p.z)*.85);
    color=mix(color,stream,water);
   }
   light=1.;
@@ -260,6 +273,12 @@ void main(){
   vec3 rock=mix(vec3(.24,.28,.22),vec3(.42,.43,.34),detail);
   color=mix(forest,rock,exposed*.78);
   light=.55+.49*max(dot(sun,n),0.)+.09*max(n.y,0.);
+  if(p.z>2780.&&p.z<3270.&&p.y>=-76.5&&abs(p.x-302.)<150.){
+   float cave=caveProfile(p);
+   if(cave<1.)discard;
+   float wetRim=1.-smoothstep(1.02,1.65,cave);
+   color=mix(color,vec3(.18,.22,.17)*(.64+.46*detail),wetRim*.88);
+  }
   // Same depth and same surface as the ridge: no overlay and no z-fighting.
   if(p.z>-3595.&&p.z<-2655.&&abs(p.x-315.)<125.){
    float wet=(1.-smoothstep(waterfallWidth(p.z),waterfallWidth(p.z)+24.,abs(p.x-waterfallCenter(p.z))))*smoothstep(-3595.,-3505.,p.z)*(1.-smoothstep(-2710.,-2655.,p.z));
