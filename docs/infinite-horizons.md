@@ -118,3 +118,7 @@ Static non-rock convex parts use a lazy conservative bounds hierarchy, retaining
 ## Performance Engine VII — validation
 
 Opt-in local browser benchmark at `?benchmark=1` reports RAF FPS, 1% low, p95/p99, main-thread elapsed time, main-pass draw counts and triangles, tracked static mesh bytes and optional browser heap. No telemetry or persistent data; JSON report on explicit download. Synthetic Node CPU and exact state comparison workflow pins the pre-optimization revision; Cloudflare production CPU and total RAM/VRAM still require device/dashboard measurements. See `docs/performance-validation.md`. Geometry worker terminates after 15 seconds of inactivity; cache A/B flag bypasses active Service Worker for controlled tab requests.
+
+### Benchmark-driven server correction
+
+The first benchmark confirmed state parity but exposed extra CPU from cache/index overhead. Default simulation now uses the original ordered traversal and direct bot visibility. The experimental index remains callable for testing, not enabled by default. Allocation-light fixed 3D math, repeated sweep constants, exact waypoint pruning and deferred room allocation are retained instead. Re-run the baseline comparison; no speed gain asserted without measurements.

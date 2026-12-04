@@ -17,7 +17,7 @@ test('indexed collision trace matches exact brute force at deterministic swept s
  const rand=rng();
  for(const shape of SPACE_OBSTACLES.filter(s=>!s.rockGrid))for(let i=0;i<80;i++){
   const a=shape.origin.map(x=>x+rand()*600-300),b=shape.origin.map(x=>x+rand()*600-300);
-  for(const r of [0,6,12])assert.deepEqual(spaceObstacleTrace(a,b,r),spaceObstacleTrace(a,b,r,false));
+  for(const r of [0,6,12])assert.deepEqual(spaceObstacleTrace(a,b,r,true),spaceObstacleTrace(a,b,r,false));
  }
 });
 test('bot visibility caches directed repeated checks only within its decision phase',()=>{

@@ -1,8 +1,8 @@
 // Continuous sphere versus the exposed triangular rock boundary, not the
 // inflated internal tetrahedron planes. Exact face, edge and vertex contacts.
-const sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,s)=>a.map(v=>v*s);
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-const len=a=>Math.hypot(...a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const len=a=>Math.hypot(a[0],a[1],a[2]),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 function onTriangle(p,a,b,c,n){
  return dot(cross(sub(b,a),sub(p,a)),n)>=-1e-7&&dot(cross(sub(c,b),sub(p,b)),n)>=-1e-7&&dot(cross(sub(a,c),sub(p,c)),n)>=-1e-7;
@@ -56,8 +56,10 @@ export function sweepSphereTriangle(start,end,r,a,b,c,n,maxTime=1){
 }
 export function traceRockSurface(candidates,start,end,r,maxTime=1){
  let t=maxTime,normal=null;
+ const lo=start.map((v,i)=>Math.min(v,end[i])-r),hi=start.map((v,i)=>Math.max(v,end[i])+r);
  for(const part of candidates){
-  if(part.min.some((v,i)=>Math.min(start[i],end[i])-r>part.max[i]||Math.max(start[i],end[i])+r<v))continue;
+  const min=part.min,max=part.max;
+  if(lo[0]>max[0]||hi[0]<min[0]||lo[1]>max[1]||hi[1]<min[1]||lo[2]>max[2]||hi[2]<min[2])continue;
   // Detect center embedded in solid; ordinary overlaps use exposed surfaces.
   if(part.faces.every(f=>dot(f.normal,start)<f.d-1e-7))return {t:0,normal:null,hit:true};
   for(const f of part.faces){

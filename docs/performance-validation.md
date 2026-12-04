@@ -15,3 +15,7 @@ Baseline: 953b09f428bd8554b831afe0ffdc2f099a4413e9, before phases III–VI. Same
 
 ## Existing issues
 Four obsolete assertions were updated (bootstrap version, protocol, shader expression and CHAOZ snapshot). Egypt floor test now identifies the single actual floor batch separately from exterior geometry; its coverage, coplanarity and no-overlap checks are retained. The two flight/weapon tests remain unresolved; do not alter gameplay parameters just to obtain a green CI result. Review actual failure logs and revalidate before a production rollout.
+
+## Measurement-driven correction
+
+Initial phase VI benchmark (run 47387017375) produced identical state digests but CPU per tick increased by 9.46%, 10.89% and 15.04% in space, carrier and space CHAOZ. The experimental convex-part hierarchy and per-tick WeakMap visibility cache are therefore not used in the default hot path. Their equivalence tests remain. Instead use the original collision traversal, prune only mathematically dominated waypoint candidates, reduce fixed-length vector callback allocations, precompute identical sweep bounds/deltas, and keep lazy room allocation. All floating-point operation ordering and narrow-phase rules are retained; rerun the state and CPU comparison before making a speed claim.

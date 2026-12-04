@@ -58,7 +58,7 @@ export const CARRIER_BOUNDS=volume('carrier','Leviathan',
  [0,1,2].map(axis=>Math.max(...VOLUMES.map(v=>v.max[axis]))));
 export const CARRIER_FAR=Math.hypot(...CARRIER_BOUNDS.max.map((x,i)=>x-CARRIER_BOUNDS.min[i]))+20;
 export const cleanMap=id=>Object.hasOwn(MAPS,id)?id:'space';
-const contains=(v,p)=>p.every((x,i)=>x>=v.min[i]&&x<=v.max[i]);
+const contains=(v,p)=>p[0]>=v.min[0]&&p[0]<=v.max[0]&&p[1]>=v.min[1]&&p[1]<=v.max[1]&&p[2]>=v.min[2]&&p[2]<=v.max[2];
 const insideBoxes=p=>boxVolumes.some(v=>contains(v,p));
 const inside=p=>p[1]>=DOME_BASE?domeContains(p):insideBoxes(p)||Boolean(cargoWingAt(p));
 const range=(axis,extra=[])=>Array.from(new Set([...boxVolumes.flatMap(v=>[v.min[axis],v.max[axis]]),...extra])).sort((x,y)=>x-y);
@@ -110,12 +110,12 @@ export function wallHit(a,b){
  for(let axis=0;axis<3;axis++){
   const d=b[axis]-a[axis];
   if(Math.abs(d)<1e-9)continue;
-  const u=(axis+1)%3,v=(axis+2)%3;
+  const u=(axis+1)%3,v=(axis+2)%3,du=b[u]-a[u],dv=b[v]-a[v];
   for(const {plane,faces} of wallPlanes[axis]){
    const t=(plane-a[axis])/d;
    if(t<0||t>=first)continue;
-   const x=a[u]+(b[u]-a[u])*t,y=a[v]+(b[v]-a[v])*t;
-   if(faces.some(({min,max})=>x>=min[u]-1e-7&&x<=max[u]+1e-7&&y>=min[v]-1e-7&&y<=max[v]+1e-7))first=t;
+   const x=a[u]+du*t,y=a[v]+dv*t;
+   for(const {min,max} of faces)if(x>=min[u]-1e-7&&x<=max[u]+1e-7&&y>=min[v]-1e-7&&y<=max[v]+1e-7){first=t;break;}
   }
  }
  return first;
@@ -297,10 +297,10 @@ export function mapWaypoint(map,a,b,r,time=0){
  let best=a,cost=Infinity;
  for(const x of bounds[0])for(const y of bounds[1])for(const z of bounds[2]){
   const p=[x,y,z];
-  const baseScore=distance(a,p)+distance(p,b);
+  const fromDistance=distance(a,p),baseScore=fromDistance+distance(p,b);
   if(baseScore>=cost)continue; // Remaining obstacle penalty cannot improve the score.
   const score=baseScore+(spaceObstacleHit(p,b,r)<1?175:0);
-  if(score<cost&&distance(a,p)>12&&mapFlightClear('space',a,p,r)){best=p;cost=score;}
+  if(score<cost&&fromDistance>12&&mapFlightClear('space',a,p,r)){best=p;cost=score;}
  }
  return best;
 }

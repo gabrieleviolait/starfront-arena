@@ -3,7 +3,7 @@
 export function buildAsteroid(seed,size,wide){
  const originalSeed=seed>>>0;
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
- const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s);
+ const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  const unit=a=>mul(a,1/(Math.hypot(...a)||1)),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const phase=Array.from({length:8},()=>rand()*Math.PI*2),side=rand()<.5?-1:1;
@@ -121,6 +121,7 @@ export function buildAsteroid(seed,size,wide){
 
 export function* asteroidCandidates(grid,a,b,r){
  const {origin,step,dims,cells,getCell}=grid,[nx,ny]=dims;
+ const delta=b.map((v,i)=>v-a[i]),parallel=delta.map(v=>Math.abs(v)<1e-12);
  const lo=a.map((v,i)=>Math.max(0,Math.floor((Math.min(v,b[i])-r*2-origin[i])/step)));
  const hi=a.map((v,i)=>Math.min(dims[i]-1,Math.floor((Math.max(v,b[i])+r*2-origin[i])/step)));
  for(let z=lo[2];z<=hi[2];z++)for(let y=lo[1];y<=hi[1];y++)for(let x=lo[0];x<=hi[0];x++){
@@ -128,8 +129,8 @@ export function* asteroidCandidates(grid,a,b,r){
   // Conservative expansion matches the original candidate bounds.
   let enter=0,exit=1;
   for(let i=0;i<3;i++){
-   const index=i===0?x:i===1?y:z,min=origin[i]+index*step-r*2-1e-7,max=origin[i]+(index+1)*step+r*2+1e-7,d=b[i]-a[i];
-   if(Math.abs(d)<1e-12){if(a[i]<min||a[i]>max){enter=2;break;}}
+   const index=i===0?x:i===1?y:z,min=origin[i]+index*step-r*2-1e-7,max=origin[i]+(index+1)*step+r*2+1e-7,d=delta[i];
+   if(parallel[i]){if(a[i]<min||a[i]>max){enter=2;break;}}
    else{const t0=(min-a[i])/d,t1=(max-a[i])/d;enter=Math.max(enter,Math.min(t0,t1));exit=Math.min(exit,Math.max(t0,t1));if(enter>exit)break;}
   }
   if(enter>exit)continue;
