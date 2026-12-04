@@ -291,6 +291,7 @@ export function createCityCanvas(ctx){
  return view=>{
   const {width,height,right,up,forward,focal,eye,t,quality}=view;
   cpuSky(ctx,view);
+  view.drawHorizon?.();
   const scale=focal*height/2;
   const toCamera=p=>{const d=sub(p,eye);return [dot(d,right),dot(d,up),dot(d,forward)];};
   const screen=([x,y,z])=>[width/2+x*scale/z,height/2-y*scale/z];

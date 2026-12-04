@@ -373,7 +373,7 @@ export function createJungleCanvas(ctx,project,projectWall,fillWall){
   const a=cloudRandom()*tau,r=1600+cloudRandom()*3500;
   return [Math.cos(a)*r,950+cloudRandom()*650,Math.sin(a)*r];
  });
- return ({eye,forward,width,height,time})=>{
+ return ({eye,forward,width,height,time,drawHorizon})=>{
   const horizon=Math.max(0,Math.min(height,height*.5+forward[1]*height*.69));
   const sky=ctx.createLinearGradient(0,0,0,Math.max(1,horizon));
   sky.addColorStop(0,'#3885c5');sky.addColorStop(1,'#c7ddd5');
@@ -393,6 +393,7 @@ export function createJungleCanvas(ctx,project,projectWall,fillWall){
    ctx.fillStyle='#fefbf3bb';
    for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(p.x+r*(i-1.5)*.51,p.y+Math.sin(i*2)*r*.09,r*.66,r*(.19+.04*i),0,0,tau);ctx.fill();}
   }
+  drawHorizon?.();
   const ground=projectWall([[-6500,JUNGLE_FLOOR,-6500],[-6500,JUNGLE_FLOOR,6500],[6500,JUNGLE_FLOOR,6500],[6500,JUNGLE_FLOOR,-6500]]);
   if(ground)fillWall(ground,'#485a34');
   for(let z=-3300;z<3300;z+=78){

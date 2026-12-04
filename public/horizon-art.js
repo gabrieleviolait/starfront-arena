@@ -1,0 +1,135 @@
+// Fixed, exterior-only artwork from the supplied Infinite Horizons sheets.
+// No gameplay dependency, external URL, dynamic billboard, LOD or random spawning.
+const TAU=Math.PI*2;
+const freeze=Object.freeze;
+export const HORIZON_ART=freeze({
+ city:freeze({floor:-64,far:5450,near:4750,clearance:1550,farHeight:1250,nearHeight:470,haze:[.20,.29,.39]}),
+ arctic:freeze({floor:-18,far:5500,near:4600,clearance:1820,farHeight:1050,nearHeight:500,haze:[.59,.70,.79]}),
+ jungle:freeze({floor:-76,far:6300,near:4800,clearance:1700,farHeight:1400,nearHeight:760,haze:[.54,.68,.57]}),
+ egypt:freeze({floor:-76,far:4650,near:3650,clearance:2650,farHeight:800,nearHeight:430,haze:[.82,.72,.56]})
+});
+export const HORIZON_VARIANTS=freeze(['far-a','far-b','near-a','near-b']);
+export function horizonPanels(map,variant,w,h){
+ const p=HORIZON_ART[map];
+ if(!p||!HORIZON_VARIANTS.includes(variant)||!(w>0&&h>0))return [];
+ const far=variant.startsWith('far'),b=variant.endsWith('b'),radius=far?p.far:p.near;
+ const span=far?TAU/8*1.17:TAU/8*.72;
+ const height=Math.min(far?p.farHeight:p.nearHeight, radius*span*h/w*(far?2.45:1.55));
+ const phase=(far?0:.32)+(map==='egypt'?.20:map==='city'?.08:0);
+ const panels=[];
+ for(let i=b?1:0;i<8;i+=2){
+  const center=i*TAU/8+phase;
+  const point=(u,v)=>{const a=center+(u-.5)*span;return [Math.cos(a)*radius,p.floor-35+height*(1-v),Math.sin(a)*radius];};
+  const cells=Array.from({length:12},(_,j)=>{
+   const u=j/12,v=(j+1)/12;
+   return {points:[point(u,0),point(v,0),point(v,1),point(u,1)],uv:[[u,0],[v,0],[v,1],[u,1]]};
+  });
+  panels.push({center,radius,height,cells});
+ }
+ return panels;
+}
+function enabled(){return typeof location==='undefined'||new URLSearchParams(location.search).get('horizonart')!=='off';}
+const base=new URL('./assets/infinite-horizons/',import.meta.url);
+let manifestTask;
+async function manifest(){
+ return manifestTask??=fetch(new URL('manifest.json',base)).then(r=>r.ok?r.json():null).then(m=>m?.version===1&&Array.isArray(m.assets)?m:null).catch(()=>null);
+}
+function decode(url){
+ return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Horizon art unavailable'));im.src=url.href;});
+}
+function loader(){
+ const loaded=new Map();
+ return map=>{
+  if(!enabled()||!HORIZON_ART[map])return Promise.resolve(null);
+  if(!loaded.has(map))loaded.set(map,(async()=>{
+   const m=await manifest();if(!m)return null;
+   // All four textures must be ready before a map can display its art.
+   const list=await Promise.all(HORIZON_VARIANTS.map(async variant=>{
+    const row=m.assets.find(a=>a.map===map&&a.name===variant);if(!row)throw Error('Missing horizon manifest entry');
+    const image=await decode(new URL(map+'/'+variant+'.webp',base));
+    if(image.width!==row.size?.[0]||image.height!==row.size?.[1])throw Error('Horizon size mismatch');
+    return {variant,image,panels:horizonPanels(map,variant,image.width,image.height)};
+   }));
+   return list;
+  })().catch(()=>null));
+  return loaded.get(map);
+ };
+}
+export function createHorizonArtGL(gl,program){
+ const load=loader(),ready=new Map();let shader,loc,attributes;
+ const prepare=async map=>{
+  if(ready.has(map))return true;
+  const list=await load(map);if(!list)return false;
+  const created=[];
+  const oldActive=gl.getParameter(gl.ACTIVE_TEXTURE);gl.activeTexture(gl.TEXTURE0);
+  const oldTexture=gl.getParameter(gl.TEXTURE_BINDING_2D),oldBuffer=gl.getParameter(gl.ARRAY_BUFFER_BINDING),oldFlip=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL),oldPremul=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);
+  try{
+   if(!shader){
+    shader=program('precision highp float;attribute vec3 p;attribute vec2 tex;uniform vec3 eye,right,up,forward;uniform float aspect,focal;uniform vec2 depth;varying mediump vec2 uv;void main(){vec3 d=p-eye;float z=dot(d,forward);uv=tex;gl_Position=vec4(dot(d,right)*focal/aspect,dot(d,up)*focal,dot(vec2(z,1.),depth),z);}',
+      'precision mediump float;varying mediump vec2 uv;uniform sampler2D art;uniform vec3 haze;void main(){vec4 c=texture2D(art,uv);if(c.a<.012)discard;gl_FragColor=vec4(mix(c.rgb,haze*c.a,.16),c.a)*.90;}');
+    loc=Object.fromEntries(['eye','right','up','forward','aspect','focal','depth','art','haze'].map(k=>[k,gl.getUniformLocation(shader,k)]));
+    attributes=['p','tex'].map(k=>gl.getAttribLocation(shader,k));
+   }
+   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+   for(const {image,panels} of list){
+    const data=[];
+    for(const panel of panels)for(const {points,uv} of panel.cells)for(const j of [0,1,2,0,2,3])data.push(...points[j],...uv[j]);
+    const texture=gl.createTexture(),buffer=gl.createBuffer();created.push({texture,buffer,count:data.length/5});
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+   }
+   ready.set(map,created);return true;
+  }catch(e){for(const {texture,buffer} of created){gl.deleteTexture(texture);gl.deleteBuffer(buffer);}throw e;}
+  finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,oldFlip);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,oldPremul);gl.bindTexture(gl.TEXTURE_2D,oldTexture);gl.activeTexture(oldActive);gl.bindBuffer(gl.ARRAY_BUFFER,oldBuffer);}
+ };
+ function draw(map,camera,depth){
+  const list=ready.get(map);if(!list)return {draws:0,triangles:0};
+  const cull=gl.isEnabled(gl.CULL_FACE),blend=gl.isEnabled(gl.BLEND);
+  const active=gl.getParameter(gl.ACTIVE_TEXTURE);gl.activeTexture(gl.TEXTURE0);
+  const old=gl.getParameter(gl.TEXTURE_BINDING_2D);
+  gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+  gl.useProgram(shader);
+  for(const k of ['eye','right','up','forward'])gl.uniform3fv(loc[k],camera[k]);
+  for(const k of ['aspect','focal'])gl.uniform1f(loc[k],camera[k]);
+  gl.uniform2fv(loc.depth,depth);gl.uniform3fv(loc.haze,HORIZON_ART[map].haze);gl.uniform1i(loc.art,0);
+  attributes.forEach(a=>gl.enableVertexAttribArray(a));
+  for(const {texture,buffer,count} of list){
+   gl.bindTexture(gl.TEXTURE_2D,texture);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+   gl.vertexAttribPointer(attributes[0],3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(attributes[1],2,gl.FLOAT,false,20,12);gl.drawArrays(gl.TRIANGLES,0,count);
+  }
+  attributes.forEach(a=>gl.disableVertexAttribArray(a));gl.depthMask(true);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  if(cull)gl.enable(gl.CULL_FACE);if(!blend)gl.disable(gl.BLEND);
+  gl.bindTexture(gl.TEXTURE_2D,old);gl.activeTexture(active);
+  return {draws:list.length,triangles:list.reduce((n,x)=>n+x.count/3,0)};
+ }
+ return {prepare,draw};
+}
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+// Perspective-correct to small segmented strips, with two affine triangles each.
+function triangle(ctx,image,uv,screen){
+ const [a,b,c]=uv.map(([u,v])=>[u*image.width,v*image.height]),[p,q,r]=screen;
+ const dx=b[0]-a[0],dy=b[1]-a[1],ex=c[0]-a[0],ey=c[1]-a[1],det=dx*ey-dy*ex;
+ if(Math.abs(det)<1e-8)return;
+ const m=(q[0]-p[0])*ey-(r[0]-p[0])*dy,n=(r[0]-p[0])*dx-(q[0]-p[0])*ex;
+ const k=(q[1]-p[1])*ey-(r[1]-p[1])*dy,l=(r[1]-p[1])*dx-(q[1]-p[1])*ex;
+ ctx.save();ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.lineTo(...r);ctx.closePath();ctx.clip();
+ ctx.transform(m/det,k/det,n/det,l/det,p[0]-(m*a[0]+n*a[1])/det,p[1]-(k*a[0]+l*a[1])/det);ctx.drawImage(image,0,0);ctx.restore();
+}
+export function createHorizonArtCanvas(ctx){
+ const load=loader(),ready=new Map();
+ return {async prepare(map){const list=await load(map);if(list)ready.set(map,list);return !!list;},
+ draw(map,{eye,right,up,forward,width,height,focal}){
+  const list=ready.get(map);if(!list)return;
+  const scale=height*focal*.5;
+  const project=p=>{const d=p.map((v,i)=>v-eye[i]),z=dot(d,forward);return z>.5?[width*.5+dot(d,right)*scale/z,height*.5-dot(d,up)*scale/z]:null;};
+  ctx.save();ctx.globalAlpha=.90;
+  for(const {image,panels} of list)for(const {cells} of panels)for(const {points,uv} of cells){
+   const q=points.map(project);if(q.some(p=>!p)||q.every(p=>p[0]<0)||q.every(p=>p[0]>width)||q.every(p=>p[1]<0)||q.every(p=>p[1]>height))continue;
+   for(const ids of [[0,1,2],[0,2,3]])triangle(ctx,image,ids.map(i=>uv[i]),ids.map(i=>q[i]));
+  }
+  ctx.restore();
+ }};
+}

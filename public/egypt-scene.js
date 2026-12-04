@@ -224,11 +224,12 @@ export function createEgyptGL(gl,program,precision){
 }
 export function createEgyptCanvas(ctx,project,projectWall,fillWall){
  const faces=buildEgyptScene(false),F=EGYPT_FLOOR,tiles=egyptFloorTiles();
- return ({eye,forward,width,height,time})=>{
+ return ({eye,forward,width,height,time,drawHorizon})=>{
   const horizon=Math.max(1,Math.min(height,height*.5+forward[1]*height*.69)),sky=ctx.createLinearGradient(0,0,0,horizon);
   sky.addColorStop(0,'#386da5');sky.addColorStop(1,'#e2c99a');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
   const p=project(eye.map((v,i)=>v+sun[i]*6000));
   if(p){const r=height*.18,g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,'#fff8d5');g.addColorStop(1,'#ffe8a600');ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,2*r,2*r);ctx.fillStyle='#fffae4';ctx.beginPath();ctx.arc(p.x,p.y,r*.14,0,tau);ctx.fill();}
+  drawHorizon?.();
   // Identical non-overlapping terrain partition in the Canvas fallback.
   for(const tile of tiles){const q=projectWall(tile.points);if(q)fillWall(q,tile.material===10?'#a99a78':'#cdb78d');}
   for(let z=-5000;z<5000;z+=78){

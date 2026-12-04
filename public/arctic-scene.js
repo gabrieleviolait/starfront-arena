@@ -805,7 +805,7 @@ void main(){
   };
 }
 
-export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,quality,time,project,projectWall,fillWall}){
+export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,quality,time,project,projectWall,fillWall,drawHorizon}){
   const {water,horizon,remoteForest,land,coarse,ice,iceCoarse,bridge,road,roadSupport,roadInterior,markers,forestCoarse,floes,pack}=arcticScene();
   const span=height*.5*focal, center=[width*.5,height*.5];
   const gradient=ctx.createLinearGradient(center[0]+right[1]*span,center[1]-up[1]*span,
@@ -824,6 +824,7 @@ export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,qu
     glow.addColorStop(1,'#ffd8b100');
     ctx.fillStyle=glow;ctx.fillRect(sun.x-r,sun.y-r,r*2,r*2);
   }
+  drawHorizon?.();
   const waterOutline=projectWall(water[0].points);
   if(waterOutline){
     fillWall(waterOutline,'#203f53');
