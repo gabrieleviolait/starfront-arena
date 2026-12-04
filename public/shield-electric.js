@@ -68,7 +68,7 @@ export function shieldArcs(type,time,id,strength=1,manual=true,quality=1){
 }
 // Crossed ribbons batch all cores and their blue halos in a single draw.
 // Emission is baked into the vertex color and uses the existing additive pass.
-export function shieldArcVertices(arcs){
+export function shieldArcVertices(arcs,palette=[[3.5,[.025,.16,.46]],[1,[.56,.86,1]]]){
  const out=[];
  function quad(a,b,r,n,color){
   const q=[sub(a,r),a.map((v,i)=>v+r[i]),b.map((v,i)=>v+r[i]),sub(b,r)];
@@ -80,11 +80,62 @@ export function shieldArcVertices(arcs){
   const r=unit(cross(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])),u=unit(cross(d,r));
   const tail=arc.branch?1-.58*(i-1)/arc.points.length:1;
   const intensity=arc.intensity*tail;
-  for(const [w,col] of [[3.5,[.025,.16,.46]],[1,[.56,.86,1]]]){
+  for(const [w,col] of palette){
    const color=col.map(v=>v*intensity);
    quad(a,b,r.map(v=>v*arc.width*w),u,color);
    quad(a,b,u.map(v=>v*arc.width*w),r,color);
   }
  }
  return out;
+}
+
+// Missile Storm overload: vertical meridians around the fuselage, plus
+// short longitudinal forks across the dorsal plating. No gameplay state.
+export const STORM_ARC_PALETTE=Object.freeze([[4.2,[.58,.018,.012]],[1.8,[1,.10,.045]],[.78,[1,.68,.49]]]);
+export function stormChargeStrength(age,life=1.15){
+ const t=clamp(age/Math.max(.001,life),0,1);
+ return t<.24?1:Math.pow((1-t)/.76,.85);
+}
+export function stormCharges(particles){
+ const out=new Map();
+ for(const p of particles)if(p.kind==='storm'&&p.owner!=null&&p.age<p.life){
+  const strength=stormChargeStrength(p.age,p.life);
+  if(strength>(out.get(p.owner)?.strength||0))out.set(p.owner,{strength,age:p.age});
+ }
+ return out;
+}
+export function stormChargeArcs(type,age,id,strength=1,quality=1){
+ strength=clamp(strength,0,1);if(!strength)return [];
+ const [sx,sy,sz]=shieldEnvelope(type),frame=Math.floor(age*18),phase=age*18-frame;
+ const seed=idSeed(id)+frame*151,arcs=[],count=quality<.8?5:8,steps=quality<.8?9:13;
+ for(let i=0;i<count;i++){
+  const rand=j=>hash(seed+i*1087+j*83);
+  // Distribute vertical arcs at the nose, wing roots, centre and tail.
+  const z0=-.79+1.58*(i+.22+rand(0)*.56)/count;
+  const start=(i%2?0:Math.PI)-.68+(rand(1)-.5)*.8;
+  const sweep=2.5+rand(2)*.75;
+  const points=[];
+  for(let j=0;j<=steps;j++){
+   const t=j/steps,taper=Math.sin(Math.PI*t);
+   const z=clamp(z0+(rand(j+6)-.5)*.14*taper+.075*Math.sin(t*7+i),-.91,.91);
+   const a=start+sweep*t+(rand(j+24)-.5)*.31*taper;
+   const radial=Math.sqrt(Math.max(.12,1-z*z))*(.96+(rand(j+42)-.5)*.07);
+   points.push([sx*Math.cos(a)*radial,sy*Math.sin(a)*radial,sz*z]);
+  }
+  const intensity=strength*(.78+.22*Math.sin(Math.PI*phase))*(.83+.17*rand(4));
+  arcs.push({points,intensity,width:.046,branch:false});
+  // Forks extend fore/aft over the hull rather than straight into space.
+  const forks=quality<.8?1:2;
+  for(let k=0;k<forks;k++){
+   const j=Math.floor(steps*(k?.65:.35)),p=points[j],branch=[p],dir=rand(65+k)>.5?1:-1;
+   const a=Math.atan2(p[1]/sy,p[0]/sx);
+   for(let q=1;q<=4;q++){
+    const t=q/4,z=clamp(p[2]/sz+dir*t*.24,-.93,.93),angle=a+(rand(70+k*8+q)-.5)*.27*t;
+    const radial=Math.sqrt(Math.max(.12,1-z*z))*.99;
+    branch.push([sx*Math.cos(angle)*radial,sy*Math.sin(angle)*radial,sz*z]);
+   }
+   arcs.push({points:branch,intensity:intensity*.8,width:.026,branch:true});
+  }
+ }
+ return arcs;
 }

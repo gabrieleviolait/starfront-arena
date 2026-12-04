@@ -50,3 +50,25 @@ test('storm effect stays luminous through launch and fades with a contracting ri
  p.age=p.life*.4;const peak=stormVisual(p);assert.ok(peak.radius>15&&peak.opacity===1);
  p.age=p.life*.9;const tail=stormVisual(p);assert.ok(tail.radius<peak.radius&&tail.opacity<.2);
 });
+
+import {stormChargeArcs,stormChargeStrength,stormCharges,shieldEnvelope,shieldArcVertices,STORM_ARC_PALETTE} from '../public/shield-electric.js';
+test('Missile Storm creates vertical branched crimson arcs on all hulls, with finite batched geometry',()=>{
+ for(const id of Object.keys(SHIPS)){
+  const arcs=stormChargeArcs(id,.21,'pilot',1,1),main=arcs.filter(a=>!a.branch),[sx,sy,sz]=shieldEnvelope(id);
+  assert.equal(main.length,8);assert.equal(arcs.length,24);
+  assert.ok(main.every(a=>Math.max(...a.points.map(p=>p[1]))-Math.min(...a.points.map(p=>p[1]))>sy*.45));
+  assert.ok(arcs.every(a=>a.points.every(p=>p.every(Number.isFinite)&&Math.abs(p[0])<=sx*1.1&&Math.abs(p[1])<=sy*1.1&&Math.abs(p[2])<=sz)));
+  const vertices=shieldArcVertices(arcs,STORM_ARC_PALETTE);
+  assert.ok(vertices.length>0&&vertices.length%27===0&&vertices.every(Number.isFinite));
+  assert.ok(STORM_ARC_PALETTE.every(([,c])=>c[0]>c[1]&&c[1]>c[2]));
+ }
+ assert.deepEqual(stormChargeArcs('assault',.2,'pilot',0),[]);
+ assert.notDeepEqual(stormChargeArcs('assault',.2,'pilot'),stormChargeArcs('assault',.4,'pilot'));
+});
+test('overload tracks the existing storm owner and fades independently of the blue shield',()=>{
+ const p=missileStorm([0,0,0],basis(0,0),1,'pilot');
+ assert.equal(stormCharges([p]).get('pilot').strength,1);
+ p.age=p.life*.85;assert.ok(stormCharges([p]).get('pilot').strength<.3);
+ p.age=p.life;assert.equal(stormCharges([p]).size,0);
+ assert.equal(stormChargeStrength(1.15),0);
+});

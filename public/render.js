@@ -48,7 +48,7 @@ import {laserSightCenter} from './laser-sight.js?v=32';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=3';
 
 import {createWreckSmoke,particleVisual} from './ship-destruction.js?v=barrage2';
-import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices} from './shield-electric.js?v=3';
+import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices,stormCharges,stormChargeArcs,STORM_ARC_PALETTE} from './shield-electric.js?v=4';
 
 const CARRIER_NEAR = .5;
 const DOME_APPROACH=192;
@@ -936,7 +936,7 @@ if(map==='space'){
  }
 }
 const trail=wreckSmoke.advance(players,dt,map);
- prunePlasma(plasmaFrames,players);const shieldCharges=trackShieldCharge(shieldFrames,players,t);for(const p of players){if(!visible(p.pos,p.ship==='turtle'?14:10))continue;const near=p.id===me.id||length(sub(p.pos,eye))<95;const b=basis(p.yaw,p.pitch,shipRoll(p));const asset=specialShips[p.ship]||null,imported=asset?.low&&p.id!==me.id&&length(sub(p.pos,eye))>=95?asset.low:asset,heavyOriginal=p.ship==='heavy'&&!imported;
+ prunePlasma(plasmaFrames,players);const shieldCharges=trackShieldCharge(shieldFrames,players,t),overloads=stormCharges(particles);for(const p of players){if(!visible(p.pos,p.ship==='turtle'?14:10))continue;const near=p.id===me.id||length(sub(p.pos,eye))<95;const b=basis(p.yaw,p.pitch,shipRoll(p));const asset=specialShips[p.ship]||null,imported=asset?.low&&p.id!==me.id&&length(sub(p.pos,eye))>=95?asset.low:asset,heavyOriginal=p.ship==='heavy'&&!imported;
  const scale=shipVisualScale(p.ship),engines=rearEngines[p.ship]?.[imported?'asset':'procedural'];
  const k=p.ship==='heavy'?1.32:(p.ship==='interceptor'||p.ship==='falcon')?.83:1;
  const mounts=engines?.mounts??(imported?imported.engine:heavyOriginal?TITAN_MOUNTS:[[-1.35*k,0,-3.83],[1.35*k,0,-3.83]]);
@@ -963,15 +963,23 @@ const trail=wreckSmoke.advance(players,dt,map);
   wreckSmoke.emit(p,mounts,b,scale,dt,map);
   continue;
  }
- const charge=shieldCharges.get(p.id);
- if(near&&(p.hpFx>0||charge)){
+ const charge=shieldCharges.get(p.id),overload=overloads.get(p.id);
+ if(overload||near&&(p.hpFx>0||charge)){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
-  if(p.hpFx>0)draw(ball,p.pos,b,p.ship==='turtle'?[8.64,3.5,8.316]:heavyOriginal?[5.9,2.0,5.7]:[3.0*k*scale,1.4*scale,4.7*scale],[.95,.09,.13].map(x=>x*Math.min(1,p.hpFx/.45)),8);
-  if(charge){
+  if(near&&p.hpFx>0)draw(ball,p.pos,b,p.ship==='turtle'?[8.64,3.5,8.316]:heavyOriginal?[5.9,2.0,5.7]:[3.0*k*scale,1.4*scale,4.7*scale],[.95,.09,.13].map(x=>x*Math.min(1,p.hpFx/.45)),8);
+  if(near&&charge){
    const {strength,manual}=charge,shape=shieldEnvelope(p.ship).map(v=>v*scale);
    // Subtle electric-field envelope; the jagged white/blue bolts dominate.
    draw(ball,p.pos,b,shape,[.045,.24,.64].map(v=>v*strength),9);
    const vertices=shieldArcVertices(shieldArcs(p.ship,t,p.id,strength,manual,quality));
+   gl.bindBuffer(gl.ARRAY_BUFFER,electricMesh.b);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.DYNAMIC_DRAW);
+   electricMesh.count=vertices.length/9;boundMesh=null;
+   if(electricMesh.count)draw(electricMesh,p.pos,b,scale,[1,1,1],1);
+  }
+  if(overload){
+   const arcs=stormChargeArcs(p.ship,overload.age,p.id,overload.strength,quality);
+   const vertices=shieldArcVertices(arcs,STORM_ARC_PALETTE);
    gl.bindBuffer(gl.ARRAY_BUFFER,electricMesh.b);
    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.DYNAMIC_DRAW);
    electricMesh.count=vertices.length/9;boundMesh=null;
@@ -1603,16 +1611,18 @@ function drawParticles(particles,map,mapTime){
   drawSpaceStructures??=createSpaceStructuresCanvas(projectWall,fillWall);
   drawSpaceStructures(eye,forward,right,up,focal,width/height,quality);
  }
- const trail=wreckSmoke.advance(players,dt,map);prunePlasma(cpuPlasmaFrames,players);const shieldCharges=trackShieldCharge(cpuShieldFrames,players,t);for(const p of [...players].filter(p=>{if(!mapLineClear(map,eye,p.pos,mapTime))return false;const s=project(p.pos);return s&&s.x>-100&&s.x<width+100&&s.y>-100&&s.y<height+100}).sort((a,b)=>dot(sub(b.pos,eye),forward)-dot(sub(a.pos,eye),forward))){if(p.wreckGrounded)drawWreckShadow(p);drawShip(p,t,dt,map);if(p.dead)continue;if(p.hpFx>0){const a=project(p.pos);if(a){const rr=SHIPS[p.ship].radius*focal/a.z*height/2;ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#ff5369';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(a.x,a.y,rr*1.35,rr*.8,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}
- const charge=shieldCharges.get(p.id);
- if(charge){
+ const trail=wreckSmoke.advance(players,dt,map);prunePlasma(cpuPlasmaFrames,players);const shieldCharges=trackShieldCharge(cpuShieldFrames,players,t),overloads=stormCharges(particles);for(const p of [...players].filter(p=>{if(!mapLineClear(map,eye,p.pos,mapTime))return false;const s=project(p.pos);return s&&s.x>-100&&s.x<width+100&&s.y>-100&&s.y<height+100}).sort((a,b)=>dot(sub(b.pos,eye),forward)-dot(sub(a.pos,eye),forward))){if(p.wreckGrounded)drawWreckShadow(p);drawShip(p,t,dt,map);if(p.dead)continue;if(p.hpFx>0){const a=project(p.pos);if(a){const rr=SHIPS[p.ship].radius*focal/a.z*height/2;ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#ff5369';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(a.x,a.y,rr*1.35,rr*.8,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}
+ const charge=shieldCharges.get(p.id),overload=overloads.get(p.id);
+ if(charge||overload){
   const b=basis(p.yaw,p.pitch,shipRoll(p)),scale=shipVisualScale(p.ship);
   const transform=q=>add(p.pos,add(add(mul(b.r,q[0]*scale),mul(b.u,q[1]*scale)),mul(b.f,q[2]*scale)));
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.lineJoin='miter';
-  for(const arc of shieldArcs(p.ship,t,p.id,charge.strength,charge.manual,quality)){
+  const blue=charge?shieldArcs(p.ship,t,p.id,charge.strength,charge.manual,quality):[];
+  const red=overload?stormChargeArcs(p.ship,overload.age,p.id,overload.strength,quality).map(a=>({...a,red:true})):[];
+  for(const arc of [...blue,...red]){
    const points=arc.points.map(q=>project(transform(q)));
    for(const core of [false,true]){
-    ctx.globalAlpha=arc.intensity*(core?.95:.40);ctx.strokeStyle=core?'#dbf7ff':'#247bff';
+    ctx.globalAlpha=arc.intensity*(core?.95:.48);ctx.strokeStyle=arc.red?(core?'#ffb18e':'#ff2520'):(core?'#dbf7ff':'#247bff');
     const z=points.find(q=>q)?.z||30;
     ctx.lineWidth=Math.max(core?.65:2,Math.min(core?3:9,arc.width*scale*focal/z*height*(core?1:3.5)));
     ctx.beginPath();let started=false;
