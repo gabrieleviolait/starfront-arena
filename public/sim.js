@@ -58,7 +58,7 @@ export function shipRoll(p){
   const progress=isRolling(p)?(ROLL_COOLDOWN-p.rollCd)/ROLL_DURATION:0;
   return p.roll+Math.PI*2*progress;
 }
-export const BARRAGE_RULES=Object.freeze({id:'barrage',cooldown:30,count:6,range:240,speed:330,fuse:4.5,blastRadius:13,damage:24,splash:10});
+export const BARRAGE_RULES=Object.freeze({id:'barrage',cooldown:30,count:18,range:240,speed:330,fuse:4.5,blastRadius:13,damage:8,splash:3});
 export const BARRIER_RULES=Object.freeze({id:'barrier',duration:4,cooldown:45});
 export const hasBarrierSkill=ship=>['sentinel','heavy','turtle'].includes(ship);
 export const barrierActive=(p,time)=>!!p&&!p.dead&&hasBarrierSkill(p.ship)&&(p.barrierUntil||0)>time+1e-8;
@@ -770,11 +770,13 @@ function shoot(w,p,b,missile,target=null){
   event(w,'fire',{id:p.id,missile,target:target?.id||null,pos:[...p.pos],...(missile?{launchCount:clear.filter(Boolean).length}:{})});
   return true;
 }
-// All six unguided rounds share the launch pose and a parallel forward axis.
+// Five symmetric racks follow the ship's local right/up axes, including roll.
+export const BARRAGE_ROWS=Object.freeze([2,4,6,4,2]);
 export function barrageOrigins(p,b=basis(p.yaw,p.pitch,p.roll)){
  const r=SHIPS[p.ship].radius,spacing=Math.max(1.7,r*.65);
  const center=add(add(p.pos,mul(b.f,r+1.6)),mul(b.u,-.15));
- return Array.from({length:BARRAGE_RULES.count},(_,i)=>add(center,mul(b.r,(i-2.5)*spacing)));
+ return BARRAGE_ROWS.flatMap((count,row)=>Array.from({length:count},(_,i)=>
+  add(add(center,mul(b.u,(2-row)*spacing)),mul(b.r,(i-(count-1)/2)*spacing))));
 }
 function explodeBarrage(w,s,pos,direct=null,previous=null,fraction=1,time=w.time){
  s.life=0;
@@ -790,8 +792,8 @@ function explodeBarrage(w,s,pos,direct=null,previous=null,fraction=1,time=w.time
 }
 function fireBarrage(w,p,b){
  const rules=SHIP_SKILLS[p.ship],speed=rules.speed*(p.chaoz?2:1);
- for(const [i,pos] of barrageOrigins(p,b).entries()){
-  const s={id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(b.f,speed),speed,life:rules.range/speed,damage:rules.damage,missile:true,target:null,side:i<3?-1:1,skill:rules.id,bornAt:w.time};
+ for(const pos of barrageOrigins(p,b)){
+  const s={id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(b.f,speed),speed,life:rules.range/speed,damage:rules.damage,missile:true,target:null,side:dot(sub(pos,p.pos),b.r)<0?-1:1,skill:rules.id,bornAt:w.time};
   if(hasCover(w.map)&&!mapLineClear(w.map,p.pos,pos,w.time)){
    const f=mapWallHit(w.map,p.pos,pos,w.time),delta=sub(pos,p.pos);
    explodeBarrage(w,s,add(p.pos,mul(delta,Math.max(0,f-.15/Math.max(.15,length(delta))))));
