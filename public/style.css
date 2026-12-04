@@ -502,3 +502,10 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 
 /* Center the hangar footer without changing the in-flight HUD. */
 #game:not(.in-flight)>footer{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(7px,env(safe-area-inset-bottom));text-align:center;line-height:1.55}
+
+/* CHAOZ sits beneath the original controls without changing the anchored desktop stack height. */
+.orbit-interface > .chaoz-option{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(280px,100%);margin:0;padding:6px 9px;pointer-events:auto;touch-action:manipulation;font:600 10px/1.2 monospace;letter-spacing:0}
+.orbit-interface > .chaoz-option small{line-height:1.2;letter-spacing:0;font-weight:400}
+.orbit-interface > .chaoz-option strong{font-size:11px}
+.orbit-interface > .chaoz-option:focus-within{outline:1px solid #e776fa;outline-offset:2px}
+@media (max-width:900px), (hover:none) and (pointer:coarse){#hangar-orbit .orbit-interface > .chaoz-option{position:static;transform:none;width:100%;margin:2px 0 0;padding:8px 10px}}
