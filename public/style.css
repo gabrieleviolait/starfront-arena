@@ -499,3 +499,6 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 
 /* Optional high-speed match modifier. */
 .chaoz-option{display:flex;align-items:flex-start;gap:9px;margin:9px 0 0;padding:8px 10px;border:1px solid #6b426c;background:#150d20cc;letter-spacing:0;cursor:pointer;text-align:left;border-radius:4px}.chaoz-option input{width:17px;height:17px;flex:0 0 17px;margin:2px 0 0;padding:0;accent-color:#e776fa}.chaoz-option strong,.chaoz-option small{display:block}.chaoz-option strong{color:#f4a8ff;letter-spacing:1px}.chaoz-option small{font-size:10px;line-height:1.35;color:#cbb9d9}.chaoz-option:has(input:checked){border-color:#e776fa;box-shadow:0 0 12px #d44aff35}#chaoz-indicator{display:block;font:700 11px monospace;letter-spacing:1.5px;color:#f4a8ff}#chaoz-indicator[hidden]{display:none}.chaoz-active .boost-unit{display:none}
+
+/* Center the hangar footer without changing the in-flight HUD. */
+#game:not(.in-flight)>footer{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(7px,env(safe-area-inset-bottom));text-align:center;line-height:1.55}
