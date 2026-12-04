@@ -521,3 +521,5 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 @media(max-width:700px){#cockpit>#alt-gauge{top:calc(89% + 49px)}}
 
 .skill-status.stealth-active{border-color:#5bd9e8;color:#8ef4ff;box-shadow:0 0 12px #42c8e750}.skill-status.stealth-active b{color:#8ef4ff}
+
+.repair-bar>.skill-status.barrier-active{color:#8edbff;border-color:#339bff;box-shadow:0 0 15px #277cff90;background:#0b2854}.skill-status.barrier-active b{color:#b4e9ff}

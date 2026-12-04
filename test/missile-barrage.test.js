@@ -10,8 +10,8 @@ function setup(ship='assault'){
 }
 function enemy(w,id,pos,team=null){const p=spawn(w,id,id,'turtle');Object.assign(p,{pos,team,anchored:true,protect:0,damageAgo:0});return p;}
 function fire(w,p){setInput(w,p,{skill:true});setInput(w,p,{});step(w);}
-test('all non-Viper classes fire six fixed parallel missiles without lock or ordinary reload',()=>{
- for(const id of Object.keys(SHIPS).filter(id=>id!=='interceptor')){
+test('all Missile Storm classes fire six fixed parallel missiles without lock or ordinary reload',()=>{
+ for(const id of Object.keys(SHIPS).filter(id=>SHIP_SKILLS[id]===R)){
   const {w,p}=setup(id);assert.equal(SHIP_SKILLS[id],R);
   p.missileCd=2;fire(w,p);assert.equal(w.shots.length,6);assert.equal(p.skillCd,30);
   assert.ok(Math.abs(p.missileCd-(2-TICK))<1e-8);
