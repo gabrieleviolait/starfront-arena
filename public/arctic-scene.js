@@ -641,9 +641,12 @@ float hashSky(vec2 p){
  q+=dot(q,q.yzx+19.19);
  return fract((q.x+q.y)*q.z);
 }
-float noiseSky(vec2 p){
+// Periodic longitude lattice: the last cell interpolates into the first.
+float noiseSky(vec2 p,float period){
  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
- return mix(mix(hashSky(i),hashSky(i+vec2(1,0)),f.x),mix(hashSky(i+vec2(0,1)),hashSky(i+1.),f.x),f.y);
+ float x0=mod(i.x,period),x1=mod(i.x+1.,period);
+ return mix(mix(hashSky(vec2(x0,i.y)),hashSky(vec2(x1,i.y)),f.x),
+            mix(hashSky(vec2(x0,i.y+1.)),hashSky(vec2(x1,i.y+1.)),f.x),f.y);
 }
 void main(){
  vec3 d=normalize(uForward+(uRight*vScreen.x*uAspect+uUp*vScreen.y)/uFocal);
@@ -653,17 +656,21 @@ void main(){
  vec3 horizon=mix(vec3(.54,.67,.76),vec3(.85,.76,.70),pow(solar,5.)*.72);
  vec3 color=mix(horizon,vec3(.105,.205,.35),sky);
  color=mix(color,vec3(.28,.44,.55),smoothstep(.0,.44,-d.y));
+ // Every angular noise octave spans an integer number of cells per turn.
+ // No discontinuity at atan's +/- PI branch, at any yaw/pitch/roll.
  float angle=atan(d.x,-d.z);
- vec2 cloud=vec2(angle*8.+uTime*.009,d.y*27.);
- float cloudDensity=noiseSky(cloud)*.68+noiseSky(cloud*2.7)*.32;
+ float longitude=angle/6.283185307;
+ vec2 cloud=vec2(longitude*50.+uTime*.009,d.y*27.);
+ vec2 cloudFine=vec2(longitude*135.+uTime*.0243,d.y*72.9);
+ float cloudDensity=noiseSky(cloud,50.)*.68+noiseSky(cloudFine,135.)*.32;
  float clouds=smoothstep(.43,.76,cloudDensity)*smoothstep(-.03,.10,d.y)*(1.-smoothstep(.36,.78,d.y));
- float cloudEdge=noiseSky(cloud+vec2(.16,.09));
+ float cloudEdge=noiseSky(cloud+vec2(.16,.09),50.);
  vec3 cloudColor=mix(vec3(.29,.40,.53),vec3(.85,.76,.70),smoothstep(.34,.76,cloudEdge+pow(solar,6.)*.23));
  color=mix(color,cloudColor,clouds*.68);
- float latitude=.37+.068*sin(angle*4.4+uTime*.07)+.053*sin(angle*9.8-uTime*.08);
+ float latitude=.37+.068*sin(angle*4.+uTime*.07)+.053*sin(angle*10.-uTime*.08);
  float curtain=d.y-latitude;
  float ribbon=exp(-abs(curtain)*31.)*.51+exp(-abs(curtain-.083)*20.)*.23;
- float folds=.36+.64*noiseSky(vec2(angle*67.+uTime*.036,d.y*3.));
+ float folds=.36+.64*noiseSky(vec2(longitude*421.+uTime*.036,d.y*3.),421.);
  float north=smoothstep(-.30,.95,-d.z);
  vec3 aurora=mix(vec3(.17,.48,.68),vec3(.16,.76,.56),1.-smoothstep(-.08,.03,curtain));
  // Aurora stays subtle in twilight; clouds partially obscure the curtain.

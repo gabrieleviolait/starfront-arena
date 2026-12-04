@@ -48,3 +48,7 @@ The sky and nebula samplers deliberately use base-level bilinear filtering rathe
 ## Irregular traversable asteroids
 
 The three playable rock landmarks now use seeded volumetric geology instead of ring wedges. A shared sampled scalar field is clipped into convex material cells and triangulated on its exposed boundary, with a large irregular shaft, lateral branch, secondary hole and scattered impact cavities. The same convex cells drive server/client collision and rendering, and local grid indexing limits collision queries. Existing noninteractive asteroid meshes and orbital scenery are unchanged. Both Pages and the authoritative Worker must be deployed from the same commit.
+
+## Arctic sky continuity
+
+Arctic cloud density, cloud lighting and aurora folds now sample a longitude-periodic lattice (50, 135 and 421 cells per revolution). Both neighboring columns wrap before hashing, so the atan meridian does not create a visible vertical or banked seam. Aurora harmonics use integral frequencies. Terrain, forest, water geometry and collision are untouched.
