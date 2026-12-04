@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeWorld,spawn,setInput,step,snapshot,SHIPS,SHIP_SKILLS,BARRAGE_RULES as R,BARRAGE_ROWS,barrageOrigins,basis,dot,sub,length,TICK,cleanInput} from '../public/sim.js';
+import {makeWorld,spawn,setInput,step,snapshot,SHIPS,SHIP_SKILLS,BARRAGE_RULES as R,barrageDamage,BARRAGE_ROWS,barrageOrigins,basis,dot,sub,length,TICK,cleanInput} from '../public/sim.js';
 import {missileStorm,particleVisual,barrageBurst} from '../public/ship-destruction.js';
 import {missileLaunchPattern} from '../public/audio.js';
 function setup(ship='assault'){
@@ -12,12 +12,12 @@ function enemy(w,id,pos,team=null){const p=spawn(w,id,id,'turtle');Object.assign
 function fire(w,p){setInput(w,p,{skill:true});setInput(w,p,{});step(w);}
 test('all Missile Storm classes fire 18 fixed parallel missiles in five racks without lock or ordinary reload',()=>{
  for(const id of Object.keys(SHIPS).filter(id=>SHIP_SKILLS[id]===R)){
-  const {w,p}=setup(id);assert.equal(SHIP_SKILLS[id],R);
+  const {w,p}=setup(id);assert.equal(SHIP_SKILLS[id],R);const damage=barrageDamage(id);
   p.missileCd=2;fire(w,p);assert.equal(w.shots.length,R.count);assert.equal(p.skillCd,30);
   assert.ok(Math.abs(p.missileCd-(2-TICK))<1e-8);
   const b=basis(0,0),origins=barrageOrigins(p,b);
-  for(let i=0;i<R.count;i++){const s=w.shots[i];assert.deepEqual(s.pos,origins[i]);assert.equal(s.target,null);assert.equal(s.missile,true);assert.ok(Math.abs(dot(s.vel,b.f)-330)<1e-8);}
-  assert.deepEqual(BARRAGE_ROWS,[2,4,6,4,2]);assert.equal(R.count,18);assert.equal(R.count*R.damage,144);
+  for(let i=0;i<R.count;i++){const s=w.shots[i];assert.deepEqual(s.pos,origins[i]);assert.equal(s.target,null);assert.equal(s.damage,damage.damage);assert.equal(s.splash,10);assert.equal(s.missile,true);assert.ok(Math.abs(dot(s.vel,b.f)-330)<1e-8);}
+  assert.deepEqual(BARRAGE_ROWS,[2,4,6,4,2]);assert.equal(R.count,18);assert.equal(damage.total,R.count*damage.damage);
   assert.equal(w.shots.filter(s=>s.side===-1).length,9);assert.equal(w.shots.filter(s=>s.side===1).length,9);
   const state=snapshot(w);assert.equal(state.players[0].skillCd,30);assert.ok(state.shots.every(s=>s.skill==='barrage'));
   const e=state.events.find(e=>e.type==='fire');assert.equal(e.launchCount,R.count);assert.ok(dot(sub(e.stormOrigin,p.pos),b.f)>0);assert.deepEqual(e.stormBasis.f,b.f);
@@ -33,10 +33,12 @@ test('18 unguided rounds expire at range and do not auto-repeat',()=>{
  assert.equal(cleanInput({skill:1}).skill,false);
 });
 test('proximity and reduced splash damage are missile hits; allies and owner are safe',()=>{
- const {w,p}=setup();p.team='blue';
+ for(const id of ['assault','raptor','falcon','renegade']){
+ const {w,p}=setup(id);p.team='blue';const damage=barrageDamage(id);
  const direct=enemy(w,'direct',[0,0,-75],'red'),splash=enemy(w,'splash',[16,0,-75],'red'),ally=enemy(w,'ally',[0,0,-77],'blue');
  const before=ally.shield;fire(w,p);for(let i=0;i<15;i++)step(w);
- const hits=w.events.filter(e=>e.type==='hit');assert.ok(hits.some(e=>e.id===direct.id&&e.damage===R.damage));assert.ok(hits.some(e=>e.id===splash.id&&e.damage>0&&e.damage<=R.splash));assert.ok(hits.every(e=>e.missile&&e.skill==='barrage'));assert.equal(ally.shield,before);assert.equal(p.shield,SHIPS[p.ship].shield);
+ const hits=w.events.filter(e=>e.type==='hit');assert.ok(hits.some(e=>e.id===direct.id&&e.damage===damage.damage));assert.ok(hits.some(e=>e.id===splash.id&&e.damage>0&&e.damage<=R.splash));assert.ok(hits.every(e=>e.missile&&e.skill==='barrage'));assert.equal(ally.shield,before);assert.equal(p.shield,SHIPS[p.ship].shield);
+ }
 });
 test('Missile Storm has no frontal disc and salvo audio supports all 18 pulses',()=>{
  const b=basis(.2,.3,.4),p=missileStorm([1,2,3],b,1,'pilot');
@@ -88,4 +90,15 @@ test('multi-rack geometry remains symmetric and rotates with the ship',()=>{
   }
  }
  assert.equal(offset,18);
+});
+
+test('Storm direct damage follows ordinary missile strength and original splash is restored',()=>{
+ const expected={assault:[6,10,108],raptor:[11,10,198],falcon:[6,10,108],renegade:[7,10,126]};
+ assert.equal(R.splash,10);
+ for(const [id,ship] of Object.entries(SHIPS)){
+  const value=barrageDamage(id);
+  if(!expected[id]){assert.equal(value,null);continue;}
+  assert.deepEqual([value.damage,value.splash,value.total],expected[id]);
+  assert.equal(value.damage,Math.round(ship.missileDamage/8));
+ }
 });

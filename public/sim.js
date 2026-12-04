@@ -9,7 +9,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=5';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=66;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=70;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:106,boost:197,turn:2.45,damage:12,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:105,minSpeed:24,speed:86,boost:160,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -58,7 +58,14 @@ export function shipRoll(p){
   const progress=isRolling(p)?(ROLL_COOLDOWN-p.rollCd)/ROLL_DURATION:0;
   return p.roll+Math.PI*2*progress;
 }
-export const BARRAGE_RULES=Object.freeze({id:'barrage',cooldown:30,count:18,range:240,speed:330,fuse:4.5,blastRadius:13,damage:8,splash:3});
+export const BARRAGE_RULES=Object.freeze({id:'barrage',cooldown:30,count:18,range:240,speed:330,fuse:4.5,blastRadius:13,splash:10});
+// Direct damage is 25% of a standard single missile, rounded to the nearest integer.
+// The original maximum area damage of 10 is shared by all Storm classes.
+export function barrageDamage(ship){
+ if(SHIP_SKILLS[ship]!==BARRAGE_RULES)return null;
+ const damage=Math.round(SHIPS[ship].missileDamage/8);
+ return {damage,splash:BARRAGE_RULES.splash,total:damage*BARRAGE_RULES.count};
+}
 export const BARRIER_RULES=Object.freeze({id:'barrier',duration:4,cooldown:45});
 export const hasBarrierSkill=ship=>['sentinel','heavy','turtle'].includes(ship);
 export const barrierActive=(p,time)=>!!p&&!p.dead&&hasBarrierSkill(p.ship)&&(p.barrierUntil||0)>time+1e-8;
@@ -786,14 +793,14 @@ function explodeBarrage(w,s,pos,direct=null,previous=null,fraction=1,time=w.time
   const start=previous?.get(p.id)||p.pos,at=add(start,mul(sub(p.pos,start),fraction));
   const edge=Math.max(0,length(sub(at,pos))-SHIPS[p.ship].radius);
   if(p!==direct&&(edge>=BARRAGE_RULES.blastRadius||!mapLineClear(w.map,pos,at,time)))continue;
-  const damage=p===direct?BARRAGE_RULES.damage:Math.round(BARRAGE_RULES.splash*(1-edge/BARRAGE_RULES.blastRadius));
+  const damage=p===direct?s.damage:Math.round((s.splash??BARRAGE_RULES.splash)*(1-edge/BARRAGE_RULES.blastRadius));
   if(damage>0)hit(w,p,{...s,damage});
  }
 }
 function fireBarrage(w,p,b){
- const rules=SHIP_SKILLS[p.ship],speed=rules.speed*(p.chaoz?2:1);
+ const rules=SHIP_SKILLS[p.ship],{damage,splash}=barrageDamage(p.ship),speed=rules.speed*(p.chaoz?2:1);
  for(const pos of barrageOrigins(p,b)){
-  const s={id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(b.f,speed),speed,life:rules.range/speed,damage:rules.damage,missile:true,target:null,side:dot(sub(pos,p.pos),b.r)<0?-1:1,skill:rules.id,bornAt:w.time};
+  const s={id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(b.f,speed),speed,life:rules.range/speed,damage,splash,missile:true,target:null,side:dot(sub(pos,p.pos),b.r)<0?-1:1,skill:rules.id,bornAt:w.time};
   if(hasCover(w.map)&&!mapLineClear(w.map,p.pos,pos,w.time)){
    const f=mapWallHit(w.map,p.pos,pos,w.time),delta=sub(pos,p.pos);
    explodeBarrage(w,s,add(p.pos,mul(delta,Math.max(0,f-.15/Math.max(.15,length(delta))))));
