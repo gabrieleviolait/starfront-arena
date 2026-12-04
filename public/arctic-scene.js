@@ -1,4 +1,4 @@
-import {arcticExterior} from './scenic-terrain.js?v=4';
+import {arcticExterior} from './scenic-terrain.js?v=5';
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js?v=2';
 import {icePanels,orientedNormal,coastFoam} from './arctic-detail.js?v=3';
@@ -427,9 +427,9 @@ export function arcticScene(){
     (solid.material==='glacier'?ice:bridge).push(...arcticSolidFaces(solid));
     if(solid.material==='glacier')iceCoarse.push(...arcticSolidFaces(solid,false));
   }
-  const water=[makeFace([[-5900,-.03,-5900],[-5900,-.03,5900],[5900,-.03,5900],[5900,-.03,-5900]],colors.water)];
+  const water=[makeFace([[-8200,-.03,-8200],[-8200,-.03,8200],[8200,-.03,8200],[8200,-.03,-8200]],colors.water)];
   // Outside the physical grid the scenic mountains are drawn over a lower ocean.
-  const E=ARCTIC_EXTENT,O=5900;
+  const E=ARCTIC_EXTENT,O=8200;
   for(const [x0,x1,z0,z1] of [[-O,-E,-O,O],[E,O,-O,O],[-E,E,-O,-E],[-E,E,E,O]])waterMesh.push(makeFace([[x0,-.55,z0],[x0,-.55,z1],[x1,-.55,z1],[x1,-.55,z0]],colors.water,[0,1,0]));
   scene={water,waterMesh,horizon,remoteForest,land,coarse,ice,iceCoarse,road:arcticApproachRoad(),roadSupport:infra.support,roadInterior:infra.interior,pack:brokenIce(),bridge:[...bridge,...bridgeDetails()],markers:tunnelDetails(),
     forest:forest.faces,forestCoarse:forest.coarse,treeInstances:forest.instances,
@@ -797,7 +797,6 @@ export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,qu
     glow.addColorStop(1,'#ffd8b100');
     ctx.fillStyle=glow;ctx.fillRect(sun.x-r,sun.y-r,r*2,r*2);
   }
-  drawHorizon?.();
   const waterOutline=projectWall(water[0].points);
   if(waterOutline){
     fillWall(waterOutline,'#203f53');
@@ -813,6 +812,8 @@ export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,qu
      if(glint)fillWall(glint,'rgba(153,185,203,.16)');
     }
   }
+  // Paint distant ice above water, then nearer opaque terrain over it.
+  drawHorizon?.();
   const surfaces=[];
   const collect=(faces,offset=null)=>{
     for(const {points,normal,color} of faces){

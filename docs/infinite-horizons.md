@@ -134,3 +134,7 @@ Neon Ruins uses only the distant skyline artwork; its midrange is native stepped
 ### Egypt dune expansion and skyline matte cleanup
 
 Sun of Khemet derives eight fixed dune strips from the sand-only first 340 pixels of its existing `near-b.webp`, with mirrored variants, staggered distances and varied dimensions. The two far mountain textures receive a one-time crest-specific alpha/RGB decontamination before GPU upload or Canvas drawing. This removes bright matte pixels and replaces contaminated edge RGB with adjacent rock color while preserving interior texture. No source binary changes, extra network requests, collision or other map changes. Browser visual review remains necessary.
+
+### Arctic scale and sea extension
+
+The ice-cliff portion of `arctic/near-a.webp` is isolated at preload, then used as two fixed offshore fronts at z=+6250 and -6550. The water render-only extent is expanded to ±8200, far mountain panorama to radius 7900 and the Arctic-only camera far plane to 11500. Sixteen forest strips are limited to 35 world units in height and rooted along the actual triangulated lower mountain surface. The original source files, playable bounds, bridge, tunnels and collision system are unchanged. Visual review remains necessary.

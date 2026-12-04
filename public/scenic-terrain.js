@@ -34,12 +34,7 @@ export function cityExterior(floor){
  }
  return out;
 }
-// Broad continuous ridges on both fjord banks. No single apex or radial cones.
-export function arcticExterior(){
- const out=[],random=rng(SCENIC_PROFILES.arctic.seed),rows=16,cols=80;
- for(const side of [-1,1])for(const belt of [0,1]){
-  const inner=belt?3590:2050,outer=belt?5030:3660;
-  const height=(t,z)=>{
+export function arcticRidgeHeight(side,belt,t,z){
    const end=Math.pow(Math.max(0,Math.cos(z/4400*Math.PI*.5)),.8);
    const env=Math.pow(Math.max(0,Math.sin(t*Math.PI)),1.15);
    const p=.47+.12*Math.sin(z*.0023+side)+.065*Math.cos(z*.0051+belt);
@@ -47,7 +42,22 @@ export function arcticExterior(){
    const peaks=.62+.18*Math.sin(z*.0047+side*2+belt)+.13*Math.cos(z*.0091+side)+.07*Math.sin(z*.0173);
    const gullies=.05*Math.sin(z*.039+t*12)+.035*Math.cos(z*.027-t*17);
    return -18+end*env*(130+ridge*((belt?440:310)+(belt?260:180)*peaks)+gullies*400);
-  };
+  }
+ // Interpolate the actual 16 x 80 triangulated surface (same diagonal as mesh).
+export function arcticBankSurface(x,z){
+ const t=(Math.abs(x)-2050)/1610*16,q=(z+4400)/110;
+ if(t<0||t>16||q<0||q>80)return null;
+ const i=Math.min(15,Math.floor(t)),j=Math.min(79,Math.floor(q)),u=t-i,v=q-j,side=x<0?-1:1;
+ const H=(a,b)=>arcticRidgeHeight(side,0,a/16,-4400+b*110);
+ const a=H(i,j),b=H(i+1,j),c=H(i+1,j+1),d=H(i,j+1);
+ return u+v<=1?a+(b-a)*u+(d-a)*v:c+(d-c)*(1-u)+(b-c)*(1-v);
+}
+// Broad continuous ridges on both fjord banks. No single apex or radial cones.
+export function arcticExterior(){
+ const out=[],random=rng(SCENIC_PROFILES.arctic.seed),rows=16,cols=80;
+ for(const side of [-1,1])for(const belt of [0,1]){
+  const inner=belt?3590:2050,outer=belt?5030:3660;
+  const height=(t,z)=>arcticRidgeHeight(side,belt,t,z);
   const grid=Array.from({length:rows+1},(_,i)=>Array.from({length:cols+1},(_,j)=>{
    const t=i/rows,z=-4400+8800*j/cols;
    return [side*(inner+(outer-inner)*t),height(t,z),z];

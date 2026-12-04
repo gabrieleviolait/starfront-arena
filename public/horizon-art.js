@@ -1,10 +1,11 @@
+import {arcticBankSurface} from './scenic-terrain.js?v=5';
 // Fixed, exterior-only artwork from the supplied Infinite Horizons sheets.
 // No gameplay dependency, external URL, dynamic billboard, LOD or random spawning.
 const TAU=Math.PI*2;
 const freeze=Object.freeze;
 export const HORIZON_ART=freeze({
  city:freeze({floor:-64,far:5950,near:4750,clearance:1550,farHeight:650,nearHeight:470,haze:[.12,.19,.29]}),
- arctic:freeze({floor:-18,far:5500,near:4600,clearance:1820,farHeight:1050,nearHeight:500,haze:[.59,.70,.79]}),
+ arctic:freeze({floor:-18,far:7900,near:4600,clearance:1820,farHeight:1480,nearHeight:500,haze:[.59,.70,.79]}),
  jungle:freeze({floor:-76,far:6300,near:4800,clearance:1700,farHeight:1400,nearHeight:760,haze:[.54,.68,.57]}),
  egypt:freeze({floor:-76,far:4650,near:3650,clearance:2650,farHeight:800,nearHeight:430,haze:[.82,.72,.56]})
 });
@@ -14,6 +15,7 @@ export const horizonVariants=map=>map==='city'?HORIZON_VARIANTS.filter(v=>v.star
 export function horizonPanels(map,variant,w,h){
  const p=HORIZON_ART[map];
  if(!p||!horizonVariants(map).includes(variant)||!(w>0&&h>0))return [];
+ if(map==='arctic'&&variant.startsWith('near'))return arcticFeaturePanels(variant,w,h);
  const far=variant.startsWith('far'),b=variant.endsWith('b'),radius=far?p.far:p.near;
  const span=far?TAU/8*1.17:TAU/8*.72;
  const height=Math.min(far?p.farHeight:p.nearHeight, radius*span*h/w*(far?2.45:1.55));
@@ -21,7 +23,7 @@ export function horizonPanels(map,variant,w,h){
  const panels=[];
  for(let i=b?1:0;i<8;i+=2){
   const center=i*TAU/8+phase;
-  const point=(u,v)=>{const a=center+(u-.5)*span;return [Math.cos(a)*radius,p.floor-35+height*(1-v),Math.sin(a)*radius];};
+  const point=(u,v)=>{const a=center+(u-.5)*span;return [Math.cos(a)*radius,(map==='arctic'?-.5:p.floor-35)+height*(1-v),Math.sin(a)*radius];};
   const cells=Array.from({length:12},(_,j)=>{
    const u=j/12,v=(j+1)/12;
    return {points:[point(u,0),point(v,0),point(v,1),point(u,1)],uv:[[u,0],[v,0],[v,1],[u,1]]};
@@ -30,6 +32,53 @@ export function horizonPanels(map,variant,w,h){
  }
  return panels;
 }
+// The glacier is a fixed transverse ice front, in the offshore water at
+// both ends of the fjord. Tree art is a much smaller strip following real land.
+export function arcticFeaturePanels(variant,w,h){
+ if(!(w>0&&h>0))return [];
+ const panels=[];
+ function add(kind,x,z,width,height,angle,ground,mirror=false){
+  const point=(u,v)=>{
+   const px=x+(u-.5)*width*Math.cos(angle),pz=z+(u-.5)*width*Math.sin(angle);
+   return [px,ground(px,pz)+height*(1-v),pz];
+  };
+  const cells=Array.from({length:12},(_,j)=>{
+   const u=j/12,v=(j+1)/12,a=mirror?1-u:u,b=mirror?1-v:v;
+   return {points:[point(u,0),point(v,0),point(v,1),point(u,1)],uv:[[a,0],[b,0],[b,1],[a,1]]};
+  });
+  panels.push({kind,center:Math.atan2(z,x),radius:Math.hypot(x,z),height,cells});
+ }
+ if(variant==='near-a'){
+  for(const [x,z,width,angle] of [[-210,6250,1550,.12],[290,-6550,1380,-.17]]){
+   add('glacier',x,z,width,Math.min(240,width*h/w),angle,()=>-1,z<0);
+  }
+ }else if(variant==='near-b'){
+  for(const side of [-1,1])for(let i=0;i<8;i++){
+   const x=side*(2310+75*Math.sin(i*1.7+side)),z=-3150+i*900+side*90;
+   const width=210+25*Math.sin(i*2.7+side),angle=Math.PI/2+.11*Math.sin(i*1.9);
+   // Height matches native conifers (~6–31 u, with larger distant specimens).
+   const height=Math.min(35,width*h/w);
+   add('forest',x,z,width,height,angle,(px,pz)=>(arcticBankSurface(px,pz)??0)-1.5,i%2===0);
+  }
+ }
+ return panels;
+}
+function arcticArtwork(image,variant){
+ if(variant!=='near-a')return image;
+ // Source sheet combines mountains (left) and an ice cliff (right).
+ const x=Math.round(image.width*400/750),canvas=document.createElement('canvas');
+ canvas.width=image.width-x;canvas.height=image.height;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return image;
+ ctx.drawImage(image,x,0,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
+ // Fade the crop sides so no hard vertical cutoff is visible.
+ const im=ctx.getImageData(0,0,canvas.width,canvas.height),w=canvas.width;
+ for(let y=0;y<canvas.height;y++)for(let x=0;x<w;x++){
+  const t=Math.max(0,Math.min(1,x/18,(w-1-x)/18));
+  im.data[(y*w+x)*4+3]*=t*t*(3-2*t);
+ }
+ ctx.putImageData(im,0,0);return canvas;
+}
+
 // Egypt only: remove bright matte contamination from the silhouette while
 // preserving interior rock, antialias coverage and the original bottom fade.
 export function cleanEgyptRidgeRGBA(data,w,h){
@@ -116,8 +165,8 @@ function loader(){
     const row=m.assets.find(a=>a.map===map&&a.name===variant);if(!row)throw Error('Missing horizon manifest entry');
     const image=await decode(new URL(map+'/'+variant+'.webp',base));
     if(image.width!==row.size?.[0]||image.height!==row.size?.[1])throw Error('Horizon size mismatch');
-    const clean=map==='egypt'&&variant.startsWith('far')?egyptArtwork(image):image;
-    return {variant,image:clean,panels:horizonPanels(map,variant,image.width,image.height)};
+    const clean=map==='egypt'&&variant.startsWith('far')?egyptArtwork(image):map==='arctic'?arcticArtwork(image,variant):image;
+    return {variant,image:clean,panels:horizonPanels(map,variant,clean.width,clean.height)};
    }));
    if(map==='egypt'){
     const near=list.find(x=>x.variant==='near-b');
