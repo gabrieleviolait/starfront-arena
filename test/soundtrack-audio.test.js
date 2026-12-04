@@ -74,6 +74,13 @@ test('soundtracks rotate, loop and switch back to the original score',async()=>{
   assert.equal(media.loop,true);
   assert.equal(plays.at(-1),'kulakovka-sci-fi-281087.mp3');
 
+  audio.tick('special-chaoz');
+  assert.equal(media.loop,false);
+  media.end();media.end();media.end();
+  assert.deepEqual(plays.slice(-4),['paragonx9-chaoz-lyth3ro.mp3','avizura-chaoz-mirage.mp3','paragonx9-chaoz-fantasy.mp3','paragonx9-chaoz-lyth3ro.mp3']);
+  audio.tick('arctic');
+  assert.equal(plays.at(-1),'kulakovka-sci-fi-281087.mp3');
+
   audio.setSoundtrackMap();
   assert.equal(media.paused,true);
   const played=plays.length;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const source=(await readFile(new URL('../server/worker.js',import.meta.url),'utf8')).replace("import {DurableObject} from 'cloudflare:workers';","class DurableObject {}").replace("'../public/sim.js'",JSON.stringify(new URL('../public/sim.js',import.meta.url).href)).replace("'../public/maps.js'",JSON.stringify(new URL('../public/maps.js',import.meta.url).href));
-const {rankRooms,roomCandidates}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {rankRooms,roomCandidates,roomKey}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 test('automatic discovery honors explicit map and channel',()=>{
  assert.equal(roomCandidates('auto','auto').length,24);
  assert.equal(roomCandidates('arctic','auto').length,4);
@@ -21,4 +21,13 @@ test('empty arenas retain a random map choice and manual channel constraints',()
  let n=0;assert.equal(rankRooms(empty,()=>++n)[0].map,empty[0].map);
  n=0;assert.equal(rankRooms(empty,()=>--n)[0].map,empty.at(-1).map);
  assert.ok(rankRooms(empty).every(r=>r.room==='alpha'));
+});
+
+
+test('CHAOZ uses isolated room identities for both match types',()=>{
+ for(const mode of ['ffa','tdm'])for(const {map,room} of roomCandidates('auto','auto')){
+  assert.notEqual(roomKey(mode,map,room,true),roomKey(mode,map,room,false));
+  assert.equal(roomKey(mode,map,room),roomKey(mode,map,room,false));
+ }
+ assert.notEqual(roomKey('ffa','space','public',true),roomKey('tdm','space','public',true));
 });
