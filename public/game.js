@@ -87,13 +87,32 @@ document.addEventListener('click',e=>{
  if(settings.open&&!settings.contains(e.target))settings.open=false;
 });
 const fullscreenButton=$('full');
+const fullscreenHint=document.createElement('div');
+fullscreenHint.id='fullscreen-hint';
+fullscreenHint.setAttribute('role','status');
+fullscreenHint.hidden=true;
+gameEl.append(fullscreenHint);
+let fullscreenHintTimer;
+function hideFullscreenHint(){
+ clearTimeout(fullscreenHintTimer);
+ fullscreenHint.hidden=true;
+}
+function showFullscreenHint(){
+ hideFullscreenHint();
+ if(!document.fullscreenEnabled)return;
+ fullscreenHint.textContent=document.fullscreenElement
+  ? (touch?'Schermo intero consigliato per una migliore esperienza di gioco. Usa i comandi del browser per uscire.':'Schermo intero consigliato per una migliore esperienza di gioco. Premi ESC per uscire.')
+  : (touch?'Per una migliore esperienza di gioco, attiva lo schermo intero con ⛶.':'Per una migliore esperienza di gioco, attiva lo schermo intero con ⛶. Premi ESC per uscire.');
+ fullscreenHint.hidden=false;
+ fullscreenHintTimer=setTimeout(hideFullscreenHint,6500);
+}
 fullscreenButton.hidden=!document.fullscreenEnabled;
 rotateFull.hidden=!document.fullscreenEnabled||!screen.orientation?.lock;
 
 async function enterFullscreen(){
  try{
   if(!document.fullscreenElement)await gameEl.requestFullscreen();
-  if(touch&&(pendingLaunch||flying()||ws))await screen.orientation?.lock?.('landscape');
+  if(touch&&(pendingLaunch||launchSequence||flying()||ws))await screen.orientation?.lock?.('landscape');
  }catch{
   // Browsers can deny the lock. The rotate prompt stays available.
  }
@@ -113,8 +132,10 @@ function requestFlight(start){
   syncOrientation();
  }else{
   begin();
-  if(touch&&document.fullscreenElement)enterFullscreen();
  }
+ // Fullscreen must be requested inside the original Play/Join/Tutorial gesture.
+ // Do not await it or interrupt loading when a browser rejects the request.
+ if(document.fullscreenEnabled)void enterFullscreen();
 }
 function beginLaunch(start){
  if(launchSequence||mode!=='lobby')return;
@@ -134,6 +155,7 @@ function beginLaunch(start){
  $('lobby').inert=true;
 }
 function endLaunch(){
+ hideFullscreenHint();
  launchSequence=null;
  $('launch-transition').hidden=true;
  $('launch-progress-panel').hidden=true;
@@ -172,7 +194,7 @@ function advanceLaunch(t,rendered=false){
   $('launch-cancel').hidden=true;
  }else if(s.phase==='wait'&&!s.preparing&&elapsed>12000){
   leave('Avvio non riuscito. Verifica la connessione o prova Addestramento.');
- }else if(s.phase==='reveal'&&elapsed>=duration.reveal){endLaunch();}
+ }else if(s.phase==='reveal'&&elapsed>=duration.reveal){endLaunch();if(flying())showFullscreenHint();}
 }
 $('hangar-play').onclick=()=>$('join').click();
 $('launch-cancel').onclick=()=>leave('Lancio annullato.');
@@ -380,6 +402,8 @@ function clearFlightInput(){
 }
 
 window.addEventListener('keydown',e=>{
+ // Native Escape normally exits fullscreen; handle it too if delivered to the game.
+ if(e.code==='Escape'&&document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
  if(settings.open){
   if(e.code==='Escape'){
    e.preventDefault();
