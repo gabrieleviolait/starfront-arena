@@ -90,3 +90,21 @@ test('volumetric asteroids have irregular rock surfaces and three real clear rou
   }
  }
 });
+
+test('asteroid main tunnels tolerate off-axis flight at game tick speeds',()=>{
+ for(const shape of SPACE_OBSTACLES.filter(s=>s.type==='rock')){
+  for(const ship of Object.values(SHIPS))for(const [x,y] of [[0,0],[8,0],[-8,0],[0,8],[0,-8],[8,8],[-8,-8]]){
+   for(const direction of [-1,1]){
+    let p=pos(shape,x,y,-160*direction);
+    const end=pos(shape,x,y,160*direction),vel=mul(sub(end,p),ship.boost/320);
+    let elapsed=0;
+    while(elapsed<320/ship.boost-1e-9){
+     const dt=Math.min(.05,320/ship.boost-elapsed),m=moveSpace(p,vel,dt,ship.radius);
+     assert.equal(m.obstacle,false,shape.rockSeed+' '+ship.name+' '+x+','+y);
+     p=m.pos;elapsed+=dt;
+    }
+    assert.ok(Math.hypot(...sub(p,end))<1e-6);
+   }
+  }
+ }
+});

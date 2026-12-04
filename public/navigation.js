@@ -1,5 +1,5 @@
 import {CONTACT_COLORS,contactState} from './contact-colors.js?v=14';
-import {SPACE_RADIUS,CARRIER_BOUNDS,VOLUMES,PASSAGES} from './maps.js?v=7';
+import {SPACE_RADIUS,CARRIER_BOUNDS,VOLUMES,PASSAGES} from './maps.js?v=8';
 import {DOME_ROOM} from './carrier-dome.js';
 import {CITY_EXTENT,CITY_BUILDINGS,CITY_BRIDGES} from './city-map.js';
 import {ARCTIC_EXTENT,FJORD_BRIDGE,ICE_TUNNELS,ICE_FLOES,arcticCoast,floePosition} from './arctic-map.js?v=2';

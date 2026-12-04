@@ -52,3 +52,7 @@ The three playable rock landmarks now use seeded volumetric geology instead of r
 ## Arctic sky continuity
 
 Arctic cloud density, cloud lighting and aurora folds now sample a longitude-periodic lattice (50, 135 and 421 cells per revolution). Both neighboring columns wrap before hashing, so the atan meridian does not create a visible vertical or banked seam. Aurora harmonics use integral frequencies. Terrain, forest, water geometry and collision are untouched.
+
+## Tunnel contact correction
+
+Rock sphere sweeps now use the exposed triangular surface (face/edge/vertex contacts) rather than inflating every convex internal cell. The main and secondary openings have additional physical clearance; wall hits and ray occlusion remain enabled. Protocol v55 requires a matching Pages and Worker deployment; old servers cannot silently simulate outdated asteroid geometry.

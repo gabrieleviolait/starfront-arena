@@ -10,7 +10,7 @@ export function buildAsteroid(seed,size,wide){
  const sx=wide*(.91+rand()*.10),sy=.74+rand()*.13,sz=.68+rand()*.12;
  const branchZ=(rand()-.5)*.50,branchY=-.12+(rand()-.5)*.12;
  const secondaryX=-.49+(rand()-.5)*.08,secondaryY=.28+(rand()-.5)*.10;
- const mainR=.265+rand()*.025,branchR=.190+rand()*.022,secondaryR=.175+rand()*.018;
+ const mainR=.325+rand()*.025,branchR=.225+rand()*.022,secondaryR=.210+rand()*.018;
  const branchA=[side*1.52,branchY-.06,branchZ+.17],branchB=[0,branchY,branchZ];
  const holes=[
   {a:[0,0,-1.45],b:[0,0,1.45],radius:mainR,name:'main'},

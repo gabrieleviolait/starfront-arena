@@ -1,3 +1,4 @@
+import {traceRockSurface} from './asteroid-contact.js?v=1';
 import {buildAsteroid,asteroidCandidates} from './asteroid-volume.js?v=1';
 // Fixed geometry in Open Space, shared by the client and the authoritative server.
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
@@ -158,6 +159,16 @@ export function spaceObstacleTrace(a,b,r=0){
   const start=rotate(shape.axes,sub(a,shape.origin)),end=rotate(shape.axes,sub(b,shape.origin));
   const d=sub(end,start);
   const candidates=shape.rockGrid?asteroidCandidates(shape.rockGrid,start,end,r):shape.parts;
+  if(shape.rockGrid&&r>0){
+   const rock=traceRockSurface(candidates,start,end,r,t);
+   if(rock.hit){
+    t=rock.t;obstacle=shape;
+    const {r:right,u:up,f}=shape.axes,n=rock.normal;
+    normal=n?right.map((x,i)=>x*n[0]+up[i]*n[1]+f[i]*n[2]):null;
+    if(!t)return {t,normal,obstacle};
+   }
+   continue;
+  }
   for(const part of candidates){
    if(!clipsBox(part,start,end,r*2))continue;
    let enter=0,exit=t,face=null;
