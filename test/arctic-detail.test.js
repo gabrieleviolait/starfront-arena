@@ -42,3 +42,12 @@ test('shore mesh partitions the same original triangles with no coplanar water u
  assert.ok(arcticVertices(s.waterMesh).every(Number.isFinite));
  assert.doesNotMatch(ARCTIC_SURFACE_GLSL,/float glitter=/);
 });
+
+test('snow surface pattern is world-space and independent of camera or quality changes',()=>{
+ const terrain=ARCTIC_SURFACE_GLSL.split('} else if(kind==22.) {')[1].split('} else if(kind==23.) {')[0];
+ const snow=terrain.slice(terrain.indexOf('float powder='));
+ assert.match(snow,/sastrugi=sin\(p\.x/);
+ assert.doesNotMatch(snow,/uEye|nearFade|detailMode|fresnel|\bview\b|\bt\b/);
+ assert.match(terrain,/rockDiffuse/);
+ assert.match(ARCTIC_SURFACE_GLSL,/if\(kind==22\.\)fog\*=smoothstep\(1\.7,3\.8,distanceToEye\)/);
+});

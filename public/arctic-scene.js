@@ -520,34 +520,32 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   float wind=fb(p*vec3(.034,.12,.17));
   float snow=smoothstep(.43,.88,normal.y+(drift-.5)*.39+clamp(p.y*.00023,0.,.09));
   float rock=(1.-snow)*(.68+.32*smoothstep(.35,.76,fb(p*vec3(.075,.035,.067))));
+  float rockDiffuse=diffuse;
   vec3 stone=mix(vec3(.13,.17,.22),vec3(.43,.44,.45),detail);
   if(uRockReady>.5){
    vec3 w=pow(abs(normal),vec3(4.));w/=max(.001,w.x+w.y+w.z);
    vec3 q=p*.075;
    vec3 granite=texture2D(uRock,q.yz).rgb*w.x+texture2D(uRock,q.xz).rgb*w.y+texture2D(uRock,q.xy).rgb*w.z;
    stone=mix(stone,granite*vec3(.76,.83,.91),.73);
-   if(detailMode>0.){
+   if(rock>.25){
     vec3 gx=texture2D(uRockNormal,q.yz).rgb*2.-1.,gy=texture2D(uRockNormal,q.xz).rgb*2.-1.,gz=texture2D(uRockNormal,q.xy).rgb*2.-1.;
     vec3 bump=vec3(0.,gx.x,gx.y)*w.x+vec3(gy.x,0.,gy.y)*w.y+vec3(gz.x,gz.y,0.)*w.z;
-    diffuse=max(0.,dot(normalize(normal+bump*.34),sun));
+    rockDiffuse=max(0.,dot(normalize(normal+bump*.34),sun));
    }
   }
-  c=mix(c,stone*(.64+.44*diffuse),rock*.92);
+  c=mix(c,stone*(.64+.44*rockDiffuse),rock*.92);
   float powder=smoothstep(.35,.76,wind)*snow;
   vec3 snowLight=mix(vec3(.43,.57,.70),vec3(.95,.96,.98),.35+.65*diffuse);
   float erosion=fb(p*vec3(.013,.029,.018));
   c=mix(c,c*vec3(.72,.79,.87),smoothstep(.51,.82,erosion)*snow*.28);
   c=mix(c*(.77+.22*diffuse+.17*drift),snowLight,powder*.76);
-  if(detailMode>0.){
-   float nearFade=1.-smoothstep(.045,.30,length((p-uEye)*.001));
-   float sastrugi=sin(p.x*.43+p.z*.14+wind*5.);
-   float crust=sin(p.x*.92-p.z*.38+wind*8.);
-   c*=1.+(sastrugi*.07+crust*.025)*nearFade*powder;
-   // Broad wind-polished snow highlights; no view-dependent per-cell sparkle.
-   float satin=pow(max(0.,dot(normal,normalize(sun+view))),4.);
-   c+=vec3(.07,.085,.10)*satin*nearFade*snow*.42;
-  }
-  c+=vec3(.12,.19,.24)*fresnel*.10;
+  // Snow is a matte, world-space material: no distance fades, camera
+  // highlights or quality-dependent snow layers. Broad irregular drifts
+  // preserve the same pattern while flying over them without fine aliasing.
+  float sastrugi=sin(p.x*.105+p.z*.041+wind*4.);
+  float crust=n(p*vec3(.17,.08,.14))-.5;
+  c*=1.+(sastrugi*.035+crust*.045)*powder;
+  c+=vec3(.032,.043,.054)*diffuse*snow;
   vec2 uv=p.xz/${ARCTIC_EXTENT*2}.0+.5;
   float shadowEdge=smoothstep(0.,.04,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
   c*=1.-texture2D(uTreeShadow,clamp(uv,0.,1.)).r*shadowEdge*.68;
@@ -616,6 +614,9 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
  float distanceToEye=length((p-uEye)*.001);
  float lowMist=exp(-max(0.,p.y)*.009);
  float fog=1.-exp(-distanceToEye*(kind==21.?.44:.29)-distanceToEye*lowMist*.32);
+ // Keep snow and terrain color unchanged throughout nearby flight; only
+ // distant scenery beyond the main valley receives atmospheric haze.
+ if(kind==22.)fog*=smoothstep(1.7,3.8,distanceToEye);
  return mix(c,fjordHaze(-view),fog*.91);
 }
 `;
