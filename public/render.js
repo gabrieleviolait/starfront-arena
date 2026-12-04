@@ -1,5 +1,5 @@
 import {createCityFireGL} from './city-fire.js?v=1';
-import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=9';
+import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=egypt10';
 import {packStaticBatches} from './static-batch.js?v=1';
 import {geometryJob} from './geometry-client.js?v=2';
 import {laserLength} from './projectile-presentation.js?v=1';

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HORIZON_ART,HORIZON_VARIANTS,horizonVariants,horizonPanels,egyptDunePanels,cleanEgyptRidgeRGBA,arcticFeaturePanels,citySkylineCrop,egyptArtworkCrop,cleanSandEdges} from '../public/horizon-art.js';
+import {HORIZON_ART,HORIZON_VARIANTS,horizonVariants,horizonPanels,egyptDunePanels,cleanEgyptRidgeRGBA,arcticFeaturePanels,citySkylineCrop,egyptArtworkCrop,cleanSandEdges,egyptFeaturePanels,egyptFeatureAlpha} from '../public/horizon-art.js';
 test('all terrestrial horizon layers use permanent exterior coordinates and bounded geometry',()=>{
  for(const [map,profile] of Object.entries(HORIZON_ART)){
   const panels=HORIZON_VARIANTS.flatMap(v=>horizonPanels(map,v,750,80));
@@ -15,7 +15,7 @@ test('all terrestrial horizon layers use permanent exterior coordinates and boun
  assert.deepEqual(horizonPanels('carrier','far-a',750,80),[]);
 });
 
-test('Egypt architecture strip is retired in favor of solid temples, remaining landscapes are retained',()=>{assert.deepEqual(horizonVariants('egypt'),['far-a','far-b','near-b']);assert.deepEqual(horizonPanels('egypt','near-a',440,102),[]);assert.equal(horizonVariants('jungle').length,4);});
+test('Egypt legacy architecture strip stays retired while the near scenery is separated',()=>{assert.deepEqual(horizonVariants('egypt'),['far-a','far-b','near-b']);assert.deepEqual(horizonPanels('egypt','near-a',440,102),[]);assert.equal(horizonVariants('jungle').length,4);});
 
 test('Neon Ruins uses only distant art, keeping midrange architecture three dimensional',()=>{assert.deepEqual(horizonVariants('city'),['far-a','far-b']);assert.deepEqual(horizonPanels('city','near-a',752,64),[]);});
 
@@ -47,10 +47,32 @@ test('fjord glacier fronts are offshore and forest strips are true-scale and ter
 test('city skyline crops exclude the painted central smoke and white-matte source',()=>{assert.deepEqual(citySkylineCrop('far-a'),[0,300]);assert.deepEqual(citySkylineCrop('far-b'),[440,740]);});
 
 test('dune art is not duplicated in the architecture strip and dune ends taper to ground',()=>{
- assert.deepEqual(egyptArtworkCrop('dunes',754),[0,365]);assert.deepEqual(egyptArtworkCrop('near-b',754),[398,754]);
+ assert.deepEqual(egyptArtworkCrop('dunes',754),[0,365]);assert.deepEqual(egyptArtworkCrop('near-b',754),[555,754]);assert.deepEqual(egyptArtworkCrop('settlement',754),[365,550]);
  for(const p of egyptDunePanels(365,50)){const first=p.cells[0].points,last=p.cells.at(-1).points;assert.ok(first[0][1]-first[3][1]<p.height*.05);assert.ok(last[1][1]-last[2][1]<p.height*.05);}
 });
 test('sand matte correction removes pale edge without altering saturated interior',()=>{
  const w=7,h=7,d=new Uint8ClampedArray(w*h*4);for(let y=1;y<6;y++)for(let x=1;x<6;x++)d.set([167,112,65,255],(y*w+x)*4);d.set([240,239,235,255],(3*w+1)*4);d.set([230,184,110,255],(3*w+3)*4);
  const a=cleanSandEdges(d,w,h);assert.ok(a[(3*w+1)*4+3]<255);assert.deepEqual(Array.from(a.slice((3*w+3)*4,(3*w+3)*4+4)),[230,184,110,255]);
+});
+
+test('Egypt settlement and cliffs occupy independent depth bands with visible angular gaps',()=>{
+ const cliffs=egyptFeaturePanels('cliff',354,50),towns=egyptFeaturePanels('settlement',185,50);
+ assert.equal(cliffs.length,4);assert.equal(towns.length,4);
+ for(let i=0;i<4;i++){
+  const a=cliffs[i],b=towns[i];
+  assert.ok(b.radius-a.radius>=700&&b.radius<HORIZON_ART.egypt.far);
+  assert.ok(Math.abs(a.center-b.center)-(a.span+b.span)/2>.08);
+  assert.ok(a.height>b.height);
+  for(const p of [a,b])for(const c of p.cells)for(const v of c.points)assert.ok(v.every(Number.isFinite));
+ }
+ assert.deepEqual(cliffs,horizonPanels('egypt','near-b',354,50));
+});
+test('Egypt solid feature alpha preserves lateral coverage and blends only the ground contact',()=>{
+ const w=9,h=8,d=new Uint8ClampedArray(w*h*4);
+ for(let y=1;y<h;y++)for(let x=0;x<w;x++)d.set([140,90,54,220],(y*w+x)*4);
+ const a=egyptFeatureAlpha(d,w,h),at=(x,y)=>a[(y*w+x)*4+3];
+ assert.equal(at(0,2),255);assert.equal(at(w-1,2),255);
+ assert.equal(at(4,0),0);assert.equal(at(4,h-1),0);
+ assert.ok(at(4,h-2)>0&&at(4,h-2)<255);
+ assert.equal(d[(2*w)*4+3],220);
 });

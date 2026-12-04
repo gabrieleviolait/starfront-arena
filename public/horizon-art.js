@@ -7,7 +7,7 @@ export const HORIZON_ART=freeze({
  city:freeze({floor:-64,far:6400,near:4750,clearance:1550,farHeight:480,nearHeight:470,haze:[.12,.19,.29]}),
  arctic:freeze({floor:-18,far:12300,near:4600,clearance:1820,farHeight:1800,nearHeight:500,haze:[.59,.70,.79]}),
  jungle:freeze({floor:-76,far:6300,near:4800,clearance:1700,farHeight:1400,nearHeight:760,haze:[.54,.68,.57]}),
- egypt:freeze({floor:-76,far:5700,near:3850,clearance:2650,farHeight:860,nearHeight:430,haze:[.82,.72,.56]})
+ egypt:freeze({floor:-76,far:5700,near:4200,clearance:2650,farHeight:860,nearHeight:430,haze:[.82,.72,.56]})
 });
 export const HORIZON_VARIANTS=freeze(['far-a','far-b','near-a','near-b']);
 // Architecture must remain opaque and truly three dimensional in Sun of Khemet.
@@ -16,8 +16,9 @@ export function horizonPanels(map,variant,w,h){
  const p=HORIZON_ART[map];
  if(!p||!horizonVariants(map).includes(variant)||!(w>0&&h>0))return [];
  if(map==='arctic'&&variant.startsWith('near'))return arcticFeaturePanels(variant,w,h);
+ if(map==='egypt'&&variant==='near-b')return egyptFeaturePanels('cliff',w,h);
  const far=variant.startsWith('far'),b=variant.endsWith('b'),radius=far?p.far:p.near;
- const span=map==='city'?.39:map==='egypt'&&!far?.38:far?TAU/8*1.17:TAU/8*.72;
+ const span=map==='city'?.39:far?TAU/8*1.17:TAU/8*.72;
  const height=Math.min(far?p.farHeight:p.nearHeight, radius*span*h/w*(map==='city'?1:far?2.45:1.55));
  const phase=(far?0:.32)+(map==='egypt'?.20:map==='city'?.08:0);
  const panels=[];
@@ -31,6 +32,22 @@ export function horizonPanels(map,variant,w,h){
   panels.push({center,radius,height,cells});
  }
  return panels;
+}
+// The source foreground sheet contains both a settlement and a cut-off mesa.
+// Give them separate fixed depth bands and angular gaps instead of one plane.
+export function egyptFeaturePanels(kind,w,h){
+ if(!(w>0&&h>0)||!['cliff','settlement'].includes(kind))return [];
+ const cliff=kind==='cliff',p=HORIZON_ART.egypt,radius=cliff?p.near:4950;
+ const span=cliff?.36:.19,height=Math.min(cliff?p.nearHeight:245,radius*span*h/w*(cliff?1.55:.95));
+ return Array.from({length:4},(_,i)=>{
+  const center=(2*i+1)*TAU/8+.52-(cliff?0:.37),mirror=i%2===1;
+  const point=(u,v)=>{const a=center+(u-.5)*span;return [Math.cos(a)*radius,p.floor-10+height*(1-v),Math.sin(a)*radius];};
+  const cells=Array.from({length:12},(_,j)=>{
+   const u=j/12,v=(j+1)/12,a=mirror?1-u:u,b=mirror?1-v:v;
+   return {points:[point(u,0),point(v,0),point(v,1),point(u,1)],uv:[[a,0],[b,0],[b,1],[a,1]]};
+  });
+  return {kind,center,radius,span,height,cells};
+ });
 }
 // The glacier is a fixed transverse ice front, in the offshore water at
 // both ends of the fjord. Tree art is a much smaller strip following real land.
@@ -153,20 +170,43 @@ export function cleanSandEdges(data,w,h){
  return result;
 }
 export function egyptArtworkCrop(variant,width){
- if(variant==='dunes')return [0,Math.min(width,365)];
- if(variant==='near-b')return [Math.min(width-1,398),width];
+ const px=n=>Math.round(width*n/754);
+ if(variant==='dunes')return [0,px(365)];
+ if(variant==='settlement')return [px(365),px(550)];
+ if(variant==='near-b')return [px(555),width];
  return [0,width];
+}
+// Keep naturally transparent sky and antialiasing. Strengthen only the
+// existing artwork coverage; no lateral alpha multiplier on solid features.
+export function egyptFeatureAlpha(data,w,h){
+ const result=new Uint8ClampedArray(data);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4,a=data[i+3]/255;
+  const t=Math.max(0,Math.min(1,(a-.06)/.74));
+  const base=Math.min(1,(h-1-y)/3);
+  result[i+3]=255*t*t*(3-2*t)*base;
+ }
+ return result;
 }
 function egyptArtwork(image,variant){
  const [x,end]=egyptArtworkCrop(variant,image.width),canvas=document.createElement('canvas');
- canvas.width=end-x;canvas.height=image.height;
+ const width=end-x,cliff=variant==='near-b',feature=cliff||variant==='settlement';
+ // The rock is clipped at the right edge of the source. Extend it with an
+ // asymmetric reflected return, so both outer ends use the natural silhouette.
+ const extension=cliff?Math.round(width*.78):0;
+ canvas.width=width+extension;canvas.height=image.height;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return image;
  const w=canvas.width,h=canvas.height;
- ctx.drawImage(image,x,0,w,h,0,0,w,h);
+ ctx.drawImage(image,x,0,width,h,0,0,width,h);
+ if(cliff){
+  ctx.save();ctx.translate(w,0);ctx.scale(-1,1);
+  ctx.drawImage(image,x,0,width,h,0,0,extension,h);ctx.restore();
+ }
  const pixels=ctx.getImageData(0,0,w,h);
  pixels.data.set(cleanSandEdges(cleanEgyptRidgeRGBA(pixels.data,w,h),w,h));
- // Narrow anti-alias margin only; dune ends taper geometrically to sand.
- if(variant==='dunes'||variant==='near-b')for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+ if(feature)pixels.data.set(egyptFeatureAlpha(pixels.data,w,h));
+ // Only the low dune artwork retains its narrow edge blend.
+ if(variant==='dunes')for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const edge=Math.max(0,Math.min(1,x/5,(w-1-x)/5)),base=Math.max(0,Math.min(1,(h-1-y)/5));
   pixels.data[(y*w+x)*4+3]*=edge*base;
  }
@@ -179,7 +219,7 @@ export function egyptDunePanels(w,h){
  const panels=[];
  for(let sector=0;sector<4;sector++)for(let j=0;j<2;j++){
   const id=sector*2+j,radius=(j?4650:4250)+[0,90,-70,130][sector];
-  const center=sector*TAU/4+.48+(j?.36:-.36)+.035*Math.sin(sector*2.7+j);
+  const center=sector*TAU/4+.48+(j?.17:-.36)+.035*Math.sin(sector*2.7+j);
   const span=.25+.022*Math.sin(id*2.13);
   const height=Math.min(190,radius*span*h/w*(.97+.16*Math.sin(id*1.7+.3)));
   const point=(u,v)=>{const a=center+(u-.5)*span,edge=Math.min(1,u/.13,(1-u)/.13),taper=.035+.965*edge*edge*(3-2*edge);return [Math.cos(a)*radius,HORIZON_ART.egypt.floor-10+height*(1-v)*taper,Math.sin(a)*radius];};
@@ -219,8 +259,10 @@ function loader(){
    }));
    if(map==='egypt'){
     const near=list.find(x=>x.variant==='near-b');
-    const dunes=egyptArtwork(near.source,'dunes');
-    list.splice(list.indexOf(near),0,{variant:'dunes',image:dunes,panels:egyptDunePanels(dunes.width,dunes.height)});
+    const dunes=egyptArtwork(near.source,'dunes'),settlement=egyptArtwork(near.source,'settlement');
+    list.splice(list.indexOf(near),0,
+     {variant:'settlement',image:settlement,panels:egyptFeaturePanels('settlement',settlement.width,settlement.height)},
+     {variant:'dunes',image:dunes,panels:egyptDunePanels(dunes.width,dunes.height)});
    }
    return list;
   })().catch(()=>null));
@@ -238,15 +280,15 @@ export function createHorizonArtGL(gl,program){
   try{
    if(!shader){
     shader=program('precision highp float;attribute vec3 p;attribute vec2 tex;uniform vec3 eye,right,up,forward;uniform float aspect,focal;uniform vec2 depth;varying mediump vec2 uv;void main(){vec3 d=p-eye;float z=dot(d,forward);uv=tex;gl_Position=vec4(dot(d,right)*focal/aspect,dot(d,up)*focal,dot(vec2(z,1.),depth),z);}',
-      'precision mediump float;varying mediump vec2 uv;uniform sampler2D art;uniform vec3 haze;void main(){vec4 c=texture2D(art,uv);if(c.a<.012)discard;gl_FragColor=vec4(mix(c.rgb,haze*c.a,.16),c.a)*.90;}');
-    loc=Object.fromEntries(['eye','right','up','forward','aspect','focal','depth','art','haze'].map(k=>[k,gl.getUniformLocation(shader,k)]));
+      'precision mediump float;varying mediump vec2 uv;uniform sampler2D art;uniform vec3 haze;uniform float opacity;void main(){vec4 c=texture2D(art,uv);if(c.a<.012)discard;gl_FragColor=vec4(mix(c.rgb,haze*c.a,.16),c.a)*opacity;}');
+    loc=Object.fromEntries(['eye','right','up','forward','aspect','focal','depth','art','haze','opacity'].map(k=>[k,gl.getUniformLocation(shader,k)]));
     attributes=['p','tex'].map(k=>gl.getAttribLocation(shader,k));
    }
    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
-   for(const {image,panels} of list){
+   for(const {image,panels,variant} of list){
     const data=[];
     for(const panel of panels)for(const {points,uv} of panel.cells)for(const j of [0,1,2,0,2,3])data.push(...points[j],...uv[j]);
-    const texture=gl.createTexture(),buffer=gl.createBuffer();created.push({texture,buffer,count:data.length/5});
+    const texture=gl.createTexture(),buffer=gl.createBuffer();created.push({texture,buffer,count:data.length/5,opacity:map==='egypt'&&['near-b','settlement'].includes(variant)?1:.90});
     gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -268,7 +310,8 @@ export function createHorizonArtGL(gl,program){
   for(const k of ['aspect','focal'])gl.uniform1f(loc[k],camera[k]);
   gl.uniform2fv(loc.depth,depth);gl.uniform3fv(loc.haze,HORIZON_ART[map].haze);gl.uniform1i(loc.art,0);
   attributes.forEach(a=>gl.enableVertexAttribArray(a));
-  for(const {texture,buffer,count} of list){
+  for(const {texture,buffer,count,opacity} of list){
+   gl.uniform1f(loc.opacity,opacity);
    gl.bindTexture(gl.TEXTURE_2D,texture);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
    gl.vertexAttribPointer(attributes[0],3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(attributes[1],2,gl.FLOAT,false,20,12);gl.drawArrays(gl.TRIANGLES,0,count);
   }
@@ -297,10 +340,13 @@ export function createHorizonArtCanvas(ctx){
   const list=ready.get(map);if(!list)return;
   const scale=height*focal*.5;
   const project=p=>{const d=p.map((v,i)=>v-eye[i]),z=dot(d,forward);return z>.5?[width*.5+dot(d,right)*scale/z,height*.5-dot(d,up)*scale/z]:null;};
-  ctx.save();ctx.globalAlpha=.90;
-  for(const {image,panels} of list)for(const {cells} of panels)for(const {points,uv} of cells){
+  ctx.save();
+  for(const {image,panels,variant} of list){
+   ctx.globalAlpha=map==='egypt'&&['near-b','settlement'].includes(variant)?1:.90;
+   for(const {cells} of panels)for(const {points,uv} of cells){
    const q=points.map(project);if(q.some(p=>!p)||q.every(p=>p[0]<0)||q.every(p=>p[0]>width)||q.every(p=>p[1]<0)||q.every(p=>p[1]>height))continue;
    for(const ids of [[0,1,2],[0,2,3]])triangle(ctx,image,ids.map(i=>uv[i]),ids.map(i=>q[i]));
+   }
   }
   ctx.restore();
  }};
