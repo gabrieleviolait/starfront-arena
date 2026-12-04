@@ -88,3 +88,7 @@ The boot overlay paints before dynamic game module import. A serialized renderer
 ## Performance Engine phase 2 — fixed-geometry instancing
 
 WebGL 1 ANGLE_instanced_arrays batches the 44 existing decorative asteroids by the same 12 mesh variants and the Leviathan exterior fleet by its three existing ship types, retaining the exact position/scale/basis, frustum tests, material kinds, shader and triangle counts. The same per-object draw path remains on unsupported GPUs and with `?instancing=off`; Canvas and collisions are unchanged. Reusable typed arrays and one persistent instance buffer avoid new mesh uploads. Maximum all-visible submission count falls from 44 to 12 for decorative rocks and 36 to 6 for the exterior fleet, not for the entire frame; actual savings vary by view. No new persistent browser storage or telemetry. Compare visual equivalence and frame timing on the target device before interpreting theoretical savings as FPS gains.
+
+## Selva del Sole — continuous tropical horizon
+
+Adds a fixed jittered exterior forest of up to 900 simplified tropical trees, with three trunk sides and ten canopy faces each, and 46 mountain groups in two layered belts (each with a secondary summit). The existing playable vegetation and previous scenic hills remain unchanged. Tree placement preserves the extended river and a clearance outside the playable square. Both renderers share the same world-space geometry; no distance-based swaps, new textures, collision, radar or server changes. Real frame times and appearance still require in-browser validation.

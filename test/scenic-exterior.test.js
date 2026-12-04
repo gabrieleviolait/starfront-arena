@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cityExterior,arcticExterior,jungleExterior,egyptExterior} from '../public/scenic-terrain.js';
+import {cityExterior,arcticExterior,jungleExterior,jungleHorizon,egyptExterior} from '../public/scenic-terrain.js';
 import {CARRIER_FLEET,fleetPose,fleetGeometry,fleetWorldPoint} from '../public/scenic-fleet.js';
 import {nile,nileHalf,EGYPT_FLOOR} from '../public/egypt-map.js';
 import {readFileSync} from 'node:fs';
@@ -32,4 +32,22 @@ test('all exterior maps integrate fixed scenery through their existing native re
  for(const [file,fn] of [['city-scene.js','cityExterior'],['arctic-scene.js','arcticExterior'],['jungle-scene.js','jungleExterior'],['egypt-scene.js','egyptExterior']])assert.ok(source(file).includes(fn+'('));
  const render=source('render.js');assert.match(render,/drawCarrierFleet\(mapTime\)/);
  assert.match(render,/fleetPose\(ship,carrierScenicTime\)/);assert.match(render,/openSpaceGL\(/);
+});
+
+test('jungle horizon fills all quadrants with permanent low-poly trees and layered mountains',()=>{
+ const faces=jungleHorizon(-76);
+ assert.deepEqual(faces,jungleHorizon(-76));
+ const trunks=faces.filter(f=>f.material===2),crowns=faces.filter(f=>f.material===3),ridges=faces.filter(f=>f.material===4);
+ assert.ok(trunks.length>=1500&&trunks.length<=2700);
+ assert.equal(crowns.length,trunks.length/3*10);
+ assert.equal(ridges.length,46*(12+9)*4);
+ for(const f of faces)for(const [x,y,z] of f.points){
+  assert.ok([x,y,z].every(Number.isFinite));
+  assert.ok(Math.max(Math.abs(x),Math.abs(z))>1200);
+ }
+ for(const sx of [-1,1])for(const sz of [-1,1]){
+  assert.ok(trunks.filter(f=>f.points[0][0]*sx>0&&f.points[0][2]*sz>0).length>300);
+  assert.ok(ridges.some(f=>f.points[0][0]*sx>0&&f.points[0][2]*sz>0&&f.points.some(p=>p[1]>800)));
+ }
+ assert.ok(jungleExterior(-76).length<50000);
 });

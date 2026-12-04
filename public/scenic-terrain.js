@@ -47,6 +47,59 @@ export function arcticExterior(){
  }
  return out;
 }
+// A compact tropical tree: three trunk sides, five crown sides and five
+// roof triangles. No textures, collision objects or camera-dependent LOD.
+function distantJungleTree(out,x,y,z,h,r,phase,green){
+ const trunk=h*.61,root=r*.095,lean=r*.10;
+ const base=i=>[x+Math.cos(phase+i*tau/3)*root,y,z+Math.sin(phase+i*tau/3)*root];
+ const tip=i=>[x+lean+Math.cos(phase+i*tau/3)*root*.56,y+trunk,z+Math.sin(phase+i*tau/3)*root*.56];
+ for(let i=0;i<3;i++)out.push({points:[base(i),tip(i),tip(i+1),base(i+1)],color:[.24,.24,.14],material:2});
+ const ring=(i,upper)=>{
+  const a=phase+i*tau/5,k=1+.13*Math.sin(i*2.7+phase);
+  return [x+lean+Math.cos(a)*r*k*(upper?.70:1),y+h*(upper?.91:.58)+Math.sin(a*2+phase)*h*.035,z+Math.sin(a)*r*k*(upper?.70:1)];
+ };
+ const top=[x+lean+r*.14,y+h,z-r*.07];
+ for(let i=0;i<5;i++){
+  const color=tint(green,.91+.11*Math.sin(i*2.4+phase));
+  out.push({points:[ring(i,false),ring(i,true),ring(i+1,true),ring(i+1,false)],color,material:3});
+  out.push({points:[ring(i,true),top,ring(i+1,true)],color:tint(color,1.08),material:3});
+ }
+}
+export function jungleHorizon(floor){
+ const out=[],seed=SCENIC_PROFILES.jungle.seed;
+ const random=rng(seed+341),candidates=[];
+ // A jittered world-space grid fills the gap from the real forest to the
+ // distant hills. The entire tree bound stays outside the playable square
+ // and the extended river remains visible. More density near the valley.
+ for(let ix=-22;ix<=22;ix++)for(let iz=-22;iz<=22;iz++){
+  const x=ix*125+(random()-.5)*95,z=iz*125+(random()-.5)*95;
+  const edge=Math.max(Math.abs(x),Math.abs(z));
+  const river=310+49*Math.sin((z-268)*.0063)+32*Math.sin((z-268)*.0031);
+  const density=edge<2050?.87:.50;
+  if(edge<1300||edge>2820||Math.abs(x-river)<126||random()>density)continue;
+  const h=46+random()*77,r=20+random()*30,phase=random()*tau;
+  const green=[.085+random()*.10,.29+random()*.16,.085+random()*.085];
+  candidates.push({x,z,h,r,phase,green,priority:random()+(edge<2050?.55:0)});
+ }
+ // Bounded geometry, with coverage spread in all four directions.
+ candidates.sort((a,b)=>b.priority-a.priority);
+ for(const {x,z,h,r,phase,green} of candidates.slice(0,900))distantJungleTree(out,x,floor,z,h,r,phase,green);
+ // Two broad, overlapping mountain belts, layered from green foothills to
+ // cool distant limestone ridges. Vary width, peak height and silhouette.
+ const mountains=rng(seed+719);
+ for(const [layer,count,inner,outer] of [[0,22,2950,3820],[1,24,4380,5480]]){
+  for(const item of scenicRing({seed:seed+719+layer*91,count,inner,outer,minY:floor-24,maxY:floor-24})){
+   const [x,y,z]=item.position,w=390+mountains()*350,d=320+mountains()*310;
+   const h=(layer?680:430)+mountains()*(layer?520:460);
+   const color=layer?[.26,.39,.33]:[.16,.31,.20];
+   hill(out,x,y,z,w,d,h,item.yaw,color,4,12);
+   // Off-center secondary summit breaks the repeated single-cone silhouette.
+   const a=item.yaw+Math.PI*.45;
+   hill(out,x+Math.cos(a)*w*.45,y,z+Math.sin(a)*d*.45,w*.66,d*.70,h*(.50+mountains()*.30),a,color,4,9);
+  }
+ }
+ return out;
+}
 export function jungleExterior(floor){
  const out=[],r=rng(SCENIC_PROFILES.jungle.seed+31);
  // Clusters on permanent forested hills, beyond even the corner of the arena.
@@ -58,7 +111,7 @@ export function jungleExterior(floor){
    hill(out,px,py-5,pz,c,c*.85,c*.95,item.yaw+i,[.17+r()*.09,.36+r()*.12,.105],3,6);
   }
  }
- return out;
+ return out.concat(jungleHorizon(floor));
 }
 export function egyptExterior(floor,nile,nileHalf){
  const out=[],r=rng(SCENIC_PROFILES.egypt.seed+73);

@@ -1,4 +1,4 @@
-import {jungleExterior} from './scenic-terrain.js?v=1';
+import {jungleExterior} from './scenic-terrain.js?v=2';
 import {JUNGLE_FLOOR,JUNGLE_STONE,JUNGLE_WOOD,JUNGLE_CROWNS,TEMPLE_Z,jungleRandom,jungleRiver} from './jungle-map.js?v=2';
 import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=5';
 import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,ridgeProfile,jungleFloorDetailAllowed,templeTorches,smoothTimberNormal,ruinVines} from './jungle-detail.js?v=4';
