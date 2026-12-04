@@ -35,7 +35,7 @@ Canvas fallback. Measure frame times and memory before adding more scenery.
 
 Implemented in `public/open-space-panorama.js`: a procedural 1024 × 512 direction-only galactic sky with soft distant galaxies, and a subtle fixed nebula shell at radius 24,000. The artificial asteroid silhouette layer was removed entirely; existing real 3D asteroids are unchanged. WebGL composites two mipmapped textures in a full-screen pass. Canvas uses the same sources and projection at lower raster resolution.
 
-`public/open-space-fleet.js` defines 11 permanent exterior instances (escort ships, cargo ships, shipyard and relay) across three orbital groups. Existing detailed structure geometry is shared in WebGL buffers and projected in the Canvas fallback. Positions, scales and orientation are fixed, independent of quality and camera motion; all bounds remain outside the playable volume and inside the existing far plane. No server, collision, radar or targeting changes.
+`public/open-space-fleet.js` defines 11 permanent exterior instances (escort ships, cargo ships, shipyard and relay) distributed over all eight azimuth sectors, at positive and negative elevations with individual yaw, pitch and roll. The previous tightly clustered groups retain their identifiers but are now dispersed. Existing detailed structure geometry is shared in WebGL buffers and projected in the Canvas fallback. Positions, scales and orientation are fixed, independent of quality and camera motion; all bounds remain outside the playable volume and inside the existing far plane. No server, collision, radar or targeting changes.
 
 ## Exterior scenery integration
 

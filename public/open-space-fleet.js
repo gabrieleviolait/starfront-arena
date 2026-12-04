@@ -8,20 +8,22 @@ const axes=(yaw,pitch=0,roll=0)=>{
  const r=x.map((v,i)=>v*Math.cos(roll)+y[i]*Math.sin(roll)),u=y.map((v,i)=>v*Math.cos(roll)-x[i]*Math.sin(roll));
  return Object.freeze({r:Object.freeze(r),u:Object.freeze(u),f:Object.freeze(f)});
 };
-// Three hand-composed orbital groups: escort convoy, cargo fleet and shipyard.
-// Fixed poses and scales, chosen to remain outside the arena and inside spaceFar.
+// Eleven hand-composed orbital installations spread around the full horizon.
+// Varied headings, pitches and rolls reveal the actual 3D hulls from different
+// angles. No camera-following, runtime randomization or distance-based swaps.
+// Full bounds stay outside the arena and inside spaceFar.
 const layout=[
- ['Helios escort',0,[4100,900,-2200],1.22,1.05,.08,.08],
- ['Helios port wing',0,[3650,710,-2730],.70,1.05,.08,.08],
- ['Helios starboard wing',0,[4510,1080,-1630],.70,1.05,.08,.08],
- ['Helios freighter',1,[4800,1250,-2620],1.10,1.05,.08,.08],
- ['Atlas cargo lead',1,[-3800,1250,2800],1.35,-.65,-.04,-.10],
- ['Atlas cargo wing',1,[-4420,1450,2350],1.04,-.65,-.04,-.10],
- ['Atlas escort',0,[-3450,1050,3400],.86,-.65,-.04,-.10],
- ['Kepler shipyard',2,[950,-850,5550],2.20,.50,.21,.18],
- ['Kepler relay',3,[100,-760,5700],1.35,.78,-.17,.10],
- ['Kepler docked cargo',1,[260,-1300,4750],1.16,.45,.08,.12],
- ['Kepler patrol',0,[1530,-1520,4850],.92,.45,.08,.12],
+ ['Helios escort',0,[4700,1450,300],1.22,1.92,.17,.22],
+ ['Helios port wing',0,[3600,-1550,-2700],.70,-.34,-.24,-.31],
+ ['Helios starboard wing',0,[1400,2100,-4400],.70,2.38,.29,-.16],
+ ['Helios freighter',1,[-1700,-1550,-4400],1.10,-1.12,-.11,.15],
+ ['Atlas cargo lead',1,[-3900,1550,-2600],1.35,.72,.24,-.27],
+ ['Atlas cargo wing',1,[-5000,-1050,250],1.04,-2.36,-.16,.11],
+ ['Atlas escort',0,[-3650,1650,3200],.86,1.36,-.32,.37],
+ ['Kepler shipyard',2,[-1100,-1600,5150],2.20,-.77,.34,.43],
+ ['Kepler relay',3,[2200,1850,4400],1.35,2.72,-.38,-.24],
+ ['Kepler cargo',1,[4300,-1700,2600],1.16,-1.81,.12,-.39],
+ ['Kepler patrol',0,[500,2800,3300],.92,.38,-.49,.28],
 ];
 export const OPEN_SPACE_FLEET=Object.freeze(layout.map(([name,model,origin,scale,yaw,pitch,roll])=>{
  const source=SPACE_OBSTACLES[model];

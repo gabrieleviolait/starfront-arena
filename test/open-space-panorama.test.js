@@ -49,3 +49,21 @@ test('orbital scenery has full clearance, fixed non-overlapping poses and no col
  assert.match(s,/createSpaceStructuresGL\(mesh,OPEN_SPACE_FLEET\)/);
  assert.match(s,/createSpaceStructuresCanvas\(projectWall,fillWall,OPEN_SPACE_FLEET\)/);
 });
+
+test('orbital scenery covers all eight azimuth sectors with varied elevations and true 3D orientations',()=>{
+ const sectors=new Set(),headings=new Set(),pitches=new Set(),rolls=new Set();
+ const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
+ for(const {origin:[x,y,z],axes:{r,u,f}} of OPEN_SPACE_FLEET){
+  const a=(Math.atan2(z,x)+Math.PI*2)%(Math.PI*2);
+  sectors.add(Math.floor(a/(Math.PI/4)));
+  headings.add(Math.round(Math.atan2(f[0],f[2])*100));
+  pitches.add(Math.round(f[1]*100));
+  rolls.add(Math.round(r[1]*100));
+  for(const v of [r,u,f])assert.ok(Math.abs(Math.hypot(...v)-1)<1e-12);
+  for(const [a,b] of [[r,u],[r,f],[u,f]])assert.ok(Math.abs(dot(a,b))<1e-12);
+ }
+ assert.equal(sectors.size,8);
+ assert.ok(OPEN_SPACE_FLEET.filter(s=>s.origin[1]>1000).length>=4);
+ assert.ok(OPEN_SPACE_FLEET.filter(s=>s.origin[1]<-1000).length>=4);
+ assert.equal(headings.size,11);assert.ok(pitches.size>=9&&rolls.size>=9);
+});
