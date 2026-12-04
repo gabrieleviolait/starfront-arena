@@ -1,7 +1,7 @@
 // Render-only orbital scenery for Open Space. The existing detailed ship/station
 // meshes are reused, but the exterior instances never enter SPACE_OBSTACLES,
 // multiplayer state, radar, navigation or collision.
-import {SPACE_OBSTACLES} from './space-obstacles.js';
+import {SPACE_OBSTACLES} from './space-obstacles.js?v=2';
 const axes=(yaw,pitch=0,roll=0)=>{
  const f=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
  const x=[Math.cos(yaw),0,-Math.sin(yaw)],y=[-Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch)];

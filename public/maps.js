@@ -2,7 +2,7 @@ import {EGYPT_SPAWN_COUNT,egyptAltitude,egyptClear,egyptSpawn,egyptWallHit,egypt
 import {CITY_FLOOR,CITY_CEILING,CITY_SPAWN_COUNT,cityClear,citySpawn,cityWallHit,cityWaypoint,moveCity} from './city-map.js';
 import {ARCTIC_SPAWN_COUNT,arcticAltitude,arcticClear,arcticSpawn,arcticWallHit,arcticWaypoint,moveArctic} from './arctic-map.js?v=2';
 import {JUNGLE_SPAWN_COUNT,jungleAltitude,jungleClear,jungleSpawn,jungleWallHit,jungleWaypoint,moveJungle} from './jungle-map.js?v=2';
-import {slideSpaceObstacles,spaceObstacleHit,spaceObstacleTrace} from './space-obstacles.js';
+import {slideSpaceObstacles,spaceObstacleHit,spaceObstacleTrace} from './space-obstacles.js?v=2';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,domeContains,domeWallHit,domeCeiling,hatchClearance} from './carrier-dome.js';
 import {CARGO_ROOT,CARGO_MOUTHS,CARGO_MOUTH_HEIGHT,CARGO_WINGS,CARGO_NODES,cargoOpening,cargoWingAt,cargoClear,cargoWallHit,cargoAltitude} from './carrier-cargo.js';
 

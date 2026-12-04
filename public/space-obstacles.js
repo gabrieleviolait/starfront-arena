@@ -1,5 +1,5 @@
 import {traceRockSurface} from './asteroid-contact.js?v=1';
-import {buildAsteroid,asteroidCandidates} from './asteroid-volume.js?v=1';
+import {buildAsteroid,asteroidCandidates} from './asteroid-volume.js?v=2';
 // Fixed geometry in Open Space, shared by the client and the authoritative server.
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -125,15 +125,26 @@ function station(relay){
  return parts;
 }
 
+// Exact exposed-mesh bounds baked from the existing deterministic v55 rocks.
+// Preserve collision and bot-waypoint bounds without constructing the render mesh.
+const ROCK_BOUNDS={
+ 7803:{min:[-531.1945897640229,-198.63319359871824,-591.2242264966552],max:[-245.4265969411618,20.0694843507668,-387.97910721514637],radius:157.9372901810356},
+ 3482:{min:[544.5479186908083,-27.892783320383145,126.0224546427037],max:[793.4975174283511,245.09725014163462,423.5945072942606],radius:192.23118207367517},
+ 42890:{min:[-728.711328620695,107.41992986287346,288.2068339783213],max:[-535.9358242869413,308.172141860452,577.9546700431606],radius:157.8975913557126}
+};
 function landmark(type,origin,[yaw,pitch,roll],geometry){
- const volume=Array.isArray(geometry)?null:geometry,parts=volume?volume.parts:geometry;
+ const volume=Array.isArray(geometry)?null:geometry;
  const f=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
  const base=[Math.cos(yaw),0,-Math.sin(yaw)],up=cross(f,base);
  const r=add(mul(base,Math.cos(roll)),mul(up,Math.sin(roll)));
- const shape={type,origin,axes:{r,u:cross(f,r),f},parts};
+ const shape={type,origin,axes:{r,u:cross(f,r),f}};
+ if(volume&&ROCK_BOUNDS[volume.seed]){
+  return {...shape,...ROCK_BOUNDS[volume.seed],get parts(){return volume.parts;},rockGrid:volume.grid,passages:volume.passages,rockSeed:volume.seed};
+ }
+ const parts=volume?volume.parts:geometry;
  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];let radius=0;
  for(const part of parts)for(const face of part.faces){if(volume&&!face.visible)continue;for(const p of face.points){const w=spaceLocalPoint(shape,p);radius=Math.max(radius,Math.hypot(...p));for(let i=0;i<3;i++){min[i]=Math.min(min[i],w[i]);max[i]=Math.max(max[i],w[i]);}}}
- return {...shape,min,max,radius,...(volume?{rockGrid:volume.grid,passages:volume.passages,rockSeed:volume.seed}: {})};
+ return {...shape,parts,min,max,radius,...(volume?{rockGrid:volume.grid,passages:volume.passages,rockSeed:volume.seed}: {})};
 }
 
 export const SPACE_OBSTACLES=[

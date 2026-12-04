@@ -68,3 +68,7 @@ Both space maps retain the complete 4,200-star field. A deterministic minority o
 ## Experimental artistic sky overlays (Open Space and Leviathan)
 
 The two original 2048 × 1024 RGBA overlays from the supplied Ready asset pack are stored in `public/assets/scenic/space/` and composited in the shared panorama renderer. Deep sky uses direction-only coordinates; the nebula follows the existing 24,000-unit world-fixed shell. Both WebGL and Canvas use premultiplied emissive art, conservative fixed strengths (.55/.60), and bilinear longitude wrap. The procedural backdrop remains available when the files fail to load. Append `?skyart=off` for A/B comparison without touching any gameplay, geometry or other maps. All changes are isolated in a single revertible Git commit.
+
+## Worker startup budget
+
+Asteroid scalar-field samples and convex cells are generated and cached on demand. The browser's full mesh getter preserves original order and geometry; authoritative collision only visits cells intersecting the conservatively expanded sweep. Fixed v55 mesh bounds are baked and checked against the exact exposed geometry. No protocol or gameplay changes; no full asteroid mesh allocation during module import. Cloudflare startup validation still requires a real Wrangler deployment.

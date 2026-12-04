@@ -1,4 +1,4 @@
-import {SPACE_OBSTACLES,spaceLocalPoint} from './space-obstacles.js';
+import {SPACE_OBSTACLES,spaceLocalPoint} from './space-obstacles.js?v=2';
 import {SUN} from './space-scene.js';
 
 const METAL=24,ROCK=25,SOLAR=26,EMISSIVE=1;

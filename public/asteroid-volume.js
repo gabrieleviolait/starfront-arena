@@ -42,11 +42,18 @@ export function buildAsteroid(seed,size,wide){
  const step=size/9.5,origin=[-1.6*size,-1.2*size,-1.1*size],dims=[Math.ceil(3.2*size/step),Math.ceil(2.4*size/step),Math.ceil(2.2*size/step)];
  const [nx,ny,nz]=dims,vid=(x,y,z)=>(z*(ny+1)+y)*(nx+1)+x,cellId=(x,y,z)=>(z*ny+y)*nx+x;
  const vertices=new Array((nx+1)*(ny+1)*(nz+1)),values=new Float64Array(vertices.length);
- for(let z=0;z<=nz;z++)for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++){
-  const i=vid(x,y,z),p=origin.map((v,k)=>v+[x,y,z][k]*step);
-  vertices[i]=p;const v=field(mul(p,1/size));values[i]=Math.abs(v)<1e-7?(v<0?-1e-7:1e-7):v;
+ // Field samples and convex cells are evaluated only on demand. A browser
+ // requesting the complete render mesh still materializes the identical cells.
+ function vertex(x,y,z){
+  const i=vid(x,y,z);
+  if(!vertices[i]){
+   const p=origin.map((v,k)=>v+[x,y,z][k]*step);
+   vertices[i]=p;const v=field(mul(p,1/size));values[i]=Math.abs(v)<1e-7?(v<0?-1e-7:1e-7):v;
+  }
+  return i;
  }
- const parts=[],cells=new Array(nx*ny*nz),tets=[[0,1,3,7],[0,3,2,7],[0,2,6,7],[0,6,4,7],[0,4,5,7],[0,5,1,7]];
+ let parts,computedCells=0;
+ const cells=new Array(nx*ny*nz),tets=[[0,1,3,7],[0,3,2,7],[0,2,6,7],[0,6,4,7],[0,4,5,7],[0,5,1,7]];
  const cubeFaces=[[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]],tetFaces=[[0,1,2],[0,3,1],[0,2,3],[1,3,2]];
  function makePart(polygons){
   const points=polygons.flatMap(p=>p.points),center=mul(points.reduce(add),1/points.length),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
@@ -85,22 +92,47 @@ export function buildAsteroid(seed,size,wide){
   polygons.push({points:cap,visible:true});
   return makePart(polygons);
  }
- for(let z=0;z<nz;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
-  const ids=Array.from({length:8},(_,i)=>vid(x+(i&1),y+((i>>1)&1),z+((i>>2)&1))),count=ids.filter(i=>values[i]>0).length;
-  if(!count)continue;
+ function getCell(x,y,z){
+  const index=cellId(x,y,z);
+  if(cells[index]!==undefined)return cells[index];
+  computedCells++;
+  const ids=Array.from({length:8},(_,i)=>vertex(x+(i&1),y+((i>>1)&1),z+((i>>2)&1))),count=ids.filter(i=>values[i]>0).length;
+  if(!count)return cells[index]=null;
   const cell=[];
   if(count===8){const p=ids.map(i=>vertices[i]);cell.push(makePart(cubeFaces.map(face=>({points:face.map(i=>p[i]),visible:false}))));}
   else for(const tet of tets){const part=clippedTetra(tet.map(i=>ids[i]));if(part)cell.push(part);}
-  cells[cellId(x,y,z)]=cell;for(const part of cell)parts.push(part);
+  return cells[index]=cell;
  }
- return {parts,grid:{origin,step,dims,cells},passages:holes.map(h=>({name:h.name,a:mul(h.a,size),b:mul(h.b,size),radius:h.radius*size})),seed:originalSeed};
+ return {
+  get parts(){
+   if(parts===undefined){
+    const all=[];
+    for(let z=0;z<nz;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
+     const cell=getCell(x,y,z);if(cell)for(const part of cell)all.push(part);
+    }
+    parts=all;
+   }
+   return parts;
+  },
+  grid:{origin,step,dims,cells,getCell,get computedCells(){return computedCells;}},
+  passages:holes.map(h=>({name:h.name,a:mul(h.a,size),b:mul(h.b,size),radius:h.radius*size})),seed:originalSeed
+ };
 }
 
 export function* asteroidCandidates(grid,a,b,r){
- const {origin,step,dims,cells}=grid,[nx,ny]=dims;
+ const {origin,step,dims,cells,getCell}=grid,[nx,ny]=dims;
  const lo=a.map((v,i)=>Math.max(0,Math.floor((Math.min(v,b[i])-r*2-origin[i])/step)));
  const hi=a.map((v,i)=>Math.min(dims[i]-1,Math.floor((Math.max(v,b[i])+r*2-origin[i])/step)));
  for(let z=lo[2];z<=hi[2];z++)for(let y=lo[1];y<=hi[1];y++)for(let x=lo[0];x<=hi[0];x++){
-  const cell=cells[(z*ny+y)*nx+x];if(cell)yield* cell;
+  // Reject cells outside the swept segment before sampling their scalar field.
+  // Conservative expansion matches the original candidate bounds.
+  let enter=0,exit=1;
+  for(let i=0;i<3;i++){
+   const index=i===0?x:i===1?y:z,min=origin[i]+index*step-r*2-1e-7,max=origin[i]+(index+1)*step+r*2+1e-7,d=b[i]-a[i];
+   if(Math.abs(d)<1e-12){if(a[i]<min||a[i]>max){enter=2;break;}}
+   else{const t0=(min-a[i])/d,t1=(max-a[i])/d;enter=Math.max(enter,Math.min(t0,t1));exit=Math.min(exit,Math.max(t0,t1));if(enter>exit)break;}
+  }
+  if(enter>exit)continue;
+  const cell=getCell?getCell(x,y,z):cells[(z*ny+y)*nx+x];if(cell)yield* cell;
  }
 }
