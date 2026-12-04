@@ -5,12 +5,13 @@
 <header><h1>OPEN SPACE / VISUAL LAB</h1><label>Oggetto <select id="target"></select></label><label>Qualità <select id="quality"><option value="1">Dettagliata</option><option value=".6">Fluida</option></select></label><label><input id="cpu" type="checkbox"> Canvas</label><a href="./">Hangar</a><a href="assets/planets/CREDITS.md">Crediti</a></header>
 <canvas id="scene"></canvas><div id="status">Avvio renderer…</div>
 <script type="module">
-import {createRenderer} from './render.js?v=92';
+import {createRenderer} from './render.js?v=93';
 import {CELESTIAL,SUN,stationPosition} from './space-scene.js?v=2';
 import {SPACE_OBSTACLES} from './space-obstacles.js';
+import {OPEN_SPACE_FLEET} from './open-space-fleet.js?v=1';
 import {asteroidLOD} from './asteroid-geometry.js?v=3';
 const $=id=>document.getElementById(id);
-const items=[...CELESTIAL.map(p=>({name:p.name,pos:p.pos})),{name:'Sun',pos:SUN},{name:'Stazione orbitale',pos:stationPosition(0)},...SPACE_OBSTACLES.map((p,i)=>({name:'Struttura '+(i+1)+' / '+p.type,pos:p.origin,near:true})),...Array.from({length:12},(_,i)=>({name:'Asteroide '+(i+1),pos:[0,0,-110],rock:i}))];
+const items=[...CELESTIAL.map(p=>({name:p.name,pos:p.pos})),{name:'Sun',pos:SUN},{name:'Stazione orbitale',pos:stationPosition(0)},...SPACE_OBSTACLES.map((p,i)=>({name:'Struttura '+(i+1)+' / '+p.type,pos:p.origin,near:true})),...OPEN_SPACE_FLEET.map(p=>({name:p.name,pos:p.origin})),...Array.from({length:12},(_,i)=>({name:'Asteroide '+(i+1),pos:[0,0,-110],rock:i}))];
 for(const [i,p] of items.entries())$('target').append(new Option(p.name,i));
 let renderer,canvas=$('scene'),start=performance.now(),last=0,count=0,fps=0,lastFPS=start;
 function setup(){

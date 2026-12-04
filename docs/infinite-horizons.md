@@ -22,7 +22,7 @@ Never add it to collision, AI navigation, radar, targeting or authoritative stat
 
 1. Carrier: draw external fleet in drawCarrierSky before clearing celestial depth;
    preserve interior and glass occlusion, stable trajectories from match time.
-2. Space: permanent distant orbital groups (panorama implemented below).
+2. Space: panorama and fixed orbital groups implemented below.
 3. City: richer fixed skyline beyond existing rings.
 4. Arctic: distant mountains and forests, preserve fixed playable conifers.
 5. Jungle: exterior canopy and ridges, keep existing detail batches.
@@ -33,4 +33,6 @@ Canvas fallback. Measure frame times and memory before adding more scenery.
 
 ## Open Space panorama
 
-Implemented in `public/open-space-panorama.js`: a procedural 1024 × 512 direction-only galactic sky, a fixed nebula shell at radius 24,000 and two fixed asteroid arcs on a shell at radius 12,000. The 310 seeded silhouettes are baked once; both rendering paths use world-anchored ray/sphere intersections. WebGL composites three mipmapped textures in a full-screen pass, behind all gameplay objects, without modifying the gameplay depth range. Canvas uses the same sources and projection at a lower raster resolution. No server, collision, radar or targeting changes.
+Implemented in `public/open-space-panorama.js`: a procedural 1024 × 512 direction-only galactic sky with soft distant galaxies, and a subtle fixed nebula shell at radius 24,000. The artificial asteroid silhouette layer was removed entirely; existing real 3D asteroids are unchanged. WebGL composites two mipmapped textures in a full-screen pass. Canvas uses the same sources and projection at lower raster resolution.
+
+`public/open-space-fleet.js` defines 11 permanent exterior instances (escort ships, cargo ships, shipyard and relay) across three orbital groups. Existing detailed structure geometry is shared in WebGL buffers and projected in the Canvas fallback. Positions, scales and orientation are fixed, independent of quality and camera motion; all bounds remain outside the playable volume and inside the existing far plane. No server, collision, radar or targeting changes.

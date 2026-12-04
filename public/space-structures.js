@@ -125,8 +125,10 @@ function structureFaces(shape){
  return faces;
 }
 
-export function createSpaceStructuresGL(mesh){
- const models=SPACE_OBSTACLES.map(shape=>{
+export function createSpaceStructuresGL(mesh,shapes=SPACE_OBSTACLES){
+ const cache=new Map();
+ const models=shapes.map(shape=>{
+  if(cache.has(shape.parts))return {shape,batches:cache.get(shape.parts)};
   const groups=new Map();
   for(const {points,normal,color,kind,detail} of structureFaces(shape)){
    const key=detail?-kind:kind;
@@ -137,6 +139,7 @@ export function createSpaceStructuresGL(mesh){
    }
   }
   const batches=[...groups].map(([key,data])=>({kind:Math.abs(key),detail:key<0,model:mesh(data)}));
+  cache.set(shape.parts,batches);
   return {shape,batches};
  });
  const tint=[1,1,1];
@@ -144,15 +147,15 @@ export function createSpaceStructuresGL(mesh){
   for(const {shape,batches} of models){
    const {origin,radius,axes}=shape;
    if(!visible(origin,radius))continue;
-   for(const {kind,model} of batches)draw(model,origin,axes,1,tint,kind);
+   for(const {kind,model} of batches)draw(model,origin,axes,shape.scale??1,tint,kind);
   }
  };
 }
 
-export function createSpaceStructuresCanvas(projectWall,fillWall){
- const scenes=SPACE_OBSTACLES.map(shape=>{
+export function createSpaceStructuresCanvas(projectWall,fillWall,shapes=SPACE_OBSTACLES){
+ const scenes=shapes.map(shape=>{
   const groups=new Map();
-  const point=p=>spaceLocalPoint(shape,p);
+  const point=p=>spaceLocalPoint(shape,shape.scale===undefined?p:p.map(v=>v*shape.scale));
   for(const face of structureFaces(shape)){
    const {anchor}=face;
    if(!groups.has(anchor)){
