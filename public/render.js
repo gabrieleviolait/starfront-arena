@@ -1,3 +1,4 @@
+import {geometryJob} from './geometry-client.js?v=1';
 import {laserLength} from './projectile-presentation.js?v=1';
 import {createInstanceGroups,resetInstanceGroups,appendInstance,createInstanceBatch} from './instance-batch.js?v=1';
 import {CARRIER_FLEET,fleetPose,fleetGeometry,fleetWorldPoint} from './scenic-fleet.js?v=1';
@@ -10,7 +11,7 @@ import {VIPER_CANNONS,SENTINEL_CANNONS} from './laser-mounts.js?v=2';
 import {createMissileTrails} from './missile-trails.js?v=2';
 import {createPlanetTextures,createCanvasPlanets} from './planet-textures.js?v=6';
 import {PLANET_UNIFORMS,PLANET_GLSL,PLANET_SURFACE_GLSL,PLANET_VISUALS,planetAngle} from './planet-materials.js?v=4';
-import {asteroidGeometry,createAsteroidLODCache,createCanvasAsteroidCache} from './asteroid-geometry.js?v=3';
+import {asteroidGeometry,createAsteroidLODCache,createCanvasAsteroidCache} from './asteroid-geometry.js?v=4';
 import {spaceStarField,STAR_COUNT,starTwinkleProfiles,starTwinkle,STAR_TWINKLE_GLSL} from './space-atmosphere.js?v=2';
 import {turtleGeometry} from './turtle-geometry.js?v=3';
 import {titanGeometry,TITAN_MOUNTS,TITAN_BARRELS} from './titan-geometry.js?v=2';
@@ -18,8 +19,8 @@ import {shipLamps,shipLedIntensity} from './ship-lights.js?v=6';
 import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=12';
 import {SOLAR_RADIUS,SOLAR_HALO_RADIUS,SOLAR_HALO_KIND,SOLAR_HALO_GLSL,drawSolarHalo,drawSolarDisk} from './solar-light.js?v=1';
 import {SUN,CELESTIAL,stationPosition,SATELLITES,satellitePosition} from './space-scene.js?v=2';
-import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js?v=8';
-import {loadAsset} from './asset-loader.js';
+import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js?v=9';
+import {loadAsset} from './asset-loader.js?v=2';
 import {orbitFrame} from './hangar-orbit.js?v=11';
 import {cockpitGeometry} from './fuselage.js';
 import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=9';
@@ -968,7 +969,7 @@ for(const s of shots){if(!visible(s.pos,s.missile?24:16))continue;const b=projec
 function preparationTasks(map){
  const common=[{id:'ships',label:'Modelli delle astronavi',optional:true,run:loadSpecialShips},{id:'crystal',label:'Modelli ambientali',optional:true,run:()=>crystalReady}];
  const sky=[{id:'planets',label:'Texture planetarie e upload GPU',optional:true,run:()=>planetTextures.preload()},{id:'panorama',label:'Via Lattea, nebulose e galassie',optional:true,run:()=>{openSpaceGL??=createOpenSpaceGL(gl,program);return openSpaceGL.prepare();}}];
- if(map==='space')return [...common,...sky,...Array.from({length:12},(_,i)=>({id:'rock-'+i,label:'Geometria asteroidi '+(i+1)+'/12',run:()=>{rockLOD(i,SCENIC_GEOMETRY.rockMesh);}})),{id:'orbital-fleet',label:'Flotte orbitali',run:()=>{drawOrbitalFleet??=createSpaceStructuresGL(mesh,OPEN_SPACE_FLEET);}},{id:'space-structures',label:'Asteroidi attraversabili e collisioni',run:()=>{drawSpaceStructures??=createSpaceStructuresGL(mesh);}}];
+ if(map==='space')return [...common,...sky,...Array.from({length:12},(_,i)=>({id:'rock-'+i,label:'Geometria asteroidi '+(i+1)+'/12',run:()=>rockLOD.prepare(i,SCENIC_GEOMETRY.rockMesh)})),{id:'orbital-fleet',label:'Flotte orbitali',run:async()=>{if(!drawOrbitalFleet){try{drawOrbitalFleet=createSpaceStructuresGL(mesh,OPEN_SPACE_FLEET,await geometryJob('structures',{fleet:true}));}catch{drawOrbitalFleet=createSpaceStructuresGL(mesh,OPEN_SPACE_FLEET);}}}},{id:'space-structures',label:'Asteroidi attraversabili e collisioni',run:async()=>{if(!drawSpaceStructures){try{drawSpaceStructures=createSpaceStructuresGL(mesh,undefined,await geometryJob('structures',{fleet:false}));}catch{drawSpaceStructures=createSpaceStructuresGL(mesh);}}}}];
  if(map==='carrier')return [...common,...sky,{id:'carrier-fleet',label:'Flotta esterna Leviathan',run:prepareCarrierFleet}];
  return [...common,{id:'map-'+map,label:'Geometrie e shader '+map,run:()=>{
   if(map==='city')drawCity??=createCityGL(gl,program,uniforms,fragmentPrecision);

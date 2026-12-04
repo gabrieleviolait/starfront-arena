@@ -1,3 +1,4 @@
+import {geometryJob} from './geometry-client.js?v=1';
 // Narrow GLB 2.0 reader for the bundled CC0 geometry-only assets.
 // No textures, animation, compression, external buffers or arbitrary URL import.
 export function decodeGLB(buffer,size,ship=false){
@@ -11,4 +12,4 @@ export function decodeGLB(buffer,size,ship=false){
  const rear=-extent[2]*scale/2,engine=[];if(ship){for(const sign of [-1,1]){const candidates=[];for(let i=0;i<out.length;i+=9)if(out[i]*sign>=0&&out[i+2]<rear+extent[2]*scale*.12)candidates.push([out[i],out[i+1],out[i+2]]);if(candidates.length){engine.push([0,1,2].map(k=>candidates.reduce((s,p)=>s+p[k],0)/candidates.length))}}if(engine.length===2&&Math.abs(engine[0][0]-engine[1][0])<.3)engine.splice(0,2,[0,(engine[0][1]+engine[1][1])/2,rear]);}
  return {vertices:new Float32Array(out),engine,triangles:out.length/27};
 }
-export async function loadAsset(name,size,ship=false,folder='cc0'){const response=await fetch(new URL('./assets/'+folder+'/'+name+'.glb',import.meta.url));if(!response.ok)throw Error('Asset unavailable');return decodeGLB(await response.arrayBuffer(),size,ship)}
+export async function loadAsset(name,size,ship=false,folder='cc0'){const response=await fetch(new URL('./assets/'+folder+'/'+name+'.glb',import.meta.url));if(!response.ok)throw Error('Asset unavailable');const buffer=await response.arrayBuffer();try{return await geometryJob('glb',{buffer,size,ship},[buffer]);}catch{if(buffer.byteLength)return decodeGLB(buffer,size,ship);const retry=await fetch(new URL('./assets/'+folder+'/'+name+'.glb',import.meta.url));if(!retry.ok)throw Error('Asset unavailable');return decodeGLB(await retry.arrayBuffer(),size,ship);}}

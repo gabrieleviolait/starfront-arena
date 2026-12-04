@@ -123,23 +123,28 @@ function structureFaces(shape){
  return faces;
 }
 
-export function createSpaceStructuresGL(mesh,shapes=SPACE_OBSTACLES){
- const cache=new Map();
- const models=shapes.map(shape=>{
-  if(cache.has(shape.parts))return {shape,batches:cache.get(shape.parts)};
-  const groups=new Map();
+// Local-space data preserves original normals, material coordinates and face order.
+export function buildStructureMeshData(shapes=SPACE_OBSTACLES){
+ const cache=new Map(),groups=[],indices=[];
+ for(const shape of shapes){
+  const parts=shape.parts;
+  if(cache.has(parts)){indices.push(cache.get(parts));continue;}
+  const byMaterial=new Map();
   for(const {points,normal,color,kind,detail} of structureFaces(shape)){
    const key=detail?-kind:kind;
-   if(!groups.has(key))groups.set(key,[]);
-   const vertices=groups.get(key);
-   for(let i=1;i<points.length-1;i++){
-    for(const p of [points[0],points[i],points[i+1]])vertices.push(...p,...normal,...color);
-   }
+   if(!byMaterial.has(key))byMaterial.set(key,[]);
+   const vertices=byMaterial.get(key);
+   for(let i=1;i<points.length-1;i++)for(const p of [points[0],points[i],points[i+1]])vertices.push(...p,...normal,...color);
   }
-  const batches=[...groups].map(([key,data])=>({kind:Math.abs(key),detail:key<0,model:mesh(data)}));
-  cache.set(shape.parts,batches);
-  return {shape,batches};
- });
+  const index=groups.length;
+  groups.push([...byMaterial].map(([key,data])=>({kind:Math.abs(key),detail:key<0,vertices:new Float32Array(data)})));
+  cache.set(parts,index);indices.push(index);
+ }
+ return {groups,indices};
+}
+export function createSpaceStructuresGL(mesh,shapes=SPACE_OBSTACLES,data=buildStructureMeshData(shapes)){
+ const buffers=data.groups.map(group=>group.map(({kind,detail,vertices})=>({kind,detail,model:mesh(vertices)})));
+ const models=shapes.map((shape,i)=>({shape,batches:buffers[data.indices[i]]}));
  const tint=[1,1,1];
  return (draw,visible,eye,quality)=>{
   for(const {shape,batches} of models){

@@ -1,3 +1,4 @@
+import {geometryJob} from './geometry-client.js?v=1';
 // Deterministic icosphere geology, independent of collision solids.
 const unit=p=>{const l=Math.hypot(...p)||1;return p.map(v=>v/l);};
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -58,11 +59,21 @@ export function asteroidGeometry({seed=1,family=0,lod=2,craterCount=9,roughness=
 }
 export function createAsteroidLODCache(mesh){
  const cache=new Map();
- return (variant,lod)=>{
+ const get=(variant,lod)=>{
   const id=(variant%12+12)%12,key=id+':'+lod;
   if(!cache.has(key))cache.set(key,mesh(asteroidGeometry({seed:2003+id*173,family:id%6,lod})));
   return cache.get(key);
  };
+ get.prepare=async(variant,lod)=>{
+  const id=(variant%12+12)%12,key=id+':'+lod;
+  if(cache.has(key))return cache.get(key);
+  try{
+   const {vertices}=await geometryJob('rock',{seed:2003+id*173,family:id%6,lod});
+   if(!cache.has(key))cache.set(key,mesh(vertices));
+   return cache.get(key);
+  }catch{return get(variant,lod);}
+ };
+ return get;
 }
 
 export function createCanvasAsteroidCache(){

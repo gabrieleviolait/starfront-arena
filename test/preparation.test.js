@@ -19,7 +19,7 @@ test('failed optional assets use their existing fallback; required failures can 
 test('boot and launch cover actual preparation, both maps keep their original cache and model detail',()=>{
  const read=p=>readFileSync(new URL('../public/'+p,import.meta.url),'utf8'),h=read('index.html'),r=read('render.js'),g=read('game.js');
  assert.match(h,/id="boot-screen"/);assert.match(h,/type="importmap"/);
- assert.match(read('bootstrap.js'),/await import\('\.\/game\.js\?v=[a-zA-Z0-9]+'\)/);
+ assert.match(read('bootstrap.js'),/await import\('\.\/game\.js\?v=[a-zA-Z0-9_-]+'\)/);
  assert.match(g,/await preparation.run\(\[\.\.\.mapTasks\('space'\),\.\.\.mapTasks\('carrier'\)\]/);
  assert.match(r,/rockLOD\(i,SCENIC_GEOMETRY.rockMesh\)/);
  assert.match(r,/drawSpaceStructures\?\?=createSpaceStructuresGL\(mesh\)/);
