@@ -493,3 +493,6 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 /* Brief non-blocking flight-start recommendation. */
 #fullscreen-hint{position:absolute;z-index:6;top:clamp(74px,17vh,155px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border:1px solid #76def65c;background:#07141de8;color:#d9f4ff;font:600 12px/1.5 system-ui,sans-serif;text-align:center;border-radius:4px;pointer-events:none;box-shadow:0 4px 20px #0005}
 #fullscreen-hint[hidden],#game:not(.in-flight)>#fullscreen-hint{display:none!important}
+
+/* Make the development roadmap visible in the existing lobby footer. */
+footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}footer .roadmap-link:focus-visible{outline:2px solid #76def6;outline-offset:3px}
