@@ -66,7 +66,8 @@ import {arcticSnowCapeHeight,arcticSnowCapes} from '../public/arctic-scene.js';
 import {ARCTIC_EXTENT,arcticHeight} from '../public/arctic-map.js';
 test('fjord snow capes match the physical edge and taper to the sea without closing the channel',()=>{
  for(const sign of [-1,1])for(let x=-ARCTIC_EXTENT;x<=ARCTIC_EXTENT;x+=28){assert.ok(Math.abs(arcticSnowCapeHeight(x,sign*ARCTIC_EXTENT)-arcticHeight(x,sign*ARCTIC_EXTENT))<1e-8);assert.ok(arcticSnowCapeHeight(x,sign*(ARCTIC_EXTENT+1008))<-.55);}
- const faces=arcticSnowCapes();assert.ok(faces.length>100);for(const f of faces)for(const p of f.points){assert.ok(p.every(Number.isFinite)&&Math.abs(p[2])>=ARCTIC_EXTENT&&p[1]>=-.55000001);}
+ const faces=arcticSnowCapes();assert.ok(faces.length>100);for(const f of faces)for(const p of f.points){assert.ok(p.every(Number.isFinite)&&Math.abs(p[2])>=ARCTIC_EXTENT&&p[1]>=.17999999);}
  assert.ok(arcticSnowCapeHeight(0,ARCTIC_EXTENT+420)<.18);
+ assert.ok(faces.every(f=>f.points.every(p=>Math.abs(p[0])>100)));
  const trees=arcticExterior().filter(f=>f.material===24);assert.ok(trees.length>5000&&trees.length<23000);
 });

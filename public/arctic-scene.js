@@ -182,8 +182,9 @@ export function arcticSnowCapes(){
   const a=point(x,d),b=point(x+step,d),c=point(x,d+step),e=point(x+step,d+step);
   for(const tri of [[a,c,b],[b,c,e]]){
    const points=sign>0?tri:tri.slice().reverse();
-   if(points.every(p=>p[1]<=-.55))continue;
-   const dry=clipShore(points,true,-.55);if(dry.length<3)continue;
+   // Do not turn the flat zero-height channel into a sheet of snow.
+   if(points.every(p=>p[1]<=FJORD_WATER_LEVEL))continue;
+   const dry=clipShore(points,true,FJORD_WATER_LEVEL);if(dry.length<3)continue;
    const n=unit(cross(sub(points[1],points[0]),sub(points[2],points[0])));
    faces.push(makeFace(dry,mix([.40,.56,.66],colors.snow,.51+.42*Math.max(0,n[1])),n));
   }
