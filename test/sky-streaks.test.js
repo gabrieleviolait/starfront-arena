@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sampleSkyStreak,SKY_STREAK_PERIOD} from '../public/sky-streaks.js';
+import {sampleSkyStreak,SKY_STREAK_PERIOD,sampleSkyStreaks,SKY_TRAIL_LANES} from '../public/sky-streaks.js';
 const sun=[2600,1850,-3400];
 test('decorative trails are rare, deterministic, distant and predominantly solar',()=>{
  let active=0,near=0,events=0;
@@ -35,4 +35,26 @@ test('each streak translates smoothly in world space and fades without crossing 
   }
  }
  assert.equal(sampleSkyStreak(-1,sun),null);
+});
+
+test('live sky streaks are distributed across the sphere, short, fast and deterministic on both maps',()=>{
+ for(const seed of [44321,9182]){
+  const sectors=new Set(),events=new Set();let frames=0,active=0,prev=new Map(),peak=0;
+  for(let i=0;i<2400;i++){
+   const time=i*.05,streaks=sampleSkyStreaks(time,sun,seed);frames++;active+=streaks.length;peak=Math.max(peak,streaks.length);
+   if(i%100===0)assert.deepEqual(streaks,sampleSkyStreaks(time,sun,seed));
+   const next=new Map();
+   for(const s of streaks){
+    const id=s.lane+':'+s.cycle;events.add(id);next.set(id,s);
+    assert.ok(Math.hypot(...s.center)>5800&&Math.hypot(...s.center)<6600);
+    assert.ok(s.alpha>0&&s.alpha<=.90&&s.width>=12&&s.length<=345);
+    const angle=(Math.atan2(s.center[2],s.center[0])+2*Math.PI)%(2*Math.PI);sectors.add(Math.floor(angle/(Math.PI/4)));
+    if(prev.has(id)){const d=Math.hypot(...s.head.map((v,k)=>v-prev.get(id).head[k]));assert.ok(d>30&&d<53);}
+   }
+   prev=next;
+  }
+  assert.equal(SKY_TRAIL_LANES,8);assert.equal(sectors.size,8);assert.ok(events.size>100);
+  assert.ok(active/frames>.8&&active/frames<1.6);assert.ok(peak<=4);
+ }
+ assert.deepEqual(sampleSkyStreaks(-1,sun),[]);
 });

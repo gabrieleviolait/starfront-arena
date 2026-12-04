@@ -56,3 +56,7 @@ Arctic cloud density, cloud lighting and aurora folds now sample a longitude-per
 ## Tunnel contact correction
 
 Rock sphere sweeps now use the exposed triangular surface (face/edge/vertex contacts) rather than inflating every convex internal cell. The main and secondary openings have additional physical clearance; wall hits and ray occlusion remain enabled. Protocol v55 requires a matching Pages and Worker deployment; old servers cannot silently simulate outdated asteroid geometry.
+
+## Distant luminous transits
+
+Open Space and Carrier use eight staggered deterministic sky lanes with short, fast luminous transits and occasional solar-adjacent trails. Both WebGL and Canvas use the same positions and timing, with a thin minimum visible core on small render buffers. These are purely decorative, depth-occluded by celestial bodies/interior geometry, and never registered as hazards or contacts.

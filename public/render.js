@@ -1,6 +1,6 @@
 import {CARRIER_FLEET,fleetPose,fleetGeometry,fleetWorldPoint} from './scenic-fleet.js?v=1';
 import {SCENIC_GEOMETRY} from './scenic-world.js?v=1';
-import {sampleSkyStreak,drawSkyStreakCanvas} from './sky-streaks.js?v=1';
+import {sampleSkyStreaks,drawSkyStreakCanvas} from './sky-streaks.js?v=2';
 import {CARRIER_SUN,CARRIER_CELESTIAL} from './galactic-sky.js?v=1';
 import {createOpenSpaceGL,createOpenSpaceCanvas} from './open-space-panorama.js?v=3';
 import {OPEN_SPACE_FLEET} from './open-space-fleet.js?v=3';
@@ -169,11 +169,11 @@ if(uKind==18.){
  // A separate delicate celestial streak shader: no smoke or combat effects.
  if(uKind==33.){
   float a=clamp((vLocal.y+1.)*.5,0.,1.);
-  float width=mix(.14,.66,a);
+  float width=mix(.18,.78,a);
   float x=abs(vLocal.x)/width;
   float fade=pow(a,1.2)*(1.-smoothstep(.94,1.,a));
   float core=exp(-x*x*15.);
-  float halo=exp(-x*x*3.)*.28;
+  float halo=exp(-x*x*3.)*.34;
   gl_FragColor=vec4(mix(c,vec3(1.,.98,.9),core*.65),(core+halo)*fade*uFx.x);
   return;
  }
@@ -595,14 +595,19 @@ function drawCarrierArcs(time){
 }
 let openSpaceGL,carrierFleetMeshes;
 function drawSkyStreak(t,sunPos,seed){
- const s=sampleSkyStreak(t,sunPos,seed);
- if(!s||!visible(s.center,s.length*.5+s.width))return;
- let lateral=cross(s.direction,sub(eye,s.center));
- if(length(lateral)<.001)lateral=cross(s.direction,Math.abs(s.direction[1])<.9?[0,1,0]:[1,0,0]);
- const r=unit(lateral),f=s.direction;
+ const streaks=sampleSkyStreaks(t,sunPos,seed).filter(s=>visible(s.center,s.length*.5+s.width));
+ if(!streaks.length)return;
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
- gl.uniform2f(u.uFx,s.alpha,0);
- draw(haloMesh,s.center,{r,u:f,f:cross(r,f)},[s.width,s.length*.5,1],s.color,33);
+ for(const s of streaks){
+  let lateral=cross(s.direction,sub(eye,s.center));
+  if(length(lateral)<.001)lateral=cross(s.direction,Math.abs(s.direction[1])<.9?[0,1,0]:[1,0,0]);
+  const r=unit(lateral),f=s.direction;
+  const depth=dot(sub(s.center,eye),forward);
+  // Keep the fine luminous core visible even on smaller mobile buffers.
+  const width=Math.max(s.width,Math.max(0,depth)*4.0/(focal*Math.max(1,height)));
+  gl.uniform2f(u.uFx,s.alpha,0);
+  draw(haloMesh,s.center,{r,u:f,f:cross(r,f)},[width,s.length*.5,1],s.color,33);
+ }
  gl.depthMask(true);gl.disable(gl.BLEND);
 }
 function drawSolarPanorama(t,sunPos=SUN,bodies=CELESTIAL){
@@ -1043,7 +1048,7 @@ function paintPanorama(t){
   sky.globalAlpha=alpha;sky.fillStyle=spectral>.67?'#ead9b9':spectral<.35?'#a9c5ff':'#dce7f1';sky.fillRect(x,y,r,r);
  }
  sky.globalAlpha=1;
- drawSkyStreakCanvas(sky,sampleSkyStreak(t,CARRIER_SUN,9182),project,height,focal);
+ for(const streak of sampleSkyStreaks(t,CARRIER_SUN,9182))drawSkyStreakCanvas(sky,streak,project,height,focal);
  const sun=project(CARRIER_SUN);
  if(sun){
   const radius=340*focal/sun.z*height/2,glow=sky.createRadialGradient(sun.x,sun.y,radius*.35,sun.x,sun.y,radius*2.7);
@@ -1427,7 +1432,7 @@ function drawParticles(particles,map,mapTime){
  function render(me,players,shots,t,dt,particles=[],map='space',hazards=[],orbit=null,mapTime=me.mapTime??0,rearView=false){width=canvas.clientWidth||1;height=canvas.clientHeight||1;dpr=Math.min(devicePixelRatio||1,quality<.8?.75:1,Math.sqrt(1000000/(width*height)))*autoDpr;if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);const {b,desired,focus}=chasePose(me,rearView);
  const offset=sub(desired,me.pos);
  cam=smoothChaseOffset(id!==me.id||camRearView!==rearView||(camDead&&!me.dead)?null:cam,offset,dt);id=me.id;
- camDead=!!me.dead;camRearView=rearView;if(orbit&&me.id==='preview'){({eye,forward,right,up}=orbitFrame(me,orbit,width,height,focal));}else{eye=mapCamera(map,me.pos,add(me.pos,cam),mapTime);({forward,right,up}=chaseFrame(b,focus,eye));}if(!neb||nebW!==width||nebH!==height){neb=ctx.createRadialGradient(width*.72,height*.38,0,width*.72,height*.38,width*.75);neb.addColorStop(0,'#182c49');neb.addColorStop(.45,'#0b172a');neb.addColorStop(1,'#03060c');nebW=width;nebH=height;}ctx.fillStyle=neb;ctx.fillRect(0,0,width,height);if(map==='carrier'){carrierScenicTime=mapTime;drawCarrier(t);}else if(map==='egypt'){drawEgypt??=createEgyptCanvas(ctx,project,projectWall,fillWall);drawEgypt({eye,forward,width,height,time:t});}else if(map==='jungle'){drawJungle??=createJungleCanvas(ctx,project,projectWall,fillWall);drawJungle({eye,forward,width,height,time:t});}else if(map==='city'){drawCity??=createCityCanvas(ctx);drawCity({width,height,eye,right,up,forward,focal,t,quality:1});}else if(map==='arctic'){drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,quality:1,time:mapTime,project,projectWall,fillWall});}else if(map==='space'){openSpaceCanvas(ctx,{eye,right,up,forward,width,height,focal});for(let j=0;j<STAR_COUNT;j++){const s=stars[j],z=dot(s.p,forward);if(z<=.1)continue;let p={x:width/2+dot(s.p,right)*focal/z*height/2,y:height/2-dot(s.p,up)*focal/z*height/2};if(!p||p.x<0||p.x>width||p.y<0||p.y>height)continue;ctx.globalAlpha=s.alpha;ctx.fillStyle=s.spectral>.67?'#ead9b9':s.spectral<.35?'#a9c5ff':'#dce7f1';ctx.fillRect(p.x,p.y,s.r,s.r)}ctx.globalAlpha=1;drawOrbitalFleet??=createSpaceStructuresCanvas(projectWall,fillWall,OPEN_SPACE_FLEET);drawOrbitalFleet(eye,forward,right,up,focal,width/height,quality);drawSkyStreakCanvas(ctx,sampleSkyStreak(t,SUN,44321),project,height,focal);const sun=project(SUN);if(sun){const radius=340*focal/sun.z*height/2,glow=ctx.createRadialGradient(sun.x,sun.y,radius*.35,sun.x,sun.y,radius*2.7);glow.addColorStop(0,'#fff5ce');glow.addColorStop(.38,'#ffb64f66');glow.addColorStop(1,'#ff9b2400');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sun.x,sun.y,radius*2.7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff4c9';ctx.beginPath();ctx.arc(sun.x,sun.y,radius,0,Math.PI*2);ctx.fill()}for(const p of [...CELESTIAL].sort((a,b)=>dot(sub(b.pos,eye),forward)-dot(sub(a.pos,eye),forward))){const s=project(p.pos);if(!s)continue;const r=p.radius*focal/s.z*height/2;if(s.x+r<0||s.x-r>width||s.y+r<0||s.y-r>height)continue;if(!canvasPlanets(p.name,t,unit(sub(SUN,p.pos)),{r:right,u:up,f:forward},{...s,r},ctx))sphere(p.pos,p.radius,...p.cpu);}const sp=project(stationPosition(t));if(sp){const k=Math.max(1,12*focal/sp.z*height/2);ctx.save();ctx.translate(sp.x,sp.y);ctx.rotate(.2+t*.018);ctx.fillStyle='#9daebd';ctx.fillRect(-5*k,-.17*k,10*k,.34*k);ctx.fillRect(-.4*k,-2*k,.8*k,4*k);ctx.fillStyle='#285b9d';for(const x of [-4,-2,2,4])ctx.fillRect((x-.65)*k,-2*k,1.3*k,4*k);ctx.restore()}for(const sat of SATELLITES){const p=project(satellitePosition(sat,t));if(!p)continue;const k=sat.scale*focal/p.z*height/2;if(k<.35)continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(sat.phase+t*.014);ctx.fillStyle='#8098ad';ctx.fillRect(-3.1*k,-.05*k,6.2*k,.1*k);for(const side of [-1,1]){ctx.fillStyle='#284d84';ctx.fillRect((side*2.08-1.02)*k,-.57*k,2.04*k,1.14*k);ctx.strokeStyle='#7b94b8';ctx.lineWidth=.5;ctx.strokeRect((side*2.08-1.02)*k,-.57*k,2.04*k,1.14*k)}ctx.fillStyle=sat.type==='relay'?'#bfa55a':'#d3d9df';ctx.fillRect(-.57*k,-.75*k,1.14*k,1.5*k);if(sat.type==='relay'){ctx.fillStyle='#b8c5cc';ctx.beginPath();ctx.ellipse(0,-1.55*k,.87*k,.32*k,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#a1aeb8';ctx.beginPath();ctx.moveTo(0,-.75*k);ctx.lineTo(0,-1.9*k);ctx.stroke()}else{ctx.fillStyle='#284759';ctx.fillRect(-.34*k,-1.35*k,.68*k,.6*k)}ctx.restore()}for(let j=0;j<rocks.length;j++){const r=rocks[j];drawRock(r.p,r.r,(j*7+r.type)%12,basis(t*.025+r.spin,t*.013+r.spin,t*.017));}for(const h of hazards){
+ camDead=!!me.dead;camRearView=rearView;if(orbit&&me.id==='preview'){({eye,forward,right,up}=orbitFrame(me,orbit,width,height,focal));}else{eye=mapCamera(map,me.pos,add(me.pos,cam),mapTime);({forward,right,up}=chaseFrame(b,focus,eye));}if(!neb||nebW!==width||nebH!==height){neb=ctx.createRadialGradient(width*.72,height*.38,0,width*.72,height*.38,width*.75);neb.addColorStop(0,'#182c49');neb.addColorStop(.45,'#0b172a');neb.addColorStop(1,'#03060c');nebW=width;nebH=height;}ctx.fillStyle=neb;ctx.fillRect(0,0,width,height);if(map==='carrier'){carrierScenicTime=mapTime;drawCarrier(t);}else if(map==='egypt'){drawEgypt??=createEgyptCanvas(ctx,project,projectWall,fillWall);drawEgypt({eye,forward,width,height,time:t});}else if(map==='jungle'){drawJungle??=createJungleCanvas(ctx,project,projectWall,fillWall);drawJungle({eye,forward,width,height,time:t});}else if(map==='city'){drawCity??=createCityCanvas(ctx);drawCity({width,height,eye,right,up,forward,focal,t,quality:1});}else if(map==='arctic'){drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,quality:1,time:mapTime,project,projectWall,fillWall});}else if(map==='space'){openSpaceCanvas(ctx,{eye,right,up,forward,width,height,focal});for(let j=0;j<STAR_COUNT;j++){const s=stars[j],z=dot(s.p,forward);if(z<=.1)continue;let p={x:width/2+dot(s.p,right)*focal/z*height/2,y:height/2-dot(s.p,up)*focal/z*height/2};if(!p||p.x<0||p.x>width||p.y<0||p.y>height)continue;ctx.globalAlpha=s.alpha;ctx.fillStyle=s.spectral>.67?'#ead9b9':s.spectral<.35?'#a9c5ff':'#dce7f1';ctx.fillRect(p.x,p.y,s.r,s.r)}ctx.globalAlpha=1;drawOrbitalFleet??=createSpaceStructuresCanvas(projectWall,fillWall,OPEN_SPACE_FLEET);drawOrbitalFleet(eye,forward,right,up,focal,width/height,quality);for(const streak of sampleSkyStreaks(t,SUN,44321))drawSkyStreakCanvas(ctx,streak,project,height,focal);const sun=project(SUN);if(sun){const radius=340*focal/sun.z*height/2,glow=ctx.createRadialGradient(sun.x,sun.y,radius*.35,sun.x,sun.y,radius*2.7);glow.addColorStop(0,'#fff5ce');glow.addColorStop(.38,'#ffb64f66');glow.addColorStop(1,'#ff9b2400');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sun.x,sun.y,radius*2.7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff4c9';ctx.beginPath();ctx.arc(sun.x,sun.y,radius,0,Math.PI*2);ctx.fill()}for(const p of [...CELESTIAL].sort((a,b)=>dot(sub(b.pos,eye),forward)-dot(sub(a.pos,eye),forward))){const s=project(p.pos);if(!s)continue;const r=p.radius*focal/s.z*height/2;if(s.x+r<0||s.x-r>width||s.y+r<0||s.y-r>height)continue;if(!canvasPlanets(p.name,t,unit(sub(SUN,p.pos)),{r:right,u:up,f:forward},{...s,r},ctx))sphere(p.pos,p.radius,...p.cpu);}const sp=project(stationPosition(t));if(sp){const k=Math.max(1,12*focal/sp.z*height/2);ctx.save();ctx.translate(sp.x,sp.y);ctx.rotate(.2+t*.018);ctx.fillStyle='#9daebd';ctx.fillRect(-5*k,-.17*k,10*k,.34*k);ctx.fillRect(-.4*k,-2*k,.8*k,4*k);ctx.fillStyle='#285b9d';for(const x of [-4,-2,2,4])ctx.fillRect((x-.65)*k,-2*k,1.3*k,4*k);ctx.restore()}for(const sat of SATELLITES){const p=project(satellitePosition(sat,t));if(!p)continue;const k=sat.scale*focal/p.z*height/2;if(k<.35)continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(sat.phase+t*.014);ctx.fillStyle='#8098ad';ctx.fillRect(-3.1*k,-.05*k,6.2*k,.1*k);for(const side of [-1,1]){ctx.fillStyle='#284d84';ctx.fillRect((side*2.08-1.02)*k,-.57*k,2.04*k,1.14*k);ctx.strokeStyle='#7b94b8';ctx.lineWidth=.5;ctx.strokeRect((side*2.08-1.02)*k,-.57*k,2.04*k,1.14*k)}ctx.fillStyle=sat.type==='relay'?'#bfa55a':'#d3d9df';ctx.fillRect(-.57*k,-.75*k,1.14*k,1.5*k);if(sat.type==='relay'){ctx.fillStyle='#b8c5cc';ctx.beginPath();ctx.ellipse(0,-1.55*k,.87*k,.32*k,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#a1aeb8';ctx.beginPath();ctx.moveTo(0,-.75*k);ctx.lineTo(0,-1.9*k);ctx.stroke()}else{ctx.fillStyle='#284759';ctx.fillRect(-.34*k,-1.35*k,.68*k,.6*k)}ctx.restore()}for(let j=0;j<rocks.length;j++){const r=rocks[j];drawRock(r.p,r.r,(j*7+r.type)%12,basis(t*.025+r.spin,t*.013+r.spin,t*.017));}for(const h of hazards){
  const comet=h.kind==='comet',speed=length(h.vel);
  if(speed<.01)continue;
  const f=unit(h.vel),tail=Math.max(h.radius*5,Math.min(comet?250:170,speed*(comet?1.95:1.04)));
