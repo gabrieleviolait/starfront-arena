@@ -72,3 +72,7 @@ The two original 2048 × 1024 RGBA overlays from the supplied Ready asset pack a
 ## Worker startup budget
 
 Asteroid scalar-field samples and convex cells are generated and cached on demand. The browser's full mesh getter preserves original order and geometry; authoritative collision only visits cells intersecting the conservatively expanded sweep. Fixed v55 mesh bounds are baked and checked against the exact exposed geometry. No protocol or gameplay changes; no full asteroid mesh allocation during module import. Cloudflare startup validation still requires a real Wrangler deployment.
+
+## Solar radiance — maps 01 and 02
+
+A dedicated additive solar halo (kind 34) expands the radius from 760 to 1190 without changing the 340-unit photosphere. The bright textured disk and soft multi-scale corona are shared by both space maps; Canvas uses a matching layered radial glow and the same textured disk. Direct sunlight on orbital objects and illuminated planetary surfaces increases while night-side ambient stays fixed. The main shader resets the exterior sunlight uniforms before indoor/terrestrial rendering. No changes to the Worker, geometry, gameplay or sky-art atlases.

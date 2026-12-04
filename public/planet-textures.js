@@ -1,4 +1,4 @@
-import {PLANET_VISUALS,planetAngle} from './planet-materials.js?v=3';
+import {PLANET_VISUALS,planetAngle} from './planet-materials.js?v=4';
 // Local CC BY 4.0 Solar System Scope imagery. No runtime third-party calls.
 export const PLANET_TEXTURES=Object.freeze({
  Earth:'earth.jpg',Moon:'moon.jpg',Mars:'mars.jpg',Jupiter:'jupiter.jpg',
@@ -77,11 +77,12 @@ export function createCanvasPlanets(){
     const u=((Math.atan2(q[2],q[0])/(2*Math.PI)+.5+turn)%1+1)%1;
     const vv=.5-Math.asin(Math.max(-1,Math.min(1,q[1])))/Math.PI;
     const k=(Math.min(255,Math.floor(vv*256))*512+Math.floor(u*512))*4,idx=(y*n+x)*4;
-    const dot=v.reduce((s,q,i)=>s+q*solar[i],0),day=Math.max(0,dot),light=name==='Sun'?1:.055+.945*Math.pow(day,.65);
+    const dot=v.reduce((s,q,i)=>s+q*solar[i],0),day=Math.max(0,dot),light=name==='Sun'?1:.055+1.08*Math.pow(day,.65);
     const rim=Math.pow(1-z,3)*Math.max(.10,day),dark=1-Math.max(0,Math.min(1,(dot+.17)/.24));
     const ck=(Math.min(255,Math.floor(vv*256))*512+Math.floor(((u+(time*.00009)%1+1)%1)*512))*4;
     const cloud=clouds?Math.max(0,Math.min(1,(clouds[ck]/255-.15)/.73))*.88:0;
     for(let i=0;i<3;i++){
+     if(name==='Sun'){const luminance=(.299*data[k]+.587*data[k+1]+.114*data[k+2])/255;const lo=[255,181,99],hi=[255,252,232];out[idx+i]=(lo[i]+(hi[i]-lo[i])*luminance)*(.86+.14*z);continue;}
      const lit=data[k+i]*light*(1-cloud*.20)+(night?night[k+i]*dark*.70:0);
      out[idx+i]=Math.min(255,lit*(1-cloud)+[232,242,255][i]*light*cloud+air[i]*165*rim);
     }

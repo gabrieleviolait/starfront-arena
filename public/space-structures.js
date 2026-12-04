@@ -16,7 +16,7 @@ const TAU=Math.PI*2;
 
 export const SPACE_SURFACE_GLSL=`
  if(uKind>=24.&&uKind<=26.){
-  vec3 solar=normalize((vec3(2600.,700.,-3400.)-vWorld)*.001);
+  vec3 solar=normalize((uSolarPosition-vWorld)*.001);
   float key=max(0.,dot(normal,solar));
   float fill=max(0.,dot(normal,normalize(vec3(-.6,.35,.45))));
   float rim=pow(1.-clamp(dot(normal,view),0.,1.),3.);
@@ -28,17 +28,17 @@ export const SPACE_SURFACE_GLSL=`
    float weather=fb(vLocal*.025);
    c*=.58+.35*grain+.21*flecks+.08*layers+.16*weather-.075*fractures-.13*smoothstep(.72,.93,pores);
    c+=vec3(.12,.085,.055)*smoothstep(.70,.86,grain)*layers;
-   gl_FragColor=vec4(c*(.24+.88*key+.21*fill)+vec3(.10,.15,.22)*rim*.19,1.);
+   gl_FragColor=vec4(c*(.24+1.04*key+.21*fill)+vec3(.10,.15,.22)*rim*.19,1.);
   }else if(uKind==26.){
    vec2 track=abs(fract(vLocal.xz*vec2(.87,1.4))-.5);
    float wires=smoothstep(.43,.49,max(track.x,track.y));
-   gl_FragColor=vec4(c*(.42+.64*key+.21*fill)*(1.-.37*wires)+vec3(.39,.50,.65)*pow(spec,42.)*.53,1.);
+   gl_FragColor=vec4(c*(.42+.75*key+.21*fill)*(1.-.37*wires)+vec3(.39,.50,.65)*pow(spec,42.)*.53,1.);
   }else{
    float wear=n(vLocal*.68)*.19+fb(vLocal*.068)*.27;
    float scratches=1.-smoothstep(.012,.043,abs(n(vLocal*vec3(.065,.95,.95))-.50));
    wear-=scratches*.095;
    vec3 reflected=vec3(.12,.19,.30)*(.27+.73*max(0.,reflect(-view,normal).y));
-   gl_FragColor=vec4(c*(.34+.77*key+.30*fill)*(.76+wear)+reflected*.35+vec3(.76,.67,.53)*pow(spec,32.)*.35+reflected*rim*.53,1.);
+   gl_FragColor=vec4(c*(.34+.91*key+.30*fill)*(.76+wear)+reflected*.35+vec3(.76,.67,.53)*pow(spec,32.)*.35+reflected*rim*.53,1.);
   }
   return;
  }`;
@@ -161,7 +161,7 @@ export function createSpaceStructuresCanvas(projectWall,fillWall,shapes=SPACE_OB
     const center=points[0].map((_,i)=>points.reduce((sum,p)=>sum+p[i],0)/points.length);
     const normal=r.map((v,i)=>v*n[0]+u[i]*n[1]+f[i]*n[2]);
     const sun=sub(SUN,center),key=Math.max(0,dot(normal,sun)/Math.hypot(...sun));
-    groups.set(anchor,{points,center,normal,light:.40+.69*key+.23*Math.max(0,dot(normal,[-.6,.35,.45])),layers:[]});
+    groups.set(anchor,{points,center,normal,light:.40+.81*key+.23*Math.max(0,dot(normal,[-.6,.35,.45])),layers:[]});
    }
    const group=groups.get(anchor),light=face.kind===EMISSIVE?1:group.light;
    const color=`rgb(${face.color.map(v=>Math.round(Math.min(1,v*light+.019)*255)).join(',')})`;

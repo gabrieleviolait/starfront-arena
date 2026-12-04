@@ -10,7 +10,7 @@ vec2 planetUV(vec3 q,float rotation){
  return vec2(atan(q.z,q.x)/6.2831853+.5+rotation,.5-asin(clamp(q.y,-1.,1.))/3.14159265);
 }
 vec3 planetLight(vec3 surface,float day){
- return surface*(.035+.965*pow(max(day,0.),.64));
+ return surface*(.035+1.10*pow(max(day,0.),.64));
 }
 `;
 export const PLANET_SURFACE_GLSL=`
@@ -22,7 +22,7 @@ if(uKind>=27.&&uKind<=30.){
   if(facing<=0.)discard;
   float edge=pow(1.-clamp(facing,0.,1.),3.0);
   float illumination=.07+.93*smoothstep(-.25,.45,day);
-  gl_FragColor=vec4(uAtmosphereTint,edge*illumination*.64);return;
+  gl_FragColor=vec4(uAtmosphereTint,edge*illumination*.76);return;
  }
  if(uKind==30.){
   float r=length(vLocal.xz);
@@ -41,14 +41,14 @@ if(uKind>=27.&&uKind<=30.){
  if(uKind==28.){
   float density=texture2D(uCloudMap,uv).r;
   density=smoothstep(.13,.88,density);
-  vec3 cloud=vec3(.91,.95,1.)*(.04+.96*pow(max(day,0.),.60));
+  vec3 cloud=vec3(.91,.95,1.)*(.04+1.08*pow(max(day,0.),.60));
   gl_FragColor=vec4(cloud,density*.88);return;
  }
  vec3 albedo=texture2D(uPlanetMap,uv).rgb;
  // Sun is self-luminous, other bodies share the same scene light direction.
  if(uPlanetMode==1.){
-  vec3 heat=mix(vec3(1.,.51,.18),vec3(1.,.95,.80),dot(albedo,vec3(.299,.587,.114)));
-  gl_FragColor=vec4(heat*(.74+.26*max(facing,0.)),1.);return;
+  vec3 heat=mix(vec3(1.,.71,.39),vec3(1.,.99,.91),dot(albedo,vec3(.299,.587,.114)));
+  gl_FragColor=vec4(heat*(.86+.14*max(facing,0.)),1.);return;
  }
  vec3 color=planetLight(albedo,day);
  float rim=pow(1.-clamp(facing,0.,1.),3.5);
