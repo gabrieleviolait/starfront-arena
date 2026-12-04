@@ -2,8 +2,8 @@ import {FEED_TTL,FEED_CAP,combatFeedEntry,visibleCombatFeed,createFeedRow} from 
 import {launchDurations,launchVisual,launchOrbit} from './launch-transition.js';
 import {createShipPresentation} from './ship-presentation.js?v=1';
 const shipPresentation=createShipPresentation();
-import {createAudio} from './audio.js?v=12';
-import {damageFeedback} from './damage-feedback.js?v=1';
+import {createAudio} from './audio.js?v=13';
+import {damageFeedback} from './damage-feedback.js?v=2';
 import {drawNavigation} from './navigation.js?v=22';
 import {CONTACT_COLORS,contactState,hudContactState,missileReady} from './contact-colors.js?v=11';
 import {arcticZone} from './arctic-map.js?v=2';
@@ -272,7 +272,7 @@ function events(list,players=[]){for(const e of list){const local=e.id===myId,ow
  if(combatEntry)feed.push(combatEntry);
  if(e.type==='kill'){
   fx.push(...destructionBurst(e.blast,e.vel,SHIPS[e.ship].radius/3.3));
-  if(local)sound.play('death');else if(own)sound.play('kill');else if(near>.15)sound.play('death',near*.25);
+  if(local)sound.play('death');else if(own)sound.play('kill');else if(near>.15)sound.play('remoteExplosion',near*.32);
  }
  if(e.type==='wreckImpact'){
   fx.push(...deckBurst(e.pos,SHIPS[e.ship].radius/3.3));

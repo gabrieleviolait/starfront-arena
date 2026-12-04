@@ -6,6 +6,7 @@ test('standard and advanced outgoing numbers use orange and red and actual damag
  const e={type:'hit',id:'enemy',owner:'pilot',damage:50,amount:9,pos:[0,0,1]};
  assert.deepEqual(damageFeedback(e,'pilot'),{target:'enemy',incoming:false,pos:e.pos,missile:false,label:'9',color:DAMAGE_COLORS.standard,sound:'hit'});
  assert.equal(damageFeedback({...e,missile:true},'pilot').color,DAMAGE_COLORS.advanced);
+ assert.equal(damageFeedback({...e,missile:true},'pilot').sound,'hitMissile');
  assert.equal(damageFeedback(e,'other'),null);
 });
 test('all incoming damage uses dark red and a local impact sound',()=>{
@@ -25,5 +26,5 @@ test('incoming HUD draws before projection and cover filtering and has a dedicat
  const game=readFileSync(new URL('../public/game.js',import.meta.url),'utf8'),audio=readFileSync(new URL('../public/audio.js',import.meta.url),'utf8');
  const body=game.slice(game.indexOf('function drawDamageFloats'),game.indexOf('function drawLaserReticle'));
  assert.ok(body.indexOf('if(item.incoming)')>=0&&body.indexOf('if(item.incoming)')<body.indexOf('v.project(item.pos)'));
- assert.match(body,/ctx.fillStyle=item.color/);assert.match(audio,/case 'damageHeavy':/);
+ assert.match(body,/ctx.fillStyle=item.color/);assert.match(audio,/combatSamples\?\.play\(kind,t,v\)/);
 });

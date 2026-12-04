@@ -12,6 +12,6 @@ export function damageFeedback(e,pilotId){
   target:e.id,incoming,pos:e.pos,missile:!!e.missile,
   label:unknownFatal?'FATALE':(incoming?'−':'')+String(Math.round(amount)||'<1'),
   color:incoming?DAMAGE_COLORS.incoming:e.missile?DAMAGE_COLORS.advanced:DAMAGE_COLORS.standard,
-  sound:!incoming?'hit':e.type==='hazardHit'?'damageHeavy':e.type==='impact'?'damageHeavy':e.shield>=amount?'shieldHit':e.missile?'damageHeavy':'damage'
+  sound:!incoming?(e.missile?'hitMissile':'hit'):e.type==='hazardHit'?'damageHeavy':e.type==='impact'?'damageHeavy':e.shield>=amount?'shieldHit':e.missile?'damageHeavy':'damage'
  };
 }
