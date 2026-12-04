@@ -82,6 +82,13 @@ export const cleanMode=mode=>mode==='tdm'?'tdm':'ffa';
 export const sameTeam=(a,b)=>!!a?.team&&a.team===b?.team;
 export const teamForSlot=slot=>slot%2===0?'blue':'red';
 export function makeWorld(map='space',chaoz=false){return {map:cleanMap(map),chaoz:chaoz===true,time:0,players:new Map(),shots:[],events:[],nextShot:1,hazards:createHazards(),disableHazards:false}}
+// Local exploration deliberately has no match state, bots or lethal damage.
+export function makeFreeFlight(map,id,name,ship,livery){
+ const world=makeWorld(map);
+ world.freeFlight=true;
+ spawn(world,id,name,ship,false,livery);
+ return world;
+}
 function placePilot(w,p,slot,respawn=false){
   const ship=flightStats(p);
   if(w.match){
@@ -704,7 +711,7 @@ export function step(w,dt=TICK){
     if(target!=null)targetLoads.set(target,(targetLoads.get(target)??0)+1);
   }
   for(const p of bots)botInputs.set(p.id,botInput(w,p,targetLoads));
-  for(const p of w.players.values()){const s=SHIPS[p.ship];if(p.dead>0){stepDestroyedShip(w,p,dt);continue;}p.hpFx=Math.max(0,(p.hpFx||0)-dt);p.shieldFx=Math.max(0,(p.shieldFx||0)-dt);p.protect=Math.max(0,p.protect-dt);p.damageAgo+=dt;p.missileCd-=dt;p.hpCd=Math.max(0,p.hpCd-dt);p.shieldCd=Math.max(0,p.shieldCd-dt);if(p.damageAgo>5)p.shield=Math.min(s.shield,p.shield+8*dt);const i=p.bot?botInputs.get(p.id):w.time-p.lastInput>.55?neutral():p.input;applyRepair(w,p,i);p.impactCd=Math.max(0,(p.impactCd||0)-dt);const b=drive(p,i,dt,w.time-dt);if(hasCover(w.map)&&p.impactSpeed>=12&&!p.protect&&!p.anchored&&p.impactCd<=0){p.impactCd=.9;const damage=Math.min(45,Math.round((p.impactSpeed-10)*.32));const shield=Math.min(p.shield,damage),hull=Math.min(p.hp,damage-shield);p.shield-=shield;p.hp=Math.max(0,p.hp-hull);p.damageAgo=0;event(w,'impact',{id:p.id,damage,shield,amount:shield+hull,pos:[...p.pos]});if(!p.hp){kill(w,p,{name:w.map==='arctic'?'Impatto sul fiordo':w.map==='city'?'Impatto urbano':w.map==='space'?'Collisione con ostacolo':w.map==='egypt'?'Impatto nel deserto':'Collisione scafo'});continue}}const manualSelect=!p.stopped&&!p.bot&&p.lockRequested; p.lockRequested=false;
+  for(const p of w.players.values()){const s=SHIPS[p.ship];if(p.dead>0){stepDestroyedShip(w,p,dt);continue;}p.hpFx=Math.max(0,(p.hpFx||0)-dt);p.shieldFx=Math.max(0,(p.shieldFx||0)-dt);p.protect=Math.max(0,p.protect-dt);p.damageAgo+=dt;p.missileCd-=dt;p.hpCd=Math.max(0,p.hpCd-dt);p.shieldCd=Math.max(0,p.shieldCd-dt);if(p.damageAgo>5)p.shield=Math.min(s.shield,p.shield+8*dt);const i=p.bot?botInputs.get(p.id):w.time-p.lastInput>.55?neutral():p.input;applyRepair(w,p,i);p.impactCd=Math.max(0,(p.impactCd||0)-dt);const b=drive(p,i,dt,w.time-dt);if(!w.freeFlight&&hasCover(w.map)&&p.impactSpeed>=12&&!p.protect&&!p.anchored&&p.impactCd<=0){p.impactCd=.9;const damage=Math.min(45,Math.round((p.impactSpeed-10)*.32));const shield=Math.min(p.shield,damage),hull=Math.min(p.hp,damage-shield);p.shield-=shield;p.hp=Math.max(0,p.hp-hull);p.damageAgo=0;event(w,'impact',{id:p.id,damage,shield,amount:shield+hull,pos:[...p.pos]});if(!p.hp){kill(w,p,{name:w.map==='arctic'?'Impatto sul fiordo':w.map==='city'?'Impatto urbano':w.map==='space'?'Collisione con ostacolo':w.map==='egypt'?'Impatto nel deserto':'Collisione scafo'});continue}}const manualSelect=!p.stopped&&!p.bot&&p.lockRequested; p.lockRequested=false;
     const lock=p.stopped?null:findLock(w.players.values(),p,b,w.time,manualSelect);
     if(manualSelect)p.manualLockId=lock?.id??null;
     else if(p.manualLockId!==lock?.id)p.manualLockId=null;
@@ -752,7 +759,7 @@ export function step(w,dt=TICK){
   }
   for(const id of evaded)event(w,'evade',{id});
   w.shots=w.shots.filter(s=>s.life>0);
-  stepHazards(w,dt,previous,p=>SHIPS[p.ship].radius,(p,h)=>{const shield=p.shield,amount=shield+p.hp;p.shield=0;event(w,'hazardHit',{id:p.id,kind:h.kind,amount,shield,pos:[...p.pos]});kill(w,p,{name:h.kind==='comet'?'Cometa':'Meteorite',kills:0});});}
+  stepHazards(w,dt,previous,p=>SHIPS[p.ship].radius,(p,h)=>{if(w.freeFlight)return;const shield=p.shield,amount=shield+p.hp;p.shield=0;event(w,'hazardHit',{id:p.id,kind:h.kind,amount,shield,pos:[...p.pos]});kill(w,p,{name:h.kind==='comet'?'Cometa':'Meteorite',kills:0});});}
 export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target,side,chaoz,travel})=>({id,owner,pos,vel,missile,target,...(chaoz?{chaoz:true,travel}:{}),...(missile?{side}:{})}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
 
 const MATCH_MS=10*60*1000, INTERMISSION_MS=10*1000;
