@@ -250,6 +250,14 @@ const carrierFrag = `precision ${fragmentPrecision} float;
  void main(){
   vec3 color=vColor;
   vec3 view=normalize(uEye-vWorld);
+  if(vMaterial>7.5){
+   // Smooth anodised canopy metal, without high-frequency brushing.
+   vec3 N=normalize(vNormal);
+   float rim=pow(1.-clamp(abs(dot(N,view)),0.,1.),3.);
+   float highlight=pow(max(dot(reflect(-view,N),normalize(vec3(.25,.91,.32))),0.),20.);
+   color*=.78+.22*(.5+.5*N.y);
+   gl_FragColor=vec4(color+vec3(.055,.085,.12)*rim+vec3(.15,.19,.23)*highlight,1.);return;
+  }
   if(vMaterial>6.5){
    gl_FragColor=vec4(cargoMetal(color,vNormal,view),1.);return;
   }
@@ -373,7 +381,7 @@ const carrierMesh = (() => {
 const domeMeshes=(()=>{
  const solid=[],glass=[];
  for(const points of DOME_FLOOR)carrierFace(solid,points,[0,1,0],[.21,.28,.34],5);
- for(const {points,normal,color,lit} of DOME_FRAMES)carrierFace(solid,points,normal,color,lit?1:0);
+ for(const {points,normal,color,lit} of DOME_FRAMES)carrierFace(solid,points,normal,color,lit?1:8);
  for(const {points,normal} of DOME_GLASS)carrierFace(glass,points,normal,[1,1,1],6);
  return {solid:makeCarrierMesh(solid),glass:makeCarrierMesh(glass)};
 })();
@@ -1128,12 +1136,17 @@ function drawDome(t){
   ctx.fillRect(0,0,width,height);
  }
  ctx.restore();
- for(const {points,normal,color} of DOME_FRAMES){
-  if(dot(sub(eye,points[0]),normal)<=0)continue;
-  const projected=projectWall(points);
-  if(projected)fillWall(projected,cssColor(color));
- }
- if(eye[1]<DOME_BASE)return;
+ const drawFrames=()=>{
+  const visible=[];
+  for(const {points,normal,color,lit} of DOME_FRAMES){
+   if(dot(sub(eye,points[0]),normal)<=0)continue;
+   const projected=projectWall(points);
+   if(projected)visible.push({projected,color:cssColor(lit?color:mul(color,.76+.24*Math.max(0,normal[1]))),depth:projected.reduce((sum,p)=>sum+p.z,0)/projected.length});
+  }
+  visible.sort((a,b)=>b.depth-a.depth);
+  for(const face of visible)fillWall(face.projected,face.color);
+ };
+ if(eye[1]<DOME_BASE){drawFrames();return;}
  ctx.save();
  ctx.beginPath();
  for(const points of DOME_FLOOR){
@@ -1148,6 +1161,7 @@ function drawDome(t){
   if(projected)fillWall(projected,fill);
  }
  ctx.restore();
+ drawFrames();
 }
 const cargoScenes=CARGO_SCENES.map(({side,shell,trim,freight,portals})=>{
  function style({points,normal,color,lit}){
