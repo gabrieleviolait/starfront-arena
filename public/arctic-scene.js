@@ -1,3 +1,4 @@
+import {arcticExterior} from './scenic-terrain.js?v=1';
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js?v=2';
 import {icePanels,orientedNormal,mountainProfile,coastFoam} from './arctic-detail.js?v=3';
@@ -446,6 +447,8 @@ export function arcticScene(){
   if(scene)return scene;
   const forest=trees();
   const waterMesh=[],land=groundFaces(1,waterMesh),coarse=land,infra=arcticRoadInfrastructure(), horizon=[...distantPeaks(),...arcticScenicBanks(),...infra.mountain];
+  const remoteForest=[];
+  for(const f of arcticExterior())(f.material===24?remoteForest:horizon).push(makeFace(f.points,f.color));
   const ice=[],iceCoarse=[],bridge=[];
   for(const solid of ARCTIC_STRUCTURES){
     (solid.material==='glacier'?ice:bridge).push(...arcticSolidFaces(solid));
@@ -455,7 +458,7 @@ export function arcticScene(){
   // Outside the physical grid the scenic mountains are drawn over a lower ocean.
   const E=ARCTIC_EXTENT,O=5900;
   for(const [x0,x1,z0,z1] of [[-O,-E,-O,O],[E,O,-O,O],[-E,E,-O,-E],[-E,E,E,O]])waterMesh.push(makeFace([[x0,-.55,z0],[x0,-.55,z1],[x1,-.55,z1],[x1,-.55,z0]],colors.water,[0,1,0]));
-  scene={water,waterMesh,horizon,land,coarse,ice,iceCoarse,road:arcticApproachRoad(),roadSupport:infra.support,roadInterior:infra.interior,pack:brokenIce(),bridge:[...bridge,...bridgeDetails()],markers:tunnelDetails(),
+  scene={water,waterMesh,horizon,remoteForest,land,coarse,ice,iceCoarse,road:arcticApproachRoad(),roadSupport:infra.support,roadInterior:infra.interior,pack:brokenIce(),bridge:[...bridge,...bridgeDetails()],markers:tunnelDetails(),
     forest:forest.faces,forestCoarse:forest.coarse,treeInstances:forest.instances,
     floes:ICE_FLOES.map(floe=>({floe,faces:arcticSolidFaces(floe.shape),coarse:arcticSolidFaces(floe.shape,false)}))};
   return scene;
@@ -731,7 +734,7 @@ void main(){
     return {buffer:upload(data),count:data.length/9,kind};
   };
   const water=batch(scene.waterMesh,21),horizon=batch(scene.horizon,22),
-    land=batch(scene.land,22),coarse=land,ice=batch(scene.ice,23),iceCoarse=batch(scene.iceCoarse,23),
+    remoteForest=batch(scene.remoteForest,24),land=batch(scene.land,22),coarse=land,ice=batch(scene.ice,23),iceCoarse=batch(scene.iceCoarse,23),
     forest=batch(scene.forest,24),forestCoarse=batch(scene.forestCoarse,24),
     bridge=batch(scene.bridge,25),road=batch(scene.road,26),roadSupport=batch(scene.roadSupport,25),roadInterior=batch(scene.roadInterior,27),markers=batch(scene.markers,24);
   const floes=scene.floes.map(({floe,faces,coarse})=>({floe,mesh:batch(faces,23),low:batch(coarse,23)}));
@@ -776,6 +779,7 @@ void main(){
     draw(roadInterior);
     for(const {side,mesh} of pack)draw(mesh,packDrift(side,time));
     draw(horizon);
+    draw(remoteForest);
     attrs.forEach(a=>gl.disableVertexAttribArray(a));
     for(let i=0;i<3;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,previousTextures[i]);}gl.activeTexture(previousActive);
     // At far depth the sky shader only runs where no opaque surface was drawn.
@@ -795,7 +799,7 @@ void main(){
 }
 
 export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,quality,time,project,projectWall,fillWall}){
-  const {water,horizon,land,coarse,ice,iceCoarse,bridge,road,roadSupport,roadInterior,markers,forestCoarse,floes,pack}=arcticScene();
+  const {water,horizon,remoteForest,land,coarse,ice,iceCoarse,bridge,road,roadSupport,roadInterior,markers,forestCoarse,floes,pack}=arcticScene();
   const span=height*.5*focal, center=[width*.5,height*.5];
   const gradient=ctx.createLinearGradient(center[0]+right[1]*span,center[1]-up[1]*span,
     center[0]-right[1]*span,center[1]+up[1]*span+1e-3);
@@ -843,7 +847,7 @@ export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,qu
       surfaces.push({polygon,depth,color:'rgb('+tint.map(v=>Math.round(v*255)).join(',')+')'});
     }
   };
-  collect(horizon);
+  collect(horizon);collect(remoteForest);
   collect(land);
   for(const {side,faces} of pack)collect(faces,packDrift(side,time));
   collect(ice);collect(bridge);collect(road);collect(roadSupport);collect(roadInterior);collect(markers);collect(forestCoarse);

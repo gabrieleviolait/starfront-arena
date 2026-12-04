@@ -1,3 +1,4 @@
+import {jungleExterior} from './scenic-terrain.js?v=1';
 import {JUNGLE_FLOOR,JUNGLE_STONE,JUNGLE_WOOD,JUNGLE_CROWNS,TEMPLE_Z,jungleRandom,jungleRiver} from './jungle-map.js?v=2';
 import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=5';
 import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,ridgeProfile,jungleFloorDetailAllowed,templeTorches,smoothTimberNormal,ruinVines} from './jungle-detail.js?v=4';
@@ -293,6 +294,8 @@ export function buildScene(detailed){
   for(let j=0;j<sides;j++)face([rings[3][j],peak,rings[3][(j+1)%sides]], [.27,.39,.28],4);
  }
  if(detailed)face([[-6600,JUNGLE_FLOOR,-6600],[-6600,JUNGLE_FLOOR,6600],[6600,JUNGLE_FLOOR,6600],[6600,JUNGLE_FLOOR,-6600]],[.33,.4,.21],0);
+ // Permanent remote canopy meshes: the same new geometry in both renderers.
+ for(const f of jungleExterior(JUNGLE_FLOOR))face(f.points,f.color,f.material);
  return detailed?[...batches.values()]:faces;
 }
 

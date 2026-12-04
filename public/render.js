@@ -1,6 +1,7 @@
+import {CARRIER_FLEET,fleetPose,fleetGeometry,fleetWorldPoint} from './scenic-fleet.js?v=1';
 import {SCENIC_GEOMETRY} from './scenic-world.js?v=1';
 import {sampleSkyStreak,drawSkyStreakCanvas} from './sky-streaks.js?v=1';
-import {createGalaxyGL,createGalaxyCanvas,CARRIER_SUN,CARRIER_CELESTIAL} from './galactic-sky.js?v=1';
+import {CARRIER_SUN,CARRIER_CELESTIAL} from './galactic-sky.js?v=1';
 import {createOpenSpaceGL,createOpenSpaceCanvas} from './open-space-panorama.js?v=2';
 import {OPEN_SPACE_FLEET} from './open-space-fleet.js?v=1';
 import {VIPER_CANNONS,SENTINEL_CANNONS} from './laser-mounts.js?v=2';
@@ -26,10 +27,10 @@ import {markImportedCockpit,isGlassColor} from './cockpit.js';
 import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=12';
 import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=6';
-import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=8';
-import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=9';
-import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=2';
-import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=12';
+import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=9';
+import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=10';
+import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=3';
+import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=13';
 import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED,COMMAND_VIEW_Z} from './carrier-interior.js?v=2';
 import {LOWER_DECK_PROPS,lowerDeckArcs} from './carrier-lower-deck.js';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,DOME_GLASS,DOME_FRAMES,DOME_FLOOR} from './carrier-dome.js';
@@ -592,7 +593,7 @@ function drawCarrierArcs(time){
  gl.depthMask(true);
  gl.disable(gl.BLEND);
 }
-let galaxyGL,openSpaceGL;
+let openSpaceGL,carrierFleetMeshes;
 function drawSkyStreak(t,sunPos,seed){
  const s=sampleSkyStreak(t,sunPos,seed);
  if(!s||!visible(s.center,s.length*.5+s.width))return;
@@ -648,13 +649,28 @@ function drawSolarPanorama(t,sunPos=SUN,bodies=CELESTIAL){
  }
 
 }
-function drawCarrierSky(t){
- galaxyGL??=createGalaxyGL(gl,program);
- galaxyGL({right,up,forward,aspect,focal});
+function drawCarrierFleet(t){
+ carrierFleetMeshes??=Object.fromEntries(['capital','frigate','escort'].map(type=>{
+  const geometry=fleetGeometry(type),models={};
+  for(const key of ['faces','glow']){const data=[];appendFaces(data,geometry[key]);models[key]=mesh(data);}
+  return [type,models];
+ }));
+ for(const ship of CARRIER_FLEET){
+  const pose=fleetPose(ship,t);
+  if(!visible(pose.position,ship.scale*2.4))continue;
+  const models=carrierFleetMeshes[ship.type],axes=basis(pose.yaw,0);
+  draw(models.faces,pose.position,axes,ship.scale,[1,1,1],0);
+  draw(models.glow,pose.position,axes,ship.scale,[1,1,1],1);
+ }
+}
+function drawCarrierSky(t,mapTime){
+ openSpaceGL??=createOpenSpaceGL(gl,program);
+ openSpaceGL({eye,right,up,forward,aspect,focal});
  drawStars(t);
  gl.useProgram(main);boundMesh=null;cameraUniforms(u,spaceDepth);gl.uniform1f(u.uTime,t);
  drawSkyStreak(t,CARRIER_SUN,9182);
  drawSolarPanorama(t,CARRIER_SUN,CARRIER_CELESTIAL);
+ drawCarrierFleet(mapTime);
  // Celestial depth is independent of the interior collision/render depth.
  gl.clear(gl.DEPTH_BUFFER_BIT);
 }
@@ -714,7 +730,7 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
  
  if (indoors) {
   const showDome=eye[1]>DOME_APPROACH;
-  if(showDome||eye[1]<-90&&visible([-200,-151,COMMAND_VIEW_Z],90))drawCarrierSky(t);
+  if(showDome||eye[1]<-90&&visible([-200,-151,COMMAND_VIEW_Z],90))drawCarrierSky(t,mapTime);
   gl.enable(gl.DEPTH_TEST);
   drawCarrier(t,showDome);
  } else if(map==='city'){
@@ -1009,7 +1025,9 @@ function fillWall(points, color) {
  ctx.fill();
 }
 let panorama;
-const galaxyCanvas=createGalaxyCanvas(),openSpaceCanvas=createOpenSpaceCanvas();
+const openSpaceCanvas=createOpenSpaceCanvas();
+const canvasFleet=Object.fromEntries(['capital','frigate','escort'].map(type=>[type,fleetGeometry(type)]));
+let carrierScenicTime=0;
 function paintPanorama(t){
  panorama??=document.createElement('canvas');
  if(panorama.width!==canvas.width||panorama.height!==canvas.height){
@@ -1017,7 +1035,7 @@ function paintPanorama(t){
  }
  const sky=panorama.getContext('2d');
  sky.setTransform(dpr,0,0,dpr,0,0);
- galaxyCanvas(sky,{right,up,forward,width,height,focal});
+ openSpaceCanvas(sky,{eye,right,up,forward,width,height,focal});
  for(const {p,r,alpha,spectral} of stars.slice(0,STAR_COUNT)){
   const z=dot(p,forward);if(z<=.1)continue;
   const x=width/2+dot(p,right)*focal/z*height/2,y=height/2-dot(p,up)*focal/z*height/2;
@@ -1040,6 +1058,20 @@ function paintPanorama(t){
   if(s.x+r*2.2<0||s.x-r*2.2>width||s.y+r*2.2<0||s.y-r*2.2>height)continue;
   if(!canvasPlanets(p.name,t,unit(sub(CARRIER_SUN,p.pos)),{r:right,u:up,f:forward},{...s,r},sky))sphere(p.pos,p.radius,...p.cpu,sky);
  }
+ const visibleFleet=[];
+ for(const ship of CARRIER_FLEET){
+  const pose=fleetPose(ship,carrierScenicTime),geometry=canvasFleet[ship.type];
+  for(const kind of ['faces','glow'])for(const {points,color} of geometry[kind]){
+   const world=points.map(p=>fleetWorldPoint(p,ship,pose));
+   const polygon=projectWall(world);if(!polygon)continue;
+   const n=unit(cross(sub(world[1],world[0]),sub(world[2],world[0])));
+   // Some hull sides have inward winding; sorting still keeps the solid silhouette.
+   const shade=kind==='glow'?1:.52+.42*Math.abs(dot(n,unit(sub(CARRIER_SUN,pose.position))));
+   visibleFleet.push({polygon,depth:polygon.reduce((a,p)=>a+p.z,0)/polygon.length,color:cssColor(color.map(v=>v*shade))});
+  }
+ }
+ visibleFleet.sort((a,b)=>b.depth-a.depth);
+ for(const {polygon,color} of visibleFleet){sky.fillStyle=color;sky.beginPath();polygon.forEach((p,i)=>i?sky.lineTo(p.x,p.y):sky.moveTo(p.x,p.y));sky.closePath();sky.fill();}
 }
 function deckRect(x0,z0,x1,z1){
  return [[x0,DOME_BASE,z0],[x0,DOME_BASE,z1],[x1,DOME_BASE,z1],[x1,DOME_BASE,z0]];
@@ -1395,7 +1427,7 @@ function drawParticles(particles,map,mapTime){
  function render(me,players,shots,t,dt,particles=[],map='space',hazards=[],orbit=null,mapTime=me.mapTime??0,rearView=false){width=canvas.clientWidth||1;height=canvas.clientHeight||1;dpr=Math.min(devicePixelRatio||1,quality<.8?.75:1,Math.sqrt(1000000/(width*height)))*autoDpr;if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);const {b,desired,focus}=chasePose(me,rearView);
  const offset=sub(desired,me.pos);
  cam=smoothChaseOffset(id!==me.id||camRearView!==rearView||(camDead&&!me.dead)?null:cam,offset,dt);id=me.id;
- camDead=!!me.dead;camRearView=rearView;if(orbit&&me.id==='preview'){({eye,forward,right,up}=orbitFrame(me,orbit,width,height,focal));}else{eye=mapCamera(map,me.pos,add(me.pos,cam),mapTime);({forward,right,up}=chaseFrame(b,focus,eye));}if(!neb||nebW!==width||nebH!==height){neb=ctx.createRadialGradient(width*.72,height*.38,0,width*.72,height*.38,width*.75);neb.addColorStop(0,'#182c49');neb.addColorStop(.45,'#0b172a');neb.addColorStop(1,'#03060c');nebW=width;nebH=height;}ctx.fillStyle=neb;ctx.fillRect(0,0,width,height);if(map==='carrier')drawCarrier(t);else if(map==='egypt'){drawEgypt??=createEgyptCanvas(ctx,project,projectWall,fillWall);drawEgypt({eye,forward,width,height,time:t});}else if(map==='jungle'){drawJungle??=createJungleCanvas(ctx,project,projectWall,fillWall);drawJungle({eye,forward,width,height,time:t});}else if(map==='city'){drawCity??=createCityCanvas(ctx);drawCity({width,height,eye,right,up,forward,focal,t,quality:1});}else if(map==='arctic'){drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,quality:1,time:mapTime,project,projectWall,fillWall});}else if(map==='space'){openSpaceCanvas(ctx,{eye,right,up,forward,width,height,focal});for(let j=0;j<STAR_COUNT;j++){const s=stars[j],z=dot(s.p,forward);if(z<=.1)continue;let p={x:width/2+dot(s.p,right)*focal/z*height/2,y:height/2-dot(s.p,up)*focal/z*height/2};if(!p||p.x<0||p.x>width||p.y<0||p.y>height)continue;ctx.globalAlpha=s.alpha;ctx.fillStyle=s.spectral>.67?'#ead9b9':s.spectral<.35?'#a9c5ff':'#dce7f1';ctx.fillRect(p.x,p.y,s.r,s.r)}ctx.globalAlpha=1;drawOrbitalFleet??=createSpaceStructuresCanvas(projectWall,fillWall,OPEN_SPACE_FLEET);drawOrbitalFleet(eye,forward,right,up,focal,width/height,quality);drawSkyStreakCanvas(ctx,sampleSkyStreak(t,SUN,44321),project,height,focal);const sun=project(SUN);if(sun){const radius=340*focal/sun.z*height/2,glow=ctx.createRadialGradient(sun.x,sun.y,radius*.35,sun.x,sun.y,radius*2.7);glow.addColorStop(0,'#fff5ce');glow.addColorStop(.38,'#ffb64f66');glow.addColorStop(1,'#ff9b2400');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sun.x,sun.y,radius*2.7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff4c9';ctx.beginPath();ctx.arc(sun.x,sun.y,radius,0,Math.PI*2);ctx.fill()}for(const p of [...CELESTIAL].sort((a,b)=>dot(sub(b.pos,eye),forward)-dot(sub(a.pos,eye),forward))){const s=project(p.pos);if(!s)continue;const r=p.radius*focal/s.z*height/2;if(s.x+r<0||s.x-r>width||s.y+r<0||s.y-r>height)continue;if(!canvasPlanets(p.name,t,unit(sub(SUN,p.pos)),{r:right,u:up,f:forward},{...s,r},ctx))sphere(p.pos,p.radius,...p.cpu);}const sp=project(stationPosition(t));if(sp){const k=Math.max(1,12*focal/sp.z*height/2);ctx.save();ctx.translate(sp.x,sp.y);ctx.rotate(.2+t*.018);ctx.fillStyle='#9daebd';ctx.fillRect(-5*k,-.17*k,10*k,.34*k);ctx.fillRect(-.4*k,-2*k,.8*k,4*k);ctx.fillStyle='#285b9d';for(const x of [-4,-2,2,4])ctx.fillRect((x-.65)*k,-2*k,1.3*k,4*k);ctx.restore()}for(const sat of SATELLITES){const p=project(satellitePosition(sat,t));if(!p)continue;const k=sat.scale*focal/p.z*height/2;if(k<.35)continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(sat.phase+t*.014);ctx.fillStyle='#8098ad';ctx.fillRect(-3.1*k,-.05*k,6.2*k,.1*k);for(const side of [-1,1]){ctx.fillStyle='#284d84';ctx.fillRect((side*2.08-1.02)*k,-.57*k,2.04*k,1.14*k);ctx.strokeStyle='#7b94b8';ctx.lineWidth=.5;ctx.strokeRect((side*2.08-1.02)*k,-.57*k,2.04*k,1.14*k)}ctx.fillStyle=sat.type==='relay'?'#bfa55a':'#d3d9df';ctx.fillRect(-.57*k,-.75*k,1.14*k,1.5*k);if(sat.type==='relay'){ctx.fillStyle='#b8c5cc';ctx.beginPath();ctx.ellipse(0,-1.55*k,.87*k,.32*k,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#a1aeb8';ctx.beginPath();ctx.moveTo(0,-.75*k);ctx.lineTo(0,-1.9*k);ctx.stroke()}else{ctx.fillStyle='#284759';ctx.fillRect(-.34*k,-1.35*k,.68*k,.6*k)}ctx.restore()}for(let j=0;j<rocks.length;j++){const r=rocks[j];drawRock(r.p,r.r,(j*7+r.type)%12,basis(t*.025+r.spin,t*.013+r.spin,t*.017));}for(const h of hazards){
+ camDead=!!me.dead;camRearView=rearView;if(orbit&&me.id==='preview'){({eye,forward,right,up}=orbitFrame(me,orbit,width,height,focal));}else{eye=mapCamera(map,me.pos,add(me.pos,cam),mapTime);({forward,right,up}=chaseFrame(b,focus,eye));}if(!neb||nebW!==width||nebH!==height){neb=ctx.createRadialGradient(width*.72,height*.38,0,width*.72,height*.38,width*.75);neb.addColorStop(0,'#182c49');neb.addColorStop(.45,'#0b172a');neb.addColorStop(1,'#03060c');nebW=width;nebH=height;}ctx.fillStyle=neb;ctx.fillRect(0,0,width,height);if(map==='carrier'){carrierScenicTime=mapTime;drawCarrier(t);}else if(map==='egypt'){drawEgypt??=createEgyptCanvas(ctx,project,projectWall,fillWall);drawEgypt({eye,forward,width,height,time:t});}else if(map==='jungle'){drawJungle??=createJungleCanvas(ctx,project,projectWall,fillWall);drawJungle({eye,forward,width,height,time:t});}else if(map==='city'){drawCity??=createCityCanvas(ctx);drawCity({width,height,eye,right,up,forward,focal,t,quality:1});}else if(map==='arctic'){drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,quality:1,time:mapTime,project,projectWall,fillWall});}else if(map==='space'){openSpaceCanvas(ctx,{eye,right,up,forward,width,height,focal});for(let j=0;j<STAR_COUNT;j++){const s=stars[j],z=dot(s.p,forward);if(z<=.1)continue;let p={x:width/2+dot(s.p,right)*focal/z*height/2,y:height/2-dot(s.p,up)*focal/z*height/2};if(!p||p.x<0||p.x>width||p.y<0||p.y>height)continue;ctx.globalAlpha=s.alpha;ctx.fillStyle=s.spectral>.67?'#ead9b9':s.spectral<.35?'#a9c5ff':'#dce7f1';ctx.fillRect(p.x,p.y,s.r,s.r)}ctx.globalAlpha=1;drawOrbitalFleet??=createSpaceStructuresCanvas(projectWall,fillWall,OPEN_SPACE_FLEET);drawOrbitalFleet(eye,forward,right,up,focal,width/height,quality);drawSkyStreakCanvas(ctx,sampleSkyStreak(t,SUN,44321),project,height,focal);const sun=project(SUN);if(sun){const radius=340*focal/sun.z*height/2,glow=ctx.createRadialGradient(sun.x,sun.y,radius*.35,sun.x,sun.y,radius*2.7);glow.addColorStop(0,'#fff5ce');glow.addColorStop(.38,'#ffb64f66');glow.addColorStop(1,'#ff9b2400');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sun.x,sun.y,radius*2.7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff4c9';ctx.beginPath();ctx.arc(sun.x,sun.y,radius,0,Math.PI*2);ctx.fill()}for(const p of [...CELESTIAL].sort((a,b)=>dot(sub(b.pos,eye),forward)-dot(sub(a.pos,eye),forward))){const s=project(p.pos);if(!s)continue;const r=p.radius*focal/s.z*height/2;if(s.x+r<0||s.x-r>width||s.y+r<0||s.y-r>height)continue;if(!canvasPlanets(p.name,t,unit(sub(SUN,p.pos)),{r:right,u:up,f:forward},{...s,r},ctx))sphere(p.pos,p.radius,...p.cpu);}const sp=project(stationPosition(t));if(sp){const k=Math.max(1,12*focal/sp.z*height/2);ctx.save();ctx.translate(sp.x,sp.y);ctx.rotate(.2+t*.018);ctx.fillStyle='#9daebd';ctx.fillRect(-5*k,-.17*k,10*k,.34*k);ctx.fillRect(-.4*k,-2*k,.8*k,4*k);ctx.fillStyle='#285b9d';for(const x of [-4,-2,2,4])ctx.fillRect((x-.65)*k,-2*k,1.3*k,4*k);ctx.restore()}for(const sat of SATELLITES){const p=project(satellitePosition(sat,t));if(!p)continue;const k=sat.scale*focal/p.z*height/2;if(k<.35)continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(sat.phase+t*.014);ctx.fillStyle='#8098ad';ctx.fillRect(-3.1*k,-.05*k,6.2*k,.1*k);for(const side of [-1,1]){ctx.fillStyle='#284d84';ctx.fillRect((side*2.08-1.02)*k,-.57*k,2.04*k,1.14*k);ctx.strokeStyle='#7b94b8';ctx.lineWidth=.5;ctx.strokeRect((side*2.08-1.02)*k,-.57*k,2.04*k,1.14*k)}ctx.fillStyle=sat.type==='relay'?'#bfa55a':'#d3d9df';ctx.fillRect(-.57*k,-.75*k,1.14*k,1.5*k);if(sat.type==='relay'){ctx.fillStyle='#b8c5cc';ctx.beginPath();ctx.ellipse(0,-1.55*k,.87*k,.32*k,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#a1aeb8';ctx.beginPath();ctx.moveTo(0,-.75*k);ctx.lineTo(0,-1.9*k);ctx.stroke()}else{ctx.fillStyle='#284759';ctx.fillRect(-.34*k,-1.35*k,.68*k,.6*k)}ctx.restore()}for(let j=0;j<rocks.length;j++){const r=rocks[j];drawRock(r.p,r.r,(j*7+r.type)%12,basis(t*.025+r.spin,t*.013+r.spin,t*.017));}for(const h of hazards){
  const comet=h.kind==='comet',speed=length(h.vel);
  if(speed<.01)continue;
  const f=unit(h.vel),tail=Math.max(h.radius*5,Math.min(comet?250:170,speed*(comet?1.95:1.04)));

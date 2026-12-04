@@ -1,3 +1,4 @@
+import {egyptExterior} from './scenic-terrain.js?v=1';
 import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom,NILE_BRIDGE_RAMP_LENGTH,nileBridgeRampHeight} from './egypt-map.js?v=4';
 import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=7';
 import {createEgyptPalmRenderer} from './egypt-palm.js?v=2';
@@ -181,6 +182,8 @@ export function buildEgyptScene(detailed=true){
    face([foot[j],middle[j],middle[k],foot[k]],col,8);face([middle[j],crest[j],crest[k],middle[k]],col,8);face([crest[j],peak,crest[k]],col,8);
   }
  }
+ // Remote settlements and dunes use fixed geometry on the existing Nile terrain.
+ for(const f of egyptExterior(F,nile,nileHalf))face(f.points,f.color,f.material);
  return detailed?[...batches.values()]:faces;
 }
 export function createEgyptGL(gl,program,precision){

@@ -1,3 +1,4 @@
+import {cityExterior} from './scenic-terrain.js?v=1';
 import {CITY_SOLIDS,CITY_BUILDINGS,CITY_BRIDGES,CITY_BEACONS,CITY_FLOOR} from './city-map.js';
 
 export const CITY_MOON = [.292,.302,-.907];
@@ -255,6 +256,15 @@ export function createCityScene(){
   }
  }
 
+ // Fourth permanent skyline ring, beyond the existing city. Native facade atlas
+ // supplies lit windows; skyline construction cannot consume the original RNG.
+ for(const {x,y,z,w,d,h,style,seed,spire,light} of cityExterior(CITY_FLOOR)){
+  const color=[[.048,.065,.09],[.058,.059,.085],[.045,.072,.078]][style];
+  box([x,y+h*.5,z],[w,h*.5,d],color,1,seed,axes,{style,trim:0});
+  box([x,y+h+24,z],[w*.71,24,d*.69],color,1,seed+1,axes,{style,trim:1});
+  if(spire)box([x,y+h+110,z],[5,65,5],[.13,.19,.24],2,seed);
+  if(light)box([x,y+h+50,z],[w*.72,2,d*.70],style===1?[.78,.18,.52]:[.16,.65,.96],6,seed);
+ }
  return faces;
 }
 
