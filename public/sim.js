@@ -59,7 +59,7 @@ export function shipRoll(p){
   return p.roll+Math.PI*2*progress;
 }
 export const BARRAGE_RULES=Object.freeze({id:'barrage',cooldown:30,count:6,range:240,speed:330,fuse:4.5,blastRadius:13,damage:24,splash:10});
-export const BARRIER_RULES=Object.freeze({id:'barrier',duration:5,cooldown:30});
+export const BARRIER_RULES=Object.freeze({id:'barrier',duration:4,cooldown:45});
 export const hasBarrierSkill=ship=>['sentinel','heavy','turtle'].includes(ship);
 export const barrierActive=(p,time)=>!!p&&!p.dead&&hasBarrierSkill(p.ship)&&(p.barrierUntil||0)>time+1e-8;
 export const SHIP_SKILLS=Object.freeze(Object.fromEntries(Object.keys(SHIPS).map(id=>[id,id==='interceptor'?STEALTH_RULES:hasBarrierSkill(id)?BARRIER_RULES:BARRAGE_RULES])));
