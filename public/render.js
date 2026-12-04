@@ -47,8 +47,8 @@ import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckCle
 import {laserSightCenter} from './laser-sight.js?v=32';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=3';
 
-import {createWreckSmoke,particleVisual} from './ship-destruction.js?v=barrage2';
-import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices,stormCharges,stormChargeArcs,STORM_ARC_PALETTE} from './shield-electric.js?v=4';
+import {createWreckSmoke,particleVisual} from './ship-destruction.js?v=barrage4';
+import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices,stormCharges,stormChargeArcs,STORM_ARC_PALETTE} from './shield-electric.js?v=5';
 
 const CARRIER_NEAR = .5;
 const DOME_APPROACH=192;
@@ -227,23 +227,6 @@ if(uKind==18.){
   vec3 ice=mix(c,vec3(.96,.985,1.),(1.-smoothstep(0.,.70,r))*.52);
   gl_FragColor=vec4(ice,density*uFx.x);
   return;
- }
- if(uKind==34.){
-  // Crimson assault reticle, with a bright core and concentric segmented
-  // rings. Explicit squares avoid undefined GLSL pow on negative inputs.
-  float r=length(vLocal.xy),a=atan(vLocal.y,vLocal.x);
-  float q=(r-.73)/.032,ring=exp(-q*q);
-  q=(r-.73)/.125;float halo=exp(-q*q)*.48;
-  q=(r-.55)/.025;float inner=exp(-q*q)*(.25+.75*smoothstep(-.35,.20,cos(a*8.)));
-  q=(r-.36)/.018;float core=exp(-q*q)*.85;
-  q=(r-.87)/.022;float outer=exp(-q*q)*smoothstep(.15,.55,cos(a*12.));
-  float spokes=smoothstep(.970,.998,cos(a*8.))*smoothstep(.20,.42,r)*(1.-smoothstep(.82,.99,r));
-  float ticks=smoothstep(.81,.98,cos(a*48.))*smoothstep(.57,.60,r)*(1.-smoothstep(.65,.69,r));
-  float crosshair=smoothstep(.985,.999,cos(a*4.))*(1.-smoothstep(.14,.37,r));
-  float energy=ring+inner+core+outer*.75+spokes*.85+ticks*.7+crosshair*.9;
-  float edge=1.-smoothstep(.89,1.,r);
-  float alpha=clamp(energy+halo,0.,1.)*uFx.x*edge;
-  gl_FragColor=vec4(mix(vec3(1.,.055,.025),vec3(1.,.91,.73),clamp(energy,0.,1.)),alpha);return;
  }
  if(uKind==19.||uKind==20.){
  float r=length(vLocal.xy);
@@ -786,6 +769,7 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
  function drawParticles(particles){
   const clouds=[], lights=[];
   for(const p of particles){
+   if(p.kind==='storm')continue; // Invisible weapon overload timer.
    const {radius,opacity,color}=particleVisual(p);
    if(!visible(p.pos,radius+2))continue;
    if(p.kind==='metal'){
@@ -811,9 +795,7 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
   for(const {p,radius,opacity,color} of lights){
    gl.uniform2f(u.uFx,opacity,p.seed);
-   if(p.kind==='storm'){
-    draw(haloMesh,p.pos,p.frame,radius,color,34);
-   }else if(p.kind==='spark'){
+   if(p.kind==='spark'){
     const tail=Math.max(radius*2,length(p.vel)*.019);
     const angle=Math.atan2(dot(p.vel,up),dot(p.vel,right));
     const r=add(mul(right,Math.cos(angle)),mul(up,Math.sin(angle)));
@@ -978,7 +960,7 @@ const trail=wreckSmoke.advance(players,dt,map);
    if(electricMesh.count)draw(electricMesh,p.pos,b,scale,[1,1,1],1);
   }
   if(overload){
-   const arcs=stormChargeArcs(p.ship,overload.age,p.id,overload.strength,quality);
+   const arcs=stormChargeArcs(p.ship,overload.age,p.id,overload.strength,quality,scale);
    const vertices=shieldArcVertices(arcs,STORM_ARC_PALETTE);
    gl.bindBuffer(gl.ARRAY_BUFFER,electricMesh.b);
    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.DYNAMIC_DRAW);
@@ -1505,7 +1487,7 @@ const mounts=engines?.mounts??(p.ship==='heavy'?TITAN_MOUNTS:[[-k*1.35,0,-3.83],
  if(p.dead){wreckSmoke.emit(p,mounts,b,scale,dt,map);return}
  const state=plasmaState(cpuPlasmaFrames,p,dt),rearFacing=Math.max(0,-dot(unit(sub(eye,p.pos)),b.f)),rearGlow=Math.min(1,Math.max(0,(rearFacing-.12)/.60));for(const [x,y,z,nozzle=.30] of mounts){const d=plasmaDimensions(p.ship,state,nozzle),a=project(transform([x,y,z-.045])),b=project(transform([x,y,z-.045-d.length]));if(!a||!b)continue;const r=Math.max(.65,d.radius*scale*focal/a.z*height/2),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),color=d.color.map(v=>Math.round(v*255)).join(',');ctx.save();ctx.globalCompositeOperation='lighter';const halo=r*(engines?1.8:2.7),glow=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,halo);glow.addColorStop(0,engines?'rgba(226,250,255,.62)':'rgba(226,250,255,.82)');glow.addColorStop(.38,'rgba('+color+',.32)');glow.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(a.x,a.y,halo,0,Math.PI*2);ctx.fill();if(rearGlow>0){const disk=r*.90,hot=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,disk);hot.addColorStop(0,'rgba(235,250,255,'+(.96*rearGlow)+')');hot.addColorStop(.38,'rgba(214,243,255,'+(.90*rearGlow)+')');hot.addColorStop(.70,'rgba('+color+','+(.55*rearGlow)+')');hot.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=hot;ctx.beginPath();ctx.arc(a.x,a.y,disk,0,Math.PI*2);ctx.fill();}if(len>.5){const nx=-dy/len,ny=dx/len,pulse=.94+.06*Math.sin(t*7.85);for(const core of [false,true]){const w=r*(core?.39:1.0)*pulse,g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,core?'rgba(234,252,255,.92)':'rgba('+color+',.35)');g.addColorStop(.34,core?'rgba('+color+',.67)':'rgba('+color+',.23)');g.addColorStop(1,'rgba(35,75,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a.x+nx*w,a.y+ny*w);ctx.quadraticCurveTo(a.x+dx*.42+nx*w*.7,a.y+dy*.42+ny*w*.7,b.x,b.y);ctx.quadraticCurveTo(a.x+dx*.42-nx*w*.7,a.y+dy*.42-ny*w*.7,a.x-nx*w,a.y-ny*w);ctx.closePath();ctx.fill()}}ctx.restore()}}
 function drawParticles(particles,map,mapTime){
-  const visible=particles.map(p=>({p,center:project(p.pos)})).filter(({center})=>
+  const visible=particles.filter(p=>p.kind!=='storm').map(p=>({p,center:project(p.pos)})).filter(({center})=>
    center&&center.x>-100&&center.x<width+100&&center.y>-100&&center.y<height+100);
   visible.sort((a,b)=>b.center.z-a.center.z);
   ctx.save();
@@ -1529,16 +1511,6 @@ function drawParticles(particles,map,mapTime){
     ctx.closePath();
     ctx.fill();
     ctx.restore();
-   }else if(p.kind==='storm'){
-    for(const [ratio,line,alpha] of [[.73,.14,.42],[.73,.035,1],[.55,.026,.85],[.36,.018,.8],[.87,.02,.65]]){
-     ctx.beginPath();let started=false;
-     for(let i=0;i<=72;i++){
-      const angle=i*Math.PI/36,r=radius*(ratio+.018*Math.sin(angle*13));
-      const q=project(add(p.pos,add(mul(p.frame.r,r*Math.cos(angle)),mul(p.frame.u,r*Math.sin(angle)))));
-      if(!q){started=false;continue;}if(started)ctx.lineTo(q.x,q.y);else{ctx.moveTo(q.x,q.y);started=true;}
-     }
-     ctx.globalAlpha=opacity*alpha;ctx.strokeStyle=alpha<.5?'#ff3427':'#ffc0a1';ctx.lineWidth=Math.max(.7,size*line);ctx.stroke();
-    }
    }else if(p.kind==='spark'){
     const tail=project(add(p.pos,mul(p.vel,-.025)));
     if(!tail)continue;
@@ -1618,7 +1590,7 @@ function drawParticles(particles,map,mapTime){
   const transform=q=>add(p.pos,add(add(mul(b.r,q[0]*scale),mul(b.u,q[1]*scale)),mul(b.f,q[2]*scale)));
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.lineJoin='miter';
   const blue=charge?shieldArcs(p.ship,t,p.id,charge.strength,charge.manual,quality):[];
-  const red=overload?stormChargeArcs(p.ship,overload.age,p.id,overload.strength,quality).map(a=>({...a,red:true})):[];
+  const red=overload?stormChargeArcs(p.ship,overload.age,p.id,overload.strength,quality,scale).map(a=>({...a,red:true})):[];
   for(const arc of [...blue,...red]){
    const points=arc.points.map(q=>project(transform(q)));
    for(const core of [false,true]){

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeWorld,spawn,setInput,step,snapshot,SHIPS,SHIP_SKILLS,BARRAGE_RULES as R,barrageOrigins,basis,dot,sub,length,TICK,cleanInput} from '../public/sim.js';
-import {missileStorm,stormVisual,barrageBurst} from '../public/ship-destruction.js';
+import {missileStorm,particleVisual,barrageBurst} from '../public/ship-destruction.js';
 import {missileLaunchPattern} from '../public/audio.js';
 function setup(ship='assault'){
  const w=makeWorld();w.disableHazards=true;
@@ -38,29 +38,29 @@ test('proximity and reduced splash damage are missile hits; allies and owner are
  const before=ally.shield;fire(w,p);for(let i=0;i<15;i++)step(w);
  const hits=w.events.filter(e=>e.type==='hit');assert.ok(hits.some(e=>e.id===direct.id&&e.damage===R.damage));assert.ok(hits.some(e=>e.id===splash.id&&e.damage>0&&e.damage<=R.splash));assert.ok(hits.every(e=>e.missile&&e.skill==='barrage'));assert.equal(ally.shield,before);assert.equal(p.shield,SHIPS[p.ship].shield);
 });
-test('missile storm visual expands then fades in launch plane, and salvo audio has six pulses',()=>{
- const b=basis(.2,.3,.4),p=missileStorm([1,2,3],b,1);assert.deepEqual(p.frame,b);assert.deepEqual(p.vel,[0,0,0]);
- const start=stormVisual(p);p.age=.22;const middle=stormVisual(p);p.age=p.life;const end=stormVisual(p);
- assert.ok(middle.radius>start.radius&&middle.opacity>.8);assert.ok(p.life>=1);assert.equal(end.opacity,0);assert.ok(end.radius<middle.radius||end.radius< p.radius*1.4);
- assert.ok(barrageBurst([0,0,0]).length>10);assert.equal(missileLaunchPattern(6).pulses.length,6);
+test('Missile Storm has no frontal disc and salvo audio retains six pulses',()=>{
+ const b=basis(.2,.3,.4),p=missileStorm([1,2,3],b,1,'pilot');
+ assert.equal(p.owner,'pilot');assert.deepEqual(p.vel,[0,0,0]);
+ assert.equal(particleVisual(p).opacity,0);assert.equal(particleVisual(p).radius,0);
+ assert.ok(p.life>=1);assert.ok(barrageBurst([0,0,0]).length>10);
+ assert.equal(missileLaunchPattern(6).pulses.length,6);
 });
-
-test('storm effect stays luminous through launch and fades with a contracting ring',()=>{
- const p=missileStorm([0,0,0],basis(0,0),1,'pilot');assert.equal(p.owner,'pilot');
- p.age=p.life*.4;const peak=stormVisual(p);assert.ok(peak.radius>15&&peak.opacity===1);
- p.age=p.life*.9;const tail=stormVisual(p);assert.ok(tail.radius<peak.radius&&tail.opacity<.2);
-});
-
-import {stormChargeArcs,stormChargeStrength,stormCharges,shieldEnvelope,shieldArcVertices,STORM_ARC_PALETTE} from '../public/shield-electric.js';
-test('Missile Storm creates vertical branched crimson arcs on all hulls, with finite batched geometry',()=>{
+import {stormChargeArcs,stormChargeStrength,stormCharges,shieldArcVertices,STORM_ARC_PALETTE} from '../public/shield-electric.js';
+import {missileMounts} from '../public/missile-mounts.js';
+import {shipVisualScale} from '../public/ship-engines.js';
+test('overload routes follow the length of every hull and terminate at actual missile hardpoints',()=>{
  for(const id of Object.keys(SHIPS)){
-  const arcs=stormChargeArcs(id,.21,'pilot',1,1),main=arcs.filter(a=>!a.branch),[sx,sy,sz]=shieldEnvelope(id);
-  assert.equal(main.length,8);assert.equal(arcs.length,24);
-  assert.ok(main.every(a=>Math.max(...a.points.map(p=>p[1]))-Math.min(...a.points.map(p=>p[1]))>sy*.45));
-  assert.ok(arcs.every(a=>a.points.every(p=>p.every(Number.isFinite)&&Math.abs(p[0])<=sx*1.1&&Math.abs(p[1])<=sy*1.1&&Math.abs(p[2])<=sz)));
+  const scale=shipVisualScale(id),arcs=stormChargeArcs(id,.21,'pilot',1,1,scale),main=arcs.filter(a=>!a.branch);
+  assert.equal(main.length,10);assert.equal(arcs.length,16);
+  for(const {local} of missileMounts(id)){
+   const mount=local.map(v=>v/scale);
+   const anchored=main.filter(a=>length(sub(a.points.at(-1),mount))<1e-8);
+   assert.equal(anchored.length,5);
+   assert.ok(anchored.some(a=>Math.abs(a.points[0][2]-mount[2])>2));
+   assert.ok(anchored.every(a=>a.points.every(p=>p.every(Number.isFinite))));
+  }
   const vertices=shieldArcVertices(arcs,STORM_ARC_PALETTE);
   assert.ok(vertices.length>0&&vertices.length%27===0&&vertices.every(Number.isFinite));
-  assert.ok(STORM_ARC_PALETTE.every(([,c])=>c[0]>c[1]&&c[1]>c[2]));
  }
  assert.deepEqual(stormChargeArcs('assault',.2,'pilot',0),[]);
  assert.notDeepEqual(stormChargeArcs('assault',.2,'pilot'),stormChargeArcs('assault',.4,'pilot'));

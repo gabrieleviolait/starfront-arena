@@ -47,12 +47,8 @@ export function destructionBurst(pos,velocity,scale){
 }
 
 export function missileStorm(pos,frame,scale=1,owner=null){
- return particle('storm',[...pos],[0,0,0],1.15,Math.max(.85,scale)*13,{frame,owner,scale});
-}
-export function stormVisual(p){
- const t=clamp(p.age/p.life,0,1),zoom=t<.30?.45+.85*(1-(1-t/.30)**3):1.30-.36*((t-.30)/.70);
- const fade=t<.08?Math.max(.60,t/.08):t<.42?1:Math.max(0,1-(t-.42)/.58)**1.4;
- return {radius:p.radius*zoom,opacity:fade};
+ // Invisible timer for the ship-mounted weapon overload; no frontal disc.
+ return particle('storm',[...pos],[0,0,0],1.15,0,{frame,owner,scale});
 }
 export function barrageBurst(pos){
  const particles=[particle('flash',pos,[0,0,0],.22,2.1,{growth:25})];
@@ -98,7 +94,7 @@ export function advanceParticles(particles,dt,map){
 }
 
 export function particleVisual(p){
-  if(p.kind==='storm')return {...stormVisual(p),color:[1,.19,.12]};
+  if(p.kind==='storm')return {radius:0,opacity:0,color:[1,.19,.12]};
   const age=clamp(p.age/p.life,0,1), left=1-age;
   const opacity=p.kind==='smoke'?.9*Math.min(1,.60+age*8)*left**1.18
     : p.kind==='metal'?Math.min(1,left*4):left**1.5;

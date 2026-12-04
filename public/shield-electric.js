@@ -1,3 +1,4 @@
+import {missileMounts} from './missile-mounts.js?v=2';
 // Branching electrical arcs on the shield envelope. All coordinates are
 // ship-local, so discharges follow roll, pitch and bank without camera jitter.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -89,12 +90,12 @@ export function shieldArcVertices(arcs,palette=[[3.5,[.025,.16,.46]],[1,[.56,.86
  return out;
 }
 
-// Missile Storm overload: vertical meridians around the fuselage, plus
-// short longitudinal forks across the dorsal plating. No gameplay state.
-export const STORM_ARC_PALETTE=Object.freeze([[4.2,[.58,.018,.012]],[1.8,[1,.10,.045]],[.78,[1,.68,.49]]]);
+// Weapon-system overload. Routes run fore/aft over the fuselage and terminate
+// on the actual class-specific missile hardpoints, not a shield envelope.
+export const STORM_ARC_PALETTE=Object.freeze([[3.2,[.48,.012,.008]],[1.5,[1,.075,.025]],[.72,[1,.57,.34]]]);
 export function stormChargeStrength(age,life=1.15){
  const t=clamp(age/Math.max(.001,life),0,1);
- return t<.24?1:Math.pow((1-t)/.76,.85);
+ return t<.16?1:Math.pow((1-t)/.84,1.35);
 }
 export function stormCharges(particles){
  const out=new Map();
@@ -104,37 +105,48 @@ export function stormCharges(particles){
  }
  return out;
 }
-export function stormChargeArcs(type,age,id,strength=1,quality=1){
+export function stormChargeArcs(type,age,id,strength=1,quality=1,scale=1){
  strength=clamp(strength,0,1);if(!strength)return [];
- const [sx,sy,sz]=shieldEnvelope(type),frame=Math.floor(age*18),phase=age*18-frame;
- const seed=idSeed(id)+frame*151,arcs=[],count=quality<.8?5:8,steps=quality<.8?9:13;
- for(let i=0;i<count;i++){
-  const rand=j=>hash(seed+i*1087+j*83);
-  // Distribute vertical arcs at the nose, wing roots, centre and tail.
-  const z0=-.79+1.58*(i+.22+rand(0)*.56)/count;
-  const start=(i%2?0:Math.PI)-.68+(rand(1)-.5)*.8;
-  const sweep=2.5+rand(2)*.75;
-  const points=[];
-  for(let j=0;j<=steps;j++){
-   const t=j/steps,taper=Math.sin(Math.PI*t);
-   const z=clamp(z0+(rand(j+6)-.5)*.14*taper+.075*Math.sin(t*7+i),-.91,.91);
-   const a=start+sweep*t+(rand(j+24)-.5)*.31*taper;
-   const radial=Math.sqrt(Math.max(.12,1-z*z))*(.96+(rand(j+42)-.5)*.07);
-   points.push([sx*Math.cos(a)*radial,sy*Math.sin(a)*radial,sz*z]);
-  }
-  const intensity=strength*(.78+.22*Math.sin(Math.PI*phase))*(.83+.17*rand(4));
-  arcs.push({points,intensity,width:.046,branch:false});
-  // Forks extend fore/aft over the hull rather than straight into space.
-  const forks=quality<.8?1:2;
-  for(let k=0;k<forks;k++){
-   const j=Math.floor(steps*(k?.65:.35)),p=points[j],branch=[p],dir=rand(65+k)>.5?1:-1;
-   const a=Math.atan2(p[1]/sy,p[0]/sx);
-   for(let q=1;q<=4;q++){
-    const t=q/4,z=clamp(p[2]/sz+dir*t*.24,-.93,.93),angle=a+(rand(70+k*8+q)-.5)*.27*t;
-    const radial=Math.sqrt(Math.max(.12,1-z*z))*.99;
-    branch.push([sx*Math.cos(angle)*radial,sy*Math.sin(angle)*radial,sz*z]);
+ const [,sy,sz]=shieldEnvelope(type),frame=Math.floor(age*22),phase=age*22-frame;
+ const seed=idSeed(id)+frame*151,arcs=[],steps=quality<.8?8:12;
+ const mounts=missileMounts(type),routes=quality<.8?2:3;
+ for(const {side,local} of mounts){
+  // Mounts already include visual scale; return unscaled mesh coordinates.
+  const mount=local.map(v=>v/scale),mx=Math.abs(mount[0]);
+  for(let i=0;i<routes;i++){
+   const rand=j=>hash(seed+side*9871+i*1087+j*83);
+   const from=i===2?[side*mx*.32,sy*.46,sz*.65]:[side*mx*(i===0?.37:.86),sy*(i===0?.64:.42),-sz*(i===0?.76:.59)];
+   const mid=[side*mx*(i===0?.52:.94),sy*(i===0?.65:.43),mount[2]-(i===2?-.14:.23)*sz];
+   const points=[];
+   for(let j=0;j<=steps;j++){
+    const t=j/steps,q=t<.68?mix(from,mid,t/.68):mix(mid,mount,(t-.68)/.32);
+    const taper=Math.sin(Math.PI*t);
+    q[0]+=(rand(j+6)-.5)*mx*.17*taper;
+    q[1]+=(rand(j+24)-.5)*sy*.20*taper;
+    q[2]+=(rand(j+42)-.5)*sz*.10*taper;
+    points.push(q);
    }
-   arcs.push({points:branch,intensity:intensity*.8,width:.026,branch:true});
+   const intensity=strength*(.78+.22*Math.sin(Math.PI*phase))*(.84+.16*rand(4));
+   arcs.push({points,intensity,width:.039,branch:false});
+   // Short concentrated sparks on the missile rail and adjacent panels.
+   const j=Math.floor(steps*.78),p=points[j],fork=[p];
+   for(let k=1;k<=4;k++){
+    const t=k/4;
+    fork.push([p[0]+side*mx*.13*t+(rand(80+k)-.5)*.11,p[1]-sy*.25*t+(rand(90+k)-.5)*.12,p[2]+sz*.13*t]);
+   }
+   arcs.push({points:fork,intensity:intensity*.85,width:.024,branch:true});
+  }
+  // Two short, vertical arcs hug each launch hardpoint, one on either
+  // side of the rail. No closed ring or spherical shield surface.
+  for(let i=0;i<2;i++){
+   const rand=j=>hash(seed+side*3217+i*547+j*61),points=[];
+   for(let j=0;j<=6;j++){
+    const t=j/6,offset=Math.sin(Math.PI*t);
+    points.push([mount[0]+side*(i?-.10:.12)*mx*offset+(rand(j)-.5)*.16*offset,
+      mount[1]+sy*.57*(1-t)+(rand(j+11)-.5)*.14*offset,
+      mount[2]+(i?-.17:.15)*sz*(1-t)+(rand(j+22)-.5)*.18*offset]);
+   }
+   arcs.push({points,intensity:strength*(.9+.1*Math.sin(Math.PI*phase)),width:.033,branch:false});
   }
  }
  return arcs;

@@ -23,9 +23,9 @@ import {laserSightStatus} from './laser-sight.js?v=32';
 import {setupShipRadar} from './ship-radar.js?v=30';
 import {createTutorial} from './tutorial.js?v=37';
 import {setupHangarOrbit,hangarSceneYaw,moveOrbit} from './hangar-orbit.js?v=11';
-import {createRenderer} from './render.js?v=barrage3';import {SERVER_URL} from './config.js';
+import {createRenderer} from './render.js?v=barrage4';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=2';
-import {advanceParticles,deckBurst,destructionBurst,sparks,barrageBurst,missileStorm} from './ship-destruction.js?v=barrage2';
+import {advanceParticles,deckBurst,destructionBurst,sparks,barrageBurst,missileStorm} from './ship-destruction.js?v=barrage4';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
 const modelStatus=$('model-status'),preparation=createPreparation();
 const mapTasks=map=>renderer.preparationTasks(map);
@@ -1156,16 +1156,10 @@ function frame(t){
     shots=shots.filter(s=>s.missile||s.owner!==myId).concat(visual);
   }else localLasers.reset();
   sound.updateEngine(activeFlight,me.boosting===true&&!(me.boostOverheat>0),length(me.vel||[0,0,0]),engineShip.speed,engineShip.boost);
-  // Preserve the launch ring under heavy particle load, and keep it ahead
-  // of the moving craft rather than leaving it behind in a single frame.
-  const storms=fx.filter(p=>p.kind==='storm').slice(-16);
+  // Keep the invisible overload timers even under heavy explosion load.
+  // Both renderers attach the electrical geometry to the owner's hull.
+  const storms=fx.filter(p=>p.kind==='storm'&&ps.some(q=>q.id===p.owner&&!q.dead)).slice(-16);
   fx=advanceParticles([...fx.filter(p=>p.kind!=='storm').slice(-240),...storms],dt,activeMap);
-  for(const p of storms){
-   const ship=ps.find(q=>q.id===p.owner);
-   if(!ship||ship.dead)continue;
-   const b=basis(ship.yaw,ship.pitch,ship.roll);
-   p.frame=b;p.pos=add(ship.pos,mul(b.f,SHIPS[ship.ship].radius+8));
-  }
   feed=feed.filter(e=>now-e.t<FEED_TTL).slice(-FEED_CAP);
   hitFlash=Math.max(0,hitFlash-dt);
   const orbitActive=activeFlight&&!!me.stopped&&isStopped()&&!touch&&!completed();
