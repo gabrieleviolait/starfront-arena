@@ -12,8 +12,9 @@ export function egyptDryX(x,halfWidth,margin=NILE_SCENIC_MARGIN){
  const west=NILE_SCENIC_BOUNDS[0]-margin-halfWidth,east=NILE_SCENIC_BOUNDS[1]+margin+halfWidth;
  return x<=west||x>=east?x:x-west<=east-x?west:east;
 }
-export function egyptDryArcCenter(center,radius,span){
+export function egyptDryArcCenter(center,radius,span,accept=()=>true){
  const dry=a=>{
+  if(!accept(a))return false;
   const lo=a-span/2,hi=a+span/2,angles=[lo,hi];
   for(let k=Math.ceil(lo/Math.PI);k*Math.PI<hi;k++)angles.push(k*Math.PI);
   return egyptDryFootprint(angles.map(t=>[Math.cos(t)*radius,0,Math.sin(t)*radius]));

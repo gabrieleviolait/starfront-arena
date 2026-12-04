@@ -1,5 +1,5 @@
-import {arcticBankSurface} from './scenic-terrain.js?v=egypt-drybanks2';
-import {egyptDryArcCenter} from './egypt-dry-banks.js?v=1';
+import {arcticBankSurface} from './scenic-terrain.js?v=egypt-drybanks3';
+import {egyptDryArcCenter} from './egypt-dry-banks.js?v=2';
 // Fixed, exterior-only artwork from the supplied Infinite Horizons sheets.
 // No gameplay dependency, external URL, dynamic billboard, LOD or random spawning.
 const TAU=Math.PI*2;
@@ -43,7 +43,9 @@ export function egyptFeaturePanels(kind,w,h){
  const cliff=kind==='cliff',p=HORIZON_ART.egypt,radius=cliff?p.near:4950;
  const span=cliff?.36:.19,height=Math.min(cliff?p.nearHeight:245,radius*span*h/w*(cliff?1.55:.95));
  return Array.from({length:4},(_,i)=>{
-  const center=egyptDryArcCenter((2*i+1)*TAU/8+.52-(cliff?0:.37),radius,span),mirror=i%2===1;
+  const base=(2*i+1)*TAU/8+.52,town=egyptDryArcCenter(base-.37,4950,.19);
+  // Stay on dry land without sliding the cliff back in front of the town.
+  const center=cliff?egyptDryArcCenter(base,radius,span,a=>a-town>=.365):town,mirror=i%2===1;
   const point=(u,v)=>{const a=center+(u-.5)*span;return [Math.cos(a)*radius,p.floor-10+height*(1-v),Math.sin(a)*radius];};
   const cells=Array.from({length:12},(_,j)=>{
    const u=j/12,v=(j+1)/12,a=mirror?1-u:u,b=mirror?1-v:v;

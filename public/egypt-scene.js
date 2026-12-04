@@ -1,5 +1,5 @@
-import {egyptExterior} from './scenic-terrain.js?v=egypt-drybanks2';
-import {egyptDryX} from './egypt-dry-banks.js?v=1';
+import {egyptExterior} from './scenic-terrain.js?v=egypt-drybanks3';
+import {egyptDryX} from './egypt-dry-banks.js?v=2';
 import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom,NILE_BRIDGE_RAMP_LENGTH,nileBridgeRampHeight} from './egypt-map.js?v=4';
 import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=7';
 import {createEgyptPalmRenderer} from './egypt-palm.js?v=2';
