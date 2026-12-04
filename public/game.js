@@ -356,7 +356,7 @@ let stoppedOrbit={azimuth:0,elevation:.30},stoppedCamera=false;
 const stoppedOrbitHelp='VISUALE LIBERA · MOUSE PER RUOTARE · K/W/BOOST PER RIPARTIRE';
 function resetStoppedOrbit(){stoppedOrbit={azimuth:0,elevation:.30};}
 function refreshFlightHelp(){flightHelp.textContent=stoppedCamera?stoppedOrbitHelp:mouseLocked()?'MOUSE BLOCCATO · ESC PER LIBERARLO':freeMouseHelp;}
-function resetStopUI(){pendingStop=null;resetStoppedOrbit();stoppedCamera=false;$('stop-prompt').hidden=true;gameEl.classList.remove('stopped-flight');}
+function resetStopUI(){pendingStop=null;resetStoppedOrbit();if(stoppedCamera){stoppedCamera=false;refreshFlightHelp();}$('stop-prompt').hidden=true;gameEl.classList.remove('stopped-flight');}
 function closeStop(){ $('stop-prompt').hidden=true;resetAim(); }
 function toggleStop(){
  const p=currentPilot(),match=mode==='online'?remote?.match:world?.match;

@@ -7,7 +7,7 @@ await nextPaint();
 try{
  status.textContent='Inizializzazione motore di volo…';
  await nextPaint();
- await import('./game.js?v=stopped-orbit1');
+ await import('./game.js?v=stopped-orbit2');
  document.getElementById('game').inert=false;
  screen.hidden=true;
 }catch(error){
