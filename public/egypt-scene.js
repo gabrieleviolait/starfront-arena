@@ -209,7 +209,6 @@ export function createEgyptGL(gl,program,precision){
   for(const b of batches){
    if(imported.has(b.palmIndex))continue;
    if(!b.scenic&&!visible(b.center,b.radius))continue;
-   if(!b.persistent&&b.palmIndex===null&&b.detail&&Math.hypot(...sub(b.center,camera.eye))-b.radius>(quality<.8?520:1450))continue;
    gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);
    attrs.forEach((a,i)=>gl.vertexAttribPointer(a,i===3?1:3,gl.FLOAT,false,40,i*12));gl.drawArrays(gl.TRIANGLES,0,b.count);
   }

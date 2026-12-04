@@ -144,8 +144,7 @@ export function createSpaceStructuresGL(mesh){
   for(const {shape,batches} of models){
    const {origin,radius,axes}=shape;
    if(!visible(origin,radius))continue;
-   const near=Math.hypot(...sub(origin,eye))-radius<(quality<.8?410:830);
-   for(const {kind,detail,model} of batches)if(!detail||near)draw(model,origin,axes,1,tint,kind);
+   for(const {kind,model} of batches)draw(model,origin,axes,1,tint,kind);
   }
  };
 }
@@ -174,17 +173,15 @@ export function createSpaceStructuresCanvas(projectWall,fillWall){
   for(const {shape,groups} of scenes){
    const delta=sub(shape.origin,eye),z=dot(delta,forward),r=shape.radius;
    if(z+r<0||Math.abs(dot(delta,right))>(Math.max(0,z)+r)*aspect/focal+r||Math.abs(dot(delta,up))>(Math.max(0,z)+r)/focal+r)continue;
-   const near=z-r<(quality<.8?240:530);
    for(const group of groups){
     const view=sub(group.center,eye);
     if(dot(group.normal,view)>=0)continue;
     const polygon=projectWall(group.points);
-    if(polygon)visible.push({polygon,group,near,depth:dot(view,forward)});
+    if(polygon)visible.push({polygon,group,depth:dot(view,forward)});
    }
   }
   visible.sort((a,b)=>b.depth-a.depth);
-  for(const {polygon,group,near} of visible)for(const layer of group.layers){
-   if(layer.detail&&!near)continue;
+  for(const {polygon,group} of visible)for(const layer of group.layers){
    const points=layer.points===group.points?polygon:projectWall(layer.points);
    if(points)fillWall(points,layer.color);
   }

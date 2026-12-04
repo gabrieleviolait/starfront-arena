@@ -751,7 +751,7 @@ void main(){
     setCamera(terrainLoc);
     gl.uniform1i(terrainLoc.uTreeShadow,0);gl.uniform1i(terrainLoc.uRock,1);gl.uniform1i(terrainLoc.uRockNormal,2);gl.uniform1f(terrainLoc.uRockReady,+!!rockTextures);
     gl.uniform1f(terrainLoc.uTime,t);
-    gl.uniform1f(terrainLoc.uDetail,quality>=.8?1:0);
+    gl.uniform1f(terrainLoc.uDetail,1);
     attrs.forEach(a=>gl.enableVertexAttribArray(a));
     const draw=({buffer,count,kind},offset=origin)=>{
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -764,13 +764,13 @@ void main(){
     gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,2);draw(water);gl.disable(gl.POLYGON_OFFSET_FILL);
     for(const {floe,mesh,low} of floes){
       const pos=floePosition(floe,time);
-      if(visible(pos,Math.max(floe.rx,floe.rz)+floe.h*.5))draw(quality<.8?low:mesh,pos);
+      if(visible(pos,Math.max(floe.rx,floe.rz)+floe.h*.5))draw(mesh,pos);
     }
     draw(bridge);
     draw(markers);
-    draw(quality<.8?iceCoarse:ice);
+    draw(ice);
     if(!realForest)draw(forest);
-    draw(quality<.8?coarse:land);
+    draw(land);
     draw(road);
     draw(roadSupport);
     draw(roadInterior);
@@ -846,8 +846,8 @@ export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,qu
   collect(horizon);
   collect(land);
   for(const {side,faces} of pack)collect(faces,packDrift(side,time));
-  collect(quality>=.8?ice:iceCoarse);collect(bridge);collect(road);collect(roadSupport);collect(roadInterior);collect(markers);collect(forestCoarse);
-  for(const {floe,faces,coarse} of floes)collect(quality>=.8?faces:coarse,floePosition(floe,time));
+  collect(ice);collect(bridge);collect(road);collect(roadSupport);collect(roadInterior);collect(markers);collect(forestCoarse);
+  for(const {floe,faces,coarse} of floes)collect(faces,floePosition(floe,time));
   surfaces.sort((a,b)=>b.depth-a.depth);
   for(const {polygon,color} of surfaces)fillWall(polygon,color);
 }

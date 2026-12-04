@@ -298,7 +298,7 @@ export function createCityCanvas(ctx){
   for(let i=0;i<faces.length;i++){
    const {points,normal,center,mode,detail}=faces[i];
    const relative=sub(center,eye),depth=dot(relative,forward),radius=extent[i];
-   if(depth+radius<.52||depth-radius>4400||!detail&&dot(normal,relative)>=0)continue;
+   if(depth+radius<.52||!detail&&dot(normal,relative)>=0)continue;
    if(Math.abs(dot(relative,right))>Math.max(0,depth)*width/(focal*height)+radius*2.35||
       Math.abs(dot(relative,up))>Math.max(0,depth)/focal+radius*2.1)continue;
    const corners=clipNear(points.map(toCamera));

@@ -16,7 +16,7 @@ import {laserSightStatus} from './laser-sight.js?v=32';
 import {setupShipRadar} from './ship-radar.js?v=30';
 import {createTutorial} from './tutorial.js?v=37';
 import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js?v=11';
-import {createRenderer} from './render.js?v=90';import {SERVER_URL} from './config.js';
+import {createRenderer} from './render.js?v=91';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {advanceParticles,deckBurst,destructionBurst,sparks} from './ship-destruction.js';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
@@ -916,7 +916,7 @@ $('complete-hangar').onclick=()=>leave();
 $('complete-retry').onclick=()=>{resetStopUI();$('tutorial-retry').click();};
 function quality(v){qualityMode=v;renderScale=1;slowWindows=fastWindows=0;renderer.setScale?.(1);renderer.setQuality?.(v==='low'||(v==='auto'&&renderer.fallback)?.7:1)}
 $('quality').onchange=()=>quality($('quality').value);quality('auto');
-function performanceTick(t){if(!frameWindow)frameWindow=t;frameCount++;const elapsed=t-frameWindow;if(elapsed<1200)return;const fps=Math.round(frameCount*1000/elapsed);$('fps').textContent=fps+' FPS';frameCount=0;frameWindow=t;if(qualityMode!=='auto')return;if(fps<42){slowWindows++;fastWindows=0}else if(fps>=56){fastWindows++;slowWindows=0}else{slowWindows=fastWindows=0}if(slowWindows>=2){renderScale=Math.max(.55,renderScale*.85);renderer.setQuality?.(.7);renderer.setScale?.(renderScale);slowWindows=0}else if(fastWindows>=4&&renderScale<1){renderScale=Math.min(1,renderScale+.1);renderer.setScale?.(renderScale);if(renderScale>=.95&&!renderer.fallback)renderer.setQuality?.(1);fastWindows=0}}
+function performanceTick(t){if(!frameWindow)frameWindow=t;frameCount++;const elapsed=t-frameWindow;if(elapsed<1200)return;const fps=Math.round(frameCount*1000/elapsed);$('fps').textContent=fps+' FPS';frameCount=0;frameWindow=t;if(qualityMode!=='auto')return;if(fps<42){slowWindows++;fastWindows=0}else if(fps>=56){fastWindows++;slowWindows=0}else{slowWindows=fastWindows=0}if(slowWindows>=2){renderScale=Math.max(.55,renderScale*.85);renderer.setScale?.(renderScale);slowWindows=0}else if(fastWindows>=4&&renderScale<1){renderScale=Math.min(1,renderScale+.1);renderer.setScale?.(renderScale);fastWindows=0}}
 document.addEventListener('visibilitychange',()=>{
  last=0;frameWindow=0;frameCount=0;acc=0;shipPresentation.reset();clearFlightInput();
  if(document.hidden){
