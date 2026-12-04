@@ -297,7 +297,9 @@ export function mapWaypoint(map,a,b,r,time=0){
  let best=a,cost=Infinity;
  for(const x of bounds[0])for(const y of bounds[1])for(const z of bounds[2]){
   const p=[x,y,z];
-  const score=distance(a,p)+distance(p,b)+(spaceObstacleHit(p,b,r)<1?175:0);
+  const baseScore=distance(a,p)+distance(p,b);
+  if(baseScore>=cost)continue; // Remaining obstacle penalty cannot improve the score.
+  const score=baseScore+(spaceObstacleHit(p,b,r)<1?175:0);
   if(score<cost&&distance(a,p)>12&&mapFlightClear('space',a,p,r)){best=p;cost=score;}
  }
  return best;

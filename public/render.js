@@ -62,11 +62,6 @@ export function chaseFrame(b,focus,eye){
  right=unit(right);
  return {forward,right,up:unit(cross(right,forward))};
 }
-function drawOrbitalInstances(model,kind,shapes,visibleShapes){
- orbitalGroup.count=0;
- for(const shape of shapes)if(visibleShapes.has(shape))appendInstance(orbitalGroup,shape.origin,shape.axes,shape.scale??1);
- drawInstances(model,orbitalGroup,kind);
-}
 // Smooth only the relative chase offset. Translational motion follows the
 // ship immediately, so accelerating vertically cannot drag the camera
 // behind the ship or force a sudden recenter near the ceiling.
@@ -584,6 +579,11 @@ function drawInstances(m,group,kind){
  gl.uniform3fv(u.uTint,[1,1,1]);gl.uniform1f(u.uKind,kind);gl.uniform1f(u.uInstanced,1);
  try{instanceBatch.draw(group,m.count,m.first??0);submittedTriangles+=m.count/3*group.count;submittedDraws++;}
  finally{gl.uniform1f(u.uInstanced,0);boundMesh=null;}
+}
+function drawOrbitalInstances(model,kind,shapes,visibleShapes){
+ orbitalGroup.count=0;
+ for(const shape of shapes)if(visibleShapes.has(shape))appendInstance(orbitalGroup,shape.origin,shape.axes,shape.scale??1);
+ drawInstances(model,orbitalGroup,kind);
 }
 function drawDecorativeRocks(t){
  if(rockGroups)resetInstanceGroups(rockGroups);

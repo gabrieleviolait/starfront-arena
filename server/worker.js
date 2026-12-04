@@ -31,7 +31,8 @@ export class ArenaRoom extends DurableObject {
   constructor(ctx,env){
     super(ctx,env);
     this.env=env;this.matchmaking=Promise.resolve();
-    this.world=makeMatch();
+    // Matchmaker/status objects do not allocate a game until a socket joins.
+    this.world=null;
     this.clients=new Map();
     this.timer=null;
     this.ticks=0;
@@ -39,7 +40,7 @@ export class ArenaRoom extends DurableObject {
 
   drop(id,now=Date.now()){
     if(!this.clients.delete(id))return;
-    leaveMatch(this.world,id,now);
+    if(this.world)leaveMatch(this.world,id,now);
     if(!this.clients.size){
       clearInterval(this.timer);
       this.timer=null;
@@ -66,7 +67,7 @@ export class ArenaRoom extends DurableObject {
   }
   async fetch(req){
     const u=req?.url?new URL(req.url):null;
-    if(u?.pathname==='/status')return Response.json({connected:this.clients.size,joined:[...this.clients.values()].filter(c=>c.joined).length,phase:this.world.match.phase});
+    if(u?.pathname==='/status')return Response.json({connected:this.clients.size,joined:[...this.clients.values()].filter(c=>c.joined).length,phase:this.world?.match.phase??'waiting'});
     if(u?.pathname==='/matchmake'){
       const task=this.matchmaking.then(()=>this.quickJoin(req,u));
       this.matchmaking=task.then(()=>{},()=>{});
@@ -119,7 +120,7 @@ export class ArenaRoom extends DurableObject {
         try{entry.ws.close(1000,'Idle')}catch{}
       }
     }
-    if(this.world.match.phase==='waiting')return;
+    if(!this.world||this.world.match.phase==='waiting')return;
     stepMatch(this.world,now);
     if(++this.ticks%2!==0)return;
 

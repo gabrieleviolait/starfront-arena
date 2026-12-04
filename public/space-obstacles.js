@@ -1,3 +1,4 @@
+import {indexedParts} from './collision-index.js?v=1';
 import {traceRockSurface} from './asteroid-contact.js?v=1';
 import {buildAsteroid,asteroidCandidates} from './asteroid-volume.js?v=2';
 // Fixed geometry in Open Space, shared by the client and the authoritative server.
@@ -163,13 +164,13 @@ function clipsBox({min,max},a,b,r){
 }
 
 // Clip against convex material cells; tunnels and impact cavities are empty volume.
-export function spaceObstacleTrace(a,b,r=0){
+export function spaceObstacleTrace(a,b,r=0,indexed=true){
  let t=1,normal=null,obstacle=null;
  for(const shape of SPACE_OBSTACLES){
   if(!clipsBox(shape,a,b,r*2))continue;
   const start=rotate(shape.axes,sub(a,shape.origin)),end=rotate(shape.axes,sub(b,shape.origin));
   const d=sub(end,start);
-  const candidates=shape.rockGrid?asteroidCandidates(shape.rockGrid,start,end,r):shape.parts;
+  const candidates=shape.rockGrid?asteroidCandidates(shape.rockGrid,start,end,r):indexed?indexedParts(shape.parts,start,end,r*2):shape.parts;
   if(shape.rockGrid&&r>0){
    const rock=traceRockSurface(candidates,start,end,r,t);
    if(rock.hit){

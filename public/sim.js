@@ -1,3 +1,4 @@
+import {createTickVisibility} from './tick-visibility.js?v=1';
 import {selectArenaSpawn} from './arena-spawn.js?v=3';
 import {LASER_MUZZLES} from './laser-mounts.js?v=2';
 import {missileMounts} from './missile-mounts.js?v=2';
@@ -473,7 +474,7 @@ function passingSide(p,other,right,offset,deadZone){
   return dot(right,basis(other.yaw,0).r)>.5&&p.id>other.id?-1:1;
 }
 
-function botTraffic(w,p,forward,preferred,speed){
+function botTraffic(w,p,forward,preferred,speed,lineClear){
   const right=basis(yawOf(preferred),0).r;
   const velocity=mul(preferred,speed);
   let steering;
@@ -492,7 +493,7 @@ function botTraffic(w,p,forward,preferred,speed){
     const closest=add(offset,mul(relative,time));
     const separation=length(closest);
     if(separation>=radius)continue;
-    if(separation>=collisionRadius&&!mapLineClear(p.map,p.pos,other.pos,w.time))continue;
+    if(separation>=collisionRadius&&!lineClear(p.pos,other.pos))continue;
     const pass=mul(right,passingSide(p,other,right,closest,radius*.2));
     const away=distance>1?mul(offset,-1/distance):mul(forward,-1);
     const urgency=(1-separation/radius)*(1-.5*time/horizon);
@@ -501,7 +502,7 @@ function botTraffic(w,p,forward,preferred,speed){
   return steering?unit(steering):preferred;
 }
 
-function botInput(w,p,targetLoads){
+function botInput(w,p,targetLoads,lineClear){
   const s=flightStats(p),carrier=p.map==='carrier';
   const {f:forward,r:right}=basis(p.yaw,p.pitch);
   let flight=botFlights.get(p);
@@ -519,7 +520,7 @@ function botInput(w,p,targetLoads){
     const pursuers=(targetLoads.get(other.id)??0)-Number(sameTarget);
     const cost=range+(other.protect>0?35:0)-(sameTarget?30:0)+pursuers*(carrier?85:150);
     if(cost>=score)continue;
-    const clear=mapLineClear(p.map,p.pos,other.pos,w.time);
+    const clear=lineClear(p.pos,other.pos);
     const candidateScore=cost+(clear?0:65);
     if(candidateScore>=score)continue;
     target=other;
@@ -569,7 +570,7 @@ function botInput(w,p,targetLoads){
     const route=sub(flight.waypoint,p.pos);
     if(length(route)>0)preferred=unit(route);
   }
-  const passing=botTraffic(w,p,forward,preferred,safetySpeed);
+  const passing=botTraffic(w,p,forward,preferred,safetySpeed,lineClear);
   const course=breaking&&passing===preferred?preferred:clearCourse(p,passing,forward,lookahead,margin,w.time);
 
   // Choose the equivalent Euler branch closest to the bot's current
@@ -594,7 +595,7 @@ function botInput(w,p,targetLoads){
   const boost=!!target&&!breaking&&coastingClear&&ahead>pursueRange&&alignment>(p.boosting?.94:.965)&&
     (p.chaoz||(!p.boostLocked&&(p.boostOverheat||0)<=0&&p.energy>(p.boosting?12:28)))&&
     flightClear(p,add(p.pos,mul(course,boostPath)),margin+2,w.time)&&
-    dot(botTraffic(w,p,forward,course,boostSpeed),course)>.995;
+    dot(botTraffic(w,p,forward,course,boostSpeed,lineClear),course)>.995;
   return {
     ...neutral(),
     yaw:clamp(turn*2,-1,1),
@@ -710,7 +711,8 @@ export function step(w,dt=TICK){
     const target=botFlights.get(p)?.target;
     if(target!=null)targetLoads.set(target,(targetLoads.get(target)??0)+1);
   }
-  for(const p of bots)botInputs.set(p.id,botInput(w,p,targetLoads));
+  const lineClear=createTickVisibility(mapLineClear,w.map,w.time);
+  for(const p of bots)botInputs.set(p.id,botInput(w,p,targetLoads,lineClear));
   for(const p of w.players.values()){const s=SHIPS[p.ship];if(p.dead>0){stepDestroyedShip(w,p,dt);continue;}p.hpFx=Math.max(0,(p.hpFx||0)-dt);p.shieldFx=Math.max(0,(p.shieldFx||0)-dt);p.protect=Math.max(0,p.protect-dt);p.damageAgo+=dt;p.missileCd-=dt;p.hpCd=Math.max(0,p.hpCd-dt);p.shieldCd=Math.max(0,p.shieldCd-dt);if(p.damageAgo>5)p.shield=Math.min(s.shield,p.shield+8*dt);const i=p.bot?botInputs.get(p.id):w.time-p.lastInput>.55?neutral():p.input;applyRepair(w,p,i);p.impactCd=Math.max(0,(p.impactCd||0)-dt);const b=drive(p,i,dt,w.time-dt);if(!w.freeFlight&&hasCover(w.map)&&p.impactSpeed>=12&&!p.protect&&!p.anchored&&p.impactCd<=0){p.impactCd=.9;const damage=Math.min(45,Math.round((p.impactSpeed-10)*.32));const shield=Math.min(p.shield,damage),hull=Math.min(p.hp,damage-shield);p.shield-=shield;p.hp=Math.max(0,p.hp-hull);p.damageAgo=0;event(w,'impact',{id:p.id,damage,shield,amount:shield+hull,pos:[...p.pos]});if(!p.hp){kill(w,p,{name:w.map==='arctic'?'Impatto sul fiordo':w.map==='city'?'Impatto urbano':w.map==='space'?'Collisione con ostacolo':w.map==='egypt'?'Impatto nel deserto':'Collisione scafo'});continue}}const manualSelect=!p.stopped&&!p.bot&&p.lockRequested; p.lockRequested=false;
     const lock=p.stopped?null:findLock(w.players.values(),p,b,w.time,manualSelect);
     if(manualSelect)p.manualLockId=lock?.id??null;
