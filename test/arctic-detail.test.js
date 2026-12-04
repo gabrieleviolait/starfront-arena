@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARCTIC_STRUCTURES,ICE_FLOES,arcticCoast} from '../public/arctic-map.js';
-import {arcticSolidFaces,arcticScene,arcticVertices,ARCTIC_SURFACE_GLSL} from '../public/arctic-scene.js';
+import {arcticSolidFaces,arcticScene,arcticVertices,ARCTIC_SURFACE_GLSL,clipShore,FJORD_WATER_LEVEL} from '../public/arctic-scene.js';
 import {mountainProfile,coastFoam} from '../public/arctic-detail.js';
 test('recessed ice details stay within physical planes and retain all exposed edges',()=>{
  for(const s of [...ARCTIC_STRUCTURES.filter(s=>s.material==='glacier'),...ICE_FLOES.map(f=>f.shape)]){
@@ -29,4 +29,16 @@ test('shore foam stays near the water side and shaders contain independent ice a
  }
  assert.match(ARCTIC_SURFACE_GLSL,/reflect\(-view,wave\)/);
  assert.match(ARCTIC_SURFACE_GLSL,/crossCrack/);
+});
+
+test('shore mesh partitions the same original triangles with no coplanar water under snow',()=>{
+ const triangle=[[0,0,0],[0,2,28],[28,0,0]],dry=clipShore(triangle,true),wet=clipShore(triangle,false);
+ assert.ok(dry.every(p=>p[1]>=FJORD_WATER_LEVEL));assert.ok(wet.every(p=>p[1]<=FJORD_WATER_LEVEL));
+ const area=p=>Math.abs(p.reduce((a,q,i)=>a+q[0]*p[(i+1)%p.length][2]-q[2]*p[(i+1)%p.length][0],0))/2;
+ assert.ok(Math.abs(area(dry)+area(wet)-area(triangle))<1e-8);
+ const s=arcticScene();assert.equal(s.land,s.coarse);assert.ok(s.waterMesh.length>100);
+ assert.ok(s.land.every(f=>f.points.every(p=>p[1]>=FJORD_WATER_LEVEL)));
+ assert.ok(s.waterMesh.every(f=>f.points.every(p=>p[1]===FJORD_WATER_LEVEL||p[1]===-.55)));
+ assert.ok(arcticVertices(s.waterMesh).every(Number.isFinite));
+ assert.doesNotMatch(ARCTIC_SURFACE_GLSL,/float glitter=/);
 });

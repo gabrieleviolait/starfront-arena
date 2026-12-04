@@ -38,7 +38,7 @@ export function mountainProfile(angle,seed){
 export function coastFoam(x,z,time,coast){
  const side=x<0?-1:1,dist=(coast(z,side)-x)*side;
  if(dist<0||dist>27)return 0;
- const swell=.5+.5*Math.sin(z*.09-time*1.5+Math.sin(z*.033)*2);
- const ripple=.5+.5*Math.sin(dist*.52-z*.037-time*1.9);
- return Math.max(0,1-dist/27)*(.28+.72*swell)*(.38+.62*ripple);
+ const swell=.5+.5*Math.sin(z*.047-time*.87+Math.sin(z*.022)*1.5);
+ const ripple=.5+.5*Math.sin(dist*.23-z*.021-time*.92);
+ return Math.max(0,1-dist/27)*(.48+.52*swell)*(.60+.40*ripple);
 }

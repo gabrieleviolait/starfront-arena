@@ -1,4 +1,4 @@
-import {readTree,uploadRGBA} from './arctic-assets.js?v=1';
+import {readTree,uploadRGBA} from './arctic-assets.js?v=2';
 // One snowy geometry/material source per species. Only its representation changes.
 export const TREE_VIEWS=8;
 export function forestMeshWeight(distance,height,quality=1){
@@ -23,6 +23,16 @@ export function forestLayers(distance,height,quality,relativeAngle){
   lo=hi;
  }
  return out;
+}
+// A single opaque representation avoids screen-space checkerboard shimmer.
+// Hysteresis prevents repeated switches near distance and angle boundaries.
+export function stableForestView(distance,height,quality,angle,previous){
+ const ratio=distance/Math.max(1,height),threshold=quality>=.8?13:7;
+ if(ratio<threshold-(previous===-1?0:1.5)||previous===-1&&ratio<threshold+1.5)return -1;
+ const turn=((angle/(2*Math.PI)%1)+1)%1*TREE_VIEWS;
+ const nearest=Math.round(turn)%TREE_VIEWS;
+ if(previous>=0&&Math.abs(((turn-previous+TREE_VIEWS*1.5)%TREE_VIEWS)-TREE_VIEWS*.5)<.65)return previous;
+ return nearest;
 }
 export function forestShadow(instances,size=256,extent=1024){
  const data=new Uint8Array(size*size),s=size/(extent*2);
@@ -77,7 +87,7 @@ void main(){
  vec4 tex=texture2D(uMap,vUV);
  if(tex.a<max(.015,uAlpha))discard;
  // Stable 4x4 ordered coverage, shared by mesh and adjacent impostor views.
- if(uBake<.5){
+ if(uBake<.5&&(vCoverage.x>0.||vCoverage.y<1.)){
   vec2 pixel=mod(floor(gl_FragCoord.xy),4.);
   vec2 low=mod(pixel,2.),high=floor(pixel*.5);
   float a=mod(low.x+low.y,2.)*2.+low.y;
@@ -95,14 +105,14 @@ void main(){
  // Undo premultiplied filtering against the transparent framebuffer background.
  if(uBillboard>.5)color=clamp(tex.rgb/max(tex.a,.015),0.,1.);
  if(uBake<.5){
-  float fog=1.-exp(-length(vWorld-uEye)*.00039);
+  float fog=1.-exp(-length((vWorld-uEye)*.001)*.39);
   color=mix(color,vec3(.58,.69,.76),fog*.91);
  }
  gl_FragColor=vec4(color,1.);
 }`;
 export function createArcticForest(gl,program,precision,instances){
  const ext=gl.getExtension('ANGLE_instanced_arrays'),models=new Map(),pending=[],bakes=[],loading=new Set();
- const textureCache=new WeakMap();
+ const textureCache=new WeakMap(),viewHistory=new WeakMap();
  let compiled=null,instanceBuffer=null,enabled=false;
  const schedule=(species,lod)=>{
   const key=species+lod;if(loading.has(key))return;loading.add(key);
@@ -165,7 +175,7 @@ export function createArcticForest(gl,program,precision,instances){
    const point=(x,y,U,V)=>vertices.push(x,y,0,0,0,1,U,V,1,1,1,0,0);
    for(const v of [[-2/3,-1/18,0,0],[2/3,-1/18,1,0],[2/3,19/18,1,1],[-2/3,-1/18,0,0],[2/3,19/18,1,1],[-2/3,19/18,0,1]])point(...v);
    const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
-   return {parts:[{buffer,count:6,texture:tex,color:[1,1,1],alpha:.25}]};
+   return {parts:[{buffer,count:6,texture:tex,color:[1,1,1],alpha:.16}]};
   }finally{gl.bindFramebuffer(gl.FRAMEBUFFER,old);gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.viewport(...vp);gl.clearColor(...clear);gl.deleteFramebuffer(fb);gl.deleteRenderbuffer(depth);}
  }
  return ({t,quality,eye,setCamera,visible})=>{
@@ -188,15 +198,15 @@ export function createArcticForest(gl,program,precision,instances){
    enabled=['pine','spruce'].every(s=>models.has(s+'1')&&Array.from({length:TREE_VIEWS},(_,i)=>models.has(s+'3:'+i)).every(Boolean));
    if(!enabled)return false;
    gl.useProgram(compiled.shader);setCamera(compiled.u);gl.uniform1f(compiled.u.uTime,t%240);gl.uniform1f(compiled.u.uBake,0);gl.uniform1i(compiled.u.uMap,0);
-   const visibleTrees=instances.map(i=>({...i,distance:Math.hypot(i.pos[0]-eye[0],i.pos[1]-eye[1],i.pos[2]-eye[2])})).filter(i=>visible([i.pos[0],i.pos[1]+i.h*.5,i.pos[2]],i.h)).sort((a,b)=>a.distance-b.distance);
+   const visibleTrees=instances.map(i=>({...i,instance:i,distance:Math.hypot(i.pos[0]-eye[0],i.pos[1]-eye[1],i.pos[2]-eye[2])})).filter(i=>visible([i.pos[0],i.pos[1]+i.h*.5,i.pos[2]],i.h)).sort((a,b)=>a.distance-b.distance);
    const groups=new Map();
    for(const i of visibleTrees){
     const cameraAngle=Math.atan2(eye[0]-i.pos[0],eye[2]-i.pos[2]);
-    for(const layer of forestLayers(i.distance,i.h,quality,cameraAngle-i.angle)){
-     const key=i.species+(layer.view<0?'1':'3:'+layer.view);
-     if(!groups.has(key))groups.set(key,[]);
-     groups.get(key).push({...i,angle:layer.view<0?i.angle:cameraAngle,lo:layer.lo,hi:layer.hi});
-    }
+    const view=stableForestView(i.distance,i.h,quality,cameraAngle-i.angle,viewHistory.get(i.instance));
+    viewHistory.set(i.instance,view);
+    const key=i.species+(view<0?'1':'3:'+view);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push({...i,angle:view<0?i.angle:cameraAngle,lo:0,hi:1});
    }
    for(const [key,group] of groups)bindParts(models.get(key),group,key.includes('3:'));
    return true;

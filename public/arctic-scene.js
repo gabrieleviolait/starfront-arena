@@ -1,8 +1,8 @@
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js?v=2';
-import {icePanels,orientedNormal,mountainProfile,coastFoam} from './arctic-detail.js?v=2';
-import {createArcticForest,forestShadow} from './arctic-forest.js?v=5';
-import {readRock,uploadRGBA} from './arctic-assets.js?v=1';
+import {icePanels,orientedNormal,mountainProfile,coastFoam} from './arctic-detail.js?v=3';
+import {createArcticForest,forestShadow} from './arctic-forest.js?v=6';
+import {readRock,uploadRGBA} from './arctic-assets.js?v=2';
 
 const colors={
   snow:[.80,.90,.96], glacier:[.27,.64,.76], floe:[.42,.78,.85],
@@ -50,7 +50,19 @@ export function arcticSolidFaces(solid,detailed=true){
   });
 }
 
-function groundFaces(step){
+// The shore is partitioned on the exact physics triangles, not a second
+// nearly coplanar ocean under the entire snow field.
+export const FJORD_WATER_LEVEL=.18;
+export function clipShore(points,above,level=FJORD_WATER_LEVEL){
+ const out=[],inside=p=>above?p[1]>=level:p[1]<=level;
+ for(let i=0;i<points.length;i++){
+  const a=points[i],b=points[(i+1)%points.length],ia=inside(a),ib=inside(b);
+  if(ia)out.push([...a]);
+  if(ia!==ib){const t=(level-a[1])/(b[1]-a[1]);out.push([a[0]+(b[0]-a[0])*t,level,a[2]+(b[2]-a[2])*t]);}
+ }
+ return out.filter((p,i)=>!i||p.some((v,k)=>Math.abs(v-out[i-1][k])>1e-8)).filter((p,i,a)=>i!==a.length-1||i===0||p.some((v,k)=>Math.abs(v-a[0][k])>1e-8));
+}
+function groundFaces(step,waterFaces=null){
   const faces=[];
   const rocks=[.29,.31,.34],blueIce=[.43,.64,.76];
   for(let iz=0;iz<ARCTIC_GRID_CELLS;iz+=step){
@@ -58,14 +70,16 @@ function groundFaces(step){
       const a=arcticGridPoint(ix,iz),b=arcticGridPoint(ix+step,iz),
         c=arcticGridPoint(ix,iz+step),d=arcticGridPoint(ix+step,iz+step);
       for(const points of [[a,c,b],[b,c,d]]){
-        if(points.every(p=>p[1]===0))continue;
+        if(waterFaces){const wet=clipShore(points,false);if(wet.length>=3&&!points.every(p=>p[1]>=FJORD_WATER_LEVEL))waterFaces.push(makeFace(wet.map(p=>[p[0],FJORD_WATER_LEVEL,p[2]]),colors.water,[0,1,0]));}
+        if(points.every(p=>p[1]<=FJORD_WATER_LEVEL))continue;
+        const dry=clipShore(points,true);if(dry.length<3)continue;
         const n=unit(cross(sub(points[1],points[0]),sub(points[2],points[0])));
         const [x,y,z]=points[0];
         const streak=.5+.5*Math.sin(z*.031+x*.043+Math.cos(z*.051));
         const base=mix(rocks,blueIce,streak*.65+.26);
         const windward=.5+.5*Math.sin(x*.014+z*.023);
         const coverage=Math.min(1,Math.max(0,(n[1]-.42)*2.12+y*.00055+windward*.16));
-        faces.push(makeFace(points,mix(base,colors.snow,coverage),n));
+        faces.push(makeFace(dry,mix(base,colors.snow,coverage),n));
       }
     }
   }
@@ -405,7 +419,8 @@ function brokenIce(){
       const z=(random()-.5)*1900;
       const x=arcticCoast(z,side)-side*(20+random()**1.55*167);
       if(Math.abs(z-FJORD_BRIDGE.z)<35||arcticHeight(x,z)>.25)continue;
-      const radius=1.2+random()**2*12,angle=random()*6.28,y=.12+random()*.36;
+      const radius=1.2+random()**2*12,angle=random()*6.28,y=.48+random()*.40;
+      if(arcticHeight(x,z)>.02||[-1,1].some(k=>arcticHeight(x+k*(radius+6),z)>.02||arcticHeight(x,z+k*(radius+7))>.02))continue;
       const points=Array.from({length:6},(_,j)=>{
         const theta=angle+j*Math.PI/3,r=radius*(.66+random()*.33);
         return [x+Math.cos(theta)*r,y,z+Math.sin(theta)*r*.69];
@@ -430,14 +445,17 @@ let scene;
 export function arcticScene(){
   if(scene)return scene;
   const forest=trees();
-  const land=groundFaces(1), coarse=groundFaces(2), infra=arcticRoadInfrastructure(), horizon=[...distantPeaks(),...arcticScenicBanks(),...infra.mountain];
+  const waterMesh=[],land=groundFaces(1,waterMesh),coarse=land,infra=arcticRoadInfrastructure(), horizon=[...distantPeaks(),...arcticScenicBanks(),...infra.mountain];
   const ice=[],iceCoarse=[],bridge=[];
   for(const solid of ARCTIC_STRUCTURES){
     (solid.material==='glacier'?ice:bridge).push(...arcticSolidFaces(solid));
     if(solid.material==='glacier')iceCoarse.push(...arcticSolidFaces(solid,false));
   }
   const water=[makeFace([[-5900,-.03,-5900],[-5900,-.03,5900],[5900,-.03,5900],[5900,-.03,-5900]],colors.water)];
-  scene={water,horizon,land,coarse,ice,iceCoarse,road:arcticApproachRoad(),roadSupport:infra.support,roadInterior:infra.interior,pack:brokenIce(),bridge:[...bridge,...bridgeDetails()],markers:tunnelDetails(),
+  // Outside the physical grid the scenic mountains are drawn over a lower ocean.
+  const E=ARCTIC_EXTENT,O=5900;
+  for(const [x0,x1,z0,z1] of [[-O,-E,-O,O],[E,O,-O,O],[-E,E,-O,-E],[-E,E,E,O]])waterMesh.push(makeFace([[x0,-.55,z0],[x0,-.55,z1],[x1,-.55,z1],[x1,-.55,z0]],colors.water,[0,1,0]));
+  scene={water,waterMesh,horizon,land,coarse,ice,iceCoarse,road:arcticApproachRoad(),roadSupport:infra.support,roadInterior:infra.interior,pack:brokenIce(),bridge:[...bridge,...bridgeDetails()],markers:tunnelDetails(),
     forest:forest.faces,forestCoarse:forest.coarse,treeInstances:forest.instances,
     floes:ICE_FLOES.map(floe=>({floe,faces:arcticSolidFaces(floe.shape),coarse:arcticSolidFaces(floe.shape,false)}))};
   return scene;
@@ -471,11 +489,11 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   float d=dot(p.xz,vec2(.31,-.27))+t*1.88;
   float e=dot(p.xz,vec2(-.51,-.39))-t*2.73;
   float fine=detailMode>0.?1.:0.;
-  float fade=1.-smoothstep(400.,2400.,length(p-uEye));
+  float fade=1.-smoothstep(.20,1.10,length((p-uEye)*.001));
   vec3 wave=normalize(vec3(cos(a)*.051-cos(b)*.037+(cos(d)*.019+cos(e)*.009*fine)*fade,1.,cos(a)*.045+sin(b)*.053+(cos(d)*.024-sin(e)*.009*fine)*fade));
   float reflectance=.025+.88*pow(1.-max(0.,dot(view,wave)),5.);
   vec3 reflected=reflect(-view,wave);
-  float glint=pow(max(0.,dot(reflect(-sun,wave),view)),92.);
+  float glint=pow(max(0.,dot(reflect(-sun,wave),view)),42.);
   float broad=pow(max(0.,dot(reflect(-sun,wave),view)),13.);
   float side=p.x<0.?-1.:1.;
   float shore=361.+43.*sin(p.z*.006+side*1.35)+26.*cos(p.z*.012-side);
@@ -490,19 +508,19 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   float mountain=(1.-smoothstep(ridge-.025,ridge+.025,reflected.y))*smoothstep(.36,.83,abs(reflected.x));
   sky=mix(sky,vec3(.17,.27,.34),mountain*.78);
   c=mix(deep,sky,reflectance);
-  c+=vec3(1.,.77,.49)*(glint*.83+broad*.065);
+  c+=vec3(1.,.83,.65)*(glint*.27+broad*.055);
   float bank=(1.-smoothstep(3.,27.,abs(coastal)));
-  float shoreWave=.5+.5*sin(coastal*.48-t*1.6+sin(p.z*.047)*2.);
-  float foam=bank*smoothstep(.51,.83,n(vec3(p.x*.22,p.z*.14-t*.27,2.))+sin(a+b)*.13)*(.38+.62*shoreWave);
+  float shoreWave=.5+.5*sin(coastal*.23-t*.87+sin(p.z*.034)*1.5);
+  float foam=bank*smoothstep(.39,.87,n(vec3(p.x*.09,p.z*.065-t*.12,2.))+sin(a+b)*.08)*mix(.55,.38+.62*shoreWave,fade);
   float cap=smoothstep(.89,.99,.5+.25*sin(a)+.25*sin(b))*fade*.12;
-  c=mix(c,vec3(.65,.77,.79),foam*.66+cap);
+  c=mix(c,vec3(.59,.72,.76),foam*.36+cap*.65);
  } else if(kind==22.) {
   float detail=n(vec3(p.x*.081,p.y*.16,p.z*.083));
   float drift=fb(vec3(p.x*.022,p.y*.041,p.z*.035));
   float wind=fb(p*vec3(.034,.12,.17));
-  float snow=smoothstep(.38,.86,normal.y+(drift-.5)*.24+clamp(p.y*.0003,0.,.12));
+  float snow=smoothstep(.43,.88,normal.y+(drift-.5)*.39+clamp(p.y*.00023,0.,.09));
   float rock=(1.-snow)*(.68+.32*smoothstep(.35,.76,fb(p*vec3(.075,.035,.067))));
-  vec3 stone=mix(vec3(.17,.20,.24),vec3(.46,.45,.43),detail);
+  vec3 stone=mix(vec3(.13,.17,.22),vec3(.43,.44,.45),detail);
   if(uRockReady>.5){
    vec3 w=pow(abs(normal),vec3(4.));w/=max(.001,w.x+w.y+w.z);
    vec3 q=p*.075;
@@ -516,15 +534,18 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   }
   c=mix(c,stone*(.64+.44*diffuse),rock*.92);
   float powder=smoothstep(.35,.76,wind)*snow;
-  vec3 snowLight=mix(vec3(.47,.61,.76),vec3(.93,.95,.97),.45+.55*diffuse);
+  vec3 snowLight=mix(vec3(.43,.57,.70),vec3(.95,.96,.98),.35+.65*diffuse);
+  float erosion=fb(p*vec3(.013,.029,.018));
+  c=mix(c,c*vec3(.72,.79,.87),smoothstep(.51,.82,erosion)*snow*.28);
   c=mix(c*(.77+.22*diffuse+.17*drift),snowLight,powder*.76);
   if(detailMode>0.){
-   float nearFade=1.-smoothstep(170.,720.,length(p-uEye));
+   float nearFade=1.-smoothstep(.045,.30,length((p-uEye)*.001));
    float sastrugi=sin(p.x*.43+p.z*.14+wind*5.);
    float crust=sin(p.x*.92-p.z*.38+wind*8.);
    c*=1.+(sastrugi*.07+crust*.025)*nearFade*powder;
-   float glitter=pow(hashIce(floor(p*.88)),12.)*pow(max(0.,dot(normal,normalize(sun+view))),8.);
-   c+=glitter*nearFade*snow*.20;
+   // Broad wind-polished snow highlights; no view-dependent per-cell sparkle.
+   float satin=pow(max(0.,dot(normal,normalize(sun+view))),4.);
+   c+=vec3(.07,.085,.10)*satin*nearFade*snow*.42;
   }
   c+=vec3(.12,.19,.24)*fresnel*.10;
   vec2 uv=p.xz/${ARCTIC_EXTENT*2}.0+.5;
@@ -543,15 +564,16 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   blue=mix(blue,vec3(.71,.83,.88),compressed*.42);
   float fissure=(1.-smoothstep(.009,.039,abs(n(local*vec3(.12,.035,.12))-.49)))*ice;
   float crossCrack=(1.-smoothstep(.006,.025,abs(n(local*vec3(.045,.23,.055))-.51)))*ice;
-  float fineCrack=detailMode>0.?(1.-smoothstep(.007,.023,abs(n(local*vec3(.31,.075,.29))-.5)))*ice:0.;
-  blue*=1.-fissure*.47-crossCrack*.18-fineCrack*.14;
+  float iceNear=1.-smoothstep(.06,.48,length((p-uEye)*.001));
+  float fineCrack=detailMode>0.?(1.-smoothstep(.014,.055,abs(n(local*vec3(.20,.052,.19))-.5)))*ice*iceNear:0.;
+  blue*=1.-fissure*.36-crossCrack*.13-fineCrack*.10;
   blue+=vec3(.13,.21,.23)*compressed*ice*.17;
   float scatter=pow(max(0.,dot(-normal,sun)),2.)*.18;
   blue+=vec3(.12,.42,.54)*scatter+vec3(.48,.80,.91)*vein*.13;
   vec3 snowCap=mix(vec3(.54,.69,.79),vec3(.92,.95,.97),.45+.55*diffuse);
   c=mix(blue*(.69+.38*diffuse),snowCap,snow);
-  float gloss=pow(max(0.,dot(reflect(-sun,normal),view)),48.);
-  c+=vec3(.51,.76,.87)*(fresnel*.13+gloss*.26)*ice;
+  float gloss=pow(max(0.,dot(reflect(-sun,normal),view)),22.);
+  c+=vec3(.51,.76,.87)*(fresnel*.10+gloss*.12)*ice;
   float tunnelLight=0.;
   tunnelLight=max(tunnelLight,(1.-smoothstep(8.,24.,abs(abs(p.x-(-486.))-68.)))*(1.-smoothstep(9.,25.,abs(p.y-48.)))*smoothstep(-662.,-655.,p.z)*(1.-smoothstep(-403.,-396.,p.z))*pow(max(0.,cos((p.z-(-655.))*.33069)),6.));
   tunnelLight=max(tunnelLight,(1.-smoothstep(8.,24.,abs(abs(p.x-(480.))-64.)))*(1.-smoothstep(9.,25.,abs(p.y-55.)))*smoothstep(264.,271.,p.z)*(1.-smoothstep(495.,502.,p.z))*pow(max(0.,cos((p.z-(271.))*.33069)),6.));
@@ -707,8 +729,8 @@ void main(){
     const data=arcticVertices(faces,kind===22);
     return {buffer:upload(data),count:data.length/9,kind};
   };
-  const water=batch(scene.water,21),horizon=batch(scene.horizon,22),
-    land=batch(scene.land,22),coarse=batch(scene.coarse,22),ice=batch(scene.ice,23),iceCoarse=batch(scene.iceCoarse,23),
+  const water=batch(scene.waterMesh,21),horizon=batch(scene.horizon,22),
+    land=batch(scene.land,22),coarse=land,ice=batch(scene.ice,23),iceCoarse=batch(scene.iceCoarse,23),
     forest=batch(scene.forest,24),forestCoarse=batch(scene.forestCoarse,24),
     bridge=batch(scene.bridge,25),road=batch(scene.road,26),roadSupport=batch(scene.roadSupport,25),roadInterior=batch(scene.roadInterior,27),markers=batch(scene.markers,24);
   const floes=scene.floes.map(({floe,faces,coarse})=>({floe,mesh:batch(faces,23),low:batch(coarse,23)}));
@@ -727,7 +749,7 @@ void main(){
     gl.useProgram(terrain);
     setCamera(terrainLoc);
     gl.uniform1i(terrainLoc.uTreeShadow,0);gl.uniform1i(terrainLoc.uRock,1);gl.uniform1i(terrainLoc.uRockNormal,2);gl.uniform1f(terrainLoc.uRockReady,+!!rockTextures);
-    gl.uniform1f(terrainLoc.uTime,t%240);
+    gl.uniform1f(terrainLoc.uTime,t);
     gl.uniform1f(terrainLoc.uDetail,quality>=.8?1:0);
     attrs.forEach(a=>gl.enableVertexAttribArray(a));
     const draw=({buffer,count,kind},offset=origin)=>{
@@ -737,6 +759,8 @@ void main(){
       gl.uniform1f(terrainLoc.uKind,kind);
       gl.drawArrays(gl.TRIANGLES,0,count);
     };
+    // Draw water first; the small depth bias is a safety margin on the scenic exterior.
+    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,2);draw(water);gl.disable(gl.POLYGON_OFFSET_FILL);
     for(const {floe,mesh,low} of floes){
       const pos=floePosition(floe,time);
       if(visible(pos,Math.max(floe.rx,floe.rz)+floe.h*.5))draw(quality<.8?low:mesh,pos);
@@ -751,7 +775,6 @@ void main(){
     draw(roadInterior);
     for(const {side,mesh} of pack)draw(mesh,packDrift(side,time));
     draw(horizon);
-    draw(water);
     attrs.forEach(a=>gl.disableVertexAttribArray(a));
     for(let i=0;i<3;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,previousTextures[i]);}gl.activeTexture(previousActive);
     // At far depth the sky shader only runs where no opaque surface was drawn.
@@ -820,7 +843,7 @@ export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,qu
     }
   };
   collect(horizon);
-  collect(quality>=.8?land:coarse);
+  collect(land);
   for(const {side,faces} of pack)collect(faces,packDrift(side,time));
   collect(quality>=.8?ice:iceCoarse);collect(bridge);collect(road);collect(roadSupport);collect(roadInterior);collect(markers);collect(forestCoarse);
   for(const {floe,faces,coarse} of floes)collect(quality>=.8?faces:coarse,floePosition(floe,time));

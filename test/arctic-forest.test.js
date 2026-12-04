@@ -40,3 +40,14 @@ test('canonical snow geometry and impostors crossfade continuously with compleme
  assert.equal(forestViewBlend(0)[0].view,0);
  assert.equal(forestViewBlend(-Math.PI/4)[0].view,7);
 });
+
+import {stableForestView} from '../public/arctic-forest.js';
+test('single forest representation stays stable across LOD and view boundaries',()=>{
+ assert.equal(stableForestView(100,20,1,0),-1);
+ assert.equal(stableForestView(270,20,1,0,-1),-1);
+ assert.equal(stableForestView(300,20,1,0,-1),0);
+ assert.equal(stableForestView(260,20,1,0,0),0);
+ assert.equal(stableForestView(200,20,1,0,0),-1);
+ assert.equal(stableForestView(500,20,1,Math.PI/8+.02,0),0);
+ assert.equal(stableForestView(500,20,1,Math.PI/4,0),1);
+});
