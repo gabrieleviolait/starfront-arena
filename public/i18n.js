@@ -58,7 +58,7 @@ function scan(root){
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(walker.nextNode())textNode(walker.currentNode);
  root.querySelectorAll('[aria-label],[title],[placeholder]').forEach(attributes);
 }
-const dynamic='#boot-screen,#net,#message,#map-info,#map-sector,#model-status,#ship-profile,#launch-transition,#rotate-screen,#fullscreen-hint,#flighthelp,#control-toggle,#mouse-lock,#your-team,#match-title,#tutorial-guide,#boost-state,#roll-cooldown,#hp-cooldown,#shield-cooldown,#skill-cooldown,#missile,#respawn,#map-status,#overheat-alert,#stop-toggle,#touch-stop,#touch,#threat-alert,.score-mode,.team-count';
+const dynamic='#boot-screen,#net,#message,#map-info,#map-sector,#model-status,#ship-profile,#launch-transition,#rotate-screen,#fullscreen-hint,#flighthelp,#control-toggle,#mouse-lock,#your-team,#match-title,#tutorial-guide,#boost-state,#roll-cooldown,#hp-cooldown,#shield-cooldown,#skill-cooldown,#skill-name,#skill-help,#missile,#respawn,#map-status,#overheat-alert,#stop-toggle,#touch-stop,#touch,#threat-alert,.score-mode,.team-count';
 function refresh(){
  document.documentElement.lang=language;
  if(document.querySelector('[data-lang-page]'))document.title=(language==='it'?'Privacy e condizioni':'Privacy & Terms')+' · Starfront Arena';

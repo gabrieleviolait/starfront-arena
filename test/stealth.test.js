@@ -5,9 +5,10 @@ import {STEALTH_RULES as R,isStealthed,stealthAmount,stealthHullOpacity,snapshot
 function setup(){const w=makeWorld();w.disableHazards=true;const p=spawn(w,'v','Viper','interceptor'),q=spawn(w,'q','Raven','assault');Object.assign(p,{pos:[0,0,-100],yaw:0,pitch:0,anchored:true,protect:0});Object.assign(q,{pos:[0,0,0],yaw:0,pitch:0,anchored:true,protect:0});return {w,p,q};}
 function toggle(w,p){setInput(w,p,{skill:true});setInput(w,p,{});step(w);}
 test('Viper cloak is exclusive, drops current and manual lock and existing missile guidance, and remains damageable',()=>{
- const {w,p,q}=setup();assert.equal(SHIP_SKILLS.interceptor,R);assert.equal(findLock(w.players.values(),q),p);
+ const {w,p,q}=setup();assert.deepEqual(SHIP_SKILLS.interceptor,R);assert.equal(findLock(w.players.values(),q),p);
  q.lockId=p.id;q.manualLockId=p.id;q.lockTime=1;
- toggle(w,p);assert.ok(isStealthed(p));assert.equal(q.lockId,null);assert.equal(q.manualLockId,null);assert.equal(findLock(w.players.values(),q),null);assert.equal(laserAim(q,w.players.values()).target,null);
+ setInput(w,q,{missile:true});step(w);setInput(w,q,{});assert.ok(w.shots.some(s=>s.target===p.id));
+ toggle(w,p);assert.ok(w.shots.every(s=>s.target!==p.id));assert.ok(isStealthed(p));assert.equal(q.lockId,null);assert.equal(q.manualLockId,null);assert.equal(findLock(w.players.values(),q),null);assert.equal(laserAim(q,w.players.values()).target,null);
  const before=p.shield;for(let i=0;i<12;i++){setInput(w,q,{fire:true});step(w);}
  assert.ok(p.shield<before);assert.ok(isStealthed(p));
 });

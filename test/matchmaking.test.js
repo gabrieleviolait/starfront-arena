@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-const source=(await readFile(new URL('../server/worker.js',import.meta.url),'utf8')).replace("import {DurableObject} from 'cloudflare:workers';","class DurableObject {}").replace("'../public/sim.js'",JSON.stringify(new URL('../public/sim.js',import.meta.url).href)).replace("'../public/maps.js'",JSON.stringify(new URL('../public/maps.js',import.meta.url).href));
+const source=(await readFile(new URL('../server/worker.js',import.meta.url),'utf8')).replace("import {DurableObject} from 'cloudflare:workers';","class DurableObject {}").replace("'../public/sim.js'",JSON.stringify(new URL('../public/sim.js',import.meta.url).href)).replace("'../public/maps.js'",JSON.stringify(new URL('../public/maps.js',import.meta.url).href)).replace("'../public/stealth.js'",JSON.stringify(new URL('../public/stealth.js',import.meta.url).href));
 const {rankRooms,roomCandidates,roomKey}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 test('automatic discovery honors explicit map and channel',()=>{
  assert.equal(roomCandidates('auto','auto').length,24);

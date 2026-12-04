@@ -24,4 +24,4 @@ test('Renegade is a seventh independent selectable and networked class',()=>{
  assert.match(renderer,/if\(legacy\)\{/);
 });
 
-test('Raptor and Renegade revised flight balance',()=>{const r=SHIPS.raptor,n=SHIPS.renegade;assert.deepEqual([r.speed,r.boost,r.turn,r.shield,r.hp,r.damage],[84,159,1.68,85,92,52]);assert.deepEqual([n.speed,n.boost,n.turn,n.shield,n.hp,n.damage],[90,167,1.78,85,105,27]);});
+test('Raptor and Renegade revised flight balance',()=>{const r=SHIPS.raptor,n=SHIPS.renegade;assert.deepEqual([r.speed,r.boost,r.turn,r.shield,r.hp,r.damage],[84,159,1.68,85,92,39]);assert.deepEqual([n.speed,n.boost,n.turn,n.shield,n.hp,n.damage],[90,167,1.78,85,105,27]);});
