@@ -68,13 +68,13 @@ for(const kind of ['fx','music'])$('volume-'+kind).oninput=e=>sound.volume(kind,
 const settings=$('settings'),settingsToggle=$('settings-toggle'),soundtrackMode=$('soundtrack-mode');
 const soundtrackStorageKey='starfront.soundtrack-mode';
 try{
- if(localStorage.getItem(soundtrackStorageKey)==='original')soundtrackMode.value='original';
+ if(window.StarfrontPreferences.get(soundtrackStorageKey)==='original')soundtrackMode.value='original';
 }catch{}
 const soundtrackMap=()=>soundtrackMode.value==='original'?undefined:mode==='lobby'?'space':activeMap;
 sound.setSoundtrackMap(soundtrackMap());
 soundtrackMode.onchange=()=>{
  sound.setSoundtrackMap(soundtrackMap());
- try{localStorage.setItem(soundtrackStorageKey,soundtrackMode.value);}catch{}
+ try{window.StarfrontPreferences.set(soundtrackStorageKey,soundtrackMode.value);}catch{}
 };
 settings.addEventListener('toggle',()=>{
  if(!settings.open||!flying())return;
@@ -256,7 +256,7 @@ const liveryStorageKey = 'starfront-ship-liveries';
 const liveryOptions = [...document.querySelectorAll('input[name="livery"]')];
 const liveries = {};
 try {
-  const saved = JSON.parse(localStorage.getItem(liveryStorageKey));
+  const saved = JSON.parse(window.StarfrontPreferences.get(liveryStorageKey));
   for (const id of Object.keys(SHIPS)) liveries[id] = cleanLivery(saved?.[id]);
 } catch {}
 
@@ -269,7 +269,7 @@ updateLivery();
 for (const option of liveryOptions) option.onchange = () => {
   liveries[ship] = cleanLivery(option.value);
   updateLivery();
-  try { localStorage.setItem(liveryStorageKey, JSON.stringify(liveries)); } catch {}
+  try { window.StarfrontPreferences.set(liveryStorageKey, JSON.stringify(liveries)); } catch {}
 };
 for(const b of document.querySelectorAll('[data-ship]'))b.onclick=()=>{ship=b.dataset.ship;preview.ship=ship;updateLivery();updateShipRadar(ship);for(const x of document.querySelectorAll('[data-ship]'))x.setAttribute('aria-pressed',String(x===b))};
 const exitButton=$('exit');

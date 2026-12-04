@@ -6,7 +6,7 @@ for(const [it,en] of pairs){table.it.set(it,it);table.it.set(en,it);table.en.set
 const upper={it:new Map(),en:new Map()};
 for(const [it,en] of pairs){upper.it.set(it.toUpperCase(),it.toUpperCase());upper.it.set(en.toUpperCase(),it.toUpperCase());upper.en.set(it.toUpperCase(),en.toUpperCase());upper.en.set(en.toUpperCase(),en.toUpperCase());}
 let language=(navigator.language||'en').toLowerCase().startsWith('it')?'it':'en';
-try{const saved=localStorage.getItem(key);if(saved==='it'||saved==='en')language=saved;}catch{}
+try{const saved=window.StarfrontPreferences.get(key);if(saved==='it'||saved==='en')language=saved;}catch{}
 function translate(value,lang=language){
  const s=String(value??''), clean=s.trim();
  if(!clean)return s;
@@ -69,7 +69,7 @@ function refresh(){
  const desc=document.querySelector('meta[name=description]');
  if(desc)desc.content=language==='it'?'Starfront Arena: dogfight spaziale 3D nel browser. Scegli la tua nave, entra in arena e combatti.':'Starfront Arena: 3D browser space dogfighting. Choose your ship, enter the arena and fight.';
 }
-function setLanguage(next){if(next!=='it'&&next!=='en')return;language=next;try{localStorage.setItem(key,next);}catch{}refresh();window.dispatchEvent(new CustomEvent('starfront-languagechange',{detail:next}));}
+function setLanguage(next){if(next!=='it'&&next!=='en')return;language=next;try{window.StarfrontPreferences.set(key,next);}catch{}refresh();window.dispatchEvent(new CustomEvent('starfront-languagechange',{detail:next}));}
 window.StarfrontI18n={t:translate,get language(){return language;},setLanguage};
 function init(){
  refresh();document.getElementById('language-toggle')?.addEventListener('click',()=>setLanguage(language==='it'?'en':'it'));
