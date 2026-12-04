@@ -82,21 +82,15 @@ test('Raven and Falcon aft fairings retain their separate silhouettes',()=>{
  }
 });
 
-test('Renegade and Sentinel use independent aft mechanical modules and fixed technical lights',()=>{
- for(const [type,name,size,index] of [['renegade','raven',9.4,0],['sentinel','titan',10.2,1]]){
+test('Renegade and Sentinel retain base mounted equipment but no extra raised dorsal banks',()=>{
+ for(const [type,name,size] of [['renegade','raven',9.4],['sentinel','titan',10.2]]){
   const raw=readFileSync(new URL('../public/assets/cc0/'+name+'.glb',import.meta.url));
   const source=markImportedCockpit(decodeGLB(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),size,true).vertices,type==='renegade'?'raptor':type).vertices;
-  const before=Array.from(source),v=rearDorsalModules(source,type);
+  const before=Array.from(source);
+  assert.deepEqual(rearDorsalModules(source,type),[]);
+  const modules=conceptModules(source,type);
+  assert.ok(modules.length>0&&modules.length%27===0&&modules.every(Number.isFinite));
   assert.deepEqual(Array.from(source),before);
-  assert.ok(v.length>0&&v.length%27===0&&v.length/27<2300&&v.every(Number.isFinite),type);
-  let lights=0;for(let i=0;i<v.length;i+=9){
-   assert.ok(Math.abs(Math.hypot(...v.slice(i+3,i+6))-1)<1e-5);
-   if(v[i+6]===-7){assert.equal(v[i+7],index);lights++;}
-  }
-  assert.ok(lights>0,type+' light inserts');
-  assert.deepEqual(v,rearDorsalModules(source,type));
-  assert.ok(conceptModules(source,type).length>0);
+  assert.deepEqual(rearDorsalModules(titanGeometry(false,false),type),[]);
  }
- const source=titanGeometry(false,false);
- assert.notDeepEqual(rearDorsalModules(source,'renegade'),rearDorsalModules(source,'sentinel'));
 });

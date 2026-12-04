@@ -15,8 +15,8 @@ import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} 
 import {loadAsset} from './asset-loader.js';
 import {orbitFrame} from './hangar-orbit.js?v=11';
 import {cockpitGeometry} from './fuselage.js';
-import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=7';
-import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=6';
+import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=8';
+import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=7';
 import {raptorGeometry} from './raptor-geometry.js?v=2';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=6';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
@@ -378,7 +378,7 @@ const rearEngines=Object.fromEntries(Object.entries(SHIP_NOZZLES).map(([ship,mod
 const plasmaMesh=mesh(plasmaGeometry(12,20,true)),viperPlasmaMesh=mesh(plasmaGeometry(6,8,true)),missilePlasmaMesh=mesh(plasmaGeometry()),plasmaFrames=new Map(),shieldFrames=new Map(),electricMesh=mesh([]);
 const ships=Object.fromEntries(Object.keys(SHIPS).map(ship=>{
  const vertices=shipVertices(ship);
- if(['heavy','turtle','renegade','sentinel'].includes(ship))vertices.push(...rearDorsalModules(vertices,ship));
+ if(ship==='heavy'||ship==='turtle')vertices.push(...rearDorsalModules(vertices,ship));
  if(ship!=='raptor')for(const v of conceptModules(vertices,ship))vertices.push(v);
  if(ship!=='interceptor')for(const v of hullDetailVertices(vertices,ship))vertices.push(v);
  appendShipLamps(vertices,ship,'procedural');
@@ -404,7 +404,6 @@ function loadSpecialShips(){if(!assetLoading){const viperLOD=Promise.allSettled(
   for(const side of [-1,1])appendSentinelShieldPod(vertices,side*2.1);
   appendFaces(vertices,cannonPairFaces(...SENTINEL_CANNONS));
  }
- vertices.push(...rearDorsalModules(vertices,type));
  for(const v of conceptModules(vertices,type))vertices.push(v);
  for(const v of hullDetailVertices(vertices,type))vertices.push(v);
  appendShipLamps(vertices,type,'asset');
@@ -1305,7 +1304,7 @@ const nose=[0,0,(p.ship==='interceptor'||p.ship==='falcon')?5:p.ship==='heavy'?3
 }
 if(source){
  const mounts=p.ship==='renegade'?raptorWeaponMounts(source):[];
- const modules=p.ship==='raptor'?[]:[...mounts,...rearDorsalModules(source,p.ship),...conceptModules([...source,...mounts],p.ship)];
+ const modules=p.ship==='raptor'?[]:[...mounts,...conceptModules([...source,...mounts],p.ship)];
  const details=hullDetailVertices([...source,...modules],p.ship,{underside:false,maxTriangles:1050});
  cpuHullDetails.set(p.ship,detailFaces([...modules,...details]));
  source=null;

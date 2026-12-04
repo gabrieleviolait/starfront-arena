@@ -3,7 +3,6 @@
 import {loft} from './fuselage.js';
 import {GLASS_COLOR,isGlassColor} from './cockpit.js';
 import {faceSource} from './hull-detail.js';
-import {technicalLightPaint} from './ship-lights.js?v=6';
 const alloy=[.56,.59,.63],edge=[.76,.79,.81],dark=[.16,.19,.22],joint=[.24,.27,.30],black=[-2,.12,0],trim=[-2,.58,0],light=[-4,0,0];
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
@@ -199,9 +198,9 @@ export function conceptModules(data,type){
 // floating Y coordinate. All additions are behind the cockpit, above the hull,
 // and forward of the plasma mouths; no gameplay hardpoints change.
 export function rearDorsalModules(data,type){
- if(!['heavy','assault','falcon','turtle','renegade','sentinel'].includes(type))return [];
- const s=surfaceSampler(data),out=[],heavy=type==='heavy',scout=type==='falcon',turtle=type==='turtle',stealth=type==='renegade',guardian=type==='sentinel';
- const paint=stealth?[.22,.25,.29]:guardian?[.39,.47,.54]:turtle?[.30,.37,.42]:heavy?[.37,.43,.48]:scout?[.50,.55,.61]:[.40,.46,.51];
+ if(!['heavy','assault','falcon','turtle'].includes(type))return [];
+ const s=surfaceSampler(data),out=[],heavy=type==='heavy',scout=type==='falcon',turtle=type==='turtle';
+ const paint=turtle?[.30,.37,.42]:heavy?[.37,.43,.48]:scout?[.50,.55,.61]:[.40,.46,.51];
  const frame=[.53,.58,.62],carbon=[.09,.12,.15],rib=[.34,.40,.45];
  function mount(x,z,w,l,rise,color=paint){
   // Sample both the chamfered footprint and its centre. Shrink if the
@@ -250,59 +249,7 @@ export function rearDorsalModules(data,type){
   }
   stripe(out,x,y+.080,z+l*.48,w*.35,.016,carbon);
  }
- if(stealth||guardian){
-  // Fractional stations accommodate the imported CC0 hull and the procedural
-  // fallback. Search paired footprints together so equipment stays symmetric.
-  const depth=s.maxZ-s.minZ,at=f=>s.minZ+depth*f;
-  function fit(x,z,w,l,rise){
-   const yy=[s.sample(x,z),s.sample(x-w*.65,z-l*.70),s.sample(x+w*.65,z-l*.70),s.sample(x-w*.65,z+l*.70),s.sample(x+w*.65,z+l*.70)];
-   return yy.every(v=>v!==null)&&Math.max(...yy)-Math.min(...yy)+rise+.055<=1;
-  }
-  function locate(xf,zf,w,l,rise,paired=false){
-   for(const dz of [0,.035,-.035,.07,-.07,.105])for(const dx of paired?[0,-.045,.045,-.09,.09]:[0])for(const k of [1,.8,.6]){
-    const x=(xf+dx)*s.width,z=at(zf+dz),W=w*k,L=l*k;
-    if(z-L<at(.035)||z+L>at(.48)||x<0)continue;
-    if(!fit(x,z,W,L,rise)||paired&&!fit(-x,z,W,L,rise))continue;
-    return {x,z,w:W,l:L,rise};
-   }
-   return null;
-  }
-  const lamp=technicalLightPaint(type);
-  function insetLamp(x,y,z,w,l){
-   micro(x,y+.012,z,w,.018,l,carbon);
-   stripe(out,x,y+.031,z,w*.70,l*.42,lamp);
-  }
-  const central=locate(0,.19,guardian?.46:.28,guardian?.67:.58,guardian?.24:.17);
-  if(central){
-   const m=mount(0,central.z,central.w,central.l,central.rise);
-   if(m){
-    armor(out,0,m.y+.04,m.z,m.w*.65,.06,m.l*.75,guardian?frame:joint);
-    grille(0,m.y+.10,m.z-m.l*.30,m.w*.52,m.l*.36,guardian?5:4);
-    hatch(0,m.y+.10,m.z+m.l*.40,m.w*.43,m.l*.20);
-    insetLamp(0,m.y+.10,m.z,m.w*.18,m.l*.10);
-   }
-  }
-  const pair=locate(guardian?.21:.27,.18,guardian?.34:.24,guardian?.48:.40,guardian?.23:.15,true);
-  if(pair)for(const side of [-1,1]){
-   const m=mount(side*pair.x,pair.z,pair.w,pair.l,pair.rise);
-   if(!m)continue;
-   if(guardian){
-    // Protected shield hardware: a stepped case with recessed indicator rails.
-    armor(out,m.x,m.y+.055,m.z,m.w*.72,.085,m.l*.77,frame);
-    grille(m.x,m.y+.14,m.z-m.l*.24,m.w*.55,m.l*.42,6);
-    insetLamp(m.x,m.y+.14,m.z+m.l*.38,m.w*.56,m.l*.13);
-   }else{
-    // Low angular afterburner fairing and paired graphite heat sinks.
-    grille(m.x,m.y,m.z,m.w*.70,m.l*.70,5);
-    insetLamp(m.x+side*m.w*.76,m.y,m.z,m.w*.14,m.l*.48);
-   }
-  }
-  const outer=locate(guardian?.58:.62,.29,guardian?.25:.18,.30,.10,true);
-  if(outer)for(const side of [-1,1]){
-   const m=mount(side*outer.x,outer.z,outer.w,outer.l,outer.rise,joint);
-   if(m)hatch(m.x,m.y,m.z,m.w*.71,m.l*.68);
-  }
- }else if(turtle){
+ if(turtle){
   // Super-heavy aft deck: a stepped service spine on the existing armour.
   const spine=mount(0,-4.95,.86,.64,.27);
   if(spine){
