@@ -399,7 +399,35 @@ export function arcticForestLayout(){
   const h=(8+random()**1.25*23)*(.86+.18*grove),angle=random()*Math.PI*2;
   candidates.push({pos:[x,y-.3,z],h,angle,species:Math.sin(x*.021+z*.017+angle)>.12?'pine':'spruce',priority:random()});
  }
- return candidates.sort((a,b)=>a.priority-b.priority).slice(0,850).map(({priority,...tree})=>tree);
+ const existing=candidates.sort((a,b)=>a.priority-b.priority).slice(0,850).map(({priority,...tree})=>tree);
+ // Infill only on the playable banks. Preserve the original woodland,
+ // including all distant trees, and never adapt density to the camera.
+ const infill=arcticRandom(271829),extra=[];
+ for(const side of [-1,1]){
+  const bank=[];
+  for(let j=0;j<68;j++)for(let i=0;i<9;i++){
+   const z=-1130+j*33+(infill()-.5)*27;
+   const inland=34+i*29+(infill()-.5)*24;
+   const x=arcticCoast(z,side)+side*inland,y=arcticForestGround(x,z);
+   if(Math.abs(x)>ARCTIC_EXTENT-35||Math.abs(z)>ARCTIC_EXTENT-35||y===null||y<7||y>102||inland<25||Math.abs(z-FJORD_BRIDGE.z)<75)continue;
+   if(ICE_TUNNELS.some(a=>Math.abs(x-a.x)<a.width+48&&z>a.z0-52&&z<a.z1+52))continue;
+   if(ARCTIC_STRUCTURES.some(s=>x>s.min[0]-18&&x<s.max[0]+18&&z>s.min[2]-18&&z<s.max[2]+18))continue;
+   const neighbors=[[x+9,z],[x-9,z],[x,z+9],[x,z-9]].map(([a,b])=>arcticForestGround(a,b));
+   if(neighbors.some(v=>v===null||v<4||Math.abs(v-y)>7))continue;
+   const grove=.5+.24*Math.sin(z*.019+side*2.7)+.22*Math.cos(x*.033-z*.012);
+   if(infill()>.42+.46*grove)continue;
+   const h=(12+infill()**.85*23)*(.92+.14*grove),angle=infill()*Math.PI*2;
+   bank.push({pos:[x,y-.3,z],h,angle,species:infill()<.72?'spruce':'pine',priority:infill()});
+  }
+  let count=0;
+  for(const {priority,...tree} of bank.sort((a,b)=>a.priority-b.priority)){
+   if(count>=120)break;
+   const [x,,z]=tree.pos;
+   if([...existing,...extra].some(t=>Math.hypot(t.pos[0]-x,t.pos[2]-z)<Math.max(11,(tree.h+t.h)*.24)))continue;
+   extra.push(tree);count++;
+  }
+ }
+ return [...existing,...extra];
 }
 function trees(){
   const faces=[],coarse=[],instances=[],random=arcticRandom(9137);

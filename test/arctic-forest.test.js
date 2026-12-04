@@ -63,8 +63,18 @@ test('active forest renderer retains fixed 3D geometry with no distance or view 
 });
 
 test('fjord woodland crosses the old scenic boundary, with permanent roots and no straight coastal cutoff',()=>{
- const a=arcticForestLayout();assert.deepEqual(a,arcticForestLayout());assert.ok(a.length>350&&a.length<=850);
+ const a=arcticForestLayout();assert.deepEqual(a,arcticForestLayout());assert.ok(a.length>350&&a.length<=1090);
  assert.ok(a.filter(t=>Math.abs(t.pos[0])>1232||Math.abs(t.pos[2])>1232).length>80);
  for(const {pos:[x,y,z],h} of a){assert.ok(Math.abs(y+.3-arcticForestGround(x,z))<1e-8);assert.ok(Math.abs(z-24)>=65&&h>0);}
  for(const side of [-1,1])assert.ok(a.filter(t=>t.pos[0]*side>700&&Math.abs(t.pos[2])<1232).length>30);
+});
+
+test('playable banks contain dense permanent snowy woodland on both shores',()=>{
+ const trees=arcticForestLayout();
+ for(const side of [-1,1]){
+  const bank=trees.filter(t=>{const [x,y,z]=t.pos;return side*x>0&&Math.abs(x)<1197&&Math.abs(z)<1197&&y<102&&Math.abs(z-24)>=75;});
+  assert.ok(bank.length>100,'playable bank '+side);
+  assert.ok(bank.filter(t=>t.species==='spruce').length>40,'full snowy conifers '+side);
+ }
+ assert.deepEqual(trees,arcticScene().treeInstances);
 });

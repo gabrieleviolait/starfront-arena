@@ -37,7 +37,7 @@ import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=horizon-polish1';
 import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=horizon-polish1';
 import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=horizon-polish1';
-import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=fjord-woods5';
+import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=fjord-woods6';
 import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED,COMMAND_VIEW_Z} from './carrier-interior.js?v=2';
 import {LOWER_DECK_PROPS,lowerDeckArcs} from './carrier-lower-deck.js';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,DOME_GLASS,DOME_FRAMES,DOME_FLOOR} from './carrier-dome.js';
