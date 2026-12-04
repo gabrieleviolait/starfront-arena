@@ -11,8 +11,8 @@ test('English guide is linked and Pilot Legacy is planned in both roadmap langua
 test('guide damage values link to class profiles and expose class-name tooltips',()=>{
  const js=read('public/guide/guide.js');
  assert.deepEqual(guideBarrageValues().map(v=>v.name),['Raven','Raptor','Falcon','Renegade']);
- assert.deepEqual(guideRules()['barrage.damage'].map(v=>v.value),[24,42,22,28]);
- assert.deepEqual(guideRules()['barrage.total'].map(v=>v.value),[432,756,396,504]);
+ assert.deepEqual(guideRules()['barrage.damage'].map(v=>v.value),[12,21,11,14]);
+ assert.deepEqual(guideRules()['barrage.total'].map(v=>v.value),[216,378,198,252]);
  assert.ok(js.includes("card.id='ship-'+s.id"));
  assert.ok(js.includes("link.href='#ship-'+item.id"));
  assert.ok(js.includes('link.title=item.name'));

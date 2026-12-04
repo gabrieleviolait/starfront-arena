@@ -1,4 +1,4 @@
-import {SHIPS,SHIP_SKILLS,ATTACK_RANGES,STEALTH_RULES,BARRAGE_RULES,barrageDamage,BARRIER_RULES,REPAIR_HP,REPAIR_SHIELD,HP_COOLDOWN,SHIELD_COOLDOWN} from '../sim.js?v=stormfull71';
+import {SHIPS,SHIP_SKILLS,ATTACK_RANGES,STEALTH_RULES,BARRAGE_RULES,barrageDamage,BARRIER_RULES,REPAIR_HP,REPAIR_SHIELD,HP_COOLDOWN,SHIELD_COOLDOWN} from '../sim.js?v=stormhalf72';
 export const ABILITY_NAMES={stealth:'Stealth',barrage:'Missile Storm',barrier:'Energy Barrier'};
 const profiles={
 interceptor:'Fastest and most agile interceptor, with the lightest hull and shield. Strike from unexpected angles and disengage before a prolonged fight.',
