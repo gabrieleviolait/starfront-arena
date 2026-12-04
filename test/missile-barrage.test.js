@@ -17,7 +17,8 @@ test('all Missile Storm classes fire 18 fixed parallel missiles in five racks wi
   assert.ok(Math.abs(p.missileCd-(2-TICK))<1e-8);
   const b=basis(0,0),origins=barrageOrigins(p,b);
   for(let i=0;i<R.count;i++){const s=w.shots[i];assert.deepEqual(s.pos,origins[i]);assert.equal(s.target,null);assert.equal(s.missile,true);assert.ok(Math.abs(dot(s.vel,b.f)-330)<1e-8);}
-  
+  assert.deepEqual(BARRAGE_ROWS,[2,4,6,4,2]);assert.equal(R.count,18);assert.equal(R.count*R.damage,144);
+  assert.equal(w.shots.filter(s=>s.side===-1).length,9);assert.equal(w.shots.filter(s=>s.side===1).length,9);
   const state=snapshot(w);assert.equal(state.players[0].skillCd,30);assert.ok(state.shots.every(s=>s.skill==='barrage'));
   const e=state.events.find(e=>e.type==='fire');assert.equal(e.launchCount,R.count);assert.ok(dot(sub(e.stormOrigin,p.pos),b.f)>0);assert.deepEqual(e.stormBasis.f,b.f);
  }
