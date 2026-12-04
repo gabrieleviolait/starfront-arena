@@ -19,3 +19,5 @@ Four obsolete assertions were updated (bootstrap version, protocol, shader expre
 ## Measurement-driven correction
 
 Initial phase VI benchmark (run 47387017375) produced identical state digests but CPU per tick increased by 9.46%, 10.89% and 15.04% in space, carrier and space CHAOZ. The experimental convex-part hierarchy and per-tick WeakMap visibility cache are therefore not used in the default hot path. Their equivalence tests remain. Instead use the original collision traversal, prune only mathematically dominated waypoint candidates, reduce fixed-length vector callback allocations, precompute identical sweep bounds/deltas, and keep lazy room allocation. All floating-point operation ordering and narrow-phase rules are retained; rerun the state and CPU comparison before making a speed claim.
+
+The performance workflow reruns on changes to the simulation, collision modules and multiplayer worker. Treat a single CI CPU timing as indicative, not a statistically stable production gain. Repeat the workflow or run the same benchmark on the target environment.

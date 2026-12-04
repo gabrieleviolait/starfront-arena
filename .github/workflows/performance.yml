@@ -7,6 +7,12 @@ on:
       - 'scripts/benchmark-sim.mjs'
       - 'scripts/compare-benchmark.mjs'
       - '.github/workflows/performance.yml'
+      - 'public/sim.js'
+      - 'public/maps.js'
+      - 'public/space-obstacles.js'
+      - 'public/asteroid-contact.js'
+      - 'public/asteroid-volume.js'
+      - 'server/worker.js'
 permissions:
   contents: read
 jobs:
