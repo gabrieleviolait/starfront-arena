@@ -9,7 +9,7 @@ export async function runGeometryJob(type,args){
   return decodeGLB(args.buffer,args.size,args.ship);
  }
  if(type==='structures'){
-  const {buildStructureMeshData}=await import('./space-structures.js?v=9');
+  const {buildStructureMeshData}=await import('./space-structures.js?v=10');
   const shapes=args.fleet?(await import('./open-space-fleet.js?v=4')).OPEN_SPACE_FLEET:undefined;
   return buildStructureMeshData(shapes);
  }

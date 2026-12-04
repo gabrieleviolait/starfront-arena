@@ -1,7 +1,8 @@
 import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=1';
-import {geometryJob} from './geometry-client.js?v=1';
+import {packStaticBatches} from './static-batch.js?v=1';
+import {geometryJob} from './geometry-client.js?v=2';
 import {laserLength} from './projectile-presentation.js?v=1';
-import {createInstanceGroups,resetInstanceGroups,appendInstance,createInstanceBatch} from './instance-batch.js?v=1';
+import {createInstanceGroups,resetInstanceGroups,appendInstance,createInstanceBatch} from './instance-batch.js?v=2';
 import {CARRIER_FLEET,fleetPose,fleetGeometry,fleetWorldPoint} from './scenic-fleet.js?v=1';
 import {SCENIC_GEOMETRY} from './scenic-world.js?v=1';
 import {sampleSkyStreaks,drawSkyStreakCanvas} from './sky-streaks.js?v=2';
@@ -20,7 +21,7 @@ import {shipLamps,shipLedIntensity} from './ship-lights.js?v=6';
 import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=12';
 import {SOLAR_RADIUS,SOLAR_HALO_RADIUS,SOLAR_HALO_KIND,SOLAR_HALO_GLSL,drawSolarHalo,drawSolarDisk} from './solar-light.js?v=1';
 import {SUN,CELESTIAL,stationPosition,SATELLITES,satellitePosition} from './space-scene.js?v=2';
-import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js?v=9';
+import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js?v=10';
 import {loadAsset} from './asset-loader.js?v=2';
 import {orbitFrame} from './hangar-orbit.js?v=11';
 import {cockpitGeometry} from './fuselage.js';
@@ -60,6 +61,11 @@ export function chaseFrame(b,focus,eye){
  if(length(right)<1e-5)right=cross(forward,Math.abs(forward[1])<.9?[0,1,0]:[1,0,0]);
  right=unit(right);
  return {forward,right,up:unit(cross(right,forward))};
+}
+function drawOrbitalInstances(model,kind,shapes,visibleShapes){
+ orbitalGroup.count=0;
+ for(const shape of shapes)if(visibleShapes.has(shape))appendInstance(orbitalGroup,shape.origin,shape.axes,shape.scale??1);
+ drawInstances(model,orbitalGroup,kind);
 }
 // Smooth only the relative chase offset. Translational motion follows the
 // ship immediately, so accelerating vertically cannot drag the camera
@@ -327,6 +333,9 @@ let drawJungle,drawEgypt;
 const far = CARRIER_FAR, near = CARRIER_NEAR;
 const carrierDepth = [(far + near) / (far - near), -2 * far * near / (far - near)];
 function mesh(data){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);return {b,count:data.length/9}}
+const staticBatch=typeof location==='undefined'||new URLSearchParams(location.search).get('staticbatch')!=='off';
+if(staticBatch)mesh.pack=group=>{const packed=packStaticBatches(group),buffer=mesh(packed.vertices);return packed.ranges.map(({kind,first,count})=>({kind,model:{b:buffer.b,first,count}}));};
+const orbitalGroup=instanceBatch&&staticBatch?createInstanceGroups(1,44)[0]:null;
 function tri(a,b,c,col,data){let n=unit(cross(sub(b,a),sub(c,a)));for(const p of [a,b,c])data.push(...p,...n,...col)}
 function quad(a,b,c,d,col,arr){tri(a,b,c,col,arr);tri(a,c,d,col,arr)}
 function box(arr,c,s,col){const p=(x,y,z)=>[c[0]+x*s[0],c[1]+y*s[1],c[2]+z*s[2]];quad(p(-1,-1,1),p(1,-1,1),p(1,1,1),p(-1,1,1),col,arr);quad(p(1,-1,-1),p(-1,-1,-1),p(-1,1,-1),p(1,1,-1),col,arr);quad(p(1,-1,1),p(1,-1,-1),p(1,1,-1),p(1,1,1),col,arr);quad(p(-1,-1,-1),p(-1,-1,1),p(-1,1,1),p(-1,1,-1),col,arr);quad(p(-1,1,1),p(1,1,1),p(1,1,-1),p(-1,1,-1),col,arr);quad(p(-1,-1,-1),p(1,-1,-1),p(1,-1,1),p(-1,-1,1),col,arr)}
@@ -566,14 +575,14 @@ const rocks=Array.from({length:44},()=>{let a=random()*Math.PI*2,d=SPACE_RADIUS+
 function size(){width=canvas.clientWidth||1;height=canvas.clientHeight||1;dpr=Math.min(devicePixelRatio||1,quality<.8?.85:1.25,Math.sqrt((quality<.8?900000:1600000)/(width*height)))*autoDpr;aspect=width/height;const w=Math.round(width*dpr),h=Math.round(height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}}
 function project(p){const d=sub(p,eye),z=dot(d,forward);return z>.1?{x:(.5+dot(d,right)*focal/(z*aspect)*.5)*width,y:(.5-dot(d,up)*focal/z*.5)*height,z}:null}
 function visible(p,r){const dx=p[0]-eye[0],dy=p[1]-eye[1],dz=p[2]-eye[2],z=dx*forward[0]+dy*forward[1]+dz*forward[2];if(z+r<.1)return false;const x=dx*right[0]+dy*right[1]+dz*right[2],y=dx*up[0]+dy*up[1]+dz*up[2];return Math.abs(x)<Math.max(0,z)*aspect/focal+r*(1+aspect/focal)&&Math.abs(y)<Math.max(0,z)/focal+r*(1+1/focal)}
-function draw(m,p,b,s,c,kind=0,material=null,glassTint=null,livery='base'){if(material){gl.uniform1i(u.uWoodland,livery==='woodland');gl.uniform1i(u.uUrban,livery==='urban');gl.uniform1i(u.uTotalBlack,livery==='total-black');gl.uniform3fv(u.uGlassTint,glassTint||COCKPIT_TINTS.assault);gl.uniform1f(u.uShipDetail,material.detail||0);gl.uniform3fv(u.uHull,material.hull);gl.uniform3fv(u.uFinish,material.finish);gl.uniform3fv(u.uAccent,material.accent);}if(boundMesh!==m){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)});boundMesh=m;}gl.uniform3fv(u.uCenter,p);gl.uniform3fv(u.uR,b.r);gl.uniform3fv(u.uU,b.u);gl.uniform3fv(u.uF,b.f);gl.uniform3fv(u.uScale,typeof s==='number'?[s,s,s]:s);gl.uniform3fv(u.uTint,c);gl.uniform1f(u.uKind,kind);gl.drawArrays(gl.TRIANGLES,0,m.count);submittedTriangles+=m.count/3;submittedDraws++;}
+function draw(m,p,b,s,c,kind=0,material=null,glassTint=null,livery='base'){if(material){gl.uniform1i(u.uWoodland,livery==='woodland');gl.uniform1i(u.uUrban,livery==='urban');gl.uniform1i(u.uTotalBlack,livery==='total-black');gl.uniform3fv(u.uGlassTint,glassTint||COCKPIT_TINTS.assault);gl.uniform1f(u.uShipDetail,material.detail||0);gl.uniform3fv(u.uHull,material.hull);gl.uniform3fv(u.uFinish,material.finish);gl.uniform3fv(u.uAccent,material.accent);}if(boundMesh!==m.b){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)});boundMesh=m.b;}gl.uniform3fv(u.uCenter,p);gl.uniform3fv(u.uR,b.r);gl.uniform3fv(u.uU,b.u);gl.uniform3fv(u.uF,b.f);gl.uniform3fv(u.uScale,typeof s==='number'?[s,s,s]:s);gl.uniform3fv(u.uTint,c);gl.uniform1f(u.uKind,kind);gl.drawArrays(gl.TRIANGLES,m.first??0,m.count);submittedTriangles+=m.count/3;submittedDraws++;}
 function drawInstances(m,group,kind){
  if(!group.count)return;
  // Same main shader/material and fixed geometry as individual submissions.
  gl.bindBuffer(gl.ARRAY_BUFFER,m.b);
  attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)});
  gl.uniform3fv(u.uTint,[1,1,1]);gl.uniform1f(u.uKind,kind);gl.uniform1f(u.uInstanced,1);
- try{instanceBatch.draw(group,m.count);submittedTriangles+=m.count/3*group.count;submittedDraws++;}
+ try{instanceBatch.draw(group,m.count,m.first??0);submittedTriangles+=m.count/3*group.count;submittedDraws++;}
  finally{gl.uniform1f(u.uInstanced,0);boundMesh=null;}
 }
 function drawDecorativeRocks(t){
@@ -840,7 +849,7 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
  drawSkyStreak(t,SUN,44321);
  drawSolarPanorama(t);
  drawOrbitalFleet??=createSpaceStructuresGL(mesh,OPEN_SPACE_FLEET);
- drawOrbitalFleet(draw,visible,eye,quality);
+ drawOrbitalFleet(draw,visible,eye,quality,orbitalGroup?drawOrbitalInstances:null);
 const sp=stationPosition(t);if(visible(sp,85))draw(station,sp,basis(.5+t*.018,.16,.1),12,[1,1,1],0);
 for(const sat of SATELLITES){const p=satellitePosition(sat,t);if(visible(p,24))draw(satelliteModels[sat.type],p,basis(sat.phase+t*.014,.22*Math.sin(t*.013+sat.phase),.13),sat.scale,[1,1,1],0)}if(cc0Environment['crystal-rock'])for(const [i,p] of [[0,[-1540,-90,650]],[1,[700,120,1530]],[2,[-895,80,-1480]]])if(visible(p,35))draw(cc0Environment['crystal-rock'],p,basis(t*.04+i,.2+i*.4,t*.02),22+i*6,[.65,.78,.85]);drawDecorativeRocks(t)}
 if(map==='space'&&me.id!=='preview'){

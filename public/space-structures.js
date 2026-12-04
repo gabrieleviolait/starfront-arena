@@ -143,10 +143,20 @@ export function buildStructureMeshData(shapes=SPACE_OBSTACLES){
  return {groups,indices};
 }
 export function createSpaceStructuresGL(mesh,shapes=SPACE_OBSTACLES,data=buildStructureMeshData(shapes)){
- const buffers=data.groups.map(group=>group.map(({kind,detail,vertices})=>({kind,detail,model:mesh(vertices)})));
+ const buffers=data.groups.map(group=>mesh.pack?mesh.pack(group):group.map(({kind,detail,vertices})=>({kind,detail,model:mesh(vertices)})));
  const models=shapes.map((shape,i)=>({shape,batches:buffers[data.indices[i]]}));
- const tint=[1,1,1];
- return (draw,visible,eye,quality)=>{
+ const tint=[1,1,1],grouped=new Map(),visibleShapes=new Set();
+ for(const {shape,batches} of models)for(const {kind,model} of batches){
+  if(!grouped.has(model))grouped.set(model,{kind,shapes:[]});
+  grouped.get(model).shapes.push(shape);
+ }
+ return (draw,visible,eye,quality,drawGrouped)=>{
+  if(drawGrouped){
+   visibleShapes.clear();
+   for(const {shape} of models)if(visible(shape.origin,shape.radius))visibleShapes.add(shape);
+   for(const [model,{kind,shapes}] of grouped)drawGrouped(model,kind,shapes,visibleShapes);
+   return;
+  }
   for(const {shape,batches} of models){
    const {origin,radius,axes}=shape;
    if(!visible(origin,radius))continue;

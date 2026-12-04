@@ -15,7 +15,7 @@ export function appendInstance(group,position,axes,scale){
 export function createInstanceBatch(gl,ext,locations,capacity){
  const buffer=gl.createBuffer(),stride=INSTANCE_FLOATS*4;
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,capacity*stride,gl.DYNAMIC_DRAW);
- return {draw(group,vertexCount){
+ return {draw(group,vertexCount,first=0){
   if(!group.count)return;
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   gl.bufferSubData(gl.ARRAY_BUFFER,0,group.data.subarray(0,group.count*INSTANCE_FLOATS));
@@ -23,7 +23,7 @@ export function createInstanceBatch(gl,ext,locations,capacity){
    for(let i=0;i<locations.length;i++){
     const a=locations[i];gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,i===0?4:3,gl.FLOAT,false,stride,[0,16,28,40][i]);ext.vertexAttribDivisorANGLE(a,1);
    }
-   ext.drawArraysInstancedANGLE(gl.TRIANGLES,0,vertexCount,group.count);
+   ext.drawArraysInstancedANGLE(gl.TRIANGLES,first,vertexCount,group.count);
   }finally{
    for(const a of locations){ext.vertexAttribDivisorANGLE(a,0);gl.disableVertexAttribArray(a);}
   }

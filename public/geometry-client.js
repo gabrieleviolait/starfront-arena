@@ -10,7 +10,7 @@ export function geometryJob(type,args={},transfer=[]){
  if(disabled||typeof Worker==='undefined'||typeof window==='undefined'||new URLSearchParams(location.search).get('geometryworker')==='off')return Promise.reject(Error('Geometry worker unavailable'));
  try{
   if(!worker){
-   worker=new Worker(new URL('./geometry-worker.js?v=1',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./geometry-worker.js?v=2',import.meta.url),{type:'module'});
    worker.onmessage=({data})=>{
     const job=pending.get(data.id);if(!job)return;
     pending.delete(data.id);clearTimeout(job.timer);

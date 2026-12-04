@@ -1,4 +1,4 @@
-import {geometryJob} from './geometry-client.js?v=1';
+import {geometryJob} from './geometry-client.js?v=2';
 // Deterministic icosphere geology, independent of collision solids.
 const unit=p=>{const l=Math.hypot(...p)||1;return p.map(v=>v/l);};
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];

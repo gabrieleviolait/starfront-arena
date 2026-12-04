@@ -1,4 +1,4 @@
-import {geometryJob} from './geometry-client.js?v=1';
+import {geometryJob} from './geometry-client.js?v=2';
 // Narrow GLB 2.0 reader for the bundled CC0 geometry-only assets.
 // No textures, animation, compression, external buffers or arbitrary URL import.
 export function decodeGLB(buffer,size,ship=false){
