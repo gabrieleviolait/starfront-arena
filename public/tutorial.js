@@ -1,4 +1,4 @@
-import {spawn,neutral,setInput,step,TICK,SHIPS,HP_COOLDOWN,SHIELD_COOLDOWN} from './sim.js?v=54';
+import {spawn,neutral,setInput,step,TICK,SHIPS,HP_COOLDOWN,SHIELD_COOLDOWN} from './sim.js?v=55';
 // Tutorial is strictly local; the multiplayer protocol is unchanged.
 const MISSILE_DRONE_DISTANCE=360, LASER_DRONE_DISTANCE=80;
 export function createTutorial(world,playerId,notify=()=>{},{touch=false}={}){
@@ -6,7 +6,7 @@ export function createTutorial(world,playerId,notify=()=>{},{touch=false}={}){
  let phase=0,done=false,revision=0,movement={accelerate:0,turn:0,pitch:0,brake:0},elapsed=0,repairSuccess=0;
  const stages=[
  ['Controllo del velivolo',touch?"Cerchio interno: direzione e quota. Spingi lateralmente nella fascia esterna per inclinarti e attraversare varchi stretti. Tieni premuto + o − per la velocità. Mantieni il joystick in alto o in basso per un looping completo.":'Accelera con W, frena con S fino alla velocità minima. Usa la barra spaziatrice per il boost. Sposta il mouse dal centro per virare o cambiare quota, riportalo al centro per volare dritto. Tieni A o D per inclinare le ali e rilascia per livellarti. Mantieni il mouse in alto o in basso per un looping verticale completo.'],
- ['Missile: bersaglio statico',touch?"Tieni il drone nel mirino. Quando MISSILI indica AGGANCIATO, tocca il pulsante.":'Mantieni il drone nel mirino fino a LOCKED. Premi F o click destro per lanciare una salva di due missili. Il laser è disabilitato in questa fase.'],
+ ['Missile: bersaglio statico',touch?"Tieni il drone nel mirino. Quando MISSILI indica AGGANCIATO, tocca il pulsante.":'Mantieni il drone nel mirino fino a LOCKED. Premi F per dare priorità al bersaglio nel mirino, poi clic destro per lanciare una salva di due missili. Il laser è disabilitato in questa fase.'],
  ['Laser: bersaglio statico',touch?"Mira al secondo drone e tieni premuto LASER.":'Mira al secondo drone e spara con il clic sinistro. Il missile è disabilitato in questa fase.'],
  ['Riparazione dello scafo',touch?"Tocca HP per ripristinare fino al 25% dello scafo.":`Lo scafo è danneggiato. Premi 1 per ripristinare il 25% dei punti vita massimi. Ricarica di ${HP_COOLDOWN} secondi.`],
  ['Rigenerazione scudo',touch?"Tocca SCUDO per ripristinare fino al 35% dello scudo.":`Lo scudo è danneggiato. Premi 2 per ripristinare il 35% dello scudo massimo. Ricarica di ${SHIELD_COOLDOWN} secondi.`],

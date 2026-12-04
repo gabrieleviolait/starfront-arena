@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeWorld,spawn,setInput,step,snapshot,findLock,cleanInput,LOCK_TIME,TICK} from '../public/sim.js';
+import {missileLocked,missileReady,hudContactState} from '../public/contact-colors.js';
+test('manual lock press overrides automatic choice, retains priority, and changes only on a fresh press or invalid target',()=>{
+ const w=makeWorld();w.disableHazards=true;
+ const p=spawn(w,'p','P'),a=spawn(w,'a','A'),b=spawn(w,'b','B');
+ for(const q of [p,a,b])Object.assign(q,{anchored:true,protect:0,yaw:0,pitch:0,roll:0,damageAgo:0});
+ p.pos=[0,0,0];a.pos=[0,-.2,-90];b.pos=[8,-.2,-100];
+ setInput(w,p,{changeLock:true});setInput(w,p,{});step(w);
+ assert.equal(p.manualLockId,'a');assert.equal(p.lockId,'a');
+ a.pos=[8,-.2,-90];b.pos=[0,-.2,-100];step(w);
+ assert.equal(p.lockId,'a');assert.equal(findLock([a,b,p],p).id,'a');
+ setInput(w,p,{changeLock:true});step(w);
+ assert.equal(p.manualLockId,'b');assert.equal(p.lockId,'b');assert.ok(p.lockTime<.2);
+ for(let i=0;i<Math.ceil(LOCK_TIME/TICK)+1;i++)step(w);
+ assert.equal(snapshot(w).players.find(q=>q.id==='p').manualLockId,'b');
+ assert.equal(p.lockTime,1);
+ setInput(w,p,{missile:true});step(w);assert.ok(w.shots.some(s=>s.missile&&s.target==='b'));assert.equal(p.lockTime,1);assert.ok(p.missileCd>0);
+ assert.equal(hudContactState(p,b),'ready');assert.ok(missileLocked(p,b));assert.ok(!missileReady(p,b));
+ b.protect=1;step(w);assert.equal(p.manualLockId,null);assert.equal(p.lockId,'a');
+ assert.equal(cleanInput({changeLock:'true'}).changeLock,false);
+});

@@ -32,8 +32,8 @@ import {LOWER_DECK_PROPS,lowerDeckArcs} from './carrier-lower-deck.js';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,DOME_GLASS,DOME_FRAMES,DOME_FLOOR} from './carrier-dome.js';
 import {CARGO_ROOT} from './carrier-cargo.js';
 import {CARGO_SCENES} from './carrier-cargo-scene.js?v=2';
-import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckClearance} from './sim.js?v=53';
-import {laserSightCenter} from './laser-sight.js?v=29';
+import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckClearance} from './sim.js?v=55';
+import {laserSightCenter} from './laser-sight.js?v=30';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=3';
 
 import {createWreckSmoke,particleVisual} from './ship-destruction.js';

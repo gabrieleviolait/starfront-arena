@@ -16,7 +16,8 @@ Choose Viper, Raven, Titan, Raptor or Sentinel. Training is a private, offline m
 | 1 | Repair 25% max hull, 27s cooldown |
 | 2 | Restore 35% max shield, 18s cooldown |
 | Left click | Laser |
-| F / right click | Missile (requires completed target lock) |
+| F | Select the enemy closest to the sight; manual priority while valid |
+| Right click | Missile (requires completed target lock) |
 | Esc | Center the flight control and release the pointer |
 | Hangar | Leave session |
 
@@ -61,7 +62,7 @@ Worker deployment was confirmed by Wrangler output. Pages deployment and live tw
 ## Alpha 0.2 — spacecraft & weapons
 - Procedural metallic hull shading, hull panels, closed wing edges and nozzle geometry; animated exhaust depending on speed.
 - Green laser bolts and a dedicated 3D missile with fins and engine plume; simplified Canvas fallback.
-- Keep an opponent in the lock cone for about 0.65 seconds, then fire a homing missile with F or right mouse button. Lock resets when the target leaves the cone. Missile accelerates and steers toward the target; the server controls targeting, cooldown, hits and damage. HUD reads authoritative lock progress. Older server versions remain usable but display a legacy server indicator rather than false lock progress.
+- Keep an opponent in the lock cone for about 0.35 seconds, press F to prioritize the centered enemy if desired, then fire a homing missile with the right mouse button. Lock resets when the target leaves the cone. Missile accelerates and steers toward the target; the server controls targeting, cooldown, hits and damage. HUD reads authoritative lock progress. Older server versions remain usable but display a legacy server indicator rather than false lock progress.
 - Deploy the Worker again after pulling this revision (`git pull --ff-only`, `npx --yes wrangler deploy`). Pages updates via Git integration. Production URL unchanged.
 
 ## Alpha 0.3 — flight performance & guided tutorial

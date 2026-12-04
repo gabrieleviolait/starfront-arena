@@ -1,4 +1,4 @@
-import {CONTACT_COLORS,contactState} from './contact-colors.js?v=11';
+import {CONTACT_COLORS,contactState} from './contact-colors.js?v=12';
 import {SPACE_RADIUS,CARRIER_BOUNDS,VOLUMES,PASSAGES} from './maps.js?v=4';
 import {DOME_ROOM} from './carrier-dome.js';
 import {CITY_EXTENT,CITY_BUILDINGS,CITY_BRIDGES} from './city-map.js';

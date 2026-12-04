@@ -1,4 +1,4 @@
-import {basis,sub,length,mul,dot} from './sim.js?v=51';
+import {basis,sub,length,mul,dot} from './sim.js?v=55';
 // The forward HUD uses red for actionable weapons; radar uses red for threats.
 export const CONTACT_COLORS=Object.freeze({ally:'#62f5a1',enemy:'#ffe264',threat:'#ff5267',ready:'#ff5267'});
 export function contactState(me,p){
@@ -12,13 +12,13 @@ export function contactState(me,p){
  }
  return 'enemy';
 }
-export function missileReady(me,p){
- return !!p&&p.id!==me.id&&!me.dead&&!me.stopped&&!p.dead&&!p.protect&&
-   me.lockId===p.id&&me.lockTime>=1&&Number.isFinite(me.missileCd)&&me.missileCd<=0&&contactState(me,p)!=='ally';
+export function missileLocked(me,p){
+ return !!p&&p.id!==me.id&&!me.dead&&!me.stopped&&!p.dead&&!p.protect&&me.lockId===p.id&&me.lockTime>=1&&contactState(me,p)!=='ally';
 }
+export function missileReady(me,p){return missileLocked(me,p)&&Number.isFinite(me.missileCd)&&me.missileCd<=0;}
 export function hudContactState(me,p,rearView=false){
  const state=contactState(me,p);
  if(state==='ally')return state;
  if(rearView)return state;
- return missileReady(me,p)?'ready':'enemy';
+ return missileLocked(me,p)?'ready':'enemy';
 }
