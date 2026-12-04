@@ -70,6 +70,36 @@ uniform sampler2D uCanopyShadow;
 varying highp vec3 vPoint,vNormal,vColor;
 varying mediump float vMaterial;
 ${noiseSource}
+float waterfallRiver(float z){
+ return 310.+49.*sin((z-268.)*.0063)+32.*sin((z-268.)*.0031);
+}
+float waterfallCenter(float z){
+ return mix(315.,waterfallRiver(z),smoothstep(-3030.,-2680.,z));
+}
+float waterfallWidth(float z){
+ return (30.+18.*smoothstep(-3510.,-3290.,z)+13.*smoothstep(-2890.,-2680.,z))*(.32+.68*smoothstep(-3595.,-3460.,z));
+}
+float waterfallCoverage(vec3 p){
+ float edgeNoise=(noise(vec2(p.y*.026,p.z*.023))-.5)*8.;
+ float edge=abs(p.x-waterfallCenter(p.z))+edgeNoise;
+ return (1.-smoothstep(waterfallWidth(p.z)-5.,waterfallWidth(p.z)+5.,edge))*smoothstep(-3595.,-3505.,p.z)*(1.-smoothstep(-2710.,-2655.,p.z));
+}
+vec3 fallingWater(vec3 p,vec3 n,vec3 view){
+ // Flow runs downhill continuously, not in independent horizontal bands.
+ float steep=1.-smoothstep(.20,.82,abs(n.y));
+ float flow=(p.y*.038-p.z*.011)+uTime*2.5;
+ float lane=(p.x-waterfallCenter(p.z))*.105;
+ float warp=noise(vec2(lane*.65,flow*.21));
+ float ribbons=noise(vec2(lane*2.4+warp*.45,flow*.38));
+ float fine=noise(vec2(lane*7.5+warp*.40,flow*.65));
+ float turbulent=smoothstep(.35,.76,noise(vec2(lane*1.6,flow*.95)));
+ float foam=smoothstep(.28,.80,ribbons*.68+fine*.20+turbulent*.12);
+ vec3 water=mix(vec3(.20,.43,.48),vec3(.87,.95,.97),.40+foam*.57);
+ float fresnel=pow(1.-abs(dot(n,view)),3.);
+ water=mix(water,vec3(.88,.96,.98),fresnel*.23);
+ water=mix(water,vec3(.96,.98,.99),turbulent*(.20+.13*steep));
+ return water;
+}
 float canopyShadow(vec3 p){
  vec2 projected=p.xz-sun.xz/sun.y*(p.y+76.);
  vec2 uv=projected/3072.+.5;
@@ -87,26 +117,15 @@ void main(){
  vec3 view=normalize(uEye-p);
  float shadow=canopyShadow(p);
  float material=vMaterial;
- // White aerated streaks descend the escarpment and flow toward +Z.
- if(material>7.5&&material<8.5){
-  float phase=p.y*.027-p.z*.009+uTime*2.1;
-  float fine=noise(vec2(p.x*.19,phase*1.9));
-  float bands=noise(vec2(p.x*.062,phase*.85));
-  float streak=smoothstep(.35,.76,.62*fine+.38*bands);
-  float froth=smoothstep(.32,.85,noise(vec2(p.x*.24,p.y*.075-p.z*.027+uTime*3.2)));
-  vec3 water=mix(vec3(.29,.55,.57),vec3(.86,.95,.94),.34+.56*streak);
-  water=mix(water,vec3(.95,.98,.97),froth*.42);
-  float fog=smoothstep(165.,6600.,length(p-uEye))*.70;
-  gl_FragColor=vec4(mix(water,vec3(.69,.80,.71),fog),1.);return;
- }
  float light=.48+.55*max(dot(sun,n),0.)+.12*max(n.y,0.);
  float mottling=noise(p.xz*.035+p.y*.023);
  float grove=smoothstep(.23,.67,uLow?mottling:noise(p.xz*.012+p.y*.022));
  if(material<.5){
-  float river=310.+49.*sin((p.z-268.)*.0063)+32.*sin((p.z-268.)*.0031);
+  float river=waterfallRiver(p.z);
   float bank=abs(p.x-river)+6.*noise(p.xz*.034);
-  float channel=51.+5.*sin(p.z*.013);
-  float water=1.-smoothstep(channel-2.,channel+1.5,bank);
+  float pool=(1.-smoothstep(65.,230.,abs(p.z+2660.)));
+  float channel=51.+5.*sin(p.z*.013)+pool*35.;
+  float water=(1.-smoothstep(channel-2.5,channel+2.5,bank))*smoothstep(-2820.,-2720.,p.z);
   float shore=1.-smoothstep(channel+1.,channel+17.,bank);
   float mud=noise(p.xz*.052);
   float litter=noise(p.xz*.72);
@@ -126,23 +145,37 @@ void main(){
   color=mix(color,color*.68,damp*.52);
   color+=vec3(.16,.19,.15)*glint*.38;
   if(water>0.){
-   float w1=p.x*.15+p.z*.083-uTime*1.85,w2=-p.x*.11+p.z*.21-uTime*2.4;
-   float w3=p.x*.37-p.z*.29+uTime*2.1;
-   vec3 wn=normalize(vec3(.075*cos(w1)-.047*cos(w2)+.018*cos(w3),1.,.049*cos(w1)+.072*cos(w2)-.018*cos(w3)));
+   // Multi-scale crossing ripples with non-periodic flow distortion; fine
+   // waves attenuate at distance to avoid the old striped, tiled appearance.
+   float dist=length(p-uEye),detail=1.-smoothstep(450.,2400.,dist);
+   float lane=p.x-river;
+   vec2 adv=vec2(lane,p.z-uTime*9.);
+   float warp=noise(adv*.021)*5.;
+   float w1=lane*.062+p.z*.048-uTime*1.18+warp;
+   float w2=-lane*.093+p.z*.076-uTime*1.65+warp*.63;
+   float w3=lane*.24-p.z*.19+uTime*2.1+warp;
+   vec3 wn=normalize(vec3(.034*cos(w1)-.027*cos(w2)+.017*cos(w3)*detail,1.,.041*cos(w1)+.029*cos(w2)-.023*cos(w3)*detail));
    float fresnel=.025+.78*pow(1.-max(0.,dot(wn,view)),5.);
    vec3 reflected=reflect(-view,wn);
-   vec3 sky=mix(vec3(.54,.70,.65),vec3(.20,.48,.68),clamp(reflected.y,0.,1.));
+   vec3 sky=mix(vec3(.53,.69,.66),vec3(.22,.48,.68),clamp(reflected.y,0.,1.));
+   float cloudReflection=smoothstep(.49,.70,cloudNoise(reflected.xz*4.5+adv*.001));
+   sky=mix(sky,vec3(.80,.88,.87),cloudReflection*.34);
    sky=mix(sky,vec3(.10,.24,.13),shadow*.64);
    float alignment=max(0.,dot(reflect(-sun,wn),view));
    float glint=pow(alignment,uLow?48.:112.)+.13*pow(alignment,18.);
    float shallows=1.-smoothstep(0.,16.,channel-bank);
-   vec3 stream=mix(vec3(.025,.135,.12),vec3(.28,.39,.235),shallows*.78+mottling*.12);
+   vec3 stream=mix(vec3(.018,.105,.112),vec3(.25,.36,.25),shallows*.76+mottling*.10);
    float sediment=smoothstep(.35,.76,noise(vec2(p.x*.095,p.z*.034-uTime*.08)));
    stream=mix(stream,vec3(.26,.26,.13),sediment*shallows*.25);
    stream=mix(stream,sky,fresnel)+vec3(1.,.86,.55)*glint*(1.-shadow)*.62;
-   float foam=smoothstep(.67,.83,noise(vec2(p.x*.37,p.z*.26-uTime*.62))+.12*sin(w2));
-   foam*=smoothstep(channel-9.,channel-2.,bank)*(1.-smoothstep(channel-1.,channel+1.,bank));
-   stream=mix(stream,vec3(.70,.77,.59),foam*.53);
+   float foam=smoothstep(.63,.86,noise(vec2(lane*.17,p.z*.11-uTime*.83))+.07*sin(w2));
+   foam*=smoothstep(channel-13.,channel-3.,bank)*(1.-smoothstep(channel-1.,channel+2.,bank));
+   float aeration=(1.-smoothstep(28.,channel*.93,abs(lane)))*pool;
+   float churn=noise(vec2(lane*.088,p.z*.063-uTime*.95))*.66+noise(vec2(lane*.21,p.z*.15-uTime*1.8))*.34;
+   float impactFoam=aeration*smoothstep(.24,.76,churn)*.94;
+   float downstream=(1.-smoothstep(-2600.,-2290.,p.z))*smoothstep(-2730.,-2640.,p.z);
+   float foamTrails=downstream*smoothstep(.59,.83,noise(vec2(lane*.095,p.z*.022-uTime*.38)))*.32;
+   stream=mix(stream,vec3(.88,.94,.92),max(max(foam*.38,impactFoam),foamTrails));
    color=mix(color,stream,water);
   }
   light=1.;
@@ -227,6 +260,14 @@ void main(){
   vec3 rock=mix(vec3(.24,.28,.22),vec3(.42,.43,.34),detail);
   color=mix(forest,rock,exposed*.78);
   light=.55+.49*max(dot(sun,n),0.)+.09*max(n.y,0.);
+  // Same depth and same surface as the ridge: no overlay and no z-fighting.
+  if(p.z>-3595.&&p.z<-2655.&&abs(p.x-315.)<125.){
+   float wet=(1.-smoothstep(waterfallWidth(p.z),waterfallWidth(p.z)+24.,abs(p.x-waterfallCenter(p.z))))*smoothstep(-3595.,-3505.,p.z)*(1.-smoothstep(-2710.,-2655.,p.z));
+   color=mix(color,vec3(.14,.20,.18)*(.72+.48*detail),wet*.88);
+   float fall=waterfallCoverage(p)*smoothstep(-78.,-72.,p.y);
+   color=mix(color,fallingWater(p,n,view),fall);
+   light=mix(light,1.12,fall);
+  }
  }else if(material<5.5){
   float patina=noise(p.xz*.51+p.y*.43);
   float spec=pow(max(0.,dot(reflect(-sun,n),view)),32.);

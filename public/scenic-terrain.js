@@ -1,7 +1,7 @@
 // Permanent exterior geometry. Shared by the native WebGL and Canvas scenes.
 // Independent RNG streams ensure existing playable assets never move.
 import {scenicRing,SCENIC_PROFILES} from './scenic-world.js?v=1';
-import {waterfallRidgeProfile,jungleWaterfallFaces} from './jungle-waterfall.js?v=1';
+import {waterfallRidgeProfile,jungleWaterfallFaces} from './jungle-waterfall.js?v=jungle-waterfall2';
 import {egyptDryFootprint,egyptDryX} from './egypt-dry-banks.js?v=2';
 const tau=Math.PI*2;
 const rng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);

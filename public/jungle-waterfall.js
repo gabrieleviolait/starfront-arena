@@ -1,8 +1,13 @@
 // Render-only source at the upstream end of the river (+Z flow).
-export const JUNGLE_WATERFALL=Object.freeze({x:315,halfWidth:44,sourceZ:-3545,mouthZ:-2680,sector:110.5,material:8});
+export const JUNGLE_WATERFALL=Object.freeze({x:315,halfWidth:44,sourceZ:-3595,mouthZ:-2655,sector:110.5,material:8});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const river=z=>310+49*Math.sin((z-268)*.0063)+32*Math.sin((z-268)*.0031);
+export function waterfallCenter(z){return 315+(river(z)-315)*smooth((z+3030)/350);}
+export function waterfallWidth(z){return (30+18*smooth((z+3510)/220)+13*smooth((z+2890)/210))*(.32+.68*smooth((z+3595)/135));}
+// Shared analytic footprint for the continuous WebGL material and Canvas mesh.
+export function waterfallCoverage(x,z){return (1-smooth((Math.abs(x-waterfallCenter(z))-waterfallWidth(z)+5)/10))*smooth((z+3595)/90)*(1-smooth((z+2710)/55));}
 // Retain the original annular mountain everywhere except a narrow upstream
 // sector. Compress three radial rows into a steep, moss-covered escarpment.
 export function waterfallRidgeProfile(angle,t,floor,radius,height){
@@ -28,11 +33,11 @@ function clip(poly,distance){
 // the rock rather than intersecting it. Taper toward the high spring.
 export function jungleWaterfallFaces(ridges,floor){
  const {x,halfWidth,sourceZ,mouthZ,material}=JUNGLE_WATERFALL,out=[];
- const width=z=>halfWidth*(.3+.7*smooth((z-sourceZ)/200));
+ const width=waterfallWidth;
  for(const face of ridges){
-  if(face.points.every(p=>p[2]>mouthZ)||face.points.every(p=>p[2]<sourceZ)||face.points.every(p=>p[0]<x-halfWidth)||face.points.every(p=>p[0]>x+halfWidth))continue;
+  if(face.points.every(p=>p[2]>mouthZ)||face.points.every(p=>p[2]<sourceZ)||face.points.every(p=>p[0]<x-105)||face.points.every(p=>p[0]>x+105))continue;
   let p=face.points;
-  for(const dist of [v=>v[2]-sourceZ,v=>mouthZ-v[2],v=>width(v[2])-(v[0]-x),v=>width(v[2])+(v[0]-x),v=>v[1]-floor-.12]){
+  for(const dist of [v=>v[2]-sourceZ,v=>mouthZ-v[2],v=>width(v[2])-(v[0]-waterfallCenter(v[2])),v=>width(v[2])+(v[0]-waterfallCenter(v[2])),v=>v[1]-floor-.12]){
    p=clip(p,dist);if(p.length<3)break;
   }
   if(p.length<3)continue;
@@ -48,11 +53,16 @@ export function jungleWaterfallFaces(ridges,floor){
 // Soft, white rising spray at the drop and at the river connection.
 export function waterfallMist(time,floor){
  const out=[];
- for(const [group,cz,cy,count,scale] of [[0,-3180,floor+31,20,1],[1,-2820,floor+9,12,.72]]){
+ // Dense low spray emerges in FRONT of the terrain, not inside the hill.
+ // Tall wisps expand and drift downstream as their opacity decays.
+ for(const [group,cz,cy,count,scale] of [[0,-2720,floor+18,36,1],[1,-2660,floor+8,22,.86],[2,-2770,floor+39,14,.68]]){
   for(let i=0;i<count;i++){
-   const seed=i+group*29,phase=((time/(3.8+seed%5*.38)+i/count)%1+1)%1;
-   const a=seed*2.399963,drift=phase*43*scale;
-   out.push({position:[315+Math.cos(a)*(21+drift),cy+phase*69*scale,cz+Math.sin(a)*(15+drift)+phase*38*scale],radius:(16+phase*37+(seed%4)*3)*scale,alpha:Math.sin(Math.PI*phase)*(.19+(seed%3)*.035)});
+   const seed=i+group*47,phase=((time/(4.7+seed%5*.53)+i/count)%1+1)%1;
+   const a=seed*2.399963,drift=phase*58*scale;
+   const rise=phase*(65+(seed%7)*7)*scale;
+   const radius=(25+phase*61+(seed%5)*5)*scale;
+   const z=cz+Math.sin(a)*(12+drift*.36)+phase*66*scale;
+   out.push({position:[waterfallCenter(z)+Math.cos(a)*(26+drift),cy+rise,z],radius,alpha:Math.sin(Math.PI*phase)*(.28+(seed%4)*.045)});
   }
  }
  return out;
@@ -67,8 +77,8 @@ gl_Position=vec4(dot(r,uRight)*uFocal/uAspect,dot(r,uUp)*uFocal,z*uDepth.x+uDept
 const frag=`
 precision mediump float;varying vec2 vUV;varying float vAlpha;
 void main(){float edge=1.-smoothstep(.15,1.,length(vUV));
-float cloud=.76+.24*sin(vUV.x*8.+sin(vUV.y*6.))*cos(vUV.y*7.);
-gl_FragColor=vec4(.91,.96,.94,edge*edge*cloud*vAlpha);}
+float cloud=.78+.15*sin(vUV.x*7.+sin(vUV.y*5.))*cos(vUV.y*6.)+.07*sin(vUV.x*17.+vUV.y*13.);
+gl_FragColor=vec4(.96,.985,.99,edge*edge*cloud*vAlpha);}
 `;
 export function createWaterfallMistGL(gl,program,floor){
  const shader=program(vert,frag),buffer=gl.createBuffer();
@@ -76,7 +86,7 @@ export function createWaterfallMistGL(gl,program,floor){
  const uniforms=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(shader,n)]));
  const attrs=['aPoint','aUV','aAlpha'].map(n=>gl.getAttribLocation(shader,n));
  return (time,depth,camera,visible)=>{
-  if(!visible([315,floor+65,-3000],420))return;
+  if(!visible([315,floor+65,-2680],300))return;
   const {eye,right,up,forward,focal,aspect}=camera;
   const distance=p=>p.reduce((v,n,i)=>v+(n-eye[i])*forward[i],0);
   const particles=waterfallMist(time,floor).sort((a,b)=>distance(b.position)-distance(a.position));
@@ -98,7 +108,7 @@ export function drawWaterfallMistCanvas(ctx,project,time,floor,height){
  for(const {position,radius,alpha} of waterfallMist(time,floor)){
   const p=project(position);if(!p||p.z<=0)continue;
   const r=Math.max(1,radius*height*.69/p.z),g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
-  g.addColorStop(0,'rgba(236,246,241,'+alpha+')');g.addColorStop(.45,'rgba(236,246,241,'+(alpha*.66)+')');g.addColorStop(1,'rgba(236,246,241,0)');
+  g.addColorStop(0,'rgba(246,252,255,'+alpha+')');g.addColorStop(.45,'rgba(246,252,255,'+(alpha*.66)+')');g.addColorStop(1,'rgba(246,252,255,0)');
   ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,2*r,2*r);
  }
 }

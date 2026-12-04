@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JUNGLE_FLOOR,jungleRiver} from '../public/jungle-map.js';
 import {jungleRidges,jungleHorizon} from '../public/scenic-terrain.js';
-import {JUNGLE_WATERFALL,waterfallRidgeProfile,jungleWaterfallFaces,waterfallMist} from '../public/jungle-waterfall.js';
+import {JUNGLE_WATERFALL,waterfallRidgeProfile,jungleWaterfallFaces,waterfallMist,waterfallCoverage,waterfallCenter,waterfallWidth} from '../public/jungle-waterfall.js';
 test('upstream waterfall changes only a local ridge sector',()=>{
  for(let i=0;i<144;i++)for(let j=0;j<=14;j++){
   const a=i/144*Math.PI*2,t=j/14,r=2700+2050*t,h=100,p=waterfallRidgeProfile(a,t,JUNGLE_FLOOR,r,h);
@@ -24,6 +24,16 @@ test('waterfall follows the ridge, reaches the river and stays outside gameplay'
 });
 test('animated spray is bounded, deterministic and rises above the river',()=>{
  const a=waterfallMist(1,JUNGLE_FLOOR),b=waterfallMist(2,JUNGLE_FLOOR);
- assert.equal(a.length,32);assert.deepEqual(a,waterfallMist(1,JUNGLE_FLOOR));assert.notDeepEqual(a,b);
- assert.ok(a.every(p=>p.position.every(Number.isFinite)&&p.position[2]<-2600&&p.radius>0&&p.alpha>=0&&p.alpha<=.3));
+ assert.equal(a.length,72);assert.deepEqual(a,waterfallMist(1,JUNGLE_FLOOR));assert.notDeepEqual(a,b);
+ assert.ok(a.every(p=>p.position.every(Number.isFinite)&&p.position[2]<-2500&&p.radius>0&&p.alpha>=0&&p.alpha<=.42));
+});
+
+test('water channel is continuous with soft banks and connects to the river center',()=>{
+ for(let z=-3480;z<=-2720;z+=10){
+  const x=waterfallCenter(z);
+  assert.ok(waterfallCoverage(x,z)>.8);
+  assert.equal(waterfallCoverage(x+waterfallWidth(z)+15,z),0);
+ }
+ assert.equal(waterfallCenter(-2680),jungleRiver(-2680));
+ assert.equal(waterfallCoverage(315,-3700),0);
 });

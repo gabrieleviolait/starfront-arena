@@ -1,7 +1,7 @@
-import {jungleExterior} from './scenic-terrain.js?v=jungle-waterfall1';
-import {createWaterfallMistGL,drawWaterfallMistCanvas} from './jungle-waterfall.js?v=1';
+import {jungleExterior} from './scenic-terrain.js?v=jungle-waterfall2';
+import {createWaterfallMistGL,drawWaterfallMistCanvas} from './jungle-waterfall.js?v=jungle-waterfall2';
 import {JUNGLE_FLOOR,JUNGLE_STONE,JUNGLE_WOOD,JUNGLE_CROWNS,TEMPLE_Z,jungleRandom,jungleRiver} from './jungle-map.js?v=2';
-import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=jungle-waterfall1';
+import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=jungle-waterfall2';
 import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,jungleFloorDetailAllowed,templeTorches,smoothTimberNormal,ruinVines} from './jungle-detail.js?v=4';
 
 const sun=JUNGLE_SUN;
@@ -277,7 +277,11 @@ export function buildScene(detailed){
  // Exterior relief is built once by jungleExterior; no overlapping cone generator.
  if(detailed)face([[-6600,JUNGLE_FLOOR,-6600],[-6600,JUNGLE_FLOOR,6600],[6600,JUNGLE_FLOOR,6600],[6600,JUNGLE_FLOOR,-6600]],[.33,.4,.21],0);
  // Permanent remote canopy meshes: the same new geometry in both renderers.
- for(const f of jungleExterior(JUNGLE_FLOOR))face(f.points,f.color,f.material,f.normals?p=>f.normals[f.points.indexOf(p)]:null);
+ for(const f of jungleExterior(JUNGLE_FLOOR)){
+  // WebGL shades the ridge itself; only Canvas needs explicit water polygons.
+  if(detailed&&f.material===8)continue;
+  face(f.points,f.color,f.material,f.normals?p=>f.normals[f.points.indexOf(p)]:null);
+ }
  return detailed?[...batches.values()]:faces;
 }
 
@@ -380,15 +384,21 @@ export function createJungleCanvas(ctx,project,projectWall,fillWall){
   drawHorizon?.();
   const ground=projectWall([[-6500,JUNGLE_FLOOR,-6500],[-6500,JUNGLE_FLOOR,6500],[6500,JUNGLE_FLOOR,6500],[6500,JUNGLE_FLOOR,-6500]]);
   if(ground)fillWall(ground,'#485a34');
-  for(let z=-3300;z<3300;z+=78){
-   const y=JUNGLE_FLOOR+.03,a=jungleRiver(z),b=jungleRiver(z+78);
-   const water=projectWall([[a-52,y,z],[b-52,y,z+78],[b+52,y,z+78],[a+52,y,z]]);
+  for(let z=-2720;z<3300;z+=52){
+   const y=JUNGLE_FLOOR+.03,a=jungleRiver(z),b=jungleRiver(z+52);
+   const width=v=>52+35*Math.max(0,1-Math.abs(v+2660)/220);
+   const wa=width(z),wb=width(z+52);
+   const water=projectWall([[a-wa,y,z],[b-wb,y,z+52],[b+wb,y,z+52],[a+wa,y,z]]);
    if(water){
-    const t=.5+.5*Math.sin(z*.039-time*1.4);
-    fillWall(water,'rgb('+[Math.round(27+t*17),Math.round(81+t*23),Math.round(70+t*19)].join(',')+')');
-    const ripple=z+30+Math.sin(time*1.1+z*.035)*16,rx=jungleRiver(ripple);
-    const line=projectWall([[rx-30,y+.015,ripple],[rx+28,y+.015,ripple+4],[rx+28,y+.015,ripple+6],[rx-30,y+.015,ripple+2]]);
-    if(line)fillWall(line,'rgba(172,211,182,.26)');
+    const t=.5+.25*Math.sin(z*.021-time*.8)+.25*Math.sin(z*.073-time*1.3);
+    const pool=Math.max(0,1-Math.abs(z+2660)/210);
+    fillWall(water,'rgb('+[Math.round(27+t*12+pool*65),Math.round(79+t*15+pool*62),Math.round(82+t*13+pool*52)].join(',')+')');
+    for(let i=0;i<3;i++){
+     const ripple=z+8+i*14+Math.sin(time*.8+z*.033+i)*5,rx=jungleRiver(ripple);
+     const offset=22*Math.sin(z*.17+i*2.7),span=8+10*(.5+.5*Math.sin(z*.09+i));
+     const line=projectWall([[rx+offset-span,y+.015,ripple],[rx+offset+span,y+.015,ripple+3],[rx+offset+span,y+.015,ripple+4],[rx+offset-span,y+.015,ripple+1]]);
+     if(line)fillWall(line,'rgba(195,225,222,'+(.12+pool*.30)+')');
+    }
    }
   }
   const visible=[];
