@@ -22,7 +22,7 @@ export function addSkyArt(base,deep,nebula){
  for(let k=0;k<3;k++)base[k]=Math.min(255,base[k]+deep[k]*SKY_ART_STRENGTH.deep+nebula[k]*SKY_ART_STRENGTH.nebula);
  return base;
 }
-let started=false,art=null;
+let started=false,art=null,pending=null;
 function decode(name){
  return new Promise((resolve,reject)=>{
   const image=new Image();
@@ -46,7 +46,9 @@ export function getSkyArt(){
  if(!started&&typeof Image!=='undefined'&&typeof document!=='undefined'){
   started=true;
   if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('skyart')==='off')return null;
-  Promise.all([decode('deep'),decode('nebula')]).then(([deep,nebula])=>{art={deep,nebula};}).catch(error=>console.warn('Optional sky art unavailable:',error));
+  pending=Promise.all([decode('deep'),decode('nebula')]).then(([deep,nebula])=>{art={deep,nebula};return art;}).catch(error=>{console.warn('Optional sky art unavailable:',error);return null;});
  }
  return art;
 }
+
+export function preloadSkyArt(){getSkyArt();return pending??Promise.resolve(art);}

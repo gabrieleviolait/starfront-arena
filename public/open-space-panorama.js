@@ -1,7 +1,7 @@
 // Open Space and Carrier: immutable, world-anchored 2.5D scenery behind gameplay meshes.
 // Procedural base plus optional local artistic overlays; no collision or network state.
 import {galaxyColor} from './galactic-sky.js?v=1';
-import {getSkyArt,addSkyArt,SKY_ART_STRENGTH} from './sky-art.js?v=2';
+import {getSkyArt,preloadSkyArt,addSkyArt,SKY_ART_STRENGTH} from './sky-art.js?v=3';
 const PI=Math.PI,TAU=2*PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const OPEN_SPACE_RADII=Object.freeze({nebula:24000});
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -87,7 +87,7 @@ export function createOpenSpaceGL(gl,program){
  let artTextures=null,artAttempted=false;
  getSkyArt();
  gl.activeTexture(gl.TEXTURE0);
- return ({eye,right,up,forward,aspect,focal})=>{
+ function prepareArt(){
   const art=getSkyArt();
   if(art&&!artAttempted){
    artAttempted=true;
@@ -97,6 +97,10 @@ export function createOpenSpaceGL(gl,program){
     catch(error){pending.forEach(tex=>gl.deleteTexture(tex));console.warn('Optional sky art upload failed:',error);}
    }
   }
+  gl.activeTexture(gl.TEXTURE0);
+ }
+ const render=({eye,right,up,forward,aspect,focal})=>{
+  prepareArt();
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.BLEND);gl.useProgram(p);
   textures.forEach((tex,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(u[['sky','cloud'][i]],i);});
   if(artTextures){artTextures.forEach((tex,i)=>{gl.activeTexture(gl.TEXTURE0+2+i);gl.bindTexture(gl.TEXTURE_2D,tex);});}
@@ -108,12 +112,14 @@ export function createOpenSpaceGL(gl,program){
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(attr);
   gl.activeTexture(gl.TEXTURE0);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
  };
+ render.prepare=async()=>{await preloadSkyArt();prepareArt();return !!artTextures||typeof location!=='undefined'&&new URLSearchParams(location.search).get('skyart')==='off';};
+ return render;
 }
 export function createOpenSpaceCanvas(){
  let tile,last,lastArt;
  const color=[0,0,0,0],n=[0,0,0,0],deep=[0,0,0,0],nebula=[0,0,0,0];
  getSkyArt();
- return (ctx,{eye,right,up,forward,width,height,focal})=>{
+ const render=(ctx,{eye,right,up,forward,width,height,focal})=>{
   tile??=document.createElement('canvas');
   const w=192,h=Math.max(48,Math.min(256,Math.round(w*height/width))),aspect=width/height,sig=[...eye,...right,...up,...forward,aspect,focal];
   const art=getSkyArt();
@@ -132,4 +138,6 @@ export function createOpenSpaceCanvas(){
   }
   ctx.drawImage(tile,0,0,width,height);
  };
+ render.prepare=async()=>{openSpaceTextures();const art=await preloadSkyArt();return !!art||typeof location!=='undefined'&&new URLSearchParams(location.search).get('skyart')==='off';};
+ return render;
 }

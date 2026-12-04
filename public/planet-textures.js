@@ -17,7 +17,7 @@ export function createPlanetTextures(gl){
  function request(name){
   if(records.has(name))return records.get(name);
   if(!PLANET_TEXTURES[name])return null;
-  const entry={texture:gl.createTexture(),ready:false,error:false};records.set(name,entry);
+  let finish;const entry={texture:gl.createTexture(),ready:false,error:false,settled:new Promise(resolve=>{finish=resolve;})};records.set(name,entry);
   gl.bindTexture(gl.TEXTURE_2D,entry.texture);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -38,8 +38,9 @@ export function createPlanetTextures(gl){
      gl.generateMipmap(gl.TEXTURE_2D);entry.ready=true;
     }finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);gl.bindTexture(gl.TEXTURE_2D,prev);gl.activeTexture(active);}
    }catch{entry.error=true;}
+   finish(entry.ready);
   };
-  image.onerror=()=>{entry.error=true;};loadPreferredImage(image,textureURL(name));
+  image.onerror=()=>{entry.error=true;finish(false);};loadPreferredImage(image,textureURL(name));
   return entry;
  }
  function bind(name,unit){
@@ -49,19 +50,21 @@ export function createPlanetTextures(gl){
   gl.activeTexture(gl.TEXTURE0);
   return !!entry?.ready;
  }
- return {request,bind};
+ async function preload(){const result=await Promise.all(Object.keys(PLANET_TEXTURES).map(name=>request(name).settled));return result.every(Boolean);}
+ return {request,bind,preload};
 }
 // A cached image-backed globe for Canvas fallback; never blocks simulation.
 export function createCanvasPlanets(){
  const maps=new Map(),disks=new Map();
  function request(name){
   if(maps.has(name))return maps.get(name);
-  const entry={data:null};maps.set(name,entry);
+  let finish;const entry={data:null,settled:new Promise(resolve=>{finish=resolve;})};maps.set(name,entry);
   const img=new Image();
-  img.onload=()=>{try{const c=document.createElement('canvas');c.width=512;c.height=256;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,512,256);entry.data=ctx.getImageData(0,0,512,256).data;}catch{}};
+  img.onload=()=>{try{const c=document.createElement('canvas');c.width=512;c.height=256;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,512,256);entry.data=ctx.getImageData(0,0,512,256).data;}catch{}finish(!!entry.data);};
+  img.onerror=()=>finish(false);
   loadPreferredImage(img,textureURL(name));return entry;
  }
- return (name,time,solar,axes,screen,ctx)=>{
+ const render=(name,time,solar,axes,screen,ctx)=>{
   const data=request(name).data;if(!data)return false;
  const clouds=name==='Earth'?request('Clouds').data:null,night=name==='Earth'?request('Night').data:null;
   const n=screen.r>130?160:96,key=name+':'+n;
@@ -96,6 +99,8 @@ export function createCanvasPlanets(){
   if(name==='Saturn')canvasRings(ctx,screen,axes,true);
   return true;
  };
+ render.preload=async()=>{const result=await Promise.all(Object.keys(PLANET_TEXTURES).map(name=>request(name).settled));return result.every(Boolean);};
+ return render;
 }
 
 function canvasRings(ctx,screen,axes,front){

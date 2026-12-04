@@ -2,11 +2,11 @@ import {CARRIER_FLEET,fleetPose,fleetGeometry,fleetWorldPoint} from './scenic-fl
 import {SCENIC_GEOMETRY} from './scenic-world.js?v=1';
 import {sampleSkyStreaks,drawSkyStreakCanvas} from './sky-streaks.js?v=2';
 import {CARRIER_SUN,CARRIER_CELESTIAL} from './galactic-sky.js?v=1';
-import {createOpenSpaceGL,createOpenSpaceCanvas} from './open-space-panorama.js?v=5';
+import {createOpenSpaceGL,createOpenSpaceCanvas} from './open-space-panorama.js?v=6';
 import {OPEN_SPACE_FLEET} from './open-space-fleet.js?v=4';
 import {VIPER_CANNONS,SENTINEL_CANNONS} from './laser-mounts.js?v=2';
 import {createMissileTrails} from './missile-trails.js?v=2';
-import {createPlanetTextures,createCanvasPlanets} from './planet-textures.js?v=5';
+import {createPlanetTextures,createCanvasPlanets} from './planet-textures.js?v=6';
 import {PLANET_UNIFORMS,PLANET_GLSL,PLANET_SURFACE_GLSL,PLANET_VISUALS,planetAngle} from './planet-materials.js?v=4';
 import {asteroidGeometry,createAsteroidLODCache,createCanvasAsteroidCache} from './asteroid-geometry.js?v=3';
 import {spaceStarField,STAR_COUNT,starTwinkleProfiles,starTwinkle,STAR_TWINKLE_GLSL} from './space-atmosphere.js?v=2';
@@ -419,7 +419,7 @@ function loadSpecialShips(){if(!assetLoading){const viperLOD=Promise.allSettled(
  appendShipLamps(vertices,type,'asset');
  specialShips[type]={mesh:mesh(vertices),engine:data.engine};
  })).then(async()=>{const viperReady=await viperLOD;return !!(specialShips.renegade&&specialShips.sentinel&&viperReady)});}return assetLoading}
-for(const name of ['crystal-rock'])loadAsset(name,1).then(data=>{cc0Environment[name]=mesh(data.vertices)}).catch(()=>{});
+const crystalReady=loadAsset('crystal-rock',1).then(data=>{cc0Environment['crystal-rock']=mesh(data.vertices);return true;}).catch(()=>false);
 function appendSentinelShieldPod(vertices,x){
  const z=-.45;
  box(vertices,[x,.22,z],[.52,.27,.90],[.25,.31,.40]);
@@ -656,12 +656,15 @@ function drawSolarPanorama(t,sunPos=SUN,bodies=CELESTIAL){
  }
 
 }
-function drawCarrierFleet(t){
+function prepareCarrierFleet(){
  carrierFleetMeshes??=Object.fromEntries(['capital','frigate','escort'].map(type=>{
   const geometry=fleetGeometry(type),models={};
   for(const key of ['faces','glow']){const data=[];appendFaces(data,geometry[key]);models[key]=mesh(data);}
   return [type,models];
  }));
+}
+function drawCarrierFleet(t){
+ prepareCarrierFleet();
  for(const ship of CARRIER_FLEET){
   const pose=fleetPose(ship,t);
   if(!visible(pose.position,ship.scale*2.4))continue;
@@ -905,7 +908,19 @@ for(const s of shots){if(!visible(s.pos,s.missile?24:16))continue;const b=projec
   gl.depthMask(true);
   gl.disable(gl.BLEND);
  }else if(s.owner===me.id){draw(cube,add(s.pos,mul(f,-7.5)),b,[.14,.14,7.5],[.24,1,.38],1);draw(cube,add(s.pos,mul(f,-.65)),b,[.15,.15,.65],[.81,1,.87],1)}else{draw(cube,s.pos,b,[.08,.08,2.8],[.16,1,.23],1);if(quality>=.8)draw(cube,s.pos,b,[.032,.032,2.7],[.78,1,.82],1)}}drawParticles([...particles,...trail]);return {project,eye,forward,right,up,width,height,stats:{triangles:submittedTriangles,draws:submittedDraws}};}
-return {render,project,loadSpecialShips,setQuality(v){quality=v},setScale(v){autoDpr=v},dispose(){gl.getExtension('WEBGL_lose_context')?.loseContext();}};}
+function preparationTasks(map){
+ const common=[{id:'ships',label:'Modelli delle astronavi',optional:true,run:loadSpecialShips},{id:'crystal',label:'Modelli ambientali',optional:true,run:()=>crystalReady}];
+ const sky=[{id:'planets',label:'Texture planetarie e upload GPU',optional:true,run:()=>planetTextures.preload()},{id:'panorama',label:'Via Lattea, nebulose e galassie',optional:true,run:()=>{openSpaceGL??=createOpenSpaceGL(gl,program);return openSpaceGL.prepare();}}];
+ if(map==='space')return [...common,...sky,...Array.from({length:12},(_,i)=>({id:'rock-'+i,label:'Geometria asteroidi '+(i+1)+'/12',run:()=>{rockLOD(i,SCENIC_GEOMETRY.rockMesh);}})),{id:'orbital-fleet',label:'Flotte orbitali',run:()=>{drawOrbitalFleet??=createSpaceStructuresGL(mesh,OPEN_SPACE_FLEET);}},{id:'space-structures',label:'Asteroidi attraversabili e collisioni',run:()=>{drawSpaceStructures??=createSpaceStructuresGL(mesh);}}];
+ if(map==='carrier')return [...common,...sky,{id:'carrier-fleet',label:'Flotta esterna Leviathan',run:prepareCarrierFleet}];
+ return [...common,{id:'map-'+map,label:'Geometrie e shader '+map,run:()=>{
+  if(map==='city')drawCity??=createCityGL(gl,program,uniforms,fragmentPrecision);
+  if(map==='arctic')drawArctic??=createArcticGL(gl,program,fragmentPrecision);
+  if(map==='egypt')drawEgypt??=createEgyptGL(gl,program,fragmentPrecision);
+  if(map==='jungle')drawJungle??=createJungleGL(gl,program,fragmentPrecision);
+ }}];
+}
+return {render,project,loadSpecialShips,preparationTasks,setQuality(v){quality=v},setScale(v){autoDpr=v},dispose(){gl.getExtension('WEBGL_lose_context')?.loseContext();}};}
 // CPU perspective fallback: same flight physics and 3D world, simplified meshes.
 function createFallback(canvas){
 const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas non disponibile');let quality=1,autoDpr=1,neb=null,nebW=0,nebH=0;let width=1,height=1,dpr=1,eye=[0,0,0],right=[1,0,0],up=[0,1,0],forward=[0,0,-1],focal=1.38,cam=null,id=null,camDead=false,camRearView=false;
@@ -1522,4 +1537,10 @@ function drawParticles(particles,map,mapTime){
  ctx.stroke();
  ctx.shadowBlur=0;
  if(own){ctx.strokeStyle='#d8ffe1';ctx.lineWidth=1.5;ctx.stroke()}
- }drawParticles([...particles,...trail],map,mapTime);return {project,eye,forward,right,up,width,height};}return {render,project,fallback:true,setQuality(v){quality=v},setScale(v){autoDpr=v}};}
+ }drawParticles([...particles,...trail],map,mapTime);return {project,eye,forward,right,up,width,height};}function preparationTasks(map){
+ const sky=[{id:'planets',label:'Texture planetarie',optional:true,run:()=>canvasPlanets.preload()},{id:'panorama',label:'Via Lattea, nebulose e galassie',optional:true,run:()=>openSpaceCanvas.prepare()}];
+ if(map==='space')return [...sky,...Array.from({length:12},(_,i)=>({id:'rock-'+i,label:'Geometria asteroidi '+(i+1)+'/12',run:()=>{canvasRocks(i,SCENIC_GEOMETRY.canvasRockMesh);}})),{id:'orbital-fleet',label:'Flotte orbitali',run:()=>{drawOrbitalFleet??=createSpaceStructuresCanvas(projectWall,fillWall,OPEN_SPACE_FLEET);}},{id:'space-structures',label:'Asteroidi attraversabili e collisioni',run:()=>{drawSpaceStructures??=createSpaceStructuresCanvas(projectWall,fillWall);}}];
+ if(map==='carrier')return sky;
+ return [{id:'map-'+map,label:'Geometrie '+map,run:()=>{if(map==='city')drawCity??=createCityCanvas(ctx);if(map==='egypt')drawEgypt??=createEgyptCanvas(ctx,project,projectWall,fillWall);if(map==='jungle')drawJungle??=createJungleCanvas(ctx,project,projectWall,fillWall);}}];
+}
+return {render,project,preparationTasks,fallback:true,setQuality(v){quality=v},setScale(v){autoDpr=v}};}

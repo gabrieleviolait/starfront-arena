@@ -7,7 +7,7 @@ export function launchDurations(reduced=false){return reduced?{approach:100,reve
 export function launchVisual(phase,elapsed,reduced=false){
  const duration=launchDurations(reduced),t=ease(elapsed/(phase==='reveal'?duration.reveal:duration.approach));
  if(phase==='approach')return {cover:ease((t-.18)/.82),ui:1-t,orbit:reduced?0:t};
- if(phase==='wait')return {cover:1,ui:0,orbit:1};
+ if(phase==='wait'||phase==='prepare')return {cover:1,ui:0,orbit:1};
  if(phase==='reveal')return {cover:1-t,ui:1,orbit:0};
  return {cover:0,ui:1,orbit:0};
 }

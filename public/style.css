@@ -475,3 +475,12 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
  #hangar-orbit .orbit-controls{width:100%;pointer-events:auto;touch-action:pan-y}
  #hangar-orbit .orbit-controls button{min-height:32px}
 }
+
+/* Real preparation progress, separate from the cinematic transition. */
+#boot-screen{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#102d40,#040a13 65%,#02050a);padding:24px}
+#boot-screen[hidden],#boot-retry[hidden],#launch-progress-panel[hidden]{display:none!important}
+#boot-screen .launch-sequence{width:min(480px,90vw);gap:20px}
+.prep-meter{display:flex;align-items:center;gap:12px;width:100%;font:12px monospace;color:#9be5fa}
+.prep-meter progress{flex:1;min-width:0;width:100%;height:8px;appearance:none;border:0;background:#1a3b4c;border-radius:4px;overflow:hidden;accent-color:#83def5}
+.prep-meter progress::-webkit-progress-bar{background:#1a3b4c}.prep-meter progress::-webkit-progress-value{background:linear-gradient(90deg,#246e9c,#91eafa)}.prep-meter progress::-moz-progress-bar{background:#83def5}
+#launch-progress-panel{width:100%}#launch-transition:has(#launch-progress-panel:not([hidden])) .launch-track{display:none}

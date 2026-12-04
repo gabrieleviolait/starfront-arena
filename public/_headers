@@ -7,3 +7,8 @@
   Cache-Control: no-cache
 /asteroid-volume.js
   Cache-Control: no-cache
+
+/asset-variants.js
+  Cache-Control: no-cache
+/bootstrap.js
+  Cache-Control: no-cache
