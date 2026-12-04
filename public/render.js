@@ -1,5 +1,5 @@
 import {createCityFireGL} from './city-fire.js?v=1';
-import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=6';
+import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=7';
 import {packStaticBatches} from './static-batch.js?v=1';
 import {geometryJob} from './geometry-client.js?v=2';
 import {laserLength} from './projectile-presentation.js?v=1';
@@ -37,7 +37,7 @@ import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=relief2';
 import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=relief2';
 import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=city-fire1';
-import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=fjord-scale2';
+import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=fjord-forest3';
 import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED,COMMAND_VIEW_Z} from './carrier-interior.js?v=2';
 import {LOWER_DECK_PROPS,lowerDeckArcs} from './carrier-lower-deck.js';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,DOME_GLASS,DOME_FRAMES,DOME_FLOOR} from './carrier-dome.js';
@@ -319,7 +319,7 @@ const spaceFar=8500,spaceNear=.48;
 const spaceDepth=[(spaceFar+spaceNear)/(spaceFar-spaceNear),-2*spaceFar*spaceNear/(spaceFar-spaceNear)];
 const cityFar=7600,cityNear=.5;
 const cityDepth=[(cityFar+cityNear)/(cityFar-cityNear),-2*cityFar*cityNear/(cityFar-cityNear)];
-const arcticFar=11500;
+const arcticFar=20500;
 const arcticDepth=[(arcticFar+cityNear)/(arcticFar-cityNear),-2*arcticFar*cityNear/(arcticFar-cityNear)];
 // The ground reaches +/-6600; keep its far corners visible across the flight area.
 const jungleFar=11500;

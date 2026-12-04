@@ -4,7 +4,7 @@ import {HORIZON_ART,HORIZON_VARIANTS,horizonVariants,horizonPanels,egyptDunePane
 test('all terrestrial horizon layers use permanent exterior coordinates and bounded geometry',()=>{
  for(const [map,profile] of Object.entries(HORIZON_ART)){
   const panels=HORIZON_VARIANTS.flatMap(v=>horizonPanels(map,v,750,80));
-  assert.equal(panels.length,map==='arctic'?26:map==='city'?8:map==='egypt'?12:16);
+  assert.equal(panels.length,map==='arctic'?122:map==='city'?8:map==='egypt'?12:16);
   assert.equal(new Set(panels.slice(0,8).map(x=>x.center)).size,8);
   assert.ok(panels.slice(0,8).every(x=>x.radius===profile.far));
   if(map!=='arctic')assert.ok(panels.slice(8).every(x=>x.radius===profile.near));
@@ -37,8 +37,8 @@ test('Egypt silhouette cleanup removes white matte, decontaminates edge RGB and 
 import {arcticBankSurface} from '../public/scenic-terrain.js';
 test('fjord glacier fronts are offshore and forest strips are true-scale and terrain anchored',()=>{
  const glaciers=arcticFeaturePanels('near-a',350,54),trees=arcticFeaturePanels('near-b',470,66);
- assert.equal(glaciers.length,2);assert.equal(trees.length,16);
- for(const panel of glaciers){assert.ok(panel.radius>6200&&panel.height<=240);for(const cell of panel.cells){for(const [x,y,z] of cell.points){assert.ok(Math.abs(x)<1200&&Math.abs(z)>5900&&y>=-1);}}}
+ assert.equal(glaciers.length,2);assert.equal(trees.length,112);
+ for(const panel of glaciers){assert.ok(panel.radius>9600&&panel.height<=240);for(const cell of panel.cells){for(const [x,y,z] of cell.points){assert.ok(Math.abs(x)<1200&&Math.abs(z)>9200&&y>=-1);}}}
  for(const panel of trees){assert.ok(panel.height<=35&&panel.height>20);for(const cell of panel.cells)for(const p of cell.points.slice(2)){assert.ok(Math.abs(p[0])>2050);assert.ok(Math.abs(p[1]-(arcticBankSurface(p[0],p[2])-1.5))<1e-8);}}
  assert.deepEqual(trees,arcticFeaturePanels('near-b',470,66));
 });

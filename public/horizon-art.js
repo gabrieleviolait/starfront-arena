@@ -1,11 +1,11 @@
-import {arcticBankSurface} from './scenic-terrain.js?v=5';
+import {arcticBankSurface} from './scenic-terrain.js?v=6';
 // Fixed, exterior-only artwork from the supplied Infinite Horizons sheets.
 // No gameplay dependency, external URL, dynamic billboard, LOD or random spawning.
 const TAU=Math.PI*2;
 const freeze=Object.freeze;
 export const HORIZON_ART=freeze({
  city:freeze({floor:-64,far:5950,near:4750,clearance:1550,farHeight:650,nearHeight:470,haze:[.12,.19,.29]}),
- arctic:freeze({floor:-18,far:7900,near:4600,clearance:1820,farHeight:1480,nearHeight:500,haze:[.59,.70,.79]}),
+ arctic:freeze({floor:-18,far:12300,near:4600,clearance:1820,farHeight:1800,nearHeight:500,haze:[.59,.70,.79]}),
  jungle:freeze({floor:-76,far:6300,near:4800,clearance:1700,farHeight:1400,nearHeight:760,haze:[.54,.68,.57]}),
  egypt:freeze({floor:-76,far:4650,near:3650,clearance:2650,farHeight:800,nearHeight:430,haze:[.82,.72,.56]})
 });
@@ -49,16 +49,17 @@ export function arcticFeaturePanels(variant,w,h){
   panels.push({kind,center:Math.atan2(z,x),radius:Math.hypot(x,z),height,cells});
  }
  if(variant==='near-a'){
-  for(const [x,z,width,angle] of [[-210,6250,1550,.12],[290,-6550,1380,-.17]]){
+  for(const [x,z,width,angle] of [[-210,9650,1800,.12],[290,-10100,1660,-.17]]){
    add('glacier',x,z,width,Math.min(240,width*h/w),angle,()=>-1,z<0);
   }
  }else if(variant==='near-b'){
-  for(const side of [-1,1])for(let i=0;i<8;i++){
-   const x=side*(2310+75*Math.sin(i*1.7+side)),z=-3150+i*900+side*90;
-   const width=210+25*Math.sin(i*2.7+side),angle=Math.PI/2+.11*Math.sin(i*1.9);
-   // Height matches native conifers (~6–31 u, with larger distant specimens).
+  for(const side of [-1,1])for(let row=0;row<4;row++)for(let i=0;i<14;i++){
+   const x=side*(2310+row*185+65*Math.sin(i*1.7+side+row)),z=-3400+i*520+side*70+row*45;
+   const width=280+48*Math.sin(i*2.7+side+row),angle=Math.PI/2+.36*Math.sin(i*1.9+row*2.1);
+   // Overlapping woodland groups, with individual 3D conifers mixed in.
+   // Fixed scale: never stretch a tree into a giant skyline.
    const height=Math.min(35,width*h/w);
-   add('forest',x,z,width,height,angle,(px,pz)=>(arcticBankSurface(px,pz)??0)-1.5,i%2===0);
+   add('forest',x,z,width,height,angle,(px,pz)=>(arcticBankSurface(px,pz)??0)-1.5,(i+row)%2===0);
   }
  }
  return panels;

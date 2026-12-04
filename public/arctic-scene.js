@@ -1,4 +1,4 @@
-import {arcticExterior} from './scenic-terrain.js?v=5';
+import {arcticExterior} from './scenic-terrain.js?v=6';
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js?v=2';
 import {icePanels,orientedNormal,coastFoam} from './arctic-detail.js?v=3';
@@ -159,12 +159,41 @@ export function arcticScenicHeight(side,x,z){
   const lane=1-smooth01((Math.abs(z-road.z)-32)/92);
   const outer=48+17*Math.sin(z*.012+side)+13*Math.cos(z*.024+d*.012);
   const target=outer*(1-lane)+57*lane;
-  return edge+(target-edge)*smooth01(d/100);
+  const base=edge+(target-edge)*smooth01(d/100);
+  // The road is unchanged; only the outermost decorative bank slopes to sea.
+  return base+(-.85-base)*smooth01((d-784)/224);
+}
+// Smooth, render-only snow continuation at the north/south cut of the
+// physical grid. The central navigable-looking sea stays open.
+export function arcticSnowCapeHeight(x,z){
+ const E=ARCTIC_EXTENT,side=x<0?-1:1,sign=z<0?-1:1,d=Math.max(0,Math.abs(z)-E);
+ const edge=Math.abs(x)<=E?arcticHeight(x,sign*E):arcticScenicHeight(side,x,sign*E);
+ const inland=Math.abs(x)-Math.abs(arcticCoast(sign*E,side));
+ const lobe=460+310*(.5+.5*Math.sin(x*.006+sign*1.7))+210*(.5+.5*Math.cos(x*.012-side));
+ const t=Math.min(1,d/lobe),fade=1-smooth01(t);
+ const coast=smooth01((inland+90*Math.sin(d*.005+side)*Math.sin(Math.PI*t))/190);
+ const mound=(7+10*Math.sin(x*.015+sign)*Math.cos(d*.021)+8*Math.cos(x*.033+d*.019))*Math.sin(Math.PI*t)*coast;
+ return -.85+(edge+.85)*fade+mound*fade;
+}
+export function arcticSnowCapes(){
+ const faces=[],E=ARCTIC_EXTENT,extent=2240,step=28;
+ for(const sign of [-1,1])for(let x=-extent;x<extent;x+=step)for(let d=0;d<1008;d+=step){
+  const point=(xx,dd)=>[xx,arcticSnowCapeHeight(xx,sign*(E+dd)),sign*(E+dd)];
+  const a=point(x,d),b=point(x+step,d),c=point(x,d+step),e=point(x+step,d+step);
+  for(const tri of [[a,c,b],[b,c,e]]){
+   const points=sign>0?tri:tri.slice().reverse();
+   if(points.every(p=>p[1]<=-.55))continue;
+   const dry=clipShore(points,true,-.55);if(dry.length<3)continue;
+   const n=unit(cross(sub(points[1],points[0]),sub(points[2],points[0])));
+   faces.push(makeFace(dry,mix([.40,.56,.66],colors.snow,.51+.42*Math.max(0,n[1])),n));
+  }
+ }
+ return faces;
 }
 export function arcticScenicBanks(){
   const faces=[];
   for(const side of [-1,1]){
-    for(let d=0;d<784;d+=28)for(let z=-ARCTIC_EXTENT;z<ARCTIC_EXTENT;z+=28){
+    for(let d=0;d<1008;d+=28)for(let z=-ARCTIC_EXTENT;z<ARCTIC_EXTENT;z+=28){
       const point=(dd,zz)=>[side*(ARCTIC_EXTENT+dd),arcticScenicHeight(side,side*(ARCTIC_EXTENT+dd),zz),zz];
       const a=point(d,z),b=point(d+28,z),c=point(d,z+28),e=point(d+28,z+28);
       for(const tri of [[a,c,b],[b,c,e]]){
@@ -419,7 +448,7 @@ let scene;
 export function arcticScene(){
   if(scene)return scene;
   const forest=trees();
-  const waterMesh=[],land=groundFaces(1,waterMesh),coarse=land,infra=arcticRoadInfrastructure(), horizon=[...arcticScenicBanks(),...infra.mountain];
+  const waterMesh=[],land=groundFaces(1,waterMesh),coarse=land,infra=arcticRoadInfrastructure(), horizon=[...arcticScenicBanks(),...arcticSnowCapes(),...infra.mountain];
   const remoteForest=[];
   for(const f of arcticExterior())(f.material===24?remoteForest:horizon).push(makeFace(f.points,f.color));
   const ice=[],iceCoarse=[],bridge=[];
@@ -427,9 +456,9 @@ export function arcticScene(){
     (solid.material==='glacier'?ice:bridge).push(...arcticSolidFaces(solid));
     if(solid.material==='glacier')iceCoarse.push(...arcticSolidFaces(solid,false));
   }
-  const water=[makeFace([[-8200,-.03,-8200],[-8200,-.03,8200],[8200,-.03,8200],[8200,-.03,-8200]],colors.water)];
+  const water=[makeFace([[-13200,-.03,-13200],[-13200,-.03,13200],[13200,-.03,13200],[13200,-.03,-13200]],colors.water)];
   // Outside the physical grid the scenic mountains are drawn over a lower ocean.
-  const E=ARCTIC_EXTENT,O=8200;
+  const E=ARCTIC_EXTENT,O=13200;
   for(const [x0,x1,z0,z1] of [[-O,-E,-O,O],[E,O,-O,O],[-E,E,-O,-E],[-E,E,E,O]])waterMesh.push(makeFace([[x0,-.55,z0],[x0,-.55,z1],[x1,-.55,z1],[x1,-.55,z0]],colors.water,[0,1,0]));
   scene={water,waterMesh,horizon,remoteForest,land,coarse,ice,iceCoarse,road:arcticApproachRoad(),roadSupport:infra.support,roadInterior:infra.interior,pack:brokenIce(),bridge:[...bridge,...bridgeDetails()],markers:tunnelDetails(),
     forest:forest.faces,forestCoarse:forest.coarse,treeInstances:forest.instances,

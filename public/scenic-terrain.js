@@ -67,12 +67,18 @@ export function arcticExterior(){
    const shade=.93+.07*Math.sin(j*.37+i*.72);
    for(const p of [[a,d,b],[b,d,c]])out.push({points:side>0?p:p.slice().reverse(),color:[.69,.79,.86].map(v=>v*shade),material:22});
   }
-  // Small groves rooted on the new lower slopes, leaving the skyline exposed.
-  if(!belt)for(let j=3;j<cols-3;j+=2){
-   const t=.16+random()*.13,z=-4400+8800*j/cols+(random()-.5)*60;
-   const x=side*(inner+(outer-inner)*t),y=height(t,z),h=19+random()*23;
-   if(y<12)continue;
-   for(let k=0;k<3;k++)cone(out,x,y-2+k*h*.22,z,h*(.27-k*.045),h*.62,[.28,.43,.43],24,random()*tau,6);
+  // Permanent, irregular woodland on the lower slopes, rather than a sparse
+  // row of isolated conical silhouettes. Native geometry and fixed seed.
+  if(!belt)for(let row=0;row<8;row++)for(let j=0;j<68;j++){
+   const x=side*(2185+row*105+(random()-.5)*82);
+   const z=-3750+j*110+(random()-.5)*91;
+   const density=.62+.24*Math.sin(z*.004+side+row*.53);
+   if(random()>density)continue;
+   const y=arcticBankSurface(x,z),h=13+random()*18,phase=random()*tau;
+   if(y===null||y<8||y>340)continue;
+   const tone=[.17,.30,.30];
+   // Dark exposed lower branches, snow-laden middle and upper tiers.
+   for(let k=0;k<3;k++)cone(out,x,y-1+k*h*.25,z,h*(.26-k*.058),h*.51,tint(tone,.92+k*.26),24,phase+k*.28,6);
   }
  }
  return out;

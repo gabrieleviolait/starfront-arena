@@ -142,3 +142,7 @@ The ice-cliff portion of `arctic/near-a.webp` is isolated at preload, then used 
 ### Neon Ruins animated fires and skyline cleanup
 
 The two city horizon variants are now extracted from the dark cyan `far-a.webp` skyline, excluding the painted central smoke and the pale alternate source. The original source art remains on disk. Nine fixed render-only fire emitters on damaged building roofs and exterior towers use deterministic rising, expanding, wind-drifted smoke particles, animated fire and sparks. WebGL depth-tests alpha blended particles; Canvas integrates projected particles in its depth-sorted scenery. Outer tower geometry is simplified in static batches while retaining stepped silhouettes and cyan detail, to recover the existing scene budget. No server, collision or other map changes. Browser visual review remains necessary.
+
+### Arctic woodland and coastal continuity
+
+Permanent native conifer geometry is distributed in eight staggered rows per bank; 112 true-scale forest strips reuse the existing texture across four lower-slope rows on each bank. Render-only snow capes extend north/south from the exact physical grid boundary and slope irregularly into the sea; the exterior side-bank end also tapers instead of ending in a straight wall. Offshore ice fronts move to z=+9650/-10100, distant mountains to radius 12300, exterior water to ±13200 and Arctic far plane to 20500. No physics or server change. Visual and performance review remains necessary.
