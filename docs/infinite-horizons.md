@@ -122,3 +122,7 @@ Opt-in local browser benchmark at `?benchmark=1` reports RAF FPS, 1% low, p95/p9
 ### Benchmark-driven server correction
 
 The first benchmark confirmed state parity but exposed extra CPU from cache/index overhead. Default simulation now uses the original ordered traversal and direct bot visibility. The experimental index remains callable for testing, not enabled by default. Allocation-light fixed 3D math, repeated sweep constants, exact waypoint pruning and deferred room allocation are retained instead. Re-run the baseline comparison; no speed gain asserted without measurements.
+
+### Jungle and Egypt scenic refinement
+
+The overlapping conical jungle ridge generators are replaced by one fixed, smooth-normal 144 × 14 annular heightfield, with multi-scale canopy and limestone shading. Lower relief preserves the existing panoramic forest and mountain artwork; exterior forest and gameplay meshes remain unchanged. Sun of Khemet retires the translucent `egypt/near-a.webp` temple strip at runtime and uses four opaque exterior temple complexes with modeled shafts, plinths, capitals and pylons instead. All remaining horizon textures and original asset files are retained. Both changes apply to WebGL and Canvas, with no simulation or collision changes.

@@ -204,9 +204,17 @@ void main(){
    color+=vec3(.17,.21,.13)*wet*.24;
   }
  }else if(material<4.5){
-  float strata=noise(p.xz*.018+p.y*.015);
-  float exposed=smoothstep(.59,.82,strata)*(1.-smoothstep(.28,.65,n.y));
-  color=mix(color*(.72+.37*mottling),vec3(.39,.40,.32),exposed*.58);
+  // Multi-scale canopy cover and exposed limestone channels, anchored to world space.
+  float broad=noise(p.xz*.007+p.y*.004);
+  float canopy=noise(p.xz*.048+vec2(p.y*.025,-p.y*.016));
+  float detail=noise(p.xz*.14+p.y*.075);
+  float strata=noise(vec2(p.x*.018+p.z*.009,p.y*.032));
+  float exposed=smoothstep(.50,.83,strata)*(1.-smoothstep(.27,.76,n.y));
+  vec3 forest=mix(vec3(.085,.18,.075),vec3(.25,.36,.15),broad*.65+canopy*.35);
+  forest*=.72+.37*canopy+.20*detail;
+  vec3 rock=mix(vec3(.24,.28,.22),vec3(.42,.43,.34),detail);
+  color=mix(forest,rock,exposed*.78);
+  light=.55+.49*max(dot(sun,n),0.)+.09*max(n.y,0.);
  }else if(material<5.5){
   float patina=noise(p.xz*.51+p.y*.43);
   float spec=pow(max(0.,dot(reflect(-sun,n),view)),32.);
@@ -229,6 +237,7 @@ void main(){
  float lowHaze=1.-smoothstep(-52.,95.,p.y);
  float mist=smoothstep(165.,6600.,distanceToEye)*.76+smoothstep(180.,1550.,distanceToEye)*.16;
  mist=min(.95,mist+lowHaze*smoothstep(100.,1400.,distanceToEye)*.11);
+ if(material>3.5&&material<4.5)mist*=.76;
  vec3 fog=haze+vec3(.02,.07,.085)*clamp((p.y+80.)*.002,0.,1.);
  vec3 litFog=fog;
  if(!uLow&&inside<.1){

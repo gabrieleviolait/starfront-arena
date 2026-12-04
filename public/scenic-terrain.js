@@ -84,22 +84,41 @@ export function jungleHorizon(floor){
  // Bounded geometry, with coverage spread in all four directions.
  candidates.sort((a,b)=>b.priority-a.priority);
  for(const {x,z,h,r,phase,green} of candidates.slice(0,900))distantJungleTree(out,x,floor,z,h,r,phase,green);
- // Two broad, overlapping mountain belts, layered from green foothills to
- // cool distant limestone ridges. Vary width, peak height and silhouette.
- const mountains=rng(seed+719);
- for(const [layer,count,inner,outer] of [[0,22,2950,3820],[1,24,4380,5480]]){
-  for(const item of scenicRing({seed:seed+719+layer*91,count,inner,outer,minY:floor-24,maxY:floor-24})){
-   const [x,y,z]=item.position,w=390+mountains()*350,d=320+mountains()*310;
-   const h=(layer?680:430)+mountains()*(layer?520:460);
-   const color=layer?[.26,.39,.33]:[.16,.31,.20];
-   hill(out,x,y,z,w,d,h,item.yaw,color,4,12);
-   // Off-center secondary summit breaks the repeated single-cone silhouette.
-   const a=item.yaw+Math.PI*.45;
-   hill(out,x+Math.cos(a)*w*.45,y,z+Math.sin(a)*d*.45,w*.66,d*.70,h*(.50+mountains()*.30),a,color,4,9);
-  }
+ return out.concat(jungleRidges(floor));
+}
+// Continuous forested limestone relief, rather than stacked conical peaks.
+// A fixed annular mesh, with a closed angular seam and smooth vertex normals.
+export function jungleRidges(floor){
+ const angular=144,radial=14,inner=2700,outer=4750,out=[];
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const wave=(a,k,p)=>Math.sin(k*a+p);
+ const height=(a,t)=>{
+  const envelope=Math.pow(Math.max(0,Math.sin(Math.PI*t)),1.12);
+  const crest=.48+.11*wave(a,3,.9)+.065*wave(a,7,2.1);
+  const shoulder=.27+.055*wave(a,5,1.3);
+  const main=Math.exp(-((t-crest)**2)/.024);
+  const lower=Math.exp(-((t-shoulder)**2)/.018);
+  const peaks=.62+.18*wave(a,9,.7)+.13*wave(a,17,1.9)+.07*wave(a,29,3.1);
+  const ribs=wave(a,38,t*13+1.4)*.045+wave(a,53,-t*17)*.025;
+  return floor-24+envelope*clamp(170+main*(220+220*peaks)+lower*95+530*ribs,0,610);
+ };
+ const sample=(a,t)=>{const radius=inner+(outer-inner)*t;return [Math.cos(a)*radius,height(a,t),Math.sin(a)*radius];};
+ const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const grid=Array.from({length:radial+1},(_,j)=>Array.from({length:angular},(_,i)=>{
+  const a=i*tau/angular,t=j/radial,p=sample(a,t);
+  const tangent=sub(sample(a+.001,t),sample(a-.001,t)),slope=sub(sample(a,Math.min(1,t+.001)),sample(a,Math.max(0,t-.001)));
+  const n=cross(tangent,slope),len=Math.hypot(...n);
+  return {p,n:n.map(v=>v/len)};
+ }));
+ for(let j=0;j<radial;j++)for(let i=0;i<angular;i++){
+  const k=(i+1)%angular,a=grid[j][i],b=grid[j][k],c=grid[j+1][k],d=grid[j+1][i];
+  const color=[.16,.29,.145].map((v,k)=>v*(.94+.08*Math.sin(i*.39+j*.82+k*.4)));
+  for(const vs of [[a,b,c],[a,c,d]])out.push({points:vs.map(v=>v.p),normals:vs.map(v=>v.n),color,material:4});
  }
  return out;
 }
+
 export function jungleExterior(floor){
  const out=[],r=rng(SCENIC_PROFILES.jungle.seed+31);
  // Clusters on permanent forested hills, beyond even the corner of the arena.
@@ -113,6 +132,43 @@ export function jungleExterior(floor){
  }
  return out.concat(jungleHorizon(floor));
 }
+// Solid, opaque temple complexes replace the semi-transparent architecture
+// strip. Model geometry is outside gameplay and has no collision registration.
+export function egyptScenicTemples(floor,nile,nileHalf){
+ const out=[];
+ const locations=[[3000,1750],[-1800,3000],[-3000,-1750],[1800,-3000]];
+ for(let k=0;k<locations.length;k++){
+  const [x,z]=locations[k],yaw=Math.atan2(-x,-z),cs=Math.cos(yaw),sn=Math.sin(yaw);
+  const local=[],s=1+k*.11,col=[.76,.61,.41],shade=[.67,.51,.32];
+  const block=(px,y,pz,w,h,d,c=col)=>box(local,px,y,pz,w,h,d,c,2);
+  // Platforms, two rows of tapered shafts, plinths, capitals, lintels and pylons.
+  block(0,0,0,180,9,79,shade);block(0,9,0,174,7,74);
+  for(const row of [-40,40])for(let i=0;i<8;i++){
+   const px=(i-3.5)*43,pz=row,H=83+(i%3)*7;
+   block(px,16,pz,14,9,14);
+   const rings=[[25,11],[32,9],[H+10,8],[H+15,13],[H+22,15]];
+   for(let j=0;j<rings.length-1;j++)for(let m=0;m<14;m++){
+    const p=(ring,n)=>{const [y,r]=ring,a=n*tau/14;return [px+Math.cos(a)*r,y,pz+Math.sin(a)*r];};
+    local.push({points:[p(rings[j],m),p(rings[j+1],m),p(rings[j+1],m+1),p(rings[j],m+1)],color:col,material:3});
+   }
+   block(px,H+22,pz,15,7,15,col);
+  }
+  for(const row of [-40,40]){
+   block(-86,119,row,80,11,15,shade);block(87,119,row,79,11,15,shade);
+   block(0,130,row,170,7,17,col);
+  }
+  for(const side of [-1,1]){
+   block(side*119,16,-66,40,86,23,shade);
+   block(side*119,102,-66,44,12,25,col);
+  }
+  const transform=([px,py,pz])=>[x+s*(px*cs+pz*sn),floor+py*s,z+s*(-px*sn+pz*cs)];
+  // Entire complex clears the river and the playable square.
+  if(Math.abs(x-nile(z))<nileHalf(z)+400)continue;
+  for(const face of local)out.push({...face,points:face.points.map(transform)});
+ }
+ return out;
+}
+
 export function egyptExterior(floor,nile,nileHalf){
  const out=[],r=rng(SCENIC_PROFILES.egypt.seed+73);
  // Settlements along both banks outside the arena; no overlap with the river.
@@ -129,6 +185,7 @@ export function egyptExterior(floor,nile,nileHalf){
   box(out,x+side*205,floor,z,38,33,24,[.76,.66,.48],2);
   for(const dz of [-31,31])box(out,x+side*205,floor,z+dz,26,48,13,[.78,.68,.50],2);
  }
+ out.push(...egyptScenicTemples(floor,nile,nileHalf));
  // Independent distant dunes, outside the playable square and away from the Nile.
  for(const item of scenicRing({seed:SCENIC_PROFILES.egypt.seed+73,count:26,inner:3900,outer:5350,minY:floor,maxY:floor})){
   const [x,y,z]=item.position,w=150+r()*130;

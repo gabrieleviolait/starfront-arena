@@ -1,7 +1,7 @@
-import {jungleExterior} from './scenic-terrain.js?v=2';
+import {jungleExterior} from './scenic-terrain.js?v=3';
 import {JUNGLE_FLOOR,JUNGLE_STONE,JUNGLE_WOOD,JUNGLE_CROWNS,TEMPLE_Z,jungleRandom,jungleRiver} from './jungle-map.js?v=2';
-import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=5';
-import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,ridgeProfile,jungleFloorDetailAllowed,templeTorches,smoothTimberNormal,ruinVines} from './jungle-detail.js?v=4';
+import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=6';
+import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,jungleFloorDetailAllowed,templeTorches,smoothTimberNormal,ruinVines} from './jungle-detail.js?v=4';
 
 const sun=JUNGLE_SUN;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -273,29 +273,10 @@ export function buildScene(detailed){
    for(let k=0;k<4;k++)face([p[(k+1)%4],p[k],q],[.36+debris()*.10,.34,.23],1);
   }
  }
- // Distant green limestone ridges frame the sky from beyond the flyable valley.
- const ridgeRandom=jungleRandom(7136);
- for(let i=0;i<54;i++){
-  const a=i*2.39996,range=1790+ridgeRandom()*3000;
-  const p=[Math.cos(a)*range,JUNGLE_FLOOR-95,Math.sin(a)*range];
-  const w=260+ridgeRandom()*570,h=110+ridgeRandom()*630;
-  const seed=ridgeRandom(),sides=detailed?22:12;
-  // Irregular karst ridges, stepped height and overlapping peaks beyond the arena.
-  const rings=[0,.38,.72,1].map((t,k)=>Array.from({length:sides},(_,j)=>{
-   const a=j*tau/sides,r=ridgeProfile(a,seed)*(1-t*.84);
-   const elevation=k===0?0:h*t*(.83+.17*Math.sin(a*4+seed*12));
-   return [p[0]+Math.cos(a)*w*r+w*t*.12,p[1]+elevation,p[2]+Math.sin(a)*w*.73*r];
-  }));
-  for(let k=0;k<3;k++)for(let j=0;j<sides;j++){
-   const next=(j+1)%sides,c=shade([.24,.36,.25],.84+.19*Math.sin(j*2.9+seed*8)+k*.055);
-   face([rings[k][j],rings[k+1][j],rings[k+1][next],rings[k][next]],c,4);
-  }
-  const peak=[p[0]+w*.12,p[1]+h*1.04,p[2]];
-  for(let j=0;j<sides;j++)face([rings[3][j],peak,rings[3][(j+1)%sides]], [.27,.39,.28],4);
- }
+ // Exterior relief is built once by jungleExterior; no overlapping cone generator.
  if(detailed)face([[-6600,JUNGLE_FLOOR,-6600],[-6600,JUNGLE_FLOOR,6600],[6600,JUNGLE_FLOOR,6600],[6600,JUNGLE_FLOOR,-6600]],[.33,.4,.21],0);
  // Permanent remote canopy meshes: the same new geometry in both renderers.
- for(const f of jungleExterior(JUNGLE_FLOOR))face(f.points,f.color,f.material);
+ for(const f of jungleExterior(JUNGLE_FLOOR))face(f.points,f.color,f.material,f.normals?p=>f.normals[f.points.indexOf(p)]:null);
  return detailed?[...batches.values()]:faces;
 }
 
@@ -412,7 +393,7 @@ export function createJungleCanvas(ctx,project,projectWall,fillWall){
    const delta=sub(f.center,eye),depth=dot(delta,forward);
    if(f.material<3&&dot(f.n,delta)>0)continue;
    const points=projectWall(f.points);
-   if(points)visible.push({f,points,depth,haze:Math.min(.83,Math.hypot(...delta)/4350)});
+   if(points)visible.push({f,points,depth,haze:f.material===4?Math.min(.70,Math.hypot(...delta)/7200):Math.min(.83,Math.hypot(...delta)/4350)});
   }
   visible.sort((a,b)=>b.depth-a.depth);
   for(const {f,points,haze} of visible){

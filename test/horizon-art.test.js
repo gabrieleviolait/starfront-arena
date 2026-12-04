@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HORIZON_ART,HORIZON_VARIANTS,horizonPanels} from '../public/horizon-art.js';
+import {HORIZON_ART,HORIZON_VARIANTS,horizonVariants,horizonPanels} from '../public/horizon-art.js';
 test('all terrestrial horizon layers use permanent exterior coordinates and bounded geometry',()=>{
  for(const [map,profile] of Object.entries(HORIZON_ART)){
   const panels=HORIZON_VARIANTS.flatMap(v=>horizonPanels(map,v,750,80));
-  assert.equal(panels.length,16);
+  assert.equal(panels.length,map==='egypt'?12:16);
   assert.equal(new Set(panels.slice(0,8).map(x=>x.center)).size,8);
   assert.ok(panels.slice(0,8).every(x=>x.radius===profile.far));
   assert.ok(panels.slice(8).every(x=>x.radius===profile.near));
@@ -14,3 +14,5 @@ test('all terrestrial horizon layers use permanent exterior coordinates and boun
  assert.deepEqual(horizonPanels('space','far-a',750,80),[]);
  assert.deepEqual(horizonPanels('carrier','far-a',750,80),[]);
 });
+
+test('Egypt architecture strip is retired in favor of solid temples, remaining landscapes are retained',()=>{assert.deepEqual(horizonVariants('egypt'),['far-a','far-b','near-b']);assert.deepEqual(horizonPanels('egypt','near-a',440,102),[]);assert.equal(horizonVariants('jungle').length,4);});

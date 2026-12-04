@@ -9,9 +9,11 @@ export const HORIZON_ART=freeze({
  egypt:freeze({floor:-76,far:4650,near:3650,clearance:2650,farHeight:800,nearHeight:430,haze:[.82,.72,.56]})
 });
 export const HORIZON_VARIANTS=freeze(['far-a','far-b','near-a','near-b']);
+// Architecture must remain opaque and truly three dimensional in Sun of Khemet.
+export const horizonVariants=map=>map==='egypt'?HORIZON_VARIANTS.filter(v=>v!=='near-a'):HORIZON_VARIANTS;
 export function horizonPanels(map,variant,w,h){
  const p=HORIZON_ART[map];
- if(!p||!HORIZON_VARIANTS.includes(variant)||!(w>0&&h>0))return [];
+ if(!p||!horizonVariants(map).includes(variant)||!(w>0&&h>0))return [];
  const far=variant.startsWith('far'),b=variant.endsWith('b'),radius=far?p.far:p.near;
  const span=far?TAU/8*1.17:TAU/8*.72;
  const height=Math.min(far?p.farHeight:p.nearHeight, radius*span*h/w*(far?2.45:1.55));
@@ -43,8 +45,8 @@ function loader(){
   if(!enabled()||!HORIZON_ART[map])return Promise.resolve(null);
   if(!loaded.has(map))loaded.set(map,(async()=>{
    const m=await manifest();if(!m)return null;
-   // All four textures must be ready before a map can display its art.
-   const list=await Promise.all(HORIZON_VARIANTS.map(async variant=>{
+   // All enabled textures must be ready before a map can display its art.
+   const list=await Promise.all(horizonVariants(map).map(async variant=>{
     const row=m.assets.find(a=>a.map===map&&a.name===variant);if(!row)throw Error('Missing horizon manifest entry');
     const image=await decode(new URL(map+'/'+variant+'.webp',base));
     if(image.width!==row.size?.[0]||image.height!==row.size?.[1])throw Error('Horizon size mismatch');
