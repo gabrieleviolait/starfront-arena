@@ -8,3 +8,6 @@
 Planetary maps: [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0). See [full attribution](planets/CREDITS.md).
 
 - Egypt palm: [Palmeira Palha LP](https://skfb.ly/6Xuwo) by A Z U B A | interactive visualizations, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original model and embedded texture, normalized, rotated and scaled at runtime. See [installation and attribution](egypt/README.md). Procedural fallback remains available if the GLB is absent.
+
+
+- [Soundtrack and sound effect credits](audio/CREDITS.md), including individually licensed CHAOZ tracks.

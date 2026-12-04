@@ -44,7 +44,8 @@ const SOUNDTRACKS=new Map([
  ['city',['yevhenastafiev-futuristic-sci-fi-music-639260.mp3','leberch-sci-fi-documentary-262608.mp3']],
  ['arctic',['kulakovka-sci-fi-281087.mp3']],
  ['jungle',['souravdasix0ii-jungle-hunt-606976.mp3']],
- ['egypt',['sonican-electronic-world-music-arabian-house-540142.mp3']]
+ ['egypt',['sonican-electronic-world-music-arabian-house-540142.mp3']],
+ ['special-chaoz',['paragonx9-chaoz-lyth3ro.mp3','avizura-chaoz-mirage.mp3','paragonx9-chaoz-fantasy.mp3']]
 ]);
 export function createMissileSample(ac,bus,request=fetch){
  let buffer=null,pending=null;
@@ -68,6 +69,7 @@ export function createMissileSample(ac,bus,request=fetch){
 export function createAudio(initialMap){
  let ac,master,fx,music,musicDuck,score,noise,engine,missileSample,combatSamples,enabled=false,audioRequest=0,next=0,beat=0,voices=0;
  let soundtrack,playlist=SOUNDTRACKS.get(initialMap),trackIndex=0,trackPlaying=false,trackFailed=false,trackRequest=0;
+ let soundtrackOverride=null, currentSoundtrackMap=initialMap;
  const originalAudio=new Set();
  const trackURL=name=>{const original=new URL(name,AUDIO_ASSETS).href;return originalAudio.has(original)?original:preferredAudioURL(original,soundtrack);};
  let threat=null,nextThreat=0,incomingBeat=0,lockTarget=null,lockConfirmed=false,nextLock=0,alarmVoices=0;
@@ -343,13 +345,19 @@ export function createAudio(initialMap){
  if(voices>=30)return;const g=voice(score,t,dur,amp,.004);if(!g)return;const n=ac.createBufferSource(),f=ac.createBiquadFilter();n.buffer=noise;f.type='highpass';f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+dur);n.connect(f);f.connect(g);n.onended=()=>{voices--;n.disconnect();f.disconnect();g.disconnect()};n.start(t,Math.random()*.4);n.stop(t+dur+.01);
  }
  function setSoundtrackMap(map){
-  const nextPlaylist=SOUNDTRACKS.get(map);
+  currentSoundtrackMap=map;
+  const nextPlaylist=SOUNDTRACKS.get(soundtrackOverride??map);
   if(nextPlaylist===playlist)return;
   pauseSoundtrack();
   playlist=nextPlaylist;
   trackIndex=0;
   trackFailed=false;
   syncSoundtrack();
+ }
+ function setSoundtrackOverride(key=null){
+  if(key!==null&&!SOUNDTRACKS.has(key))throw new RangeError(`Unknown soundtrack: ${key}`);
+  soundtrackOverride=key;
+  setSoundtrackMap(currentSoundtrackMap);
  }
  function tick(map){
  setSoundtrackMap(map);
@@ -372,5 +380,5 @@ export function createAudio(initialMap){
   syncSoundtrack();
   if(document.hidden){updateMissiles();updateEngine(false);}
  });
- return {get enabled(){return enabled},enable,volume,play,tick,setSoundtrackMap,updateEngine,updateMissiles};
+ return {get enabled(){return enabled},enable,volume,play,tick,setSoundtrackMap,setSoundtrackOverride,updateEngine,updateMissiles};
 }

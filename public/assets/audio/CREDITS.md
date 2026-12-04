@@ -13,3 +13,10 @@
 - **Sci-Fi**, kulakovka (`kulakovka-sci-fi-281087.mp3`) — Fiordo Boreale.
 - **Jungle Hunt**, souravdasix0ii (`souravdasix0ii-jungle-hunt-606976.mp3`) — Selva del Sole.
 - **Electronic World Music Arabian House**, sonican (`sonican-electronic-world-music-arabian-house-540142.mp3`) — Sun of Khemet.
+
+
+- **Chaoz Lyth3ro**, ParagonX9 (`paragonx9-chaoz-lyth3ro.mp3`, `paragonx9-chaoz-lyth3ro.opus.ogg`) — CHAOZ mode soundtrack. Source: https://www.newgrounds.com/audio/listen/1466268. License: [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Additional permission for web-based games and animations is stated on the source page. MP3 unchanged; Ogg/Opus encoding for web delivery, no creative edits.
+
+- **Chaoz Mirage**, Avizura (AvizuraNG) (`avizura-chaoz-mirage.mp3`, `avizura-chaoz-mirage.opus.ogg`) — CHAOZ mode soundtrack. Source: https://www.newgrounds.com/audio/listen/1466041. License: [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Additional permission for web-based games and animations is stated on the source page. MP3 unchanged; Ogg/Opus encoding for web delivery, no creative edits.
+
+- **Chaoz Fantasy**, ParagonX9 (`paragonx9-chaoz-fantasy.mp3`, `paragonx9-chaoz-fantasy.opus.ogg`) — CHAOZ mode soundtrack. Source: https://www.newgrounds.com/audio/listen/85046. License: [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Artist invites consideration of revenue sharing. MP3 unchanged; Ogg/Opus encoding for web delivery, no creative edits.

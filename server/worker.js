@@ -11,20 +11,21 @@ export function rankRooms(rooms,random=Math.random){
   b.joined-a.joined||Number(b.connected>0)-Number(a.connected>0)||
   (a.joined===0&&b.joined===0?Number(b.room==='public')-Number(a.room==='public'):0)||a.random-b.random);
 }
-const stubFor=(env,mode,map,room)=>env.ARENA_ROOM.get(env.ARENA_ROOM.idFromName('v'+FLIGHT_VERSION+':'+mode+':'+map+':'+room));
+export const roomKey=(mode,map,room,chaoz=false)=>'v'+FLIGHT_VERSION+':'+mode+':'+(chaoz?'chaoz:':'')+map+':'+room;
+const stubFor=(env,mode,map,room,chaoz=false)=>env.ARENA_ROOM.get(env.ARENA_ROOM.idFromName(roomKey(mode,map,room,chaoz)));
 export default {async fetch(req,env){
  const u=new URL(req.url);
- if(u.pathname==='/health')return Response.json({ok:true,service:'starfront-arena',maps:Object.keys(MAPS),modes:['ffa','tdm'],flightVersion:FLIGHT_VERSION,roomProtocol:'v'+FLIGHT_VERSION},{headers:{'Cache-Control':'no-store'}});
+ if(u.pathname==='/health')return Response.json({ok:true,service:'starfront-arena',maps:Object.keys(MAPS),modes:['ffa','tdm'],variants:['chaoz'],flightVersion:FLIGHT_VERSION,roomProtocol:'v'+FLIGHT_VERSION},{headers:{'Cache-Control':'no-store'}});
  if(u.pathname!=='/socket')return new Response('Not found',{status:404});
  if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket required',{status:426});
  const allowed=(env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean);
  if(allowed.length&&!allowed.includes(req.headers.get('Origin')))return new Response('Origin not allowed',{status:403});
- const room=(u.searchParams.get('room')||'auto').toLowerCase(),map=u.searchParams.get('map')||'auto',mode=u.searchParams.get('mode')||'tdm';
- if(!['auto',...CHANNELS].includes(room)||map!=='auto'&&!Object.hasOwn(MAPS,map)||!['ffa','tdm'].includes(mode))return new Response('Invalid matchmaking selection',{status:400});
- u.searchParams.set('mode',mode);u.searchParams.set('map',map);u.searchParams.set('room',room);
- if(map!=='auto'&&room!=='auto')return stubFor(env,mode,map,room).fetch(new Request(u,req));
+ const room=(u.searchParams.get('room')||'auto').toLowerCase(),map=u.searchParams.get('map')||'auto',mode=u.searchParams.get('mode')||'tdm',variant=u.searchParams.get('chaoz')??'0',chaoz=variant==='1';
+ if(!['0','1'].includes(variant)||!['auto',...CHANNELS].includes(room)||map!=='auto'&&!Object.hasOwn(MAPS,map)||!['ffa','tdm'].includes(mode))return new Response('Invalid matchmaking selection',{status:400});
+ u.searchParams.set('mode',mode);u.searchParams.set('map',map);u.searchParams.set('room',room);u.searchParams.set('chaoz',chaoz?'1':'0');
+ if(map!=='auto'&&room!=='auto')return stubFor(env,mode,map,room,chaoz).fetch(new Request(u,req));
  u.pathname='/matchmake';
- return env.ARENA_ROOM.get(env.ARENA_ROOM.idFromName('v'+FLIGHT_VERSION+':matchmaker:'+mode)).fetch(new Request(u,req));
+ return env.ARENA_ROOM.get(env.ARENA_ROOM.idFromName('v'+FLIGHT_VERSION+':matchmaker:'+mode+(chaoz?':chaoz':''))).fetch(new Request(u,req));
 }};
 export class ArenaRoom extends DurableObject {
   constructor(ctx,env){
@@ -47,17 +48,17 @@ export class ArenaRoom extends DurableObject {
   }
 
   async quickJoin(req,u){
-    const mode=cleanMode(u.searchParams.get('mode')),candidates=roomCandidates(u.searchParams.get('map'),u.searchParams.get('room'));
+    const mode=cleanMode(u.searchParams.get('mode')),chaoz=u.searchParams.get('chaoz')==='1',candidates=roomCandidates(u.searchParams.get('map'),u.searchParams.get('room'));
     const statuses=await Promise.all(candidates.map(async c=>{
       try{
-        const r=await stubFor(this.env,mode,c.map,c.room).fetch('https://arena.internal/status');
+        const r=await stubFor(this.env,mode,c.map,c.room,chaoz).fetch('https://arena.internal/status');
         if(!r.ok)return null;
         return {...c,...await r.json()};
       }catch{return null;}
     }));
     for(const c of rankRooms(statuses.filter(Boolean))){
       const target=new URL(req.url);target.pathname='/socket';target.searchParams.set('map',c.map);target.searchParams.set('room',c.room);
-      const response=await stubFor(this.env,mode,c.map,c.room).fetch(new Request(target,req));
+      const response=await stubFor(this.env,mode,c.map,c.room,chaoz).fetch(new Request(target,req));
       if(response.status===101)return response;
       if(response.status!==503&&response.status!==409)return response;
     }
@@ -71,9 +72,9 @@ export class ArenaRoom extends DurableObject {
       this.matchmaking=task.then(()=>{},()=>{});
       return task;
     }
-    const map=u?cleanMap(u.searchParams.get('map')):'space',mode=u?cleanMode(u.searchParams.get('mode')):'ffa',room=u?.searchParams.get('room')||'public';
-    if(!this.clients.size)this.world=makeMatch(map,LIMIT,mode);
-    if(this.world.map!==map||this.world.match.mode!==mode)return new Response('Arena mismatch',{status:409});
+    const map=u?cleanMap(u.searchParams.get('map')):'space',mode=u?cleanMode(u.searchParams.get('mode')):'ffa',room=u?.searchParams.get('room')||'public',chaoz=u?.searchParams.get('chaoz')==='1';
+    if(!this.clients.size)this.world=makeMatch(map,LIMIT,mode,chaoz);
+    if(this.world.map!==map||this.world.match.mode!==mode||this.world.chaoz!==chaoz)return new Response('Arena mismatch',{status:409});
     if(this.clients.size>=LIMIT)return new Response('Room full',{status:503});
 
     const [client,server]=Object.values(new WebSocketPair());
@@ -98,7 +99,7 @@ export class ArenaRoom extends DurableObject {
         if(m.type==='join'&&!entry.joined){
           if(!joinMatch(this.world,id,m.name,m.ship,m.livery,now)){server.close(1013,'Room full');return;}
           entry.joined=true;
-          server.send(JSON.stringify({type:'welcome',id,limit:LIMIT,map:this.world.map,mode:this.world.match.mode,room,flightVersion:FLIGHT_VERSION}));
+          server.send(JSON.stringify({type:'welcome',id,limit:LIMIT,map:this.world.map,mode:this.world.match.mode,chaoz:this.world.chaoz,room,flightVersion:FLIGHT_VERSION}));
         }else if(m.type==='input'&&entry.joined){
           const p=this.world.players.get(id);
           if(p)setInput(this.world,p,m.input,m.seq);
