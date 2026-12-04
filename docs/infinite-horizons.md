@@ -22,7 +22,7 @@ Never add it to collision, AI navigation, radar, targeting or authoritative stat
 
 1. Carrier: draw external fleet in drawCarrierSky before clearing celestial depth;
    preserve interior and glass occlusion, stable trajectories from match time.
-2. Space: upgrade galactic panorama and permanent distant orbital groups.
+2. Space: permanent distant orbital groups (panorama implemented below).
 3. City: richer fixed skyline beyond existing rings.
 4. Arctic: distant mountains and forests, preserve fixed playable conifers.
 5. Jungle: exterior canopy and ridges, keep existing detail batches.
@@ -30,3 +30,7 @@ Never add it to collision, AI navigation, radar, targeting or authoritative stat
 
 Check full-flight routes, pitch/roll, rear view, quality changes, mobile and
 Canvas fallback. Measure frame times and memory before adding more scenery.
+
+## Open Space panorama
+
+Implemented in `public/open-space-panorama.js`: a procedural 1024 × 512 direction-only galactic sky, a fixed nebula shell at radius 24,000 and two fixed asteroid arcs on a shell at radius 12,000. The 310 seeded silhouettes are baked once; both rendering paths use world-anchored ray/sphere intersections. WebGL composites three mipmapped textures in a full-screen pass, behind all gameplay objects, without modifying the gameplay depth range. Canvas uses the same sources and projection at a lower raster resolution. No server, collision, radar or targeting changes.
