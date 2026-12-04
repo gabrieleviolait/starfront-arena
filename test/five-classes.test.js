@@ -23,7 +23,7 @@ test('all original six classes gain a modest amount of sustained laser fire at 2
 
 test('Raptor authoritative laser uses class damage',()=>{const w=makeWorld(),p=spawn(w,'a','A','raptor');Object.assign(p,{pos:[0,0,0],yaw:0,pitch:0,protect:0});setInput(w,p,{fire:true,throttle:-1});step(w,TICK);assert.equal(w.shots.length,2);assert.equal(w.shots.reduce((sum,s)=>sum+s.damage,0),SHIPS.raptor.damage)});
 
-test('Raptor matches Turtle firepower while each class retains its specialty',()=>{const {interceptor:v,assault:a,heavy:h,raptor:r,sentinel:s}=SHIPS;const dps=x=>x.damage/x.rate;assert.equal(r.damage,SHIPS.turtle.damage);assert.equal(dps(r),dps(SHIPS.turtle));assert.equal(r.missileDamage,SHIPS.turtle.missileDamage);assert.ok(v.speed>a.speed&&v.turn>a.turn);assert.ok(h.hp>Math.max(v.hp,a.hp,r.hp,s.hp));assert.equal(s.shield,h.shield);assert.ok(r.hp+r.shield<a.hp+a.shield)});
+test('Raptor matches Turtle laser firepower and leads guided missile damage',()=>{const {interceptor:v,assault:a,heavy:h,raptor:r,sentinel:s}=SHIPS;const dps=x=>x.damage/x.rate;assert.equal(r.damage,SHIPS.turtle.damage);assert.equal(dps(r),dps(SHIPS.turtle));assert.ok(r.missileDamage>SHIPS.turtle.missileDamage);assert.ok(v.speed>a.speed&&v.turn>a.turn);assert.ok(h.hp>Math.max(v.hp,a.hp,r.hp,s.hp));assert.equal(s.shield,h.shield);assert.ok(r.hp+r.shield<a.hp+a.shield)});
 
 test('Falcon and Sentinel retain distinct roles',()=>{const {interceptor:v,assault:a,heavy:h,sentinel:s,falcon:f}=SHIPS;assert.ok(v.speed>f.speed&&f.speed>a.speed);assert.ok(v.turn>f.turn&&f.turn>a.turn);assert.ok(f.hp>v.hp&&f.hp<a.hp);assert.ok(s.speed>h.speed&&s.boost>h.boost&&s.turn>h.turn);assert.equal(s.shield,h.shield);assert.ok(s.speed>=68&&s.boost>=135&&s.turn>=1.6)});
 
