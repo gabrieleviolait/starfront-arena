@@ -60,3 +60,7 @@ Rock sphere sweeps now use the exposed triangular surface (face/edge/vertex cont
 ## Distant luminous transits
 
 Open Space and Carrier use eight staggered deterministic sky lanes with short, fast luminous transits and occasional solar-adjacent trails. Both WebGL and Canvas use the same positions and timing, with a thin minimum visible core on small render buffers. These are purely decorative, depth-occluded by celestial bodies/interior geometry, and never registered as hazards or contacts.
+
+## Subtle stellar variability
+
+Both space maps retain the complete 4,200-star field. A deterministic minority of brighter points has individual slow brightness variations and brief smooth glints, with an independent static GPU attribute and matching Canvas calculation. No star is spawned, removed or moved by the effect. This is cinematic stellar variability, not atmospheric scintillation in vacuum.
