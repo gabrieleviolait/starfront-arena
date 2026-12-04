@@ -10,6 +10,8 @@ export const HORIZON_ART=freeze({
  egypt:freeze({floor:-76,far:5700,near:4200,clearance:2650,farHeight:860,nearHeight:430,haze:[.82,.72,.56]})
 });
 export const HORIZON_VARIANTS=freeze(['far-a','far-b','near-a','near-b']);
+export const CITY_SKYLINE_VARIANTS=freeze(['skyline-a','skyline-b','skyline-c','skyline-d']);
+export const CITY_SKYLINE_SPAN=TAU/8*1.25;
 // Architecture must remain opaque and truly three dimensional in Sun of Khemet.
 export const horizonVariants=map=>map==='city'?HORIZON_VARIANTS.filter(v=>v.startsWith('far')):map==='egypt'?HORIZON_VARIANTS.filter(v=>v!=='near-a'):HORIZON_VARIANTS;
 export function horizonPanels(map,variant,w,h){
@@ -18,7 +20,7 @@ export function horizonPanels(map,variant,w,h){
  if(map==='arctic'&&variant.startsWith('near'))return arcticFeaturePanels(variant,w,h);
  if(map==='egypt'&&variant==='near-b')return egyptFeaturePanels('cliff',w,h);
  const far=variant.startsWith('far'),b=variant.endsWith('b'),radius=far?p.far:p.near;
- const span=map==='city'?.39:far?TAU/8*1.17:TAU/8*.72;
+ const span=map==='city'?CITY_SKYLINE_SPAN:far?TAU/8*1.17:TAU/8*.72;
  const height=Math.min(far?p.farHeight:p.nearHeight, radius*span*h/w*(map==='city'?1:far?2.45:1.55));
  const phase=(far?0:.32)+(map==='egypt'?.20:map==='city'?.08:0);
  const panels=[];
@@ -48,6 +50,26 @@ export function egyptFeaturePanels(kind,w,h){
   });
   return {kind,center,radius,span,height,cells};
  });
+}
+// Eight overlapping fixed sectors, each supplied panorama used twice. The
+// 25% overlap exceeds both 7.5% alpha feathers even at the 0/2pi seam.
+export function citySkylinePanels(variant,w,h){
+ const index=CITY_SKYLINE_VARIANTS.indexOf(variant);
+ if(index<0||!(w>0&&h>0))return [];
+ const p=HORIZON_ART.city,radius=p.far,span=CITY_SKYLINE_SPAN;
+ const height=Math.min(790,radius*span*h/w),panels=[];
+ for(let i=index;i<8;i+=4){
+  const center=(i+.5)*TAU/8+.08;
+  const point=(u,v)=>{const a=center+(u-.5)*span;return [radius*Math.cos(a),p.floor-28+height*(1-v),radius*Math.sin(a)];};
+  const cells=Array.from({length:24},(_,j)=>{
+   const u=j/24,v=(j+1)/24;
+   // Reverse the repeated artwork on the opposite side to reduce repetition.
+   const a=i>=4?1-u:u,b=i>=4?1-v:v;
+   return {points:[point(u,0),point(v,0),point(v,1),point(u,1)],uv:[[a,0],[b,0],[b,1],[a,1]]};
+  });
+  panels.push({center,radius,height,span,cells});
+ }
+ return panels;
 }
 // The glacier is a fixed transverse ice front, in the offshore water at
 // both ends of the fjord. Tree art is a much smaller strip following real land.
@@ -93,7 +115,7 @@ function cityArtwork(image,variant){
  ctx.drawImage(image,x,0,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
  const im=ctx.getImageData(0,0,canvas.width,canvas.height),w=canvas.width;
  for(let y=0;y<canvas.height;y++)for(let x=0;x<w;x++){
-  const i=(y*w+x)*4,t=Math.max(0,Math.min(1,x/18,(w-1-x)/18));
+  const i=(y*w+x)*4,t=Math.max(0,Math.min(1,x/(w*.075),(w-1-x)/(w*.075)));
   im.data[i+3]*=t*t*(3-2*t);
   // Keep the original blue lighting, suppress pale edge contamination.
   const a=im.data[i+3]/255;
@@ -247,6 +269,23 @@ function loader(){
  return map=>{
   if(!enabled()||!HORIZON_ART[map])return Promise.resolve(null);
   if(!loaded.has(map))loaded.set(map,(async()=>{
+   // Load all four new panoramas atomically before entering the arena.
+   // If the pack is unavailable, the old textures still cover 360 degrees.
+   if(map==='city'){
+    try{
+     const pack=await fetch(new URL('city/skyline-v2.json',base)).then(r=>r.ok?r.json():null);
+     if(pack?.version===1&&Array.isArray(pack.assets)){
+      const skyline=await Promise.all(CITY_SKYLINE_VARIANTS.map(async variant=>{
+       const row=pack.assets.find(a=>a.name===variant&&a.file===variant+'.webp');
+       if(!row)throw Error('Missing skyline texture '+variant);
+       const image=await decode(new URL('city/'+row.file,base));
+       if(image.width!==row.size?.[0]||image.height!==row.size?.[1])throw Error('Skyline size mismatch');
+       return {variant,image,panels:citySkylinePanels(variant,image.width,image.height)};
+      }));
+      return skyline;
+     }
+    }catch(error){console.warn('Neon skyline fallback:',error);}
+   }
    const m=await manifest();if(!m)return null;
    // All enabled textures must be ready before a map can display its art.
    const citySource=map==='city'?decode(new URL('city/far-a.webp',base)):null;

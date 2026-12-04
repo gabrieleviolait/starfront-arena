@@ -76,3 +76,28 @@ test('Egypt solid feature alpha preserves lateral coverage and blends only the g
  assert.ok(at(4,h-2)>0&&at(4,h-2)<255);
  assert.equal(d[(2*w)*4+3],220);
 });
+
+import {CITY_SKYLINE_VARIANTS,CITY_SKYLINE_SPAN,citySkylinePanels} from '../public/horizon-art.js';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+test('four verified new panoramas cover every angle including the wrap seam without transparent edge gaps',()=>{
+ const tau=Math.PI*2,panels=CITY_SKYLINE_VARIANTS.flatMap(v=>citySkylinePanels(v,1536,256));
+ assert.equal(panels.length,8);assert.ok(panels.every(p=>p.cells.length===24&&p.radius===6400&&p.height<=790));
+ assert.equal(new Set(panels.map(p=>p.center)).size,8);
+ for(let i=0;i<3600;i++){
+  const a=i*tau/3600,distance=p=>Math.abs(Math.atan2(Math.sin(a-p.center),Math.cos(a-p.center)));
+  // Horizontal alpha feather occupies 7.5% at either edge.
+  assert.ok(panels.some(p=>distance(p)<=CITY_SKYLINE_SPAN*(.5-.075)+1e-8),'uncovered angle '+a);
+ }
+ assert.deepEqual(panels,CITY_SKYLINE_VARIANTS.flatMap(v=>citySkylinePanels(v,1536,256)));
+ const pack=new URL('../public/assets/infinite-horizons/city/',import.meta.url);
+ const manifest=JSON.parse(readFileSync(new URL('skyline-v2.json',pack),'utf8'));
+ assert.deepEqual(manifest.assets.map(a=>a.name),CITY_SKYLINE_VARIANTS);
+ for(const a of manifest.assets){
+  const b=readFileSync(new URL(a.file,pack));assert.equal(b.length,a.bytes);
+  assert.equal(createHash('sha256').update(b).digest('hex'),a.sha256);
+  assert.equal(b.toString('ascii',8,12),'WEBP');assert.deepEqual(a.size,[1536,256]);
+ }
+ const fallback=horizonVariants('city').flatMap(v=>horizonPanels('city',v,300,74));
+ for(let i=0;i<360;i++){const a=i*tau/360;assert.ok(fallback.some(p=>Math.abs(Math.atan2(Math.sin(a-p.center),Math.cos(a-p.center)))<=CITY_SKYLINE_SPAN*(.5-.075)+1e-8));}
+});

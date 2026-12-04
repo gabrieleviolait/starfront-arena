@@ -34,6 +34,19 @@ export function cityExterior(floor){
  }
  return out;
 }
+// Two staggered bands of low-cost permanent towers bridge the existing
+// geometry and the panoramic backdrop. Independent RNG, no collision changes.
+export function cityConnectionTowers(floor){
+ const random=rng(SCENIC_PROFILES.city.seed+1457),out=[];
+ for(const [row,count,radius] of [[0,72,4970],[1,80,5680]])for(let i=0;i<count;i++){
+  const angle=(i+.5*row+(random()-.5)*.24)*tau/count;
+  const r=radius+(random()-.5)*180;
+  const w=91+random()*68,d=68+random()*49;
+  const h=(row?130:170)+random()*(row?210:290);
+  out.push({x:Math.cos(angle)*r,y:floor,z:Math.sin(angle)*r,w,d,h,style:(i+row)%3,seed:1400+row*100+i,burning:row===0&&i%9===4});
+ }
+ return out;
+}
 export function arcticRidgeHeight(side,belt,t,z){
    const end=Math.pow(Math.max(0,Math.cos(z/4400*Math.PI*.5)),.8);
    const env=Math.pow(Math.max(0,Math.sin(t*Math.PI)),1.15);

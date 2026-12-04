@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "name": "skyline-a",
+      "file": "skyline-a.webp",
+      "size": [
+        1536,
+        256
+      ],
+      "bytes": 47434,
+      "sha256": "19fb3430267398c35a15ae4df3e7f4869750379fed6e571f0511c08d7dd8db6e",
+      "source": "metropoli_futuristica_sotto_cieli_infuocati.png",
+      "crop": [
+        0,
+        204,
+        2172,
+        472
+      ]
+    },
+    {
+      "name": "skyline-b",
+      "file": "skyline-b.webp",
+      "size": [
+        1536,
+        256
+      ],
+      "bytes": 25296,
+      "sha256": "1d997b65ddb2eba3eb79999543a63978e61212b1905f51e74ebd78a83eaed256",
+      "source": "skyline_cyberpunk_sul_porto_notturno.png",
+      "crop": [
+        0,
+        232,
+        2172,
+        453
+      ]
+    },
+    {
+      "name": "skyline-c",
+      "file": "skyline-c.webp",
+      "size": [
+        1536,
+        256
+      ],
+      "bytes": 28766,
+      "sha256": "5f5b63b39c88a0769a75d45483484eff3a7e24c4dce88134daf7d8f8af37efc2",
+      "source": "panorama_notturno_di_città_cyberpunk_in_rovina.png",
+      "crop": [
+        0,
+        232,
+        2172,
+        470
+      ]
+    },
+    {
+      "name": "skyline-d",
+      "file": "skyline-d.webp",
+      "size": [
+        1536,
+        256
+      ],
+      "bytes": 30950,
+      "sha256": "146afe21baeba49210f991764a38d0add88e0520aed85615c850b61dad37fe02",
+      "source": "metropoli_futuristica_tra_nebbia_e_riflessi.png",
+      "crop": [
+        0,
+        110,
+        2172,
+        446
+      ]
+    }
+  ]
+}

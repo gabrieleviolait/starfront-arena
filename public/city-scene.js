@@ -1,4 +1,4 @@
-import {cityExterior} from './scenic-terrain.js?v=1';
+import {cityExterior,cityConnectionTowers} from './scenic-terrain.js?v=city-skyline2';
 import {CITY_SOLIDS,CITY_BUILDINGS,CITY_BRIDGES,CITY_BEACONS,CITY_FLOOR} from './city-map.js';
 
 export const CITY_MOON = [.292,.302,-.907];
@@ -136,7 +136,7 @@ export function createCityScene(){
    }
   }
  }
- for(let x=-4800;x<4800;x+=400)for(let z=-4800;z<4800;z+=400){
+ for(let x=-6400;x<6400;x+=400)for(let z=-6400;z<6400;z+=400){
   const y=CITY_FLOOR;
   face([[x,y,z+400],[x+400,y,z+400],[x+400,y,z],[x,y,z]],[.071,.103,.144],3);
  }
@@ -293,6 +293,17 @@ export function createCityScene(){
  for(const {x,y,z,w,d,h,style,seed,spire,light} of cityExterior(CITY_FLOOR)){
   const color=[[.048,.065,.09],[.058,.059,.085],[.045,.072,.078]][style];
   exteriorTower(x,z,w,d,h*.56,style,seed,color,false);
+ }
+ // Interleaved final buildings mask the texture bases and form a coherent
+ // transition from the native city to the photographic skyline.
+ for(const {x,z,w,d,h,style,seed,burning} of cityConnectionTowers(CITY_FLOOR)){
+  const color=[[.043,.061,.084],[.048,.057,.076],[.039,.064,.077]][style];
+  exteriorTower(x,z,w,d,h,style,seed,color,false);
+  if(burning){
+   box([x,CITY_FLOOR+h+.8,z],[w*.32,.8,d*.32],[.021,.027,.035],2,seed);
+   // Warm damage accents close to the source, not a second animated effect.
+   panel(2,z+d*.61+.05,x-w*.21,x+w*.21,CITY_FLOOR+h*.88,CITY_FLOOR+h*.94,[.38,.13,.025],5,seed);
+  }
  }
  return faces;
 }

@@ -154,3 +154,7 @@ Egypt uses disjoint dune and architectural source crops, narrow edge anti-aliasi
 ### Arctic woodland transition
 
 The near forest uses a fixed jittered grid across the physical banks, render-only side extensions and snow capes, with slope, water, bridge and ice-structure exclusions. Both native and fallback renderers share the same layout (bounded at 850 detailed trees). Remote native conifers now cover both exterior ridge belts with fixed clustered densities, and short terrain-following alpha forest patches vary in position and angle; steep or submerged patches are rejected. No change to map collision, terrain, water or other environments.
+
+## Neon Ruins — continuous 360° skyline
+
+Four new 1536 × 256 alpha-feathered WebP panoramas cover eight fixed overlapping sectors at radius 6400, with eight-direction coverage even in the legacy-art fallback. Two deterministic, staggered bands of 152 exterior 3D towers connect the playable city to the skyline. Eight additional roof fires use bounded animated smoke, flame and sparks; the original fires remain. No collision, flight or gameplay changes. The new art is preloaded as a complete pack and is not changed by camera distance or graphics quality. Source crops and hashes are recorded in `public/assets/infinite-horizons/city/skyline-v2.json`.

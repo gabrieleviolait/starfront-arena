@@ -7,7 +7,7 @@ pre{white-space:pre-wrap}
 </style>
 <pre id="result">running</pre>
 <script type="module">
-import {createCityGL,createCityCanvas} from './city-view.js';
+import {createCityGL,createCityCanvas} from './city-view.js?v=city-skyline2';
 const result=document.getElementById('result');
 const width=630,height=340,focal=1.38;
 const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);

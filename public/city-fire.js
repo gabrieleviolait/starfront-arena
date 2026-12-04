@@ -1,7 +1,7 @@
 // Render-only animated fires for Neon Ruins. World-space emitters on actual
 // damaged roofs; deterministic particles, no simulation or server changes.
 import {CITY_BUILDINGS,CITY_FLOOR} from './city-map.js';
-import {cityExterior} from './scenic-terrain.js?v=1';
+import {cityExterior,cityConnectionTowers} from './scenic-terrain.js?v=city-skyline2';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fract=x=>x-Math.floor(x);
 const rand=n=>fract(Math.sin(n*127.1+311.7)*43758.5453);
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -12,25 +12,29 @@ export const CITY_FIRE_SOURCES=Object.freeze([
  }),
  ...cityExterior(CITY_FLOOR).filter(b=>[3,26,47,69].includes(b.seed-900)).map(b=>({
   pos:[b.x+b.w*.12,CITY_FLOOR+b.h*.56+1,b.z],size:36+b.seed%4*6,seed:b.seed
+ })),
+ ...cityConnectionTowers(CITY_FLOOR).filter(b=>b.burning).map(b=>({
+  pos:[b.x,CITY_FLOOR+b.h+2,b.z],size:38+b.seed%5*5,seed:b.seed,distant:true
  }))
 ].map(s=>Object.freeze({...s,pos:Object.freeze(s.pos)})));
 export function cityFireParticles(t){
  const out=[];
  for(const s of CITY_FIRE_SOURCES){
   const [x,y,z]=s.pos,k=s.size,seed=s.seed;
-  for(let i=0;i<24;i++){
-   const n=seed*53+i,age=fract(t/(10+rand(n)*4)+i/24),rise=age*(k*13);
+  const smokeCount=s.distant?14:24,flameCount=s.distant?6:9,sparkCount=s.distant?3:5;
+  for(let i=0;i<smokeCount;i++){
+   const n=seed*53+i,age=fract(t/(10+rand(n)*4)+i/smokeCount),rise=age*(k*13);
    const drift=age*age*k*4,wiggle=Math.sin(age*5+rand(n+1)*6.28)*k*(.15+age*.65);
    out.push({kind:0,pos:[x+drift+wiggle,y+k*.5+rise,z+drift*.38+Math.cos(age*7+rand(n+2)*6.28)*k*age*.6],
     size:k*(.7+age*2.7),alpha:.31*Math.min(1,age*14)*Math.pow(1-age,1.3),angle:rand(n+3)*6.28+age*.8,seed:rand(n+4)});
   }
-  for(let i=0;i<9;i++){
-   const n=seed*83+i,age=fract(t/(.55+rand(n)*.55)+i/9);
+  for(let i=0;i<flameCount;i++){
+   const n=seed*83+i,age=fract(t/(.55+rand(n)*.55)+i/flameCount);
    out.push({kind:1,pos:[x+(rand(n+1)-.5)*k*1.1+age*k*.32,y+k*(.20+age*1.6),z+(rand(n+2)-.5)*k*.8],
     size:k*(.85-age*.35),alpha:.76*Math.min(1,age*12)*(1-age),angle:(rand(n+3)-.5)*.4,seed:rand(n+4)});
   }
-  for(let i=0;i<5;i++){
-   const n=seed*111+i,age=fract(t/(1.3+rand(n)*1.3)+i/5);
+  for(let i=0;i<sparkCount;i++){
+   const n=seed*111+i,age=fract(t/(1.3+rand(n)*1.3)+i/sparkCount);
    out.push({kind:2,pos:[x+age*k*(rand(n+1)*2-1),y+k*(.65+age*3.4),z+age*k*(rand(n+2)*2-1)],
     size:k*.045,alpha:(1-age)*.85,angle:0,seed:rand(n+3)});
   }

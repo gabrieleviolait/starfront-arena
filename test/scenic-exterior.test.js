@@ -77,3 +77,11 @@ test('remote fjord conifers occupy both ridge belts and are terrain rooted',()=>
  for(const t of trees){assert.equal(t.y,arcticBankSurface(t.x,t.z));assert.ok(t.y>=12&&t.h>=13&&t.h<=31);}
  for(const sx of [-1,1])for(const sz of [-1,1])assert.ok(trees.filter(t=>t.x*sx>3590&&t.z*sz>0).length>20);
 });
+
+import {cityConnectionTowers} from '../public/scenic-terrain.js';
+test('Neon Ruins connection towers fill two staggered permanent outer rings',()=>{
+ const a=cityConnectionTowers(-64);assert.equal(a.length,152);assert.deepEqual(a,cityConnectionTowers(-64));
+ assert.equal(a.filter(t=>t.burning).length,8);assert.equal(new Set(a.map(t=>t.seed)).size,152);
+ for(const b of a){const r=Math.hypot(b.x,b.z);assert.ok(r>=4880-1e-8&&r<=5770+1e-8&&b.y===-64&&b.h>=130&&b.h<=460);assert.ok(r-Math.hypot(b.w,b.d)>4600);}
+ for(let i=0;i<8;i++){const tau=2*Math.PI;const sector=a.filter(t=>Math.floor((Math.atan2(t.z,t.x)+tau)%tau/(tau/8))===i);assert.ok(sector.length>=16);}
+});
