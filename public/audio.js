@@ -1,4 +1,4 @@
-import {preferredAudioURL,decodePreferredAudio} from './asset-formats.js?v=1';
+import {preferredAudioURL,decodePreferredAudio} from './asset-formats.js?v=overdrive1';
 import {createCombatSamples,COMBAT_SOUND_LIMITS} from './combat-audio.js?v=2';
 // Procedural audio with locally bundled soundtracks and missile launch sample (see asset credits).
 export function engineTarget(active,boosting,speed,cruise,boostMax){
@@ -70,7 +70,7 @@ export function createAudio(initialMap){
  let ac,master,fx,music,musicDuck,score,noise,engine,missileSample,combatSamples,enabled=false,audioRequest=0,next=0,beat=0,voices=0;
  let soundtrack,playlist=SOUNDTRACKS.get(initialMap),trackIndex=0,trackPlaying=false,trackFailed=false,trackRequest=0;
  let soundtrackOverride=null, currentSoundtrackMap=initialMap;
- const originalAudio=new Set();
+ const originalAudio=new Set(),failedTracks=new Set();
  const trackURL=name=>{const original=new URL(name,AUDIO_ASSETS).href;return originalAudio.has(original)?original:preferredAudioURL(original,soundtrack);};
  let threat=null,nextThreat=0,incomingBeat=0,lockTarget=null,lockConfirmed=false,nextLock=0,alarmVoices=0;
  const alarms=new Set();
@@ -139,6 +139,27 @@ export function createAudio(initialMap){
   trackFailed=true;
   pauseSoundtrack();
  }
+ function nextTrack(){
+  for(let offset=1;offset<=playlist.length;offset++){
+   const index=(trackIndex+offset)%playlist.length;
+   if(!failedTracks.has(playlist[index])){trackIndex=index;return true;}
+  }
+  return false;
+ }
+ function handleTrackFailure(error){
+  if(!trackPlaying||!playlist)return;
+  if(error?.name==='NotAllowedError'){failSoundtrack();return;}
+  const name=playlist[trackIndex],original=new URL(name,AUDIO_ASSETS).href;
+  if(soundtrack.src!==original&&!originalAudio.has(original)){
+   originalAudio.add(original);pauseSoundtrack();syncSoundtrack();return;
+  }
+  failedTracks.add(name);
+  if(!nextTrack()){
+   console.warn('Starfront soundtrack unavailable:',currentSoundtrackMap,[...failedTracks]);
+   failSoundtrack();return;
+  }
+  pauseSoundtrack();syncSoundtrack();
+ }
  function syncSoundtrack(){
   if(!enabled||document.hidden||!playlist||trackFailed){
    pauseSoundtrack();
@@ -155,9 +176,7 @@ export function createAudio(initialMap){
    });
    soundtrack.addEventListener('error',()=>{
     if(trackPlaying&&soundtrack.error){
-     const original=new URL(playlist[trackIndex],AUDIO_ASSETS).href;
-     if(soundtrack.src!==original&&!originalAudio.has(original)){originalAudio.add(original);pauseSoundtrack();syncSoundtrack();}
-     else failSoundtrack();
+     handleTrackFailure(soundtrack.error);
     }
    });
    ac.createMediaElementSource(soundtrack).connect(music);
@@ -166,17 +185,18 @@ export function createAudio(initialMap){
   let url=trackURL(playlist[trackIndex]);
   // Advance on resume too if the track ended as audio was paused.
   if(!soundtrack.loop&&soundtrack.src===url&&soundtrack.ended){
-   trackIndex=(trackIndex+1)%playlist.length;
+   if(!nextTrack()){failSoundtrack();return;}
    url=trackURL(playlist[trackIndex]);
+   if(soundtrack.src===url)soundtrack.currentTime=0;
   }
   if(soundtrack.src!==url||soundtrack.error)soundtrack.src=url;
   const request=++trackRequest;
   trackPlaying=true;
   score.gain.setTargetAtTime(0,ac.currentTime,.025);
-  soundtrack.play().catch(error=>{if(request!==trackRequest)return;const original=new URL(playlist[trackIndex],AUDIO_ASSETS).href;if(error?.name==='NotSupportedError'&&soundtrack.src!==original&&!originalAudio.has(original)){originalAudio.add(original);pauseSoundtrack();syncSoundtrack();}else failSoundtrack();});
+  soundtrack.play().catch(error=>{if(request!==trackRequest)return;handleTrackFailure(error);});
  }
  async function enable(on){
- if(on&&enabled&&ac?.state==='running')return;
+ if(on&&enabled&&ac?.state==='running'&&!trackFailed)return;
  const request=++audioRequest;
  enabled=!!on;
  if(!enabled){
@@ -189,7 +209,7 @@ export function createAudio(initialMap){
  try{
   init();
   const resume=ac.state==='running'?null:ac.resume();
-  trackFailed=false;
+  trackFailed=false;failedTracks.clear();
   syncSoundtrack();
   if(resume)await resume;
   if(request!==audioRequest)return;
@@ -351,7 +371,7 @@ export function createAudio(initialMap){
   pauseSoundtrack();
   playlist=nextPlaylist;
   trackIndex=0;
-  trackFailed=false;
+  trackFailed=false;failedTracks.clear();
   syncSoundtrack();
  }
  function setSoundtrackOverride(key=null){

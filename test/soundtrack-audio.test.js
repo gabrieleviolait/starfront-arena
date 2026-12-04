@@ -7,11 +7,12 @@ test('soundtracks rotate, loop and switch back to the original score',async()=>{
  let media,oscillators=0;
  class Audio extends EventTarget{
   constructor(){super();media=this;}
-  set src(url){this.url=url;this.ended=false;}
+  set src(url){this.url=url;this.ended=false;this.error=null;}
   get src(){return this.url;}
   play(){this.paused=false;plays.push(this.src.split('/').at(-1));return Promise.resolve();}
   pause(){this.paused=true;}
   end(){this.ended=true;this.dispatchEvent(new Event('ended'));}
+  fail(){this.error={code:4};this.dispatchEvent(new Event('error'));}
  }
  function audioNode(){
   const param=()=>({value:0,setTargetAtTime(){},setValueAtTime(){},exponentialRampToValueAtTime(){}});
@@ -78,6 +79,12 @@ test('soundtracks rotate, loop and switch back to the original score',async()=>{
   assert.equal(media.loop,false);
   media.end();media.end();media.end();
   assert.deepEqual(plays.slice(-4),['paragonx9-chaoz-lyth3ro.mp3','avizura-chaoz-mirage.mp3','paragonx9-chaoz-fantasy.mp3','paragonx9-chaoz-lyth3ro.mp3']);
+  media.fail();
+  assert.equal(plays.at(-1),'avizura-chaoz-mirage.mp3');
+  media.end();
+  assert.equal(plays.at(-1),'paragonx9-chaoz-fantasy.mp3');
+  media.end();
+  assert.equal(plays.at(-1),'avizura-chaoz-mirage.mp3');
   audio.tick('arctic');
   assert.equal(plays.at(-1),'kulakovka-sci-fi-281087.mp3');
 

@@ -1,4 +1,4 @@
-import {ASSET_VARIANTS} from './asset-variants.js';
+import {ASSET_VARIANTS} from './asset-variants.js?v=overdrive1';
 // The manifest contains only smaller, verified alternatives; originals remain
 // available for older browsers or a failed decode. No double download on success.
 export function optimizedAssetURL(original,variants=ASSET_VARIANTS){
