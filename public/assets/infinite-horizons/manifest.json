@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "map": "city",
+      "name": "far-a",
+      "file": "public/assets/infinite-horizons/city/far-a.webp",
+      "source": "Tavole paesaggistiche di mondi fantastici-3.webp",
+      "crop": [
+        8,
+        190,
+        748,
+        264
+      ],
+      "size": [
+        740,
+        74
+      ],
+      "bytes": 21456,
+      "sha256": "42ec1b29610889d051b1395c2d96e824ea926ec8ff2f9a672099f2c917c56def"
+    },
+    {
+      "map": "city",
+      "name": "far-b",
+      "file": "public/assets/infinite-horizons/city/far-b.webp",
+      "source": "Montaggio di paesaggi fantastici e realistici-2.webp",
+      "crop": [
+        6,
+        228,
+        468,
+        314
+      ],
+      "size": [
+        462,
+        86
+      ],
+      "bytes": 14704,
+      "sha256": "1fd5a9b5dbd81664b75a3010da13aaeaa54e451fd6b4097a7ef282cd8ddabd1f"
+    },
+    {
+      "map": "city",
+      "name": "near-a",
+      "file": "public/assets/infinite-horizons/city/near-a.webp",
+      "source": "Tavole paesaggistiche sci-fi in quattro biomi-1.webp",
+      "crop": [
+        6,
+        274,
+        758,
+        338
+      ],
+      "size": [
+        752,
+        64
+      ],
+      "bytes": 19316,
+      "sha256": "52cd70911c280fc407a9b0d5644bf669d6aaaf26d3d18ee75911f4592b1c743d"
+    },
+    {
+      "map": "city",
+      "name": "near-b",
+      "file": "public/assets/infinite-horizons/city/near-b.webp",
+      "source": "Tavole Cinematiche di Quattro Mondi-4.webp",
+      "crop": [
+        432,
+        228,
+        756,
+        324
+      ],
+      "size": [
+        324,
+        96
+      ],
+      "bytes": 12270,
+      "sha256": "85980566ac31f0f25960ebbe954df8445721573c1a150e4255292c3c3f1dcdcd"
+    },
+    {
+      "map": "arctic",
+      "name": "far-a",
+      "file": "public/assets/infinite-horizons/arctic/far-a.webp",
+      "source": "Tavole paesaggistiche di mondi fantastici-3.webp",
+      "crop": [
+        782,
+        190,
+        1532,
+        246
+      ],
+      "size": [
+        750,
+        56
+      ],
+      "bytes": 21530,
+      "sha256": "da2b60fea00b1fd265cc93079d2f5718e5e4563a58d423653171db8f71cf3b18"
+    },
+    {
+      "map": "arctic",
+      "name": "far-b",
+      "file": "public/assets/infinite-horizons/arctic/far-b.webp",
+      "source": "Tavole Cinematiche di Quattro Mondi-4.webp",
+      "crop": [
+        778,
+        224,
+        1530,
+        294
+      ],
+      "size": [
+        752,
+        70
+      ],
+      "bytes": 19540,
+      "sha256": "73973b0c906ff6ec15d3e39a5f31513d8a85f6fcb0362c6b502c64ee8deedaf0"
+    },
+    {
+      "map": "arctic",
+      "name": "near-a",
+      "file": "public/assets/infinite-horizons/arctic/near-a.webp",
+      "source": "Tavole paesaggistiche sci-fi in quattro biomi-1.webp",
+      "crop": [
+        778,
+        268,
+        1528,
+        322
+      ],
+      "size": [
+        750,
+        54
+      ],
+      "bytes": 19242,
+      "sha256": "95de59dd837896d07efb61f4aea8bb871018fdc299c4074aece5196eccca4969"
+    },
+    {
+      "map": "arctic",
+      "name": "near-b",
+      "file": "public/assets/infinite-horizons/arctic/near-b.webp",
+      "source": "Montaggio di paesaggi fantastici e realistici-2.webp",
+      "crop": [
+        780,
+        428,
+        1250,
+        494
+      ],
+      "size": [
+        470,
+        66
+      ],
+      "bytes": 22044,
+      "sha256": "45dc5aca996b2e4a65f3d6433acb019c756aa894f6ea8f0c4c404a89c345999b"
+    },
+    {
+      "map": "jungle",
+      "name": "far-a",
+      "file": "public/assets/infinite-horizons/jungle/far-a.webp",
+      "source": "Tavole paesaggistiche di mondi fantastici-3.webp",
+      "crop": [
+        4,
+        682,
+        754,
+        752
+      ],
+      "size": [
+        750,
+        70
+      ],
+      "bytes": 22434,
+      "sha256": "b25aae2a6a38fd18d4f1b839388e6864c20b55644ae26d1c917f1c4d303883e8"
+    },
+    {
+      "map": "jungle",
+      "name": "far-b",
+      "file": "public/assets/infinite-horizons/jungle/far-b.webp",
+      "source": "Montaggio di paesaggi fantastici e realistici-2.webp",
+      "crop": [
+        6,
+        718,
+        468,
+        814
+      ],
+      "size": [
+        462,
+        96
+      ],
+      "bytes": 17844,
+      "sha256": "ce0607f2c0774ab2c48d67511bfa2c007bfb299311f7e7a163521cace282f8e4"
+    },
+    {
+      "map": "jungle",
+      "name": "near-a",
+      "file": "public/assets/infinite-horizons/jungle/near-a.webp",
+      "source": "Tavole paesaggistiche sci-fi in quattro biomi-1.webp",
+      "crop": [
+        4,
+        790,
+        760,
+        876
+      ],
+      "size": [
+        756,
+        86
+      ],
+      "bytes": 35430,
+      "sha256": "6a073dc8f74f2155a3861cc7c784e8f96fa37be23ded509446d2830bedb88385"
+    },
+    {
+      "map": "jungle",
+      "name": "near-b",
+      "file": "public/assets/infinite-horizons/jungle/near-b.webp",
+      "source": "Tavole Cinematiche di Quattro Mondi-4.webp",
+      "crop": [
+        6,
+        808,
+        756,
+        862
+      ],
+      "size": [
+        750,
+        54
+      ],
+      "bytes": 21148,
+      "sha256": "7ab0852d274556b526a4403fa2c28b8b1b63a5a92fa985e90cd5213ff0140bee"
+    },
+    {
+      "map": "egypt",
+      "name": "far-a",
+      "file": "public/assets/infinite-horizons/egypt/far-a.webp",
+      "source": "Tavole paesaggistiche di mondi fantastici-3.webp",
+      "crop": [
+        782,
+        684,
+        1532,
+        750
+      ],
+      "size": [
+        750,
+        66
+      ],
+      "bytes": 19082,
+      "sha256": "470e7f2facb47308d4acb809c2651b34d3e0d1f505f57a5fb0ca122ee505e872"
+    },
+    {
+      "map": "egypt",
+      "name": "far-b",
+      "file": "public/assets/infinite-horizons/egypt/far-b.webp",
+      "source": "Montaggio di paesaggi fantastici e realistici-2.webp",
+      "crop": [
+        780,
+        714,
+        1236,
+        778
+      ],
+      "size": [
+        456,
+        64
+      ],
+      "bytes": 11706,
+      "sha256": "937012118caf5171e8894858f18323847c56dbf5d17085a2651afdbdf3c2948d"
+    },
+    {
+      "map": "egypt",
+      "name": "near-a",
+      "file": "public/assets/infinite-horizons/egypt/near-a.webp",
+      "source": "Tavole paesaggistiche sci-fi in quattro biomi-1.webp",
+      "crop": [
+        778,
+        828,
+        1218,
+        930
+      ],
+      "size": [
+        440,
+        102
+      ],
+      "bytes": 21314,
+      "sha256": "83dc3c1c18465a9958cbbf71aa3b20cc6da1821e39a4fc809eb9dad25843b8a2"
+    },
+    {
+      "map": "egypt",
+      "name": "near-b",
+      "file": "public/assets/infinite-horizons/egypt/near-b.webp",
+      "source": "Tavole Cinematiche di Quattro Mondi-4.webp",
+      "crop": [
+        778,
+        800,
+        1532,
+        850
+      ],
+      "size": [
+        754,
+        50
+      ],
+      "bytes": 15512,
+      "sha256": "49fe3491e49445b8cd3ce032c6b7c7b4174f96e85472ee1b2728d2506e9053bb"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Infinite Horizons – terrestrial art, extracted from the four user-supplied source sheets. All files are RGBA WebP. The original source crops and SHA-256 values are in manifest.json. The art is render-only.
