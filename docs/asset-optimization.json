@@ -1,0 +1,314 @@
+{
+  "before_bytes": 36440555,
+  "preferred_bytes": 21553685,
+  "converted": 19,
+  "files": [
+    {
+      "source": "assets/planets/earth-clouds.jpg",
+      "before": 965676,
+      "after": 965676,
+      "selected": "assets/planets/earth-clouds.jpg",
+      "kind": "image",
+      "codec": "webp-lossless",
+      "dimensions": [
+        2048,
+        1024
+      ],
+      "pixel_exact": true,
+      "decoded_sha256": "18bca0e2a1786171ab4d759c6d25b44022c12f9c0d38ff5c15bdbd8774298805",
+      "reason": "alternative not smaller"
+    },
+    {
+      "source": "assets/planets/earth-night.jpg",
+      "before": 255287,
+      "after": 255287,
+      "selected": "assets/planets/earth-night.jpg",
+      "kind": "image",
+      "codec": "webp-lossless",
+      "dimensions": [
+        2048,
+        1024
+      ],
+      "pixel_exact": true,
+      "decoded_sha256": "fdcbaee113152d0d964917361e755996d41eaa06786387c2574b69d854f853c1",
+      "reason": "alternative not smaller"
+    },
+    {
+      "source": "assets/planets/earth.jpg",
+      "before": 463087,
+      "after": 316838,
+      "selected": "assets/planets/earth.webp",
+      "kind": "image",
+      "codec": "webp",
+      "quality": 95,
+      "dimensions": [
+        2048,
+        1024
+      ],
+      "psnr_db": 39.83,
+      "sha256": "0a7b4e832e048aa41e5c8762be04bf901ad306e2306ec4505e694b4c64fb4e16"
+    },
+    {
+      "source": "assets/planets/jupiter.jpg",
+      "before": 498976,
+      "after": 350456,
+      "selected": "assets/planets/jupiter.webp",
+      "kind": "image",
+      "codec": "webp",
+      "quality": 95,
+      "dimensions": [
+        2048,
+        1024
+      ],
+      "psnr_db": 44.5,
+      "sha256": "ab33d654a13ca39df13b7e7818514a7bdcef1a6ea57d47c8791d4de205646696"
+    },
+    {
+      "source": "assets/planets/mars.jpg",
+      "before": 750547,
+      "after": 585832,
+      "selected": "assets/planets/mars.webp",
+      "kind": "image",
+      "codec": "webp",
+      "quality": 95,
+      "dimensions": [
+        2048,
+        1024
+      ],
+      "psnr_db": 39.13,
+      "sha256": "fe3217e8879b8c50de59e5fe03f208396be96e2e3914eb7f627d4f3e48ecedbb"
+    },
+    {
+      "source": "assets/planets/moon.jpg",
+      "before": 1053869,
+      "after": 972538,
+      "selected": "assets/planets/moon.webp",
+      "kind": "image",
+      "codec": "webp",
+      "quality": 95,
+      "dimensions": [
+        2048,
+        1024
+      ],
+      "psnr_db": 44.09,
+      "sha256": "a438661e58ad61a471d6683c7a38e07ae206fe629e1b3e85c50acbdcef73b5bc"
+    },
+    {
+      "source": "assets/planets/neptune.jpg",
+      "before": 241580,
+      "after": 57340,
+      "selected": "assets/planets/neptune.webp",
+      "kind": "image",
+      "codec": "webp",
+      "quality": 95,
+      "dimensions": [
+        2048,
+        1024
+      ],
+      "psnr_db": 47.84,
+      "sha256": "65d25c71a4994516e1871093803741c9a7d81d9c12a5ec1185111bffedd4d2df"
+    },
+    {
+      "source": "assets/planets/saturn-rings.png",
+      "before": 12119,
+      "after": 8492,
+      "selected": "assets/planets/saturn-rings.webp",
+      "kind": "image",
+      "codec": "webp-lossless",
+      "dimensions": [
+        2048,
+        125
+      ],
+      "pixel_exact": true,
+      "decoded_sha256": "ad5239e0368409b67ef6bd934fd98c25f623af074a858c658d3668cb0706c34d",
+      "sha256": "de74060baf5754e29c80d9501aa158b4f594fcb766aa3ae44b11fa43a179f179"
+    },
+    {
+      "source": "assets/planets/saturn.jpg",
+      "before": 199916,
+      "after": 102340,
+      "selected": "assets/planets/saturn.webp",
+      "kind": "image",
+      "codec": "webp",
+      "quality": 95,
+      "dimensions": [
+        2048,
+        1024
+      ],
+      "psnr_db": 46.8,
+      "sha256": "96d5d01ffaa4066a0cabe447d6d06f57c34908ea291a1c02573701daca16761f"
+    },
+    {
+      "source": "assets/planets/sun.jpg",
+      "before": 822427,
+      "after": 654338,
+      "selected": "assets/planets/sun.webp",
+      "kind": "image",
+      "codec": "webp",
+      "quality": 98,
+      "dimensions": [
+        2048,
+        1024
+      ],
+      "psnr_db": 38.69,
+      "sha256": "4f106a22befaeeba9908fc10c7ea0d575736107e8678b4ad985476a2a5942f90"
+    },
+    {
+      "source": "assets/scenic/space/deep-sky-overlay.png",
+      "before": 526102,
+      "after": 417684,
+      "selected": "assets/scenic/space/deep-sky-overlay.webp",
+      "kind": "image",
+      "codec": "webp-lossless",
+      "dimensions": [
+        2048,
+        1024
+      ],
+      "pixel_exact": true,
+      "decoded_sha256": "2e2af4013b57fe01099634ecad5c796fc2a5531034733c07c90c491d7a9e2707",
+      "sha256": "c8df2f85ef0d999ad433dec2054ba4b2724512e01051d53321ebcd15b793522c"
+    },
+    {
+      "source": "assets/scenic/space/nebula-shell-overlay.png",
+      "before": 448131,
+      "after": 322016,
+      "selected": "assets/scenic/space/nebula-shell-overlay.webp",
+      "kind": "image",
+      "codec": "webp-lossless",
+      "dimensions": [
+        2048,
+        1024
+      ],
+      "pixel_exact": true,
+      "decoded_sha256": "c2d942ffc74905c0afbf1641e8ef9c6b65a3168bde3d67447a48425723d7a3e8",
+      "sha256": "f580d35c95db826e7bcf1f38b457dfe9ca12bca7621d4824fe89b3338feea29a"
+    },
+    {
+      "source": "assets/audio/freesound_community-space-traveller-62973.mp3",
+      "before": 864960,
+      "after": 757724,
+      "selected": "assets/audio/freesound_community-space-traveller-62973.opus.ogg",
+      "kind": "audio",
+      "codec": "opus",
+      "bitrate": "128k",
+      "channels": 2,
+      "duration_seconds": 43.255,
+      "source_rate": 24000,
+      "output_rate": 48000,
+      "sha256": "ea8e310b4cddf313bce405514bfa01f7a64fe761107d6533f58911ea3c877ad7"
+    },
+    {
+      "source": "assets/audio/kulakovka-sci-fi-281087.mp3",
+      "before": 3134693,
+      "after": 1748926,
+      "selected": "assets/audio/kulakovka-sci-fi-281087.opus.ogg",
+      "kind": "audio",
+      "codec": "opus",
+      "bitrate": "128k",
+      "channels": 2,
+      "duration_seconds": 97.966,
+      "source_rate": 44100,
+      "output_rate": 48000,
+      "sha256": "bfdd69dc3728fa5c65615913e8475d5e96c3f30db424b99916fd8e9b40c69e75"
+    },
+    {
+      "source": "assets/audio/leberch-sci-fi-documentary-262608.mp3",
+      "before": 3266769,
+      "after": 1699901,
+      "selected": "assets/audio/leberch-sci-fi-documentary-262608.opus.ogg",
+      "kind": "audio",
+      "codec": "opus",
+      "bitrate": "128k",
+      "channels": 2,
+      "duration_seconds": 102.093,
+      "source_rate": 44100,
+      "output_rate": 48000,
+      "sha256": "0d568d37f5d015a0e428f402fb3231e75b88e5ac7db088c8f9151498f586cd84"
+    },
+    {
+      "source": "assets/audio/missile-blast-2.mp3",
+      "before": 42720,
+      "after": 30099,
+      "selected": "assets/audio/missile-blast-2.opus.ogg",
+      "kind": "audio",
+      "codec": "opus",
+      "bitrate": "96k",
+      "channels": 2,
+      "duration_seconds": 2.143,
+      "source_rate": 24000,
+      "output_rate": 48000,
+      "sha256": "9008aef53f196fc4653becd948d67b6883566c51df81d8f43e2f72713d68f0f3"
+    },
+    {
+      "source": "assets/audio/sonican-electronic-world-music-arabian-house-540142.mp3",
+      "before": 4681142,
+      "after": 2473935,
+      "selected": "assets/audio/sonican-electronic-world-music-arabian-house-540142.opus.ogg",
+      "kind": "audio",
+      "codec": "opus",
+      "bitrate": "128k",
+      "channels": 2,
+      "duration_seconds": 146.292,
+      "source_rate": 44100,
+      "output_rate": 48000,
+      "sha256": "325d528d905cfad9a2354fbc545239502253f8a6f74930525742c4ccc5dcda31"
+    },
+    {
+      "source": "assets/audio/souravdasix0ii-jungle-hunt-606976.mp3",
+      "before": 4437504,
+      "after": 2421828,
+      "selected": "assets/audio/souravdasix0ii-jungle-hunt-606976.opus.ogg",
+      "kind": "audio",
+      "codec": "opus",
+      "bitrate": "128k",
+      "channels": 2,
+      "duration_seconds": 138.679,
+      "source_rate": 48000,
+      "output_rate": 48000,
+      "sha256": "8b4b41f4ab8717b889e23e3d01864fdc169c9fdc8d8e197277a030822dee4e3c"
+    },
+    {
+      "source": "assets/audio/the_mountain-sci-fi-512284.mp3",
+      "before": 5633253,
+      "after": 3075665,
+      "selected": "assets/audio/the_mountain-sci-fi-512284.opus.ogg",
+      "kind": "audio",
+      "codec": "opus",
+      "bitrate": "128k",
+      "channels": 2,
+      "duration_seconds": 176.046,
+      "source_rate": 44100,
+      "output_rate": 48000,
+      "sha256": "101fd4517c1820d97d1c1222b3b3b940b14a008f78dd8009714402e03c6a4b9b"
+    },
+    {
+      "source": "assets/audio/the_mountain-sci-fi-inspiring-158082.mp3",
+      "before": 3585253,
+      "after": 1991822,
+      "selected": "assets/audio/the_mountain-sci-fi-inspiring-158082.opus.ogg",
+      "kind": "audio",
+      "codec": "opus",
+      "bitrate": "128k",
+      "channels": 2,
+      "duration_seconds": 112.046,
+      "source_rate": 44100,
+      "output_rate": 48000,
+      "sha256": "dcdbaffc63edad0d22d20c17900a460d56501ba97d5151d7b3fcfc0c8c86457d"
+    },
+    {
+      "source": "assets/audio/yevhenastafiev-futuristic-sci-fi-music-639260.mp3",
+      "before": 4556544,
+      "after": 2344948,
+      "selected": "assets/audio/yevhenastafiev-futuristic-sci-fi-music-639260.opus.ogg",
+      "kind": "audio",
+      "codec": "opus",
+      "bitrate": "128k",
+      "channels": 2,
+      "duration_seconds": 142.399,
+      "source_rate": 48000,
+      "output_rate": 48000,
+      "sha256": "9aed51c6b7e9d792929a76bc202d03ca1b9c76b8d2965eb7c6fabaa953d5df47"
+    }
+  ],
+  "saved_bytes": 14886870
+}
