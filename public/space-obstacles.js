@@ -1,3 +1,4 @@
+import {buildAsteroid,asteroidCandidates} from './asteroid-volume.js?v=1';
 // Fixed geometry in Open Space, shared by the client and the authoritative server.
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -123,34 +124,15 @@ function station(relay){
  return parts;
 }
 
-function asteroid(seed,size,wide){
- const parts=[],count=19;
- const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
- const profile=Array.from({length:count},(_,i)=>{
-  const angle=(i+(random()-.5)*.49)*Math.PI*2/count;
-  const x=Math.cos(angle),y=Math.sin(angle)*.83;
-  const r=size*(.81+.28*random()),hole=size*(.34+.14*random());
-  return {outer:[x*r*wide,y*r],inner:[x*hole*wide,y*hole]};
- });
- const rings=[[-.59,.78,-.13,.08],[-.31,1,.04,-.04],[.13,1.08,-.04,0],[.44,.88,.08,.03],[.65,.62,.105,-.02]]
-  .map(([z,s,dx,dy])=>profile.map(({inner,outer})=>[inner,outer].map(([x,y])=>[x*s+dx*size,y*s+dy*size,z*size])));
- for(let j=1;j<rings.length;j++)for(let i=0;i<count;i++){
-  const next=(i+1)%count;
-  const wedge=ring=>[ring[i][0],ring[next][0],ring[next][1],ring[i][1]];
-  parts.push(solid(wedge(rings[j-1]),wedge(rings[j]),'rock',side=>
-   side===0||side===2||side===4&&j===1||side===5&&j===rings.length-1));
- }
- return parts;
-}
-
-function landmark(type,origin,[yaw,pitch,roll],parts){
+function landmark(type,origin,[yaw,pitch,roll],geometry){
+ const volume=Array.isArray(geometry)?null:geometry,parts=volume?volume.parts:geometry;
  const f=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
  const base=[Math.cos(yaw),0,-Math.sin(yaw)],up=cross(f,base);
  const r=add(mul(base,Math.cos(roll)),mul(up,Math.sin(roll)));
  const shape={type,origin,axes:{r,u:cross(f,r),f},parts};
- const points=parts.flatMap(({faces})=>faces.flatMap(face=>face.points));
- const world=bounds(points.map(p=>spaceLocalPoint(shape,p)));
- return {...shape,...world,radius:Math.max(...points.map(p=>Math.hypot(...p)))};
+ const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];let radius=0;
+ for(const part of parts)for(const face of part.faces){if(volume&&!face.visible)continue;for(const p of face.points){const w=spaceLocalPoint(shape,p);radius=Math.max(radius,Math.hypot(...p));for(let i=0;i<3;i++){min[i]=Math.min(min[i],w[i]);max[i]=Math.max(max[i],w[i]);}}}
+ return {...shape,min,max,radius,...(volume?{rockGrid:volume.grid,passages:volume.passages,rockSeed:volume.seed}: {})};
 }
 
 export const SPACE_OBSTACLES=[
@@ -158,9 +140,9 @@ export const SPACE_OBSTACLES=[
  landmark('ship',[-868,-173,-311],[-.94,-.11,.25],ship(true)),
  landmark('station',[193,-152,668],[.18,.32,.37],station(false)),
  landmark('station',[727,228,-409],[-.48,-.42,-.45],station(true)),
- landmark('rock',[-393,-89,-490],[.35,.27,.12],asteroid(7803,124,1.11)),
- landmark('rock',[672,103,276],[-.64,-.33,.68],asteroid(3482,143,1.14)),
- landmark('rock',[-627,207,432],[1.14,-.38,-.29],asteroid(42890,114,1.27)),
+ landmark('rock',[-393,-89,-490],[.35,.27,.12],buildAsteroid(7803,124,1.11)),
+ landmark('rock',[672,103,276],[-.64,-.33,.68],buildAsteroid(3482,143,1.14)),
+ landmark('rock',[-627,207,432],[1.14,-.38,-.29],buildAsteroid(42890,114,1.27)),
 ];
 
 function clipsBox({min,max},a,b,r){
@@ -168,14 +150,15 @@ function clipsBox({min,max},a,b,r){
  return true;
 }
 
-// Clip against each convex piece. The ring wedges leave the tunnel unfilled.
+// Clip against convex material cells; tunnels and impact cavities are empty volume.
 export function spaceObstacleTrace(a,b,r=0){
  let t=1,normal=null,obstacle=null;
  for(const shape of SPACE_OBSTACLES){
   if(!clipsBox(shape,a,b,r*2))continue;
   const start=rotate(shape.axes,sub(a,shape.origin)),end=rotate(shape.axes,sub(b,shape.origin));
   const d=sub(end,start);
-  for(const part of shape.parts){
+  const candidates=shape.rockGrid?asteroidCandidates(shape.rockGrid,start,end,r):shape.parts;
+  for(const part of candidates){
    if(!clipsBox(part,start,end,r*2))continue;
    let enter=0,exit=t,face=null;
    for(const plane of part.faces){

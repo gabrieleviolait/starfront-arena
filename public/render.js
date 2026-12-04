@@ -3,7 +3,7 @@ import {SCENIC_GEOMETRY} from './scenic-world.js?v=1';
 import {sampleSkyStreak,drawSkyStreakCanvas} from './sky-streaks.js?v=1';
 import {CARRIER_SUN,CARRIER_CELESTIAL} from './galactic-sky.js?v=1';
 import {createOpenSpaceGL,createOpenSpaceCanvas} from './open-space-panorama.js?v=3';
-import {OPEN_SPACE_FLEET} from './open-space-fleet.js?v=2';
+import {OPEN_SPACE_FLEET} from './open-space-fleet.js?v=3';
 import {VIPER_CANNONS,SENTINEL_CANNONS} from './laser-mounts.js?v=2';
 import {createMissileTrails} from './missile-trails.js?v=2';
 import {createPlanetTextures,createCanvasPlanets} from './planet-textures.js?v=3';
@@ -15,7 +15,7 @@ import {titanGeometry,TITAN_MOUNTS,TITAN_BARRELS} from './titan-geometry.js?v=2'
 import {shipLamps,shipLedIntensity} from './ship-lights.js?v=6';
 import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=12';
 import {SUN,CELESTIAL,stationPosition,SATELLITES,satellitePosition} from './space-scene.js?v=2';
-import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js?v=5';
+import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js?v=6';
 import {loadAsset} from './asset-loader.js';
 import {orbitFrame} from './hangar-orbit.js?v=11';
 import {cockpitGeometry} from './fuselage.js';
@@ -26,7 +26,7 @@ import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} fro
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
 import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=12';
 import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
-import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=6';
+import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=7';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=9';
 import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=11';
 import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=4';

@@ -6,7 +6,7 @@ const palette={
  armor:[.31,.38,.45],freighter:[.39,.42,.42],cargo:[.53,.39,.25],ivory:[.73,.76,.76],
  dark:[.15,.20,.25],stripe:[.71,.29,.095],engine:[.30,.33,.36],glass:[.14,.36,.48],
  module:[.51,.56,.58],dock:[.37,.38,.37],frame:[.52,.46,.31],truss:[.44,.50,.54],
- solar:[.115,.24,.49],rock:[.39,.30,.26],'beacon-green':[.31,1,.69],'beacon-red':[1,.24,.15]
+ solar:[.115,.24,.49],rock:[.43,.40,.37],'beacon-green':[.31,1,.69],'beacon-red':[1,.24,.15]
 };
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -26,9 +26,9 @@ export const SPACE_SURFACE_GLSL=`
    float layers=.5+.5*sin(dot(vLocal,vec3(.17,-.37,.11))+grain*6.);
    float fractures=1.-smoothstep(.012,.055,abs(n(vLocal*.065+vec3(grain*2.))-.51));
    float weather=fb(vLocal*.025);
-   c*=.49+.40*grain+.18*flecks+.12*layers+.13*weather-.24*fractures-.12*smoothstep(.72,.93,pores);
-   c+=vec3(.16,.095,.044)*smoothstep(.70,.86,grain)*layers;
-   gl_FragColor=vec4(c*(.17+.94*key+.19*fill)+vec3(.10,.15,.22)*rim*.23,1.);
+   c*=.58+.35*grain+.21*flecks+.08*layers+.16*weather-.075*fractures-.13*smoothstep(.72,.93,pores);
+   c+=vec3(.12,.085,.055)*smoothstep(.70,.86,grain)*layers;
+   gl_FragColor=vec4(c*(.24+.88*key+.21*fill)+vec3(.10,.15,.22)*rim*.19,1.);
   }else if(uKind==26.){
    vec2 track=abs(fract(vLocal.xz*vec2(.87,1.4))-.5);
    float wires=smoothstep(.43,.49,max(track.x,track.y));
@@ -109,11 +109,9 @@ function structureFaces(shape){
    const {points,normal}=face;
    anchor=face;
    if(material==='rock'){
-    const color=shade(base,(i===0?.73:.97)+((index*13+i*7)%11)*.034);
-    if(points.length===4){
-     const [a,b,c,d]=points,center=mix(mix(a,c,.44),mix(b,d,.49),.57);
-     for(let j=0;j<4;j++)add([points[j],points[(j+1)%4],center],normal,shade(color,.94+((index+j*11)%7)*.018),ROCK);
-    }else add(points,normal,color,ROCK);
+    const center=points[0].map((_,k)=>points.reduce((sum,p)=>sum+p[k],0)/points.length);
+    const tone=.95+.09*Math.sin(center[0]*.035+center[2]*.043+(shape.rockSeed??0))+.045*Math.cos(center[1]*.13-center[2]*.09);
+    add(points,normal,shade(base,tone),ROCK);
    }else{
     const kind=material.startsWith('beacon')?EMISSIVE:material==='solar'?SOLAR:METAL;
     const color=material==='solar'?shade(base,.61):base;

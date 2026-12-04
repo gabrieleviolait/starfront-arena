@@ -74,3 +74,19 @@ test('Open Space has clear departures and finite render geometry for all seven l
  draw((_,origin)=>models.add(origin),()=>true,[0,0,0],1);
  assert.equal(models.size,7);
 });
+
+test('volumetric asteroids have irregular rock surfaces and three real clear routes',()=>{
+ for(const shape of SPACE_OBSTACLES.filter(s=>s.type==='rock')){
+  assert.ok(shape.rockGrid&&shape.passages.length===3);
+  assert.ok(shape.parts.filter(p=>p.faces.some(f=>f.visible)).length>300);
+  for(const part of shape.parts)for(const face of part.faces){
+   assert.ok(Number.isFinite(face.d)&&Math.abs(Math.hypot(...face.normal)-1)<1e-8);
+   for(const p of face.points)assert.ok(Math.abs(face.normal.reduce((sum,v,i)=>sum+v*p[i],0)-face.d)<1e-6);
+  }
+  for(const route of shape.passages){
+   const a=spaceLocalPoint(shape,route.a),b=spaceLocalPoint(shape,route.b);
+   assert.ok(mapFlightClear('space',a,b,radius),route.name+' forward');
+   assert.ok(mapFlightClear('space',b,a,radius),route.name+' reverse');
+  }
+ }
+});

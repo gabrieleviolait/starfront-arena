@@ -44,3 +44,7 @@ Carrier reuses the multilevel panorama and adds 18 permanent ships on bounded, m
 Exterior Egyptian geometry uses two material batches, preserving all geometry while bounding draw calls; architectural roof accents follow the existing white-light convention.
 
 The sky and nebula samplers deliberately use base-level bilinear filtering rather than implicit mipmap LOD: equirectangular longitude crosses the atan branch cut at the 360° meridian. This avoids narrow dark seams without altering texture dimensions or object meshes. The Open Space visual lab includes two meridian views for manual inspection.
+
+## Irregular traversable asteroids
+
+The three playable rock landmarks now use seeded volumetric geology instead of ring wedges. A shared sampled scalar field is clipped into convex material cells and triangulated on its exposed boundary, with a large irregular shaft, lateral branch, secondary hole and scattered impact cavities. The same convex cells drive server/client collision and rendering, and local grid indexing limits collision queries. Existing noninteractive asteroid meshes and orbital scenery are unchanged. Both Pages and the authoritative Worker must be deployed from the same commit.
