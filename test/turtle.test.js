@@ -13,13 +13,17 @@ import {shieldEnvelope} from '../public/shield-electric.js';
 import {radarValues} from '../public/ship-radar.js';
 import {mapFlightClear,MAPS} from '../public/maps.js';
 function bounds(mesh){const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<mesh.length;i+=9)for(let k=0;k<3;k++){min[k]=Math.min(min[k],mesh[i+k]);max[k]=Math.max(max[k],mesh[i+k]);}return max.map((v,k)=>v-min[k]);}
-test('Turtle leads durability and firepower and is slowest in every handling metric',()=>{
+test('Turtle leads durability and laser firepower and is slowest in every handling metric',()=>{
  const t=SHIPS.turtle;
  for(const [id,p] of Object.entries(SHIPS))if(id!=='turtle'){
   for(const k of ['hp','shield','radius'])assert.ok(t[k]>p[k],k);
   for(const k of ['speed','boost','turn','minSpeed','response','boostResponse'])assert.ok(t[k]<p[k],k);
-  assert.ok(t.damage/t.rate>=p.damage/p.rate&&t.damage>=p.damage&&t.missileDamage>=p.missileDamage);
+  assert.ok(t.damage/t.rate>=p.damage/p.rate&&t.damage>=p.damage);
  }
+ assert.equal(t.missileDamage,76);
+ assert.equal(SHIPS.raptor.missileDamage,84);
+ assert.deepEqual(ATTACK_RANGES.turtle,{laser:590,missile:630});
+ assert.equal(t.damage,52);assert.equal(t.rate,.36);
  assert.deepEqual(radarValues('turtle').slice(3).map(v=>v.ratio),[1,1,1]);
  assert.ok(SHIP_MATERIALS.turtle&&COCKPIT_TINTS.turtle);
 });
