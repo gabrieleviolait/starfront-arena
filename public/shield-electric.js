@@ -151,3 +151,24 @@ export function stormChargeArcs(type,age,id,strength=1,quality=1,scale=1){
  }
  return arcs;
 }
+
+// Dedicated material identifier: 34 is reserved for SOLAR_HALO_KIND.
+// This is an emissive shield, not a lit solid object or a solar billboard.
+export const BARRIER_KIND=35;
+export const BARRIER_GLSL=`
+if(uKind==${BARRIER_KIND}.){
+ vec3 q=normalize(vLocal);
+ float facing=dot(normal,view);
+ // Skip the rear surface; a single translucent shell preserves hull detail.
+ if(facing<=0.)discard;
+ float rim=pow(1.-clamp(facing,0.,1.),1.8);
+ float phase=mod(uTime,64.);
+ float wave=.5+.5*sin(q.z*25.+q.y*5.-phase*4.);
+ float meshNoise=fb(q*12.+vec3(phase*.15));
+ float filament=pow(max(0.,1.-abs(meshNoise-.51)*20.),2.);
+ float energy=clamp(rim*.83+filament*.19+wave*.09,0.,1.);
+ vec3 blue=mix(vec3(.045,.30,1.),vec3(.30,.82,1.),energy);
+ gl_FragColor=vec4(blue,clamp(.36+.48*rim+.055*filament,.36,.88));
+ return;
+}
+`;
