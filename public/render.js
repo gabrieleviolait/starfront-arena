@@ -2,11 +2,11 @@ import {CARRIER_FLEET,fleetPose,fleetGeometry,fleetWorldPoint} from './scenic-fl
 import {SCENIC_GEOMETRY} from './scenic-world.js?v=1';
 import {sampleSkyStreaks,drawSkyStreakCanvas} from './sky-streaks.js?v=2';
 import {CARRIER_SUN,CARRIER_CELESTIAL} from './galactic-sky.js?v=1';
-import {createOpenSpaceGL,createOpenSpaceCanvas} from './open-space-panorama.js?v=4';
+import {createOpenSpaceGL,createOpenSpaceCanvas} from './open-space-panorama.js?v=5';
 import {OPEN_SPACE_FLEET} from './open-space-fleet.js?v=4';
 import {VIPER_CANNONS,SENTINEL_CANNONS} from './laser-mounts.js?v=2';
 import {createMissileTrails} from './missile-trails.js?v=2';
-import {createPlanetTextures,createCanvasPlanets} from './planet-textures.js?v=4';
+import {createPlanetTextures,createCanvasPlanets} from './planet-textures.js?v=5';
 import {PLANET_UNIFORMS,PLANET_GLSL,PLANET_SURFACE_GLSL,PLANET_VISUALS,planetAngle} from './planet-materials.js?v=4';
 import {asteroidGeometry,createAsteroidLODCache,createCanvasAsteroidCache} from './asteroid-geometry.js?v=3';
 import {spaceStarField,STAR_COUNT,starTwinkleProfiles,starTwinkle,STAR_TWINKLE_GLSL} from './space-atmosphere.js?v=2';

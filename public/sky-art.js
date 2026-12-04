@@ -1,3 +1,4 @@
+import {loadPreferredImage} from './asset-formats.js?v=1';
 // Experimental user-supplied sky overlays. Both maps share these immutable
 // angular textures; no camera-facing quads, object spawning or simulation state.
 export const SKY_ART_STRENGTH=Object.freeze({deep:.55,nebula:.60});
@@ -35,7 +36,7 @@ function decode(name){
    }catch(error){reject(error);}
   };
   image.onerror=()=>reject(Error('Could not load '+name));
-  image.src=new URL(SKY_ART_FILES[name],import.meta.url).href;
+  loadPreferredImage(image,new URL(SKY_ART_FILES[name],import.meta.url));
  });
 }
 // Start once in the browser, then publish both layers atomically. Missing or

@@ -76,3 +76,7 @@ Asteroid scalar-field samples and convex cells are generated and cached on deman
 ## Solar radiance — maps 01 and 02
 
 A dedicated additive solar halo (kind 34) expands the radius from 760 to 1190 without changing the 340-unit photosphere. The bright textured disk and soft multi-scale corona are shared by both space maps; Canvas uses a matching layered radial glow and the same textured disk. Direct sunlight on orbital objects and illuminated planetary surfaces increases while night-side ambient stays fixed. The main shader resets the exterior sunlight uniforms before indoor/terrestrial rendering. No changes to the Worker, geometry, gameplay or sky-art atlases.
+
+## Asset formats, phase 1
+
+The asset-variants manifest selects only verified smaller WebP and Ogg/Opus files. The converter preserves original dimensions, checks exact RGBA pixels for transparent overlays/masks, rejects photographic transcodes below 38 dB PSNR, and validates audio channel count, duration and complete decoding. Browser image errors and unavailable Opus support fall back to originals; the original assets and credits remain for compatibility. No resampling of texture dimensions, mesh changes or Worker changes. The measured preferred-path savings are in `docs/asset-optimization.json` once the conversion has completed; originals remain in the repository and public directory, so total storage is not the same as active transfer size.

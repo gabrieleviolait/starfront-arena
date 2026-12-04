@@ -1,3 +1,4 @@
+import {preferredAudioURL,decodePreferredAudio} from './asset-formats.js?v=1';
 import {createCombatSamples,COMBAT_SOUND_LIMITS} from './combat-audio.js?v=2';
 // Procedural audio with locally bundled soundtracks and missile launch sample (see asset credits).
 export function engineTarget(active,boosting,speed,cruise,boostMax){
@@ -49,10 +50,7 @@ export function createMissileSample(ac,bus,request=fetch){
  let buffer=null,pending=null;
  const live=new Set();
  function preload(){
-  pending??=Promise.resolve().then(()=>request(MISSILE_SAMPLE_URL)).then(r=>{
-   if(!r.ok)throw Error('Missile sample unavailable');
-   return r.arrayBuffer();
-  }).then(bytes=>ac.decodeAudioData(bytes)).then(decoded=>{buffer=decoded;return true;}).catch(()=>false);
+  pending??=Promise.resolve().then(()=>decodePreferredAudio(ac,MISSILE_SAMPLE_URL,request)).then(decoded=>{buffer=decoded;return true;}).catch(()=>false);
   return pending;
  }
  function play(t,level,count){
@@ -70,6 +68,8 @@ export function createMissileSample(ac,bus,request=fetch){
 export function createAudio(initialMap){
  let ac,master,fx,music,musicDuck,score,noise,engine,missileSample,combatSamples,enabled=false,audioRequest=0,next=0,beat=0,voices=0;
  let soundtrack,playlist=SOUNDTRACKS.get(initialMap),trackIndex=0,trackPlaying=false,trackFailed=false,trackRequest=0;
+ const originalAudio=new Set();
+ const trackURL=name=>{const original=new URL(name,AUDIO_ASSETS).href;return originalAudio.has(original)?original:preferredAudioURL(original,soundtrack);};
  let threat=null,nextThreat=0,incomingBeat=0,lockTarget=null,lockConfirmed=false,nextLock=0,alarmVoices=0;
  const alarms=new Set();
  let inboundAlarm=null;
@@ -152,22 +152,26 @@ export function createAudio(initialMap){
     }
    });
    soundtrack.addEventListener('error',()=>{
-    if(trackPlaying&&soundtrack.error)failSoundtrack();
+    if(trackPlaying&&soundtrack.error){
+     const original=new URL(playlist[trackIndex],AUDIO_ASSETS).href;
+     if(soundtrack.src!==original&&!originalAudio.has(original)){originalAudio.add(original);pauseSoundtrack();syncSoundtrack();}
+     else failSoundtrack();
+    }
    });
    ac.createMediaElementSource(soundtrack).connect(music);
   }
   soundtrack.loop=playlist.length===1;
-  let url=new URL(playlist[trackIndex],AUDIO_ASSETS).href;
+  let url=trackURL(playlist[trackIndex]);
   // Advance on resume too if the track ended as audio was paused.
   if(!soundtrack.loop&&soundtrack.src===url&&soundtrack.ended){
    trackIndex=(trackIndex+1)%playlist.length;
-   url=new URL(playlist[trackIndex],AUDIO_ASSETS).href;
+   url=trackURL(playlist[trackIndex]);
   }
   if(soundtrack.src!==url||soundtrack.error)soundtrack.src=url;
   const request=++trackRequest;
   trackPlaying=true;
   score.gain.setTargetAtTime(0,ac.currentTime,.025);
-  soundtrack.play().catch(()=>{if(request===trackRequest)failSoundtrack();});
+  soundtrack.play().catch(error=>{if(request!==trackRequest)return;const original=new URL(playlist[trackIndex],AUDIO_ASSETS).href;if(error?.name==='NotSupportedError'&&soundtrack.src!==original&&!originalAudio.has(original)){originalAudio.add(original);pauseSoundtrack();syncSoundtrack();}else failSoundtrack();});
  }
  async function enable(on){
  if(on&&enabled&&ac?.state==='running')return;

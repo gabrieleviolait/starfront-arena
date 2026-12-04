@@ -1,0 +1,46 @@
+name: Optimize Starfront assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/optimize-assets.yml'
+      - 'scripts/optimize-assets.py'
+permissions:
+  contents: write
+concurrency:
+  group: optimize-starfront-assets
+  cancel-in-progress: false
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install encoders
+        run: |
+          python -m pip install Pillow==11.3.0
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+      - name: Convert and validate assets
+        run: python scripts/optimize-assets.py
+      - name: Validate format selection and existing audio and sky behavior
+        run: |
+          node --test test/asset-formats.test.js test/soundtrack-audio.test.js test/sky-art.test.js
+          node --check public/audio.js
+          node --check public/planet-textures.js
+          node --check public/sky-art.js
+      - name: Commit verified alternatives
+        run: |
+          git add -- public/assets/audio public/assets/planets public/assets/scenic/space public/asset-variants.js docs/asset-optimization.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Assets: verified WebP and Opus variants with original fallbacks"
+          git push origin HEAD:main

@@ -1,7 +1,7 @@
 // Open Space and Carrier: immutable, world-anchored 2.5D scenery behind gameplay meshes.
 // Procedural base plus optional local artistic overlays; no collision or network state.
 import {galaxyColor} from './galactic-sky.js?v=1';
-import {getSkyArt,addSkyArt,SKY_ART_STRENGTH} from './sky-art.js?v=1';
+import {getSkyArt,addSkyArt,SKY_ART_STRENGTH} from './sky-art.js?v=2';
 const PI=Math.PI,TAU=2*PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const OPEN_SPACE_RADII=Object.freeze({nebula:24000});
 const lerp=(a,b,t)=>a+(b-a)*t;

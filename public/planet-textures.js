@@ -1,3 +1,4 @@
+import {loadPreferredImage} from './asset-formats.js?v=1';
 import {PLANET_VISUALS,planetAngle} from './planet-materials.js?v=4';
 // Local CC BY 4.0 Solar System Scope imagery. No runtime third-party calls.
 export const PLANET_TEXTURES=Object.freeze({
@@ -38,7 +39,7 @@ export function createPlanetTextures(gl){
     }finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);gl.bindTexture(gl.TEXTURE_2D,prev);gl.activeTexture(active);}
    }catch{entry.error=true;}
   };
-  image.onerror=()=>{entry.error=true;};image.src=textureURL(name);
+  image.onerror=()=>{entry.error=true;};loadPreferredImage(image,textureURL(name));
   return entry;
  }
  function bind(name,unit){
@@ -58,7 +59,7 @@ export function createCanvasPlanets(){
   const entry={data:null};maps.set(name,entry);
   const img=new Image();
   img.onload=()=>{try{const c=document.createElement('canvas');c.width=512;c.height=256;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,512,256);entry.data=ctx.getImageData(0,0,512,256).data;}catch{}};
-  img.src=textureURL(name);return entry;
+  loadPreferredImage(img,textureURL(name));return entry;
  }
  return (name,time,solar,axes,screen,ctx)=>{
   const data=request(name).data;if(!data)return false;
