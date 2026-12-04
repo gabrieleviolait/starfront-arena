@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HORIZON_ART,HORIZON_VARIANTS,horizonVariants,horizonPanels} from '../public/horizon-art.js';
+import {HORIZON_ART,HORIZON_VARIANTS,horizonVariants,horizonPanels,egyptDunePanels,cleanEgyptRidgeRGBA} from '../public/horizon-art.js';
 test('all terrestrial horizon layers use permanent exterior coordinates and bounded geometry',()=>{
  for(const [map,profile] of Object.entries(HORIZON_ART)){
   const panels=HORIZON_VARIANTS.flatMap(v=>horizonPanels(map,v,750,80));
@@ -18,3 +18,18 @@ test('all terrestrial horizon layers use permanent exterior coordinates and boun
 test('Egypt architecture strip is retired in favor of solid temples, remaining landscapes are retained',()=>{assert.deepEqual(horizonVariants('egypt'),['far-a','far-b','near-b']);assert.deepEqual(horizonPanels('egypt','near-a',440,102),[]);assert.equal(horizonVariants('jungle').length,4);});
 
 test('Neon Ruins uses only distant art, keeping midrange architecture three dimensional',()=>{assert.deepEqual(horizonVariants('city'),['far-a','far-b']);assert.deepEqual(horizonPanels('city','near-a',752,64),[]);});
+
+test('eight additional Egypt dune strips are fixed, exterior, varied and finite',()=>{
+ const panels=egyptDunePanels(340,50);assert.equal(panels.length,8);assert.deepEqual(panels,egyptDunePanels(340,50));
+ assert.equal(new Set(panels.map(p=>p.center)).size,8);
+ assert.ok(new Set(panels.map(p=>p.height)).size>4);
+ for(const p of panels){assert.ok(p.radius>=3300&&p.radius<=4100&&p.height>0);assert.equal(p.cells.length,12);for(const cell of p.cells)for(const [x,y,z] of cell.points){assert.ok(Math.hypot(x,z)>HORIZON_ART.egypt.clearance&&Number.isFinite(y));}}
+});
+test('Egypt silhouette cleanup removes white matte, decontaminates edge RGB and preserves opaque interior',()=>{
+ const w=3,h=6,data=new Uint8ClampedArray(w*h*4);
+ const set=(x,y,v)=>data.set(v,(y*w+x)*4);
+ for(let x=0;x<w;x++){set(x,1,[248,248,247,205]);set(x,2,[190,163,130,190]);for(let y=3;y<h;y++)set(x,y,[134,100,71,255]);}
+ set(1,5,[238,231,214,255]);
+ const out=cleanEgyptRidgeRGBA(data,w,h),at=(x,y)=>Array.from(out.slice((y*w+x)*4,(y*w+x)*4+4));
+ assert.equal(at(1,1)[3],0);assert.deepEqual(at(1,2),[134,100,71,190]);assert.deepEqual(at(1,5),[238,231,214,255]);assert.equal(data[(w+1)*4+3],205);
+});

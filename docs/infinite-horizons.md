@@ -130,3 +130,7 @@ The overlapping conical jungle ridge generators are replaced by one fixed, smoot
 ### Neon Ruins and Fiordo Boreale refinement
 
 Neon Ruins uses only the distant skyline artwork; its midrange is native stepped 3D buildings, with recessed-looking ribs and a subdued blue/amber window palette. Existing physical towers and light cycles are retained. The fjord replaces both legacy exterior peak generators with four continuous terrain strips (two per side) and slope-rooted conifers; the flyable grid, bridge, tunnel and collision geometry are unchanged. Existing far mountain artwork is retained. Browser visual review remains necessary.
+
+### Egypt dune expansion and skyline matte cleanup
+
+Sun of Khemet derives eight fixed dune strips from the sand-only first 340 pixels of its existing `near-b.webp`, with mirrored variants, staggered distances and varied dimensions. The two far mountain textures receive a one-time crest-specific alpha/RGB decontamination before GPU upload or Canvas drawing. This removes bright matte pixels and replaces contaminated edge RGB with adjacent rock color while preserving interior texture. No source binary changes, extra network requests, collision or other map changes. Browser visual review remains necessary.

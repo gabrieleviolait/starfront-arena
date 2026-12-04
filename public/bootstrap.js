@@ -9,7 +9,7 @@ await nextPaint();
 try{
  status.textContent='Inizializzazione motore di volo…';
  await nextPaint();
- await import('./game.js?v=urban-fjord1');
+ await import('./game.js?v=egypt-dunes1');
  document.getElementById('game').inert=false;
  screen.hidden=true;
 }catch(error){

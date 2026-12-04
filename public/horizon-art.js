@@ -30,6 +30,72 @@ export function horizonPanels(map,variant,w,h){
  }
  return panels;
 }
+// Egypt only: remove bright matte contamination from the silhouette while
+// preserving interior rock, antialias coverage and the original bottom fade.
+export function cleanEgyptRidgeRGBA(data,w,h){
+ const result=new Uint8ClampedArray(data),first=new Int32Array(w);
+ const pale=i=>Math.min(data[i],data[i+1],data[i+2])>184&&Math.max(data[i],data[i+1],data[i+2])-Math.min(data[i],data[i+1],data[i+2])<39;
+ for(let x=0;x<w;x++){
+  let y=0;
+  while(y<h){const i=(y*w+x)*4;if(data[i+3]>=150&&!pale(i))break;y++;}
+  first[x]=y;
+ }
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4,a=data[i+3];if(!a)continue;
+  const top=first[x];
+  // A narrow band along the sky-facing crest, including diagonal edges.
+  const exposed=y<=top+2||((x>0&&y<first[x-1]+1)||(x+1<w&&y<first[x+1]+1));
+  if(!exposed)continue;
+  if(pale(i)&&y<top){result[i+3]=0;continue;}
+  if(a>=246&&!pale(i))continue;
+  let best=-1,dist=Infinity;
+  for(let dy=0;dy<=4;dy++)for(let dx=-3;dx<=3;dx++){
+   const xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy>=h)continue;
+   const j=(yy*w+xx)*4;if(data[j+3]<220||pale(j))continue;
+   const d=dx*dx+dy*dy;if(d<dist){best=j;dist=d;}
+  }
+  if(best>=0){for(let k=0;k<3;k++)result[i+k]=data[best+k];}
+  else if(pale(i))result[i+3]=0;
+ }
+ return result;
+}
+function egyptArtwork(image,dunes=false){
+ const canvas=document.createElement('canvas');
+ canvas.width=dunes?Math.min(image.width,340):image.width;canvas.height=image.height;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return image;
+ const w=canvas.width,h=canvas.height;
+ ctx.drawImage(image,0,0,w,h,0,0,w,h);
+ const pixels=ctx.getImageData(0,0,w,h);
+ pixels.data.set(cleanEgyptRidgeRGBA(pixels.data,w,h));
+ if(dunes)for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  // Only the isolated sand portion, without the settlement or cliff.
+  const edge=Math.min(1,x/26,(w-1-x)/26);
+  const base=Math.min(1,(h-1-y)/5);
+  pixels.data[(y*w+x)*4+3]*=Math.max(0,edge*edge*(3-2*edge)*base);
+ }
+ ctx.putImageData(pixels,0,0);return canvas;
+}
+// Two separated dune groups in each gap of the original near ring. Fixed
+// world coordinates, distinct widths, heights, orientations and no new loads.
+export function egyptDunePanels(w,h){
+ if(!(w>0&&h>0))return [];
+ const panels=[];
+ for(let sector=0;sector<4;sector++)for(let j=0;j<2;j++){
+  const id=sector*2+j,radius=(j?3890:3430)+[0,90,-70,130][sector];
+  const center=sector*TAU/4+.52+(j?.22:-.22)+.035*Math.sin(sector*2.7+j);
+  const span=.31+.025*Math.sin(id*2.13);
+  const height=Math.min(245,radius*span*h/w*(1.12+.20*Math.sin(id*1.7+.3)));
+  const point=(u,v)=>{const a=center+(u-.5)*span;return [Math.cos(a)*radius,HORIZON_ART.egypt.floor-22+height*(1-v),Math.sin(a)*radius];};
+  const cells=Array.from({length:12},(_,k)=>{
+   const u=k/12,v=(k+1)/12,a=id%2?1-u:u,b=id%2?1-v:v;
+   return {points:[point(u,0),point(v,0),point(v,1),point(u,1)],uv:[[a,0],[b,0],[b,1],[a,1]]};
+  });
+  panels.push({center,radius,height,cells});
+ }
+ // Farther groups first for alpha compositing.
+ return panels.sort((a,b)=>b.radius-a.radius);
+}
+
 function enabled(){return typeof location==='undefined'||new URLSearchParams(location.search).get('horizonart')!=='off';}
 const base=new URL('./assets/infinite-horizons/',import.meta.url);
 let manifestTask;
@@ -50,8 +116,14 @@ function loader(){
     const row=m.assets.find(a=>a.map===map&&a.name===variant);if(!row)throw Error('Missing horizon manifest entry');
     const image=await decode(new URL(map+'/'+variant+'.webp',base));
     if(image.width!==row.size?.[0]||image.height!==row.size?.[1])throw Error('Horizon size mismatch');
-    return {variant,image,panels:horizonPanels(map,variant,image.width,image.height)};
+    const clean=map==='egypt'&&variant.startsWith('far')?egyptArtwork(image):image;
+    return {variant,image:clean,panels:horizonPanels(map,variant,image.width,image.height)};
    }));
+   if(map==='egypt'){
+    const near=list.find(x=>x.variant==='near-b');
+    const dunes=egyptArtwork(near.image,true);
+    list.splice(list.indexOf(near),0,{variant:'dunes',image:dunes,panels:egyptDunePanels(dunes.width,dunes.height)});
+   }
    return list;
   })().catch(()=>null));
   return loaded.get(map);

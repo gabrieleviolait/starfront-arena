@@ -1,4 +1,4 @@
-import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=3';
+import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=4';
 import {packStaticBatches} from './static-batch.js?v=1';
 import {geometryJob} from './geometry-client.js?v=2';
 import {laserLength} from './projectile-presentation.js?v=1';
