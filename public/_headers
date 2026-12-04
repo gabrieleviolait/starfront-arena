@@ -22,3 +22,10 @@
   Cache-Control: no-cache
 /public-cache-policy.js
   Cache-Control: no-cache
+
+/guide/*
+  Cache-Control: no-cache
+/guide
+  Cache-Control: no-cache
+/sim.js
+  Cache-Control: no-cache
