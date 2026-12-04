@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPEN_SPACE_RADII,panoramaDirection,openSpaceTextures} from '../public/open-space-panorama.js';
+import {OPEN_SPACE_RADII,panoramaDirection,openSpaceTextures,createOpenSpaceGL} from '../public/open-space-panorama.js';
 import {createSpaceStructuresGL} from '../public/space-structures.js';
 import {OPEN_SPACE_FLEET} from '../public/open-space-fleet.js';
 import {SPACE_OBSTACLES} from '../public/space-obstacles.js';
@@ -66,4 +66,14 @@ test('orbital scenery covers all eight azimuth sectors with varied elevations an
  assert.ok(OPEN_SPACE_FLEET.filter(s=>s.origin[1]>1000).length>=4);
  assert.ok(OPEN_SPACE_FLEET.filter(s=>s.origin[1]<-1000).length>=4);
  assert.equal(headings.size,11);assert.ok(pitches.size>=9&&rolls.size>=9);
+});
+
+test('panorama textures wrap longitude without implicit mipmap derivatives at the seam',()=>{
+ const params=[],uploads=[];
+ const gl={TEXTURE_2D:1,TEXTURE_WRAP_S:2,TEXTURE_WRAP_T:3,TEXTURE_MIN_FILTER:4,TEXTURE_MAG_FILTER:5,REPEAT:6,CLAMP_TO_EDGE:7,LINEAR:8,LINEAR_MIPMAP_LINEAR:9,TEXTURE0:10,ARRAY_BUFFER:11,STATIC_DRAW:12,RGBA:13,UNSIGNED_BYTE:14,FRAGMENT_SHADER:15,HIGH_FLOAT:16,
+  getShaderPrecisionFormat:()=>({precision:23}),getAttribLocation:()=>0,getUniformLocation:()=>null,createBuffer:()=>({}),bindBuffer(){},bufferData(){},createTexture:()=>({}),activeTexture(){},bindTexture(){},texImage2D(...args){uploads.push(args);},texParameteri(target,key,value){params.push([key,value]);},generateMipmap(){assert.fail('mipmaps reintroduce the longitude seam');}};
+ const draw=createOpenSpaceGL(gl,()=>({}));
+ assert.equal(typeof draw,'function');assert.equal(uploads.length,2);
+ for(const [key,value] of [[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])assert.equal(params.filter(p=>p[0]===key&&p[1]===value).length,2);
+ assert.ok(!params.some(([key,value])=>key===gl.TEXTURE_MIN_FILTER&&value===gl.LINEAR_MIPMAP_LINEAR));
 });

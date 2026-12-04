@@ -5,13 +5,13 @@
 <header><h1>OPEN SPACE / VISUAL LAB</h1><label>Oggetto <select id="target"></select></label><label>Qualità <select id="quality"><option value="1">Dettagliata</option><option value=".6">Fluida</option></select></label><label><input id="cpu" type="checkbox"> Canvas</label><a href="./">Hangar</a><a href="assets/planets/CREDITS.md">Crediti</a></header>
 <canvas id="scene"></canvas><div id="status">Avvio renderer…</div>
 <script type="module">
-import {createRenderer} from './render.js?v=96';
+import {createRenderer} from './render.js?v=97';
 import {CELESTIAL,SUN,stationPosition} from './space-scene.js?v=2';
 import {SPACE_OBSTACLES} from './space-obstacles.js';
 import {OPEN_SPACE_FLEET} from './open-space-fleet.js?v=2';
 import {asteroidLOD} from './asteroid-geometry.js?v=3';
 const $=id=>document.getElementById(id);
-const items=[...CELESTIAL.map(p=>({name:p.name,pos:p.pos})),{name:'Sun',pos:SUN},{name:'Stazione orbitale',pos:stationPosition(0)},...SPACE_OBSTACLES.map((p,i)=>({name:'Struttura '+(i+1)+' / '+p.type,pos:p.origin,near:true})),...OPEN_SPACE_FLEET.map(p=>({name:p.name,pos:p.origin})),...Array.from({length:12},(_,i)=>({name:'Asteroide '+(i+1),pos:[0,0,-110],rock:i}))];
+const items=[{name:'Giunzione cielo 360°',pos:[-5000,0,0],seam:true},{name:'Giunzione cielo 360° inclinata',pos:[-5000,900,0],seam:true,roll:.55},...CELESTIAL.map(p=>({name:p.name,pos:p.pos})),{name:'Sun',pos:SUN},{name:'Stazione orbitale',pos:stationPosition(0)},...SPACE_OBSTACLES.map((p,i)=>({name:'Struttura '+(i+1)+' / '+p.type,pos:p.origin,near:true})),...OPEN_SPACE_FLEET.map(p=>({name:p.name,pos:p.origin})),...Array.from({length:12},(_,i)=>({name:'Asteroide '+(i+1),pos:[0,0,-110],rock:i}))];
 for(const [i,p] of items.entries())$('target').append(new Option(p.name,i));
 let renderer,canvas=$('scene'),start=performance.now(),last=0,count=0,fps=0,lastFPS=start;
 function setup(){
@@ -26,7 +26,7 @@ function frame(ms){
   const time=(ms-start)/1000,dt=last?Math.min(.1,(ms-last)/1000):.016;last=ms;
   const target=items[+$('target').value],pos=target.near?[target.pos[0],target.pos[1]+35,target.pos[2]+240]:[0,0,0];
   const d=target.pos.map((v,i)=>v-pos[i]),yaw=Math.atan2(d[0],-d[2]),pitch=Math.atan2(d[1],Math.hypot(d[0],d[2]));
-  const me={id:'visual-lab',ship:'interceptor',pos,yaw,pitch,roll:0,vel:[0,0,0],dead:0};
+  const me={id:'visual-lab',ship:'interceptor',pos,yaw,pitch,roll:target.roll??0,vel:[0,0,0],dead:0};
   const hazards=target.rock===undefined?[]:[{id:1,kind:'meteor',pos:target.pos,vel:[0,0,-1],radius:19,seed:(target.rock+.1)/12,age:10}];
   const quality=+$('quality').value;renderer.setQuality(quality);
   const result=renderer.render(me,[],[],time,dt,[],'space',hazards,null,0,false);
