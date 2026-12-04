@@ -1,11 +1,11 @@
-import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom} from './egypt-map.js?v=3';
-import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=6';
+import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom,NILE_BRIDGE_RAMP_LENGTH,nileBridgeRampHeight} from './egypt-map.js?v=4';
+import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=7';
 import {createEgyptPalmRenderer} from './egypt-palm.js?v=2';
 const sun=[-.48,.76,-.438],tau=Math.PI*2;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const palette={
  pyramid:[[.79,.71,.55],9],limestone:[[.83,.72,.53],1],stone:[[.72,.59,.39],1],
- bridgeArch:[[.78,.70,.55],12],temple:[[.74,.56,.31],2],column:[[.84,.68,.44],3],statue:[[.77,.62,.40],2],gold:[[.89,.66,.29],6],palm:[[.36,.24,.13],4],dune:[[.85,.64,.34],8]
+ bridgeArch:[[.78,.70,.55],12],bridgeRamp:[[.79,.70,.52],11],bridgeParapet:[[.83,.75,.59],11],temple:[[.74,.56,.31],2],column:[[.84,.68,.44],3],statue:[[.77,.62,.40],2],gold:[[.89,.66,.29],6],palm:[[.36,.24,.13],4],dune:[[.85,.64,.34],8]
 };
 // Partition the ground into disjoint quads. The limestone floor replaces
 // the sand instead of sitting a fraction of a unit above it.
@@ -264,6 +264,7 @@ export function egyptPalmInstances(){
  });
 }
 export function isNileBridgeSolid(s){
+ if(s.style==='bridgeRamp'||s.style==='bridgeParapet')return true;
  if(!['limestone','temple','column','gold','bridgeArch'].includes(s.style)||s.max[1]>EGYPT_FLOOR+69.01)return false;
  return [-850,830].some(z=>{
   const x=nile(z),w=nileHalf(z)+65;
@@ -284,6 +285,13 @@ export function nileBridgeDetails(){
    // existing deck rather than freestanding floating ornament.
    quad(x-w,x+w,F+64.4,F+65,[.91,.83,.66]);
    quad(x-w,x+w,F+55.05,F+55.8,[.50,.43,.33]);
+   // Dressed stone edging follows the slope, anchored to the ramp wall.
+   for(const direction of [-1,1]){
+    const inner=x+direction*w,outer=inner+direction*NILE_BRIDGE_RAMP_LENGTH;
+    const height=t=>F+nileBridgeRampHeight(t);
+    const at=(t,h)=>[outer+(inner-outer)*t,height(t)+h,z+side*29.12];
+    faces.push({points:[at(.06,-.8),at(1,-.8),at(1,-2.1),at(.06,-2.1)],color:[.69,.60,.44],normal});
+   }
 
   }
  }

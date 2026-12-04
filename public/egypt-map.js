@@ -10,7 +10,8 @@ const dist=(a,b)=>Math.hypot(...sub(a,b));
 const cells=new Map(),cell=160,key=(x,z)=>x+','+z;
 // Additional architectural detail must not reshuffle the existing random scenery.
 const detailRandom=egyptRandom(606060);let fineCourse=false;
-export const EGYPT_PYRAMIDS=[];
+export const EGYPT_PYRAMIDS=[],NILE_BRIDGE_RAMP_LENGTH=325;
+export const nileBridgeRampHeight=t=>65*Math.max(0,Math.min(1,t));
 function solid(faces,style){
  const points=faces.flat(),center=[0,1,2].map(i=>points.reduce((s,p)=>s+p[i],0)/points.length);
  const min=[0,1,2].map(i=>Math.min(...points.map(p=>p[i]))),max=[0,1,2].map(i=>Math.max(...points.map(p=>p[i])));
@@ -65,14 +66,14 @@ for(let i=0;i<8;i++)for(let j=0;j<5;j++){
  greatCourses.push({half:h,y0,y1});
 }
 fineCourse=false;
-// Upper gallery floor leaves the central vertical hall open. A sloping
-// side ramp connects the levels without blocking the main flight lane.
+// Upper gallery floor leaves the central vertical hall open. Ships fly
+// between levels; no solid steep wedge protrudes into the lower gallery.
 for(const s of [-1,1]){
  const z0=G.z+s*88,z1=G.z+s*202;
  box(G.x-36,G.x+36,F+130,F+134,Math.min(z0,z1),Math.max(z0,z1),'limestone');
 }
-const rampLo=G.z+88,rampHi=G.z+192,rx0=G.x+17,rx1=G.x+32;
-solid([[[rx0,F,rampLo],[rx1,F,rampLo],[rx1,F,rampHi],[rx0,F,rampHi]],[[rx0,F+130,rampLo],[rx1,F+130,rampLo],[rx1,F+10,rampHi],[rx0,F+10,rampHi]],[[rx0,F,rampLo],[rx0,F,rampHi],[rx0,F+10,rampHi],[rx0,F+130,rampLo]],[[rx1,F,rampLo],[rx1,F+130,rampLo],[rx1,F+10,rampHi],[rx1,F,rampHi]],[[rx0,F,rampLo],[rx0,F+130,rampLo],[rx1,F+130,rampLo],[rx1,F,rampLo]],[[rx0,F,rampHi],[rx1,F,rampHi],[rx1,F+10,rampHi],[rx0,F+10,rampHi]]],'limestone');
+// Preserve the original scenery RNG sequence after removing the old wedge.
+random();
 let h=G.half-8*22;
 for(let i=0;i<5;i++)for(let j=0;j<6;j++){
  const w=h-(i+j/6)*25,y0=F+208+(i+j/6)*29,y1=F+208+(i+(j+1)/6)*29;
@@ -183,12 +184,25 @@ for(const z of [-850,830]){
   for(let i=0;i<segments;i++){
    const t=i/segments,u=(i+1)/segments,a=left+(right-left)*t,b=left+(right-left)*u;
    const side=zz=>[[a,under(t),zz],[b,under(u),zz],[b,F+55,zz],[a,F+55,zz]];
-   rings(side(z-14.9),side(z+14.9),'bridgeArch');
+   rings(side(z-28.85),side(z+28.85),'bridgeArch');
+  }
+ }
+ // Continuous 1:5 approach from the desert to the deck, with a solid
+ // triangular cross-section and sloped masonry parapets on both edges.
+ for(const side of [-1,1]){
+  const inner=x+side*w,outer=inner+side*NILE_BRIDGE_RAMP_LENGTH;
+  const section=zz=>[[outer,F,zz],[inner,F,zz],[inner,F+nileBridgeRampHeight(1),zz]];
+  rings(section(z-29),section(z+29),'bridgeRamp');
+  for(const edge of [-1,1]){
+   const zz=z+edge*27;
+   // Low parapet starts at ground and matches the existing deck coping.
+   const wall=q=>[[outer,F,q],[inner,F+65,q],[inner,F+69,q],[outer,F+1,q]];
+   rings(wall(zz-2),wall(zz+2),'bridgeParapet');
   }
  }
  fineCourse=false;
 }
-for(const [x,z] of [[-280,-790],[-280,-50],[80,760],[260,205],[600,900],[600,-850]]){
+for(const [x,z] of [[-280,-790],[-280,-50],[80,760],[260,205],[600,950],[600,-955]]){
  const size=10+random()*5,height=105+random()*42;
  taper(x,z,F,F+9,size*1.65,size*1.65,.85,'limestone');
  taper(x,z,F+9,F+height,size,size,.65,'column');

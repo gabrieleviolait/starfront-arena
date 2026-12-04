@@ -90,7 +90,7 @@ void main(){
   float spec=max(dot(reflection,sun),0.);
   waterColor+=vec3(.88,.82,.67)*(.11*pow(spec,18.)+.13*pow(spec,54.));
   float bridgeShade=max(1.-smoothstep(16.,62.,abs(p.z+850.)),1.-smoothstep(16.,62.,abs(p.z-830.)));
-  waterColor*=1.-bridgeShade*.30;
+  waterColor*=1.-bridgeShade*.36;
   float shoreline=(1.-smoothstep(.2,4.2,abs(bank-width+1.6)))*(.35+.65*noise(vec2(p.z*.045,uTime*.12)));
   waterColor+=vec3(.17,.18,.12)*shoreline*.28;
   color=mix(sand,waterColor,water);

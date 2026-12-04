@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EGYPT_EXTENT,EGYPT_FLOOR,EGYPT_CEILING,GREAT_PYRAMID,EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_PYRAMIDS,EGYPT_SPAWN_COUNT,egyptSpawn,egyptClear,egyptWallHit,egyptZone,egyptWaypoint,moveEgypt,nile} from '../public/egypt-map.js';
+import {EGYPT_EXTENT,EGYPT_FLOOR,EGYPT_CEILING,GREAT_PYRAMID,EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_PYRAMIDS,EGYPT_SPAWN_COUNT,egyptSpawn,egyptClear,egyptWallHit,egyptZone,egyptWaypoint,moveEgypt,nile,nileHalf,NILE_BRIDGE_RAMP_LENGTH,nileBridgeRampHeight} from '../public/egypt-map.js';
 import {buildEgyptScene,egyptFloorTiles} from '../public/egypt-scene.js';
 import {MAPS,cleanMap,mapFlightClear,mapWallHit,mapCamera,altitudeLimits,mapSpawn,mapWaypoint,moveOnMap} from '../public/maps.js';
 import {makeWorld,makeMatch,joinMatch,stepMatch,SHIPS,basis} from '../public/sim.js';
@@ -134,4 +134,21 @@ test('Nile bridge has solid arch segments and the central lower corridor remains
  const batches=buildEgyptScene(true);
  assert.ok(batches.some(b=>b.persistent&&b.vertices.some((v,i)=>i%10===9&&v===12)));
  assert.ok(batches.filter(b=>b.vertices.some((v,i)=>i%10===9&&(v===4||v===5))).every(b=>b.persistent));
+});
+
+test('both Nile crossings have four solid continuous approaches with clear walking surfaces',()=>{
+ const ramps=EGYPT_SOLIDS.filter(s=>s.style==='bridgeRamp'),walls=EGYPT_SOLIDS.filter(s=>s.style==='bridgeParapet');
+ assert.equal(ramps.length,4);assert.equal(walls.length,8);
+ assert.equal(nileBridgeRampHeight(0),0);assert.equal(nileBridgeRampHeight(1),65);
+ assert.ok(65/NILE_BRIDGE_RAMP_LENGTH<=.2);
+ for(const z of [-850,830])for(const side of [-1,1]){
+  const inner=nile(z)+side*(nileHalf(z)+65),outer=inner+side*NILE_BRIDGE_RAMP_LENGTH;
+  for(const t of [.05,.25,.5,.75,.95]){
+   const xx=outer+(inner-outer)*t,y=F+nileBridgeRampHeight(t);
+   assert.ok(!egyptClear([xx,y-.25,z],0));
+   assert.ok(egyptClear([xx,y+2,z],.5),JSON.stringify([xx,y,z]));
+  }
+  assert.ok(egyptClear([inner,F+67,z],.5));
+ }
+ assert.ok(egyptClear([x+24,F+50,z+100],.5),'old steep gallery wedge removed');
 });
