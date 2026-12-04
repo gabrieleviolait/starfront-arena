@@ -1,5 +1,5 @@
-import {STEALTH_RULES,isStealthed,stealthAmount} from './stealth.js?v=1';
-export {STEALTH_RULES,isStealthed,stealthAmount} from './stealth.js?v=1';
+import {STEALTH_RULES,isStealthed,stealthAmount} from './stealth.js?v=2';
+export {STEALTH_RULES,isStealthed,stealthAmount} from './stealth.js?v=2';
 import {selectArenaSpawn} from './arena-spawn.js?v=3';
 import {LASER_MUZZLES} from './laser-mounts.js?v=2';
 import {missileMounts} from './missile-mounts.js?v=2';
@@ -9,9 +9,9 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=5';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=72;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=73;
 export const SHIPS={
-  interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:106,boost:197,turn:2.45,damage:12,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
+  interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:104,boost:193,turn:2.45,damage:12,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:105,minSpeed:24,speed:86,boost:160,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
   heavy:{name:'Titan',role:'Heavy',hp:200,shield:185,minSpeed:18,speed:62,boost:117,turn:1.12,damage:35,rate:.32,missileDamage:60,response:2.4,boostResponse:3.4,radius:4.5,color:[.65,.78,.45]},
   raptor:{name:'Raptor',role:'Strike',hp:92,shield:85,minSpeed:21,speed:84,boost:159,turn:1.68,damage:39,rate:.27,missileDamage:84,response:3.2,boostResponse:4.4,radius:3.5,color:[.96,.21,.32]},
@@ -519,13 +519,13 @@ function botTraffic(w,p,forward,preferred,speed){
   return steering?unit(steering):preferred;
 }
 
-// Only react to incoming guided missiles and visible hostile pilots.
+// Incoming missiles remain a threat even to cloaked pilots.
 function botIncomingMissiles(w){
   const incoming=new Map();
   for(const shot of w.shots){
     if(!shot.missile||!shot.target||shot.life<=0)continue;
     const p=w.players.get(shot.target);
-    if(!p?.bot||p.dead||p.protect||isStealthed(p)||sameTeam(p,w.players.get(shot.owner)))continue;
+    if(!p?.bot||p.dead||p.protect||sameTeam(p,w.players.get(shot.owner)))continue;
     const distance=length(sub(shot.pos,p.pos));
     if(distance>170)continue;
     const old=incoming.get(p.id);
@@ -677,7 +677,7 @@ function botInput(w,p,targetLoads,incoming){
     repairHp:!p.protect&&p.hpCd<=0&&p.hp<=s.hp*(1-REPAIR_HP),
     repairShield:!p.protect&&p.shieldCd<=0&&p.shield<=s.shield*(1-REPAIR_SHIELD)&&(p.damageAgo<5||p.shield<s.shield*.35),
     skill:stealthSkill||barrierSkill||barrageSkill,
-    evasiveRoll:!p.protect&&!stealth&&!stealthSkill&&!barrier&&!barrierSkill&&missileThreat<65&&p.rollCd<=0,
+    evasiveRoll:!p.protect&&!stealthSkill&&!barrier&&!barrierSkill&&missileThreat<65&&p.rollCd<=0,
     fire:!holdFire&&onAttack&&distance<ATTACK_RANGES[p.ship].laser*.65&&dot(forward,aim)>.998,
     missile:!holdFire&&onAttack&&distance<ATTACK_RANGES[p.ship].missile*.9&&p.lockId===target.id,
   };
@@ -907,7 +907,7 @@ export function step(w,dt=TICK){
     s.life-=elapsed;
     if(s.missile){
       const target=w.players.get(s.target),oldTarget=s.target;
-      if(target&&isStealthed(target))s.target=null;
+      // Cloaking denies NEW locks, but cannot erase a missile already tracking its target.
       if(target&&isRolling(target)){
         s.evadedTarget=target.id;
         s.target=null;

@@ -16,7 +16,7 @@ export function createTutorial(world,playerId,notify=()=>{},{touch=false}={}){
  ['Riparazione dello scafo',touch?"Tocca HP per ripristinare fino al 25% dello scafo.":`Lo scafo è danneggiato. Premi 1 per ripristinare il 25% dei punti vita massimi. Ricarica di ${HP_COOLDOWN} secondi.`],
  ['Rigenerazione scudo',touch?"Tocca SCUDO per ripristinare fino al 35% dello scudo.":`Lo scudo è danneggiato. Premi 2 per ripristinare il 35% dello scudo massimo. Ricarica di ${SHIELD_COOLDOWN} secondi.`],
  ["Missile Storm — Raven",touch?"Mira al drone e tocca MISSILE STORM: lancia 18 missili a rombo senza aggancio. Colpisci il drone.":"Mira al drone e premi 3: lancia 18 missili a rombo senza aggancio. Colpisci il drone con Missile Storm."],
- ["Stealth — Viper",touch?"Tocca STEALTH per attivare l’occultamento. La Viper scompare dai radar e dai sistemi di aggancio ostili.":"Premi 3 per attivare Stealth. La Viper scompare dai radar e dai sistemi di aggancio ostili."],
+ ["Stealth — Viper",touch?"Tocca STEALTH per attivare l’occultamento. La Viper scompare dai radar e dai sistemi di aggancio ostili. I missili già agganciati continuano a inseguirti.":"Premi 3 per attivare Stealth. La Viper scompare dai radar e dai sistemi di aggancio ostili. I missili già agganciati continuano a inseguirti."],
  ["Energy Barrier — Sentinel",touch?"Tocca ENERGY BARRIER. Il drone aprirà il fuoco: osserva che scudo e scafo non subiscono danni per 4 secondi.":"Premi 3 per attivare la barriera blu. Il drone aprirà il fuoco: osserva che scudo e scafo non subiscono danni per 4 secondi."],
  ['Duello: nemico attivo',touch?'Distruggi il pilota avversario. Se compare MISSILE IN ARRIVO, tocca SCHIVA. Usa BOOST per accelerare.':'Distruggi il pilota avversario. Ora si muove, ti insegue e può sparare: usa laser, missili, boost e manovre. Se compare MISSILE IN ARRIVO, premi Shift per una rollata evasiva. Puoi usarla ogni 5 secondi. Anche una virata brusca con il boost può farti perdere l’aggancio.'],
  ['Tutorial completato','Hai completato il volo, gli esercizi di tiro e rigenerazione, tutte e tre le abilità speciali e il duello contro un bot. Ora puoi passare all’addestramento libero o al multiplayer.']
@@ -72,7 +72,7 @@ export function createTutorial(world,playerId,notify=()=>{},{touch=false}={}){
   }
   if(phase===STEALTH){
    if(isStealthed(p)){skillSeen=true;const ready=world.time-p.stealthSince>=STEALTH_RULES.transition;skillMessage=ready?(touch?"Stealth attivo. Tocca nuovamente STEALTH oppure spara con LASER per tornare visibile.":"Stealth attivo. Premi nuovamente 3 oppure spara con il laser per tornare visibile."):"Occultamento in corso. Osserva la nave diventare semitrasparente.";publish(ready?.65:.35);}
-   else if(skillSeen&&p.skillCd>0){skillSuccess+=dt;skillMessage="Stealth disattivato. Inizia il cooldown di 30 secondi.";publish(1);if(skillSuccess>=1.1)reset(BARRIER);}
+   else if(skillSeen&&p.skillCd>0){skillSuccess+=dt;skillMessage="Stealth disattivato. Inizia il cooldown di 40 secondi.";publish(1);if(skillSuccess>=1.1)reset(BARRIER);}
    else publish();
    return;
   }

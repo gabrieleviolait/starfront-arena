@@ -1,5 +1,5 @@
 // Authoritative stealth timing is expressed in simulation seconds.
-export const STEALTH_RULES=Object.freeze({id:'stealth',duration:15,cooldown:30,transition:.8,ownOpacity:.28});
+export const STEALTH_RULES=Object.freeze({id:'stealth',duration:15,cooldown:40,transition:.8,ownOpacity:.28});
 export const isStealthed=p=>p?.stealthActive===true&&!p.dead;
 const clamp01=n=>Math.max(0,Math.min(1,n));
 export function stealthAmount(p,time){

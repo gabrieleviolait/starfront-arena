@@ -31,13 +31,13 @@ test('AI uses both repair kits only for meaningful damage and obeys cooldowns',(
 test('AI Viper cloaks against incoming missiles and respects stealth expiry',()=>{
  const {w,p}=setup('interceptor');enemy(w);inbound(w,p);
  step(w);assert.ok(isStealthed(p));assert.equal(p.skillCd,0);
- assert.ok(w.shots.every(s=>s.target!==p.id));
+ assert.ok(w.shots.some(s=>s.target===p.id));
  assert.ok(!w.events.some(e=>e.type==='fire'&&e.id===p.id));
  w.players.delete('enemy');w.shots=[];
  const until=p.stealthUntil;
  while(w.time+TICK<until-1e-8)step(w);
  assert.ok(isStealthed(p));step(w);
- assert.ok(!isStealthed(p));assert.equal(p.skillCd,30);
+ assert.ok(!isStealthed(p));assert.equal(p.skillCd,40);
 });
 test('AI guardians use Energy Barrier against imminent missiles, not on spawn or cooldown',()=>{
  for(const ship of ['heavy','sentinel','turtle']){
