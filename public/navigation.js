@@ -1,3 +1,4 @@
+const localizeHUD=value=>globalThis.StarfrontI18n?.t(value)??value;
 import {CONTACT_COLORS,contactState} from './contact-colors.js?v=14';
 import {SPACE_RADIUS,CARRIER_BOUNDS,VOLUMES,PASSAGES} from './maps.js?v=8';
 import {DOME_ROOM} from './carrier-dome.js';
@@ -91,7 +92,7 @@ export function drawNavigation(ctx,me,players,map,w,h,touch,time=0,bottom){
    drawSpace(ctx,size,me.pos[1]);
   }
  ctx.fillStyle='#a1bed1';ctx.fillText('N',radius,10);
- const [px,py]=globalPoint(me.pos,map,size);ctx.translate(px,py);ctx.rotate(me.yaw);ctx.strokeStyle='#7edff5';ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(0,-13);ctx.stroke();ctx.fillStyle='#e3fbff';ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4,5);ctx.lineTo(0,3);ctx.lineTo(-4,5);ctx.closePath();ctx.fill();ctx.restore();ctx.fillStyle='#b3d2e6';ctx.fillText(touch?'MAPPA':'MAPPA GLOBALE',radius,size+13);ctx.restore();
+ const [px,py]=globalPoint(me.pos,map,size);ctx.translate(px,py);ctx.rotate(me.yaw);ctx.strokeStyle='#7edff5';ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(0,-13);ctx.stroke();ctx.fillStyle='#e3fbff';ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4,5);ctx.lineTo(0,3);ctx.lineTo(-4,5);ctx.closePath();ctx.fill();ctx.restore();ctx.fillStyle='#b3d2e6';ctx.fillText(localizeHUD(touch?'MAPPA':'MAPPA GLOBALE'),radius,size+13);ctx.restore();
 }
 
 function drawSpace(ctx,size,altitude){

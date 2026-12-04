@@ -1,3 +1,4 @@
+const localizeHUD=value=>globalThis.StarfrontI18n?.t(value)??value;
 import {FEED_TTL,FEED_CAP,combatFeedEntry,visibleCombatFeed,createFeedRow} from './combat-feed.js?v=1';
 import {launchDurations,launchVisual,launchOrbit} from './launch-transition.js?v=2';
 import {createPreparation} from './preparation.js?v=1';
@@ -5,7 +6,7 @@ import {createShipPresentation} from './ship-presentation.js?v=1';
 const shipPresentation=createShipPresentation();
 import {createAudio} from './audio.js?v=15';
 import {damageFeedback} from './damage-feedback.js?v=2';
-import {drawNavigation} from './navigation.js?v=27';
+import {drawNavigation} from './navigation.js?v=i18n1';
 import {CONTACT_COLORS,contactState,hudContactState,missileReady,missileLocked} from './contact-colors.js?v=14';
 import {arcticZone} from './arctic-map.js?v=2';
 import {jungleZone} from './jungle-map.js?v=2';
@@ -636,7 +637,7 @@ function drawDamageFloats(v,mapTime){
    const y=v.height*.5+Math.min(96,v.height*.16)+(reducedMotion.matches?0:age*28)+item.lane%2*17;
    ctx.globalAlpha=clamp((1-age)*2.5,0,1);ctx.font='900 23px system-ui';
    ctx.strokeStyle='#ffe0d9';ctx.lineWidth=3.5;ctx.fillStyle=item.color;
-   ctx.strokeText(item.label,x,y);ctx.fillText(item.label,x,y);
+   ctx.strokeText(localizeHUD(item.label),x,y);ctx.fillText(localizeHUD(item.label),x,y);
    continue;
   }
   const spot=v.project(item.pos);
@@ -651,8 +652,8 @@ function drawDamageFloats(v,mapTime){
   ctx.font=item.missile?'bold 20px system-ui':'bold 17px system-ui';
   ctx.strokeStyle='#07101c';ctx.lineWidth=3.5;
   ctx.fillStyle=item.color;
-  ctx.strokeText(item.label,x,y);
-  ctx.fillText(item.label,x,y);
+  ctx.strokeText(localizeHUD(item.label),x,y);
+  ctx.fillText(localizeHUD(item.label),x,y);
  }
  ctx.restore();
 }
@@ -714,8 +715,8 @@ function drawHud(me,players,v,mapTime,rearView){let w=v.width,h=v.height,dpr=Mat
   ctx.lineWidth=4;
   ctx.strokeStyle='#050b15';
   ctx.fillStyle='#edfbff';
-  ctx.strokeText('VISTA POSTERIORE',cx,cy);
-  ctx.fillText('VISTA POSTERIORE',cx,cy);
+  ctx.strokeText(localizeHUD('VISTA POSTERIORE'),cx,cy);
+  ctx.fillText(localizeHUD('VISTA POSTERIORE'),cx,cy);
   ctx.restore();
  }
  if(!me.dead&&!me.stopped){
@@ -735,10 +736,10 @@ function drawHud(me,players,v,mapTime,rearView){let w=v.width,h=v.height,dpr=Mat
  }
  if(target){const color=locked?CONTACT_COLORS.ready:CONTACT_COLORS.enemy,manual=me.manualLockId===target.id?'MANUAL · ':'';
   ctx.save();ctx.fillStyle=color;ctx.strokeStyle='#050b15';ctx.lineWidth=4;ctx.font='700 13px monospace';
-  const label=manual+(ready?'MISSILE READY · '+target.name:locked?'LOCK · '+target.name+' · '+Math.max(0,me.missileCd||0).toFixed(1)+'s':'LOCKING · '+target.name+' '+Math.round(progress*100)+'%');
+  const label=manual+(ready?localizeHUD('MISSILE READY')+' · '+target.name:locked?localizeHUD('LOCK')+' · '+target.name+' · '+Math.max(0,me.missileCd||0).toFixed(1)+'s':localizeHUD('LOCKING')+' · '+target.name+' '+Math.round(progress*100)+'%');
   ctx.strokeText(label,cx,cy+47);ctx.fillText(label,cx,cy+47);
   if(locked&&!lockVisible){ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(cx,cy,34,0,Math.PI*2);ctx.stroke();}
-  ctx.restore();}drawNavigation(ctx,me,players,activeMap,w,h,touch,mapTime,radarBottom);if(hasCover(activeMap)&&me.wallContact){ctx.fillStyle='#ffb566';ctx.fillText(activeMap==='carrier'?'CONTATTO SCAFO · CORREGGI ROTTA':'OSTACOLO · CORREGGI ROTTA',w/2,90)}else if(activeMap==='space'&&(Math.hypot(me.pos[0],me.pos[2])>ARENA-70||Math.abs(me.pos[1])>SPACE_ALTITUDE-70)){ctx.fillStyle='#ffb566';ctx.fillText('LIMITE ARENA · INVERTI ROTTA',w/2,90)}if(hitFlash>0){ctx.strokeStyle=`rgba(255,87,64,${hitFlash*2.7})`;ctx.lineWidth=12;ctx.strokeRect(0,0,w,h)}}
+  ctx.restore();}drawNavigation(ctx,me,players,activeMap,w,h,touch,mapTime,radarBottom);if(hasCover(activeMap)&&me.wallContact){ctx.fillStyle='#ffb566';ctx.fillText(localizeHUD(activeMap==='carrier'?'CONTATTO SCAFO · CORREGGI ROTTA':'OSTACOLO · CORREGGI ROTTA'),w/2,90)}else if(activeMap==='space'&&(Math.hypot(me.pos[0],me.pos[2])>ARENA-70||Math.abs(me.pos[1])>SPACE_ALTITUDE-70)){ctx.fillStyle='#ffb566';ctx.fillText(localizeHUD('LIMITE ARENA · INVERTI ROTTA'),w/2,90)}if(hitFlash>0){ctx.strokeStyle=`rgba(255,87,64,${hitFlash*2.7})`;ctx.lineWidth=12;ctx.strokeRect(0,0,w,h)}}
 // Actual incoming missile targets and projected hazard crossing time, not generic enemy proximity.
 let hazardWarningAt=-Infinity;
 function drawThreats(me,players,shots,hazards,v,active,mapTime){
@@ -803,7 +804,7 @@ function drawThreats(me,players,shots,hazards,v,active,mapTime){
   ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(7,6);ctx.lineTo(-7,6);ctx.closePath();ctx.stroke();
   ctx.restore();
   ctx.font='bold 11px monospace';ctx.textAlign='center';
-  const label=item.label+' '+Math.round(item.dist??length(sub(item.pos,me.pos)))+'u';
+  const label=localizeHUD(item.label)+' '+Math.round(item.dist??length(sub(item.pos,me.pos)))+'u';
   const half=ctx.measureText(label).width/2+5;
   const lx=clamp(x,half,Math.max(half,w-half)),ly=clamp(y+20,90,h-45);
   ctx.fillText(label,lx,ly);ctx.restore();
