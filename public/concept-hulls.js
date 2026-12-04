@@ -156,11 +156,11 @@ export function raptorWeaponMounts(data){
  return out;
 }
 export function conceptModules(data,type){
- if(!['heavy','raptor','sentinel','renegade'].includes(type))return [];
+ // Renegade retains its original swept hull without bolt-on dorsal vent boxes.
+ if(!['heavy','raptor','sentinel'].includes(type))return [];
  const out=[],s=surfaceSampler(data),depth=s.maxZ-s.minZ;
  const layouts=type==='heavy'?[[.53,.28,.50,.23,.72],[.53,.48,.46,.20,.63],[.78,.41,.38,.16,.54]]:
  type==='raptor'?[[.34,.31,.30,.23,.70],[.56,.42,.24,.14,.53],[.22,.67,.15,.10,.38]]:
- type==='renegade'?[[.38,.35,.24,.14,.53],[.62,.45,.22,.12,.43]]:
  [[.45,.33,.43,.27,.73],[.68,.44,.38,.23,.54],[.28,.52,.33,.20,.58]];
  for(const side of [-1,1])for(const [xf,zf,ww,h,ll] of layouts){
   // On thin swept imported wings, shrink the footprint and search nearby

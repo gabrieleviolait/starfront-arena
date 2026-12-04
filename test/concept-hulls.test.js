@@ -82,14 +82,18 @@ test('Raven and Falcon aft fairings retain their separate silhouettes',()=>{
  }
 });
 
-test('Renegade and Sentinel retain base mounted equipment but no extra raised dorsal banks',()=>{
+test('Renegade has no bolt-on dorsal vent boxes; Sentinel retains base mounted equipment',()=>{
  for(const [type,name,size] of [['renegade','raven',9.4],['sentinel','titan',10.2]]){
   const raw=readFileSync(new URL('../public/assets/cc0/'+name+'.glb',import.meta.url));
   const source=markImportedCockpit(decodeGLB(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),size,true).vertices,type==='renegade'?'raptor':type).vertices;
   const before=Array.from(source);
   assert.deepEqual(rearDorsalModules(source,type),[]);
   const modules=conceptModules(source,type);
-  assert.ok(modules.length>0&&modules.length%27===0&&modules.every(Number.isFinite));
+  if(type==='renegade'){
+   assert.deepEqual(modules,[]);
+   assert.deepEqual(conceptModules(titanGeometry(false,false),type),[]);
+   assert.ok(raptorWeaponMounts(source).length>0,'weapon mounts remain');
+  }else assert.ok(modules.length>0&&modules.length%27===0&&modules.every(Number.isFinite));
   assert.deepEqual(Array.from(source),before);
   assert.deepEqual(rearDorsalModules(titanGeometry(false,false),type),[]);
  }

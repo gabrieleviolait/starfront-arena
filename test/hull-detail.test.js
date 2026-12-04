@@ -74,3 +74,12 @@ test('class-specific engine shells have deep open throats and bounded mechanical
  const sample=[[0,0,-4,.6,.8]];
  assert.ok(nozzleFaces(sample,16,true,'heavy').length>nozzleFaces(sample,16,true,'interceptor').length);
 });
+
+test('Renegade smooth dorsal skin keeps sparse panels but no surface vent slats',()=>{
+ const source=slab(),detail=hullDetailVertices(source,'renegade');
+ assert.ok(detail.length>150);
+ const faces=detailFaces(detail);
+ assert.ok(!faces.some(({color})=>color[0]===.055&&color[1]===.065&&color[2]===.075));
+ assert.ok(faces.some(({color})=>color[0]===.90&&color[1]===.12&&color[2]===.17));
+ assert.ok(detail.length<hullDetailVertices(source,'raptor').length);
+});
