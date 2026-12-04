@@ -11,3 +11,7 @@ Owner checks before declaring compliance:
 - Browser DevTools Network/Application: check no analytics beacons or unknown storage, test all choices, expiry and reload. Hosting cookies may need additional assessment based on actual deployment. Do not treat code review as legal certification.
 
 References: https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/9677876 ; https://www.garanteprivacy.it/faq/Cookie ; https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX%3A32016R0679 ; https://www.cloudflare.com/cloudflare-customer-dpa/ ; https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/
+
+## Public asset Cache Storage
+
+Technical cache `starfront-public-media-v1`: same-origin public media GET requests only, no query strings, authorization, range fragments, HTML, JS, personal or multiplayer data. At most 80 entries; network revalidation on access, no visit identifiers or usage reports. HTTP errors do not get replaced with stale files. Network-failure fallback may use the last valid media copy. Clear via privacy page or browser site settings; subsequent loads may refill the cache. Verify actual Cloudflare response headers and secure-context Service Worker registration after deployment. No change to optional preference consent.

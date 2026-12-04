@@ -17,3 +17,8 @@
   Cache-Control: no-cache
 /privacy-preferences.js
   Cache-Control: no-cache
+
+/asset-service-worker.js
+  Cache-Control: no-cache
+/public-cache-policy.js
+  Cache-Control: no-cache

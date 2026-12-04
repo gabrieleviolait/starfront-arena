@@ -1,4 +1,6 @@
 import {nextPaint} from './preparation.js?v=1';
+import {registerPublicAssets} from './cache-controls.js?v=1';
+void registerPublicAssets();
 const screen=document.getElementById('boot-screen');
 const status=document.getElementById('boot-status');
 const retry=document.getElementById('boot-retry');
