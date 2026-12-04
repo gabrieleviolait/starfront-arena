@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TREE_ASSETS,treeURL} from '../public/arctic-assets.js';
 import {treeLOD,forestShadow,forestMeshWeight,forestViewBlend,forestLayers,TREE_VIEWS} from '../public/arctic-forest.js';
-import {arcticScene,arcticVertices} from '../public/arctic-scene.js';
+import {arcticScene,arcticVertices,arcticForestLayout,arcticForestGround} from '../public/arctic-scene.js';
 test('snowy conifer LOD thresholds and pinned asset hashes',()=>{
  assert.deepEqual([15,80,200,600].map(d=>treeLOD(d,20)),[1,1,3,3]);
  assert.ok(treeLOD(105,20,.6)>treeLOD(105,20,1));
@@ -60,4 +60,11 @@ test('active forest renderer retains fixed 3D geometry with no distance or view 
  assert.match(renderer,/const key=i\.species\+'1'/);
  assert.match(renderer,/groups\.get\(key\)\.push\(i\)/);
  assert.match(renderer,/bindParts\(models\.get\(key\),group,false\)/);
+});
+
+test('fjord woodland crosses the old scenic boundary, with permanent roots and no straight coastal cutoff',()=>{
+ const a=arcticForestLayout();assert.deepEqual(a,arcticForestLayout());assert.ok(a.length>350&&a.length<=850);
+ assert.ok(a.filter(t=>Math.abs(t.pos[0])>1232||Math.abs(t.pos[2])>1232).length>80);
+ for(const {pos:[x,y,z],h} of a){assert.ok(Math.abs(y+.3-arcticForestGround(x,z))<1e-8);assert.ok(Math.abs(z-24)>=65&&h>0);}
+ for(const side of [-1,1])assert.ok(a.filter(t=>t.pos[0]*side>700&&Math.abs(t.pos[2])<1232).length>30);
 });

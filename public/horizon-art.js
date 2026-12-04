@@ -1,4 +1,4 @@
-import {arcticBankSurface} from './scenic-terrain.js?v=7';
+import {arcticBankSurface} from './scenic-terrain.js?v=8';
 // Fixed, exterior-only artwork from the supplied Infinite Horizons sheets.
 // No gameplay dependency, external URL, dynamic billboard, LOD or random spawning.
 const TAU=Math.PI*2;
@@ -53,13 +53,15 @@ export function arcticFeaturePanels(variant,w,h){
    add('glacier',x,z,width,Math.min(240,width*h/w),angle,()=>-1,z<0);
   }
  }else if(variant==='near-b'){
-  for(const side of [-1,1])for(let row=0;row<4;row++)for(let i=0;i<14;i++){
-   const x=side*(2310+row*185+65*Math.sin(i*1.7+side+row)),z=-3400+i*520+side*70+row*45;
-   const width=280+48*Math.sin(i*2.7+side+row),angle=Math.PI/2+.36*Math.sin(i*1.9+row*2.1);
-   // Overlapping woodland groups, with individual 3D conifers mixed in.
-   // Fixed scale: never stretch a tree into a giant skyline.
-   const height=Math.min(35,width*h/w);
-   add('forest',x,z,width,height,angle,(px,pz)=>(arcticBankSurface(px,pz)??0)-1.5,(i+row)%2===0);
+  // Short irregular patches, following both ridges at their actual elevation.
+  let seed=81237;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  for(const side of [-1,1])for(let row=0;row<8;row++)for(let i=0;i<24;i++){
+   const x=side*(2340+row*290+(random()-.5)*220),z=-3700+i*320+(random()-.5)*280;
+   const width=210+random()*100,angle=Math.PI/2+(random()-.5)*1.8;
+   const height=Math.min(35,width*h/w),ground=(px,pz)=>arcticBankSurface(px,pz);
+   const ys=Array.from({length:13},(_,j)=>{const d=(j/12-.5)*width;return ground(x+d*Math.cos(angle),z+d*Math.sin(angle));});
+   if(ys.some(y=>y===null||y<8||y>410)||Math.max(...ys)-Math.min(...ys)>height*2.6)continue;
+   add('forest',x,z,width,height,angle,(px,pz)=>ground(px,pz)-1.5,random()>.5);
   }
  }
  return panels;

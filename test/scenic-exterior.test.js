@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cityExterior,arcticExterior,jungleExterior,jungleHorizon,jungleRidges,egyptExterior,egyptScenicTemples} from '../public/scenic-terrain.js';
+import {cityExterior,arcticExterior,arcticRemoteTreeLayout,arcticBankSurface,jungleExterior,jungleHorizon,jungleRidges,egyptExterior,egyptScenicTemples} from '../public/scenic-terrain.js';
 import {CARRIER_FLEET,fleetPose,fleetGeometry,fleetWorldPoint} from '../public/scenic-fleet.js';
 import {nile,nileHalf,EGYPT_FLOOR} from '../public/egypt-map.js';
 import {readFileSync} from 'node:fs';
@@ -70,4 +70,10 @@ test('fjord snow capes match the physical edge and taper to the sea without clos
  assert.ok(arcticSnowCapeHeight(0,ARCTIC_EXTENT+420)<.18);
  assert.ok(faces.every(f=>f.points.every(p=>Math.abs(p[0])>100)));
  const trees=arcticExterior().filter(f=>f.material===24);assert.ok(trees.length>5000&&trees.length<23000);
+});
+
+test('remote fjord conifers occupy both ridge belts and are terrain rooted',()=>{
+ const trees=arcticRemoteTreeLayout();assert.deepEqual(trees,arcticRemoteTreeLayout());assert.ok(trees.length>=400&&trees.length<=1050);
+ for(const t of trees){assert.equal(t.y,arcticBankSurface(t.x,t.z));assert.ok(t.y>=12&&t.h>=13&&t.h<=31);}
+ for(const sx of [-1,1])for(const sz of [-1,1])assert.ok(trees.filter(t=>t.x*sx>3590&&t.z*sz>0).length>20);
 });

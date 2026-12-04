@@ -1,4 +1,4 @@
-import {arcticExterior} from './scenic-terrain.js?v=6';
+import {arcticExterior} from './scenic-terrain.js?v=8';
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js?v=2';
 import {icePanels,orientedNormal,coastFoam} from './arctic-detail.js?v=3';
@@ -375,19 +375,37 @@ function tunnelDetails(){
   return faces;
 }
 
+// Fixed irregular woodland across the original banks and snowy extensions.
+export function arcticForestGround(x,z){
+ const E=ARCTIC_EXTENT;
+ if(Math.abs(x)>E+760||Math.abs(z)>E+760)return null;
+ if(Math.abs(z)>E)return arcticSnowCapeHeight(x,z);
+ if(Math.abs(x)>E)return arcticScenicHeight(x<0?-1:1,x,z);
+ return arcticHeight(x,z);
+}
+export function arcticForestLayout(){
+ const random=arcticRandom(1297),candidates=[];
+ for(const side of [-1,1])for(let i=0;i<24;i++)for(let j=0;j<68;j++){
+  const z=-1780+j*54+(random()-.5)*51,x=side*(330+i*65+(random()-.5)*62);
+  const inland=(x-arcticCoast(z,side))*side,y=arcticForestGround(x,z);
+  if(y===null||y<7||y>142||inland<18||Math.abs(z-FJORD_BRIDGE.z)<65)continue;
+  if(ICE_TUNNELS.some(a=>Math.abs(x-a.x)<a.width+40&&z>a.z0-42&&z<a.z1+42))continue;
+  if(ARCTIC_STRUCTURES.some(s=>s.material==='glacier'&&x>s.min[0]-14&&x<s.max[0]+14&&z>s.min[2]-14&&z<s.max[2]+14))continue;
+  const neighbors=[[x+12,z],[x-12,z],[x,z+12],[x,z-12]].map(([a,b])=>arcticForestGround(a,b));
+  if(neighbors.some(v=>v===null||v<4||Math.abs(v-y)>11))continue;
+  const grove=.5+.25*Math.sin(x*.019+z*.007)+.20*Math.cos(z*.014-x*.009);
+  const coast=smooth01(inland/100),slope=1-smooth01((y-60)/85);
+  if(random()>(.25+.60*grove)*coast*(.45+.55*slope))continue;
+  const h=(8+random()**1.25*23)*(.86+.18*grove),angle=random()*Math.PI*2;
+  candidates.push({pos:[x,y-.3,z],h,angle,species:Math.sin(x*.021+z*.017+angle)>.12?'pine':'spruce',priority:random()});
+ }
+ return candidates.sort((a,b)=>a.priority-b.priority).slice(0,850).map(({priority,...tree})=>tree);
+}
 function trees(){
-  const faces=[],coarse=[],instances=[],random=arcticRandom(1297);
-  for(const side of [-1,1]){
-    const groups=[-887,-762,-574,-427,-225,-109,102,192,365,539,710,836,935];
-    for(const belt of groups){
-      for(let i=0;i<38;i++){
-        const z=belt+(random()-.5)*116,x=arcticCoast(z,side)+side*(56+random()*173);
-        const y=arcticHeight(x,z);
-        if(y<8||y>88||Math.abs(z-FJORD_BRIDGE.z)<55||
-          ICE_TUNNELS.some(a=>Math.abs(x-a.x)<a.width+34&&z>a.z0-35&&z<a.z1+35))continue;
-        const beltScale=.82+.29*(.5+.5*Math.sin(belt*.021+side));
-        const h=(6+random()**1.25*25)*beltScale,angle=random()*6.28,spread=h*(.20+random()*.16);
-        instances.push({pos:[x,y-.3,z],h,angle,species:Math.sin(x*.021+z*.017+angle)>.12?'pine':'spruce'});
+  const faces=[],coarse=[],instances=[],random=arcticRandom(9137);
+  for(const tree of arcticForestLayout()){
+        const {pos:[x,base,z],h,angle}=tree,y=base+.3,spread=h*(.20+random()*.16);
+        instances.push(tree);
         // Dark trunk visible below the irregular snow-laden branch tiers.
         beam(faces,[x,y,z],[x+Math.cos(angle)*h*.025,y+h*.68,z+Math.sin(angle)*h*.025],h*.024,[.19,.15,.12]);
         const color=colors.pine.map(c=>c*(.77+random()*.46));
@@ -409,8 +427,6 @@ function trees(){
             }
           }
         }
-      }
-    }
   }
   return {faces,coarse,instances};
 }

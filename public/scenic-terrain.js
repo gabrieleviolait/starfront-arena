@@ -45,12 +45,28 @@ export function arcticRidgeHeight(side,belt,t,z){
   }
  // Interpolate the actual 16 x 80 triangulated surface (same diagonal as mesh).
 export function arcticBankSurface(x,z){
- const t=(Math.abs(x)-2050)/1610*16,q=(z+4400)/110;
- if(t<0||t>16||q<0||q>80)return null;
- const i=Math.min(15,Math.floor(t)),j=Math.min(79,Math.floor(q)),u=t-i,v=q-j,side=x<0?-1:1;
- const H=(a,b)=>arcticRidgeHeight(side,0,a/16,-4400+b*110);
- const a=H(i,j),b=H(i+1,j),c=H(i+1,j+1),d=H(i,j+1);
- return u+v<=1?a+(b-a)*u+(d-a)*v:c+(d-c)*(1-u)+(b-c)*(1-v);
+ const q=(z+4400)/110;if(q<0||q>80)return null;
+ const j=Math.min(79,Math.floor(q)),v=q-j,side=x<0?-1:1,values=[];
+ for(const [belt,inner,outer] of [[0,2050,3660],[1,3590,5030]]){
+  const t=(Math.abs(x)-inner)/(outer-inner)*16;if(t<0||t>16)continue;
+  const i=Math.min(15,Math.floor(t)),u=t-i;
+  const H=(a,b)=>arcticRidgeHeight(side,belt,a/16,-4400+b*110);
+  const a=H(i,j),b=H(i+1,j),c=H(i+1,j+1),d=H(i,j+1);
+  values.push(u+v<=1?a+(b-a)*u+(d-a)*v:c+(d-c)*(1-u)+(b-c)*(1-v));
+ }
+ return values.length?Math.max(...values):null;
+}
+export function arcticRemoteTreeLayout(){
+ const random=rng(SCENIC_PROFILES.arctic.seed+97),out=[];
+ for(const side of [-1,1])for(let row=0;row<20;row++)for(let j=0;j<76;j++){
+  const x=side*(2200+row*130+(random()-.5)*126),z=-4125+j*110+(random()-.5)*106,y=arcticBankSurface(x,z);
+  if(y===null||y<12||y>380)continue;
+  const grove=.50+.24*Math.sin(z*.004+x*.007)+.21*Math.cos(x*.016-z*.009);
+  if(random()>(.22+.42*grove)*(y>245?.65:1))continue;
+  const h=13+random()*18,phase=random()*tau;
+  out.push({x,y,z,h,phase,priority:random()});
+ }
+ return out.sort((a,b)=>a.priority-b.priority).slice(0,1050).map(({priority,...p})=>p);
 }
 // Broad continuous ridges on both fjord banks. No single apex or radial cones.
 export function arcticExterior(){
@@ -67,20 +83,12 @@ export function arcticExterior(){
    const shade=.93+.07*Math.sin(j*.37+i*.72);
    for(const p of [[a,d,b],[b,d,c]])out.push({points:side>0?p:p.slice().reverse(),color:[.69,.79,.86].map(v=>v*shade),material:22});
   }
-  // Permanent, irregular woodland on the lower slopes, rather than a sparse
-  // row of isolated conical silhouettes. Native geometry and fixed seed.
-  if(!belt)for(let row=0;row<8;row++)for(let j=0;j<68;j++){
-   const x=side*(2185+row*105+(random()-.5)*82);
-   const z=-3750+j*110+(random()-.5)*91;
-   const density=.62+.24*Math.sin(z*.004+side+row*.53);
-   if(random()>density)continue;
-   const y=arcticBankSurface(x,z),h=13+random()*18,phase=random()*tau;
-   if(y===null||y<8||y>340)continue;
-   const tone=[.17,.30,.30];
-   // Dark exposed lower branches, snow-laden middle and upper tiers.
-   for(let k=0;k<3;k++)cone(out,x,y-1+k*h*.25,z,h*(.26-k*.058),h*.51,tint(tone,.92+k*.26),24,phase+k*.28,6);
-  }
  }
+ for(const {x,y,z,h,phase} of arcticRemoteTreeLayout()){
+  const tone=[.17,.30,.30];
+  for(let k=0;k<3;k++)cone(out,x,y-1+k*h*.25,z,h*(.26-k*.058),h*.51,tint(tone,.92+k*.26),24,phase+k*.28,6);
+ }
+
  return out;
 }
 // A compact tropical tree: three trunk sides, five crown sides and five

@@ -150,3 +150,7 @@ Permanent native conifer geometry is distributed in eight staggered rows per ban
 ### Egypt, jungle and city polish
 
 Egypt uses disjoint dune and architectural source crops, narrow edge anti-aliasing, a warm-pixel matte cleanup, eight separated dune strips with geometric end taper, rounded exterior 3D dunes, and a more distant panorama. Jungle exterior trees share the playable bark/foliage palette and comparable dimensions, with two branch forks, flattened multi-lobe crowns and gentler foliage haze. The city preserves the two clean skyline crops but reduces their angular size rather than artificially upscaling limited source pixels, using native cyan facade ribs and flush panels to recover the existing 18,000-face budget. Existing fire, gameplay, physical geometry and source binaries remain unchanged. Actual browser appearance still requires review.
+
+### Arctic woodland transition
+
+The near forest uses a fixed jittered grid across the physical banks, render-only side extensions and snow capes, with slope, water, bridge and ice-structure exclusions. Both native and fallback renderers share the same layout (bounded at 850 detailed trees). Remote native conifers now cover both exterior ridge belts with fixed clustered densities, and short terrain-following alpha forest patches vary in position and angle; steep or submerged patches are rejected. No change to map collision, terrain, water or other environments.
