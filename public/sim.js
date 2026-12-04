@@ -4,10 +4,10 @@ import {missileMounts} from './missile-mounts.js?v=2';
 import {TURTLE_RADIUS} from './turtle-spec.js?v=2';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js?v=2';
-import {guideMissile,turnTowards,MISSILE_RULES} from './missile-guidance.js?v=4';
+import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=5';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=56;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=57;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:106,boost:197,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:105,minSpeed:24,speed:86,boost:160,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -25,6 +25,7 @@ export const BOOST_OVERHEAT=3, BOOST_DRAIN=10, BOOST_RECHARGE=20;
 export const REPAIR_HP=.25, REPAIR_SHIELD=.35, HP_COOLDOWN=27, SHIELD_COOLDOWN=18;
 export const ROLL_COOLDOWN=5, ROLL_DURATION=.6;
 export const LOCK_DOT=.96, LOCK_TIME=.35, LASER_SPEED=500;
+export const laserSpeed=p=>LASER_SPEED*(p.chaoz===true?CHAOZ_SPEED_MULTIPLIER:1);
 // Preserve established attack ranges for the original seven classes.
 const legacyRangeStats=(id,s)=>id==='raptor'?{...s,damage:38,rate:.30,missileDamage:66}:s;
 const roster=Object.entries(SHIPS).filter(([id])=>id!=='turtle').map(([id,s])=>legacyRangeStats(id,s));
@@ -524,12 +525,12 @@ function botInput(w,p,targetLoads){
     flight.waypoint=null;
   }
   const speed=s.speed*(carrier?.64:.91);
-  const safetySpeed=hasAtmosphericFlight(p.map)?Math.max(speed*gravitySpeedFactor(p.map,forward[1]),length(p.vel)):speed;
+  const safetySpeed=hasAtmosphericFlight(p.map)||p.boosting||p.chaoz?Math.max(speed*gravitySpeedFactor(p.map,forward[1]),length(p.vel)):speed;
   const margin=s.radius+4;
   const lookahead=safetySpeed*(carrier?.75:1)+10;
   if(visible&&w.time>=flight.breakUntil){
     const closing=dot(sub(p.vel,target.vel),unit(offset));
-    const breakRange=(carrier?30:54)+clamp(closing,0,100)*(carrier?.25:.35);
+    const breakRange=(carrier?30:54)+clamp(closing,0,p.chaoz?250:100)*(carrier?.25:.35);
     const tooClose=distance<s.radius+SHIPS[target.ship].radius+4;
     if(tooClose||distance<breakRange&&(closing>2||dot(offset,forward)>0)){
       const side=passingSide(p,target,right,offset,distance*.22);
@@ -545,7 +546,7 @@ function botInput(w,p,targetLoads){
     flight.breakCourse=clearCourse(p,flight.breakCourse,forward,lookahead,margin,w.time);
     preferred=flight.breakCourse;
   }else if(visible){
-    const aimPoint=add(target.pos,mul(target.vel,Math.min(distance/LASER_SPEED,.65)));
+    const aimPoint=add(target.pos,mul(target.vel,Math.min(distance/laserSpeed(p),.65)));
     aimClear=mapLineClear(p.map,p.pos,aimPoint,w.time);
     aim=unit(sub(aimClear?aimPoint:target.pos,p.pos));
     if(length(aim)>0)preferred=aim;
@@ -572,13 +573,23 @@ function botInput(w,p,targetLoads){
   const desiredSpeed=speed*(.45+.55*clamp(alignment,0,1));
   const throttle=coastingClear?(desiredSpeed/s.speed-.32)/.68:-.5;
   const onAttack=visible&&aimClear&&!breaking&&target.protect<=0&&dot(course,aim)>.98;
+  // Use boost for safe pursuit and long unobstructed approaches, including
+  // carrier halls. Hysteresis preserves energy in standard matches.
+  const boostSpeed=s.boost*gravitySpeedFactor(p.map,course[1]);
+  const closing=target?Math.max(0,dot(sub(p.vel,target.vel),unit(offset))):0;
+  const ahead=visible?distance:target&&flight.waypoint?length(sub(flight.waypoint,p.pos)):0;
+  const pursueRange=Math.max(carrier?145:125,closing*.9+boostSpeed*.38);
+  const boostPath=boostSpeed*(carrier?1.05:.95)+margin;
+  const boost=!!target&&!breaking&&coastingClear&&ahead>pursueRange&&alignment>(p.boosting?.94:.965)&&
+    (p.chaoz||(!p.boostLocked&&(p.boostOverheat||0)<=0&&p.energy>(p.boosting?12:28)))&&
+    flightClear(p,add(p.pos,mul(course,boostPath)),margin+2,w.time)&&
+    dot(botTraffic(w,p,forward,course,boostSpeed),course)>.995;
   return {
     ...neutral(),
     yaw:clamp(turn*2,-1,1),
     pitch:clamp(pitch*2,-1,1),
     throttle,
-    boost:!carrier&&visible&&!breaking&&coastingClear&&distance>260&&alignment>.97&&p.energy>(p.boosting?22:45)&&
-      flightClear(p,add(p.pos,mul(course,s.boost*.9*gravitySpeedFactor(p.map,course[1]))),margin,w.time),
+    boost,
     fire:onAttack&&distance<ATTACK_RANGES[p.ship].laser*.65&&dot(forward,aim)>.998,
     missile:onAttack&&distance<ATTACK_RANGES[p.ship].missile*.9&&p.lockId===target.id,
   };
@@ -658,8 +669,8 @@ function shoot(w,p,b,missile,target=null){
   // An obstructed hardpoint cannot suppress a clear hardpoint.
   if(!clear.some(Boolean))return false;
 
-  const speed=missile?MISSILE_RULES.launchSpeed:LASER_SPEED;
-  const life=missile?MISSILE_RULES.life:ATTACK_RANGES[p.ship].laser/speed;
+  const rules=missileRules(p),speed=missile?rules.launchSpeed:laserSpeed(p);
+  const life=missile?rules.life:ATTACK_RANGES[p.ship].laser/speed;
   const damages=missile?[Math.ceil(ship.missileDamage/2),Math.floor(ship.missileDamage/2)]:p.ship==='turtle'?[9,9,9,9,8,8]:origins.map(()=>ship.damage/origins.length);
   origins.forEach((pos,i)=>{
     const side=launches?.[i].side;
@@ -669,7 +680,8 @@ function shoot(w,p,b,missile,target=null){
       return;
     }
     const dir=missile?unit(add(b.f,add(mul(b.r,side*.075),mul(b.u,-.025)))):gunBasis.f;
-    w.shots.push({id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(dir,speed),life,damage:damages[i],missile,target:target?.id||null,speed,...(missile?{side,launchRemaining:.05,lost:0}:{})});
+    const launchSpeed=missile&&p.chaoz?Math.min(rules.maxSpeed,Math.max(speed,dot(p.vel,dir)+65)):speed;
+    w.shots.push({id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(dir,launchSpeed),life,damage:damages[i],missile,target:target?.id||null,speed:launchSpeed,...(p.chaoz?{chaoz:true,bornAt:w.time,travel:0}:{}),...(missile?{side,launchRemaining:.05,lost:0}:{})});
   });
   const excess=w.shots.length-900;
   if(excess>0)w.shots.splice(0,excess);
@@ -710,6 +722,9 @@ export function step(w,dt=TICK){
   const evaded=new Set();
   for(const s of w.shots){
     if(s.life<=0)continue;
+    // CHAOZ shots are born at the end-of-tick muzzle pose. Advancing them
+    // against the previous target pose would put them a full tick ahead.
+    if(s.chaoz&&s.bornAt===w.time)continue;
     const elapsed=Math.min(dt,s.life);
     s.life-=elapsed;
     if(s.missile){
@@ -724,6 +739,7 @@ export function step(w,dt=TICK){
     }
     const old=s.pos,segment=mul(s.vel,elapsed);
     s.pos=add(old,segment);
+    if(s.chaoz)s.travel=(s.travel||0)+length(segment);
     const wall=mapWallHit(w.map,old,s.pos,w.time-dt,w.time-dt+elapsed);
     const {target}=shotTarget(w.players.values(),s.owner,old,segment,wall,s,previous,elapsed/dt,w.time,s.team??w.players.get(s.owner)?.team);
     if(target){hit(w,target,s);s.life=0}
@@ -733,7 +749,7 @@ export function step(w,dt=TICK){
   for(const id of evaded)event(w,'evade',{id});
   w.shots=w.shots.filter(s=>s.life>0);
   stepHazards(w,dt,previous,p=>SHIPS[p.ship].radius,(p,h)=>{const shield=p.shield,amount=shield+p.hp;p.shield=0;event(w,'hazardHit',{id:p.id,kind:h.kind,amount,shield,pos:[...p.pos]});kill(w,p,{name:h.kind==='comet'?'Cometa':'Meteorite',kills:0});});}
-export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target,side})=>({id,owner,pos,vel,missile,target,...(missile?{side}:{})}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
+export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target,side,chaoz,travel})=>({id,owner,pos,vel,missile,target,...(chaoz?{chaoz:true,travel}:{}),...(missile?{side}:{})}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
 
 const MATCH_MS=10*60*1000, INTERMISSION_MS=10*1000;
 const botNames=['Wraith','Orion','Echo','Nova','Spectre','Astra','Draco','Vega','Nyx','Atlas','Sirius','Lyra'];
