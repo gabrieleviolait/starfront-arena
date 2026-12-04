@@ -1,4 +1,4 @@
-import {basis,sub,length,mul,dot} from './sim.js?v=55';
+import {basis,sub,length,mul,dot} from './sim.js?v=56';
 // The forward HUD uses red for actionable weapons; radar uses red for threats.
 export const CONTACT_COLORS=Object.freeze({ally:'#62f5a1',enemy:'#ffe264',threat:'#ff5267',ready:'#ff5267'});
 export function contactState(me,p){

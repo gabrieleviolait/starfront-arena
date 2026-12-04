@@ -1,5 +1,5 @@
 import {readTree,uploadRGBA} from './arctic-assets.js?v=2';
-// One snowy geometry/material source per species. Only its representation changes.
+// One fixed snowy 3D model per species. Legacy LOD helpers are retained for compatibility; the active renderer never switches representations.
 export const TREE_VIEWS=8;
 export function forestMeshWeight(distance,height,quality=1){
  const ratio=distance/Math.max(1,height),start=quality>=.8?6:3.5,end=quality>=.8?10:6;
@@ -111,8 +111,8 @@ void main(){
  gl_FragColor=vec4(color,1.);
 }`;
 export function createArcticForest(gl,program,precision,instances){
- const ext=gl.getExtension('ANGLE_instanced_arrays'),models=new Map(),pending=[],bakes=[],loading=new Set();
- const textureCache=new WeakMap(),viewHistory=new WeakMap();
+ const ext=gl.getExtension('ANGLE_instanced_arrays'),models=new Map(),pending=[],loading=new Set();
+ const textureCache=new WeakMap();
  let compiled=null,instanceBuffer=null,enabled=false;
  const schedule=(species,lod)=>{
   const key=species+lod;if(loading.has(key))return;loading.add(key);
@@ -155,31 +155,8 @@ export function createArcticForest(gl,program,precision,instances){
   }
   for(const k of Object.keys(a)){if(ext&&(k==='aInstance'||k==='aYaw'))ext.vertexAttribDivisorANGLE(a[k],0);gl.disableVertexAttribArray(a[k]);}
  }
- function bake(model,view){
-  const {shader,u}=compiled,fb=gl.createFramebuffer(),depth=gl.createRenderbuffer(),tex=gl.createTexture();
-  const old=gl.getParameter(gl.FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT),rb=gl.getParameter(gl.RENDERBUFFER_BINDING),clear=gl.getParameter(gl.COLOR_CLEAR_VALUE);
-  try{
-   gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
-   gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,256,256);
-   gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
-   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){gl.deleteTexture(tex);return null;}
-   gl.viewport(0,0,256,256);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-   gl.useProgram(shader);gl.uniform1f(u.uBake,1);gl.uniform1f(u.uTime,0);
-   bindParts(model,[{pos:[0,0,0],h:1,angle:-view*Math.PI*2/TREE_VIEWS}]);
-   gl.bindFramebuffer(gl.FRAMEBUFFER,old);gl.bindTexture(gl.TEXTURE_2D,tex);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-   // Bake projection has 5% vertical padding and 4/3 normalized width.
-   const vertices=[];
-   const point=(x,y,U,V)=>vertices.push(x,y,0,0,0,1,U,V,1,1,1,0,0);
-   for(const v of [[-2/3,-1/18,0,0],[2/3,-1/18,1,0],[2/3,19/18,1,1],[-2/3,-1/18,0,0],[2/3,19/18,1,1],[-2/3,19/18,0,1]])point(...v);
-   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
-   return {parts:[{buffer,count:6,texture:tex,color:[1,1,1],alpha:.16}]};
-  }finally{gl.bindFramebuffer(gl.FRAMEBUFFER,old);gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.viewport(...vp);gl.clearColor(...clear);gl.deleteFramebuffer(fb);gl.deleteRenderbuffer(depth);}
- }
  return ({t,quality,eye,setCamera,visible})=>{
-  if(!pending.length&&!bakes.length&&!enabled)return false;
+  if(!pending.length&&!enabled)return false;
   const active=gl.getParameter(gl.ACTIVE_TEXTURE);gl.activeTexture(gl.TEXTURE0);const previous=gl.getParameter(gl.TEXTURE_BINDING_2D);
   try{
    compiled??=init();
@@ -188,29 +165,23 @@ export function createArcticForest(gl,program,precision,instances){
    // One uploaded model per frame; no GPU operations from async callbacks.
    if(pending.length){
     const {key,data}=pending.shift();
-    try{const model=upload(data,key);models.set(key,model);for(let view=0;view<TREE_VIEWS;view++)bakes.push({species:key.slice(0,-1),model,view});}
+    try{models.set(key,upload(data,key));}
     catch(e){console.warn('Arctic forest upload',key,e);}
-   }else if(bakes.length){
-    const {species,model,view}=bakes.shift();
-    const b=bake(model,view);if(b)models.set(species+'3:'+view,b);
    }
    // Do not switch individual trees to another material while loading.
-   enabled=['pine','spruce'].every(s=>models.has(s+'1')&&Array.from({length:TREE_VIEWS},(_,i)=>models.has(s+'3:'+i)).every(Boolean));
+   enabled=['pine','spruce'].every(s=>models.has(s+'1'));
    if(!enabled)return false;
    gl.useProgram(compiled.shader);setCamera(compiled.u);gl.uniform1f(compiled.u.uTime,t%240);gl.uniform1f(compiled.u.uBake,0);gl.uniform1i(compiled.u.uMap,0);
-   const visibleTrees=instances.map(i=>({...i,instance:i,distance:Math.hypot(i.pos[0]-eye[0],i.pos[1]-eye[1],i.pos[2]-eye[2])})).filter(i=>visible([i.pos[0],i.pos[1]+i.h*.5,i.pos[2]],i.h)).sort((a,b)=>a.distance-b.distance);
    const groups=new Map();
-   for(const i of visibleTrees){
-    const cameraAngle=Math.atan2(eye[0]-i.pos[0],eye[2]-i.pos[2]);
-    const view=stableForestView(i.distance,i.h,quality,cameraAngle-i.angle,viewHistory.get(i.instance));
-    viewHistory.set(i.instance,view);
-    const key=i.species+(view<0?'1':'3:'+view);
+   for(const i of instances){
+    if(!visible([i.pos[0],i.pos[1]+i.h*.5,i.pos[2]],i.h*1.25))continue;
+    const key=i.species+'1';
     if(!groups.has(key))groups.set(key,[]);
-    groups.get(key).push({...i,angle:view<0?i.angle:cameraAngle,lo:0,hi:1});
+    groups.get(key).push(i);
    }
-   for(const [key,group] of groups)bindParts(models.get(key),group,key.includes('3:'));
+   for(const [key,group] of groups)bindParts(models.get(key),group,false);
    return true;
-  }catch(e){console.warn('Arctic forest rendering failed',e);enabled=false;pending.length=0;bakes.length=0;return false;}
+  }catch(e){console.warn('Arctic forest rendering failed',e);enabled=false;pending.length=0;return false;}
   finally{gl.bindTexture(gl.TEXTURE_2D,previous);gl.activeTexture(active);}
  };
 }

@@ -1,7 +1,7 @@
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js?v=2';
 import {icePanels,orientedNormal,mountainProfile,coastFoam} from './arctic-detail.js?v=3';
-import {createArcticForest,forestShadow} from './arctic-forest.js?v=6';
+import {createArcticForest,forestShadow} from './arctic-forest.js?v=7';
 import {readRock,uploadRGBA} from './arctic-assets.js?v=2';
 
 const colors={
@@ -769,7 +769,7 @@ void main(){
     draw(bridge);
     draw(markers);
     draw(quality<.8?iceCoarse:ice);
-    if(!realForest)draw(quality<.8?forestCoarse:forest);
+    if(!realForest)draw(forest);
     draw(quality<.8?coarse:land);
     draw(road);
     draw(roadSupport);

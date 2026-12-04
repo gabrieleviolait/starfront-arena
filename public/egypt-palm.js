@@ -80,8 +80,8 @@ export function createEgyptPalmRenderer(gl,program,precision,instances){
   if(mip)gl.generateMipmap(gl.TEXTURE_2D);
   data.bitmap.close();model={p,attrs,u,vertex,index,texture,count:data.indices.length,alpha:data.alpha};data=null;
  }
- // Draw only the close models and return their IDs to suppress procedural
- // trunks AND crowns for precisely those instances.
+ // All in-map palms keep their assigned GLB regardless of camera distance
+ // or quality. Only the off-map scenery uses procedural low-poly palms.
  return (depth,camera,quality,visible)=>{
   const active=gl.getParameter(gl.ACTIVE_TEXTURE);gl.activeTexture(gl.TEXTURE0);
   const old=gl.getParameter(gl.TEXTURE_BINDING_2D),oldIndex=gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING),wasCull=gl.isEnabled(gl.CULL_FACE);
@@ -95,12 +95,13 @@ export function createEgyptPalmRenderer(gl,program,precision,instances){
    gl.uniform2fv(u.uDepth,depth);gl.uniform1f(u.uAspect,camera.aspect);gl.uniform1f(u.uFocal,camera.focal);gl.uniform1i(u.uMap,0);gl.uniform1f(u.uAlpha,alpha);
    for(const item of instances){
     const {id,base,height,angle}=item,center=[base[0],base[1]+height*.5,base[2]];
-    if(Math.hypot(...center.map((v,i)=>v-camera.eye[i]))>(quality<.8?420:800)||!visible(center,height*.7))continue;
+    rendered.add(id);
+    if(!visible(center,height*1.25))continue;
     gl.uniform3fv(u.uOrigin,base);gl.uniform1f(u.uHeight,height);gl.uniform2fv(u.uRotation,[Math.cos(angle),Math.sin(angle)]);
-    gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0);rendered.add(id);
+    gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0);
    }
    attrs.forEach(a=>gl.disableVertexAttribArray(a));
-  }catch(e){failed=true;model=null;console.warn('Egypt palm fallback',e);}
+  }catch(e){failed=true;model=null;rendered.clear();console.warn('Egypt palm fallback',e);}
   finally{if(wasCull)gl.enable(gl.CULL_FACE);else gl.disable(gl.CULL_FACE);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,oldIndex);gl.bindTexture(gl.TEXTURE_2D,old);gl.activeTexture(active);}
   return rendered;
  };

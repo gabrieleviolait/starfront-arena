@@ -51,3 +51,13 @@ test('single forest representation stays stable across LOD and view boundaries',
  assert.equal(stableForestView(500,20,1,Math.PI/8+.02,0),0);
  assert.equal(stableForestView(500,20,1,Math.PI/4,0),1);
 });
+
+import {readFileSync} from 'node:fs';
+test('active forest renderer retains fixed 3D geometry with no distance or view switching',()=>{
+ const src=readFileSync(new URL('../public/arctic-forest.js',import.meta.url),'utf8');
+ const renderer=src.slice(src.indexOf('export function createArcticForest'));
+ assert.doesNotMatch(renderer,/stableForestView\(|forestLayers\(|cameraAngle|bakes|viewHistory|quality\s*[<>]/);
+ assert.match(renderer,/const key=i\.species\+'1'/);
+ assert.match(renderer,/groups\.get\(key\)\.push\(i\)/);
+ assert.match(renderer,/bindParts\(models\.get\(key\),group,false\)/);
+});

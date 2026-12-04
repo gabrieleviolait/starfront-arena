@@ -25,3 +25,11 @@ test('installed original GLB contains the expected palm mesh and embedded PNG',{
  const b=readFileSync(asset),p=decodeEgyptPalm(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));
  assert.equal(p.indices.length,5565);assert.equal(p.vertices.length,1464*8);assert.ok(p.image.size>0);assert.equal(p.alpha,.7);
 });
+
+test('imported palms are assigned permanently and only culled outside the view',()=>{
+ const src=readFileSync(new URL('../public/egypt-palm.js',import.meta.url),'utf8');
+ const renderer=src.slice(src.indexOf('export function createEgyptPalmRenderer'));
+ assert.doesNotMatch(renderer,/quality\s*[<>]|Math\.hypot/);
+ assert.match(renderer,/rendered\.add\(id\);\s*if\(!visible/);
+ assert.match(renderer,/rendered\.clear\(\)/);
+});

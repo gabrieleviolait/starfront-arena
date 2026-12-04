@@ -1,11 +1,11 @@
-import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom} from './egypt-map.js?v=2';
-import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=5';
-import {createEgyptPalmRenderer} from './egypt-palm.js?v=1';
+import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom} from './egypt-map.js?v=3';
+import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=6';
+import {createEgyptPalmRenderer} from './egypt-palm.js?v=2';
 const sun=[-.48,.76,-.438],tau=Math.PI*2;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const palette={
  pyramid:[[.79,.71,.55],9],limestone:[[.83,.72,.53],1],stone:[[.72,.59,.39],1],
- temple:[[.74,.56,.31],2],column:[[.84,.68,.44],3],statue:[[.77,.62,.40],2],gold:[[.89,.66,.29],6],palm:[[.36,.24,.13],4],dune:[[.85,.64,.34],8]
+ bridgeArch:[[.78,.70,.55],12],temple:[[.74,.56,.31],2],column:[[.84,.68,.44],3],statue:[[.77,.62,.40],2],gold:[[.89,.66,.29],6],palm:[[.36,.24,.13],4],dune:[[.85,.64,.34],8]
 };
 // Partition the ground into disjoint quads. The limestone floor replaces
 // the sand instead of sitting a fraction of a unit above it.
@@ -27,9 +27,11 @@ export function buildEgyptScene(detailed=true){
   if(len<1e-8)return;
   const nn=n.map(v=>v/len),center=[0,1,2].map(i=>points.reduce((s,p)=>s+p[i],0)/points.length);
   if(!detailed){faces.push({points,n:nn,center,material,fill:color.map(v=>v*(material===7?1:.52+.55*Math.max(0,dot(nn,sun))))});return;}
-  const scenic=material===0||material===10,key=activePalm!==null?'palm:'+activePalm:scenic?'floor':Math.floor(center[0]/420)+','+Math.floor(center[2]/420)+','+detail;
+  const scenic=material===0||material===10,key=activePalm!==null?'palm:'+activePalm:scenic?'floor':Math.floor(center[0]/420)+','+Math.floor(center[2]/420)+','+detail+','+(material===4||material===5?'plant':material===11||material===12?'bridge':'other');
   if(!batches.has(key))batches.set(key,{vertices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],detail,scenic,palmIndex:activePalm});
   const b=batches.get(key);
+  // Plant clusters and bridge masonry remain in the scene at all distances.
+  b.persistent=!!b.persistent||material===5||material===4||material===11||material===12||activePalm!==null;
   for(const p of points)for(let k=0;k<3;k++){b.min[k]=Math.min(b.min[k],p[k]);b.max[k]=Math.max(b.max[k],p[k]);}
   for(let i=1;i<points.length-1;i++)for(const p of [points[0],points[i],points[i+1]])b.vertices.push(...p,...nn,...color,material);
  }
@@ -74,7 +76,7 @@ export function buildEgyptScene(detailed=true){
  for(const s of EGYPT_SOLIDS){
   activePalm=s.style==='palm'?palmSolidIndex++:null;
   const [col,baseMat]=palette[s.style]||palette.stone;
-  const bridge=isNileBridgeSolid(s),mat=bridge?11:baseMat;
+  const bridge=isNileBridgeSolid(s),mat=s.style==='bridgeArch'?12:bridge?11:baseMat;
   const color=col.map(v=>v*(.87+.20*s.seed));
   const pier=bridge&&s.min[1]===F&&Math.abs(s.max[1]-F-55)<1e-6;
   if(pier){for(const f of nilePierFaces(s))face(f.points,color.map(v=>v*f.tint),11);continue;}
@@ -113,15 +115,16 @@ export function buildEgyptScene(detailed=true){
  }
  for(const [index,{x,y,z,size,seed}] of [...EGYPT_PALMS,...distantPalms].entries()){
   activePalm=index<EGYPT_PALMS.length?index:null;
-  for(let j=0;j<(detailed?9:6);j++){
-   const a=j*tau/9+seed*3,dx=Math.cos(a),dz=Math.sin(a),l=size*(.81+.28*rand());
+  const low=index>=EGYPT_PALMS.length||!detailed,fronds=low?6:9,segments=low?3:5,leaflets=low?5:8;
+  for(let j=0;j<fronds;j++){
+   const a=j*tau/fronds+seed*3,dx=Math.cos(a),dz=Math.sin(a),l=size*(.81+.28*rand());
    const spine=t=>[x+dx*l*t,y+l*(.44*Math.sin(t*Math.PI)-.17*t),z+dz*l*t];
-   for(let i=0;i<5;i++){
-    const a=spine(i/5),b=spine((i+1)/5),w=l*.08*(1-i/6);
+   for(let i=0;i<segments;i++){
+    const a=spine(i/segments),b=spine((i+1)/segments),w=l*.08*(1-i/(segments+1));
     face([[a[0]-dz*w,a[1],a[2]+dx*w],[a[0]+dz*w,a[1],a[2]-dx*w],b],[.22,.39,.12],5,null,true);
    }
-   for(let i=1;i<8;i++){
-    const t=i/8,p=spine(t),q=spine(Math.min(1,t+.13)),w=l*(.25-.18*t);
+   for(let i=1;i<leaflets;i++){
+    const t=i/leaflets,p=spine(t),q=spine(Math.min(1,t+1/leaflets)),w=l*(.25-.18*t);
     for(const s of [-1,1]){
      const tip=[p[0]+dx*w*.42+s*dz*w,p[1]-w*.38,p[2]+dz*w*.42-s*dx*w];
      const mid=[(p[0]+tip[0])*.5,(p[1]+tip[1])*.5+.35,(p[2]+tip[2])*.5];
@@ -206,7 +209,7 @@ export function createEgyptGL(gl,program,precision){
   for(const b of batches){
    if(imported.has(b.palmIndex))continue;
    if(!b.scenic&&!visible(b.center,b.radius))continue;
-   if(b.palmIndex===null&&b.detail&&Math.hypot(...sub(b.center,camera.eye))-b.radius>(quality<.8?520:1450))continue;
+   if(!b.persistent&&b.palmIndex===null&&b.detail&&Math.hypot(...sub(b.center,camera.eye))-b.radius>(quality<.8?520:1450))continue;
    gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);
    attrs.forEach((a,i)=>gl.vertexAttribPointer(a,i===3?1:3,gl.FLOAT,false,40,i*12));gl.drawArrays(gl.TRIANGLES,0,b.count);
   }
@@ -261,7 +264,7 @@ export function egyptPalmInstances(){
  });
 }
 export function isNileBridgeSolid(s){
- if(!['limestone','temple','column','gold'].includes(s.style)||s.max[1]>EGYPT_FLOOR+69.01)return false;
+ if(!['limestone','temple','column','gold','bridgeArch'].includes(s.style)||s.max[1]>EGYPT_FLOOR+69.01)return false;
  return [-850,830].some(z=>{
   const x=nile(z),w=nileHalf(z)+65;
   return s.min[2]>=z-30.01&&s.max[2]<=z+30.01&&s.min[0]>=x-w-20.01&&s.max[0]<=x+w+20.01;
@@ -277,6 +280,10 @@ export function nileBridgeDetails(){
    const quad=(a,b,y0,y1,color)=>faces.push({points:[[a,y0,zz],[b,y0,zz],[b,y1,zz],[a,y1,zz]],normal,color});
    for(const [lo,hi,col] of [[55.3,56.2,[.57,.49,.35]],[62.7,64.4,[.83,.75,.58]]])quad(x-w,x+w,F+lo,F+hi,col);
    for(let a=x-w+5;a<x+w-4;a+=16)quad(a,a+.65,F+56.2,F+62.7,[.55,.47,.34]);
+   // Continuous stone coping and a weathered lower cornice, backed by the
+   // existing deck rather than freestanding floating ornament.
+   quad(x-w,x+w,F+64.4,F+65,[.91,.83,.66]);
+   quad(x-w,x+w,F+55.05,F+55.8,[.50,.43,.33]);
 
   }
  }

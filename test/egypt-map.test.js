@@ -61,7 +61,7 @@ test('spawn candidates are safe and private simulation runs without nonfinite st
 });
 test('WebGL scene batches and Canvas fallback contain bounded finite geometry',()=>{
  const batches=buildEgyptScene(true),faces=buildEgyptScene(false);
- assert.ok(batches.length>10&&batches.length<250);
+ assert.ok(batches.length>10&&batches.length<400);
  let vertices=0;
  for(const b of batches){assert.ok(b.vertices.length%30===0&&b.vertices.every(Number.isFinite));vertices+=b.vertices.length/10;}
  assert.ok(vertices>12000&&vertices<650000);
@@ -120,4 +120,18 @@ test('bridge details and shaped piers preserve the original collision envelope a
  for(const s of piers)for(const f of nilePierFaces(s))assert.ok(f.points.every(p=>p.every((v,k)=>v>=s.min[k]-1e-8&&v<=s.max[k]+1e-8)));
  assert.ok(nileBridgeDetails().length>20&&nileBridgeDetails().every(f=>f.points.flat().every(Number.isFinite)));
  for(const z of [-850,830])assert.ok(mapFlightClear('egypt',[nile(z),F+25,z-70],[nile(z),F+25,z+70],4.5));
+});
+
+test('Nile bridge has solid arch segments and the central lower corridor remains open',()=>{
+ const arches=EGYPT_SOLIDS.filter(s=>s.style==='bridgeArch');
+ assert.equal(arches.length,72);
+ assert.ok(arches.every(s=>s.min[1]>=F+40-1e-8&&s.max[1]<=F+55+1e-8));
+ for(const z of [-850,830]){
+  const xx=nile(z);
+  assert.ok(mapFlightClear('egypt',[xx,F+25,z-70],[xx,F+25,z+70],SHIPS.heavy.radius));
+  assert.ok(!egyptClear([xx-61,F+51,z],0));
+ }
+ const batches=buildEgyptScene(true);
+ assert.ok(batches.some(b=>b.persistent&&b.vertices.some((v,i)=>i%10===9&&v===12)));
+ assert.ok(batches.filter(b=>b.vertices.some((v,i)=>i%10===9&&(v===4||v===5))).every(b=>b.persistent));
 });

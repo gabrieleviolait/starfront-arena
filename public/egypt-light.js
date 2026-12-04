@@ -95,6 +95,12 @@ void main(){
   waterColor+=vec3(.17,.18,.12)*shoreline*.28;
   color=mix(sand,waterColor,water);
   light=mix(light,1.,water);
+ }else if(material>11.5){
+  // Actual segmented arch blocks: light weathered sandstone, without a
+  // painted rectangular brick pattern across the curved arch profiles.
+  float grain=noise(vec2(p.x*.28+p.z*.09,p.y*.31));
+  color*=.85+.22*broad+.13*grain;
+  color=mix(color,vec3(.48,.43,.34),smoothstep(.59,.87,broad)*.14);
  }else if(material>10.5){
   // Dressed bridge limestone: smaller offset ashlar, restrained wet staining.
   float lane=abs(n.x)>abs(n.z)?p.z:p.x;

@@ -164,7 +164,7 @@ for(const s of [-1,1]){
 }
 taper(S.x,S.z+95,F+140,F+159,9,13,.55,'statue');
 box(S.x-13,S.x+13,F+132,F+136,S.z+93,S.z+101,'temple');
-// Nile bridges: clear span and arched-style stepped piers, no hidden deck.
+// Nile bridges: real shallow segmental masonry arches and clear lower flight lanes.
 for(const z of [-850,830]){
  const x=nile(z),w=nileHalf(z)+65;
  landmark('Ponte sul Nilo',x,z,w*2,64);
@@ -174,6 +174,19 @@ for(const z of [-850,830]){
   box(x+s*75-9,x+s*75+9,F,F+55,z-15,z+15,'column');
   box(x-w,x+w,F+65,F+69,z+s*27-2,z+s*27+2,'gold');
  }
+ // Structural arch haunches occupy only the upper fifteen units of each
+ // bay. Use the independent detail RNG so existing palms, scenery and
+ // spawn locations do not move. The opening at F+25/F+28 remains clear.
+ fineCourse=true;
+ for(const [left,right] of [[x-w+20,x-84],[x-66,x+66],[x+84,x+w-20]]){
+  const segments=12,under=t=>F+40+13.5*Math.sin(Math.PI*t);
+  for(let i=0;i<segments;i++){
+   const t=i/segments,u=(i+1)/segments,a=left+(right-left)*t,b=left+(right-left)*u;
+   const side=zz=>[[a,under(t),zz],[b,under(u),zz],[b,F+55,zz],[a,F+55,zz]];
+   rings(side(z-14.9),side(z+14.9),'bridgeArch');
+  }
+ }
+ fineCourse=false;
 }
 for(const [x,z] of [[-280,-790],[-280,-50],[80,760],[260,205],[600,900],[600,-850]]){
  const size=10+random()*5,height=105+random()*42;
