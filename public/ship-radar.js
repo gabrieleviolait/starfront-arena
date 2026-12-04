@@ -9,7 +9,7 @@ export const AXES=[
  {label:'SCUDO',unit:'SP',value:s=>s.shield}
 ];
 export const PROFILES={
- interceptor:{tag:'CACCIA LEGGERO',desc:'Intercetta, schiva e disimpegnati. La velocità è la tua difesa.',strength:'Velocità e manovrabilità',weakness:'Scafo e scudo ridotti'},
+ interceptor:{tag:'CACCIA LEGGERO',desc:'Intercetta, schiva e disimpegnati. La velocità è la tua difesa.',strength:'Velocità, manovrabilità e Stealth (15 s)',weakness:'Scafo e scudo ridotti'},
  assault:{tag:'CACCIA MULTIRUOLO',desc:'Alterna attacco e manovra. Una piattaforma versatile per ogni duello.',strength:'Equilibrio generale',weakness:'Nessuna specializzazione estrema'},
  turtle:{tag:'CORAZZATA D’ASSEDIO',desc:'Fortezza volante con sei cannoni laser funzionanti, sei propulsori e protezione superiore. Domina lo scambio frontale, ma soffre i caccia veloci e gli spazi stretti.',strength:'Massimo scafo, scudo, danno e DPS',weakness:'Molto lenta, poco agile e bersaglio ingombrante'},
  heavy:{tag:'CANNONIERA CORAZZATA',desc:'Assorbi danni e domina gli scambi frontali. Evita inseguimenti prolungati.',strength:'Resistenza e potenza di fuoco',weakness:'Accelerazione e virata lente'},

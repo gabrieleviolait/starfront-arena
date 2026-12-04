@@ -9,7 +9,7 @@ await nextPaint();
 try{
  status.textContent='Inizializzazione motore di volo…';
  await nextPaint();
- await import('./game.js?v=city-skyline2');
+ await import('./game.js?v=stealth62');
  document.getElementById('game').inert=false;
  screen.hidden=true;
 }catch(error){

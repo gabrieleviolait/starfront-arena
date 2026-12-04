@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeWorld,spawn,setInput,step,snapshot,findLock,laserAim,SHIP_SKILLS,TICK,SHIPS} from '../public/sim.js';
+import {STEALTH_RULES as R,isStealthed,stealthAmount,stealthHullOpacity,snapshotForViewer} from '../public/stealth.js';
+function setup(){const w=makeWorld();w.disableHazards=true;const p=spawn(w,'v','Viper','interceptor'),q=spawn(w,'q','Raven','assault');Object.assign(p,{pos:[0,0,-100],yaw:0,pitch:0,anchored:true,protect:0});Object.assign(q,{pos:[0,0,0],yaw:0,pitch:0,anchored:true,protect:0});return {w,p,q};}
+function toggle(w,p){setInput(w,p,{skill:true});setInput(w,p,{});step(w);}
+test('Viper cloak is exclusive, drops current and manual lock and existing missile guidance, and remains damageable',()=>{
+ const {w,p,q}=setup();assert.equal(SHIP_SKILLS.interceptor,R);assert.equal(findLock(w.players.values(),q),p);
+ q.lockId=p.id;q.manualLockId=p.id;q.lockTime=1;
+ toggle(w,p);assert.ok(isStealthed(p));assert.equal(q.lockId,null);assert.equal(q.manualLockId,null);assert.equal(findLock(w.players.values(),q),null);assert.equal(laserAim(q,w.players.values()).target,null);
+ const before=p.shield;for(let i=0;i<12;i++){setInput(w,q,{fire:true});step(w);}
+ assert.ok(p.shield<before);assert.ok(isStealthed(p));
+});
+test('Stealth ends on actual fire, toggling or timeout; cooldown starts only at exit',()=>{
+ for(const exit of ['fire','toggle','timeout','missile']){
+  const {w,p,q}=setup();toggle(w,p);assert.equal(p.skillCd,0);
+  if(exit==='fire'){setInput(w,p,{fire:true});step(w);}
+  else if(exit==='toggle')toggle(w,p);
+  else if(exit==='timeout'){for(let i=0;i<300;i++)step(w);}
+  else {p.yaw=Math.PI;p.lockId=q.id;p.lockTime=1;setInput(w,p,{missile:true});step(w);}
+  assert.equal(isStealthed(p),false,exit);assert.ok(Math.abs(p.skillCd-30)<1e-7,exit);
+  toggle(w,p);assert.equal(isStealthed(p),false);assert.ok(p.skillCd>29);
+ }
+});
+test('Stealth wipe starts at rear, reverses toward rear and owner retains translucent hull',()=>{
+ const {w,p}=setup();toggle(w,p);
+ const half=stealthAmount(p,w.time+R.transition/2);assert.ok(Math.abs(half-.5)<1e-8);
+ assert.equal(stealthHullOpacity(-4,half),0);assert.equal(stealthHullOpacity(4,half),1);
+ assert.equal(stealthHullOpacity(0,1,true),R.ownOpacity);assert.equal(stealthHullOpacity(0,1,false),0);
+ for(let i=0;i<20;i++)step(w);toggle(w,p);
+ assert.ok(stealthAmount(p,w.time)>.99);
+ assert.ok(stealthAmount(p,w.time+.4)<.51);assert.equal(stealthAmount(p,w.time+1),0);
+});
+test('Per-viewer snapshots do not disclose fully cloaked coordinates but retain score roster',()=>{
+ const {w,p,q}=setup();toggle(w,p);for(let i=0;i<20;i++)step(w);
+ const state=snapshot(w),owner=snapshotForViewer(state,p.id),enemy=snapshotForViewer(state,q.id);
+ assert.ok(owner.players.some(x=>x.id===p.id));assert.ok(!enemy.players.some(x=>x.id===p.id));
+ assert.ok(enemy.roster.some(x=>x.id===p.id&&!Object.hasOwn(x,'pos')));
+ toggle(w,p);const revealed=snapshotForViewer(snapshot(w),q.id);assert.ok(revealed.players.some(x=>x.id===p.id));assert.equal(findLock(w.players.values(),q),p);
+});

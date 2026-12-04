@@ -31,6 +31,7 @@ test('online rooms replace bots with pilots and restart together after the final
   let source=await readFile(new URL('../server/worker.js',import.meta.url),'utf8');
   source=source.replace("import {DurableObject} from 'cloudflare:workers';","class DurableObject {constructor(){}}")
     .replace("'../public/sim.js'",JSON.stringify(new URL('../public/sim.js',import.meta.url).href))
+    .replace("'../public/stealth.js'",JSON.stringify(new URL('../public/stealth.js',import.meta.url).href))
     .replace("'../public/maps.js'",JSON.stringify(new URL('../public/maps.js',import.meta.url).href));
 
   let room;

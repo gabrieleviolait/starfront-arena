@@ -519,3 +519,5 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 /* Keep altitude below BOTH recovery rows, including Missile Storm. */
 #cockpit>#alt-gauge{top:calc(89% + 78px)}
 @media(max-width:700px){#cockpit>#alt-gauge{top:calc(89% + 49px)}}
+
+.skill-status.stealth-active{border-color:#5bd9e8;color:#8ef4ff;box-shadow:0 0 12px #42c8e750}.skill-status.stealth-active b{color:#8ef4ff}

@@ -1,3 +1,4 @@
+import {isStealthed} from './stealth.js?v=1';
 import {basis,sub,length,mul,dot} from './sim.js?v=57';
 // The forward HUD uses red for actionable weapons; radar uses red for threats.
 export const CONTACT_COLORS=Object.freeze({ally:'#62f5a1',enemy:'#ffe264',threat:'#ff5267',ready:'#ff5267'});
@@ -13,7 +14,7 @@ export function contactState(me,p){
  return 'enemy';
 }
 export function missileLocked(me,p){
- return !!p&&p.id!==me.id&&!me.dead&&!me.stopped&&!p.dead&&!p.protect&&me.lockId===p.id&&me.lockTime>=1&&contactState(me,p)!=='ally';
+ return !!p&&p.id!==me.id&&!me.dead&&!me.stopped&&!p.dead&&!p.protect&&!isStealthed(p)&&me.lockId===p.id&&me.lockTime>=1&&contactState(me,p)!=='ally';
 }
 export function missileReady(me,p){return missileLocked(me,p)&&Number.isFinite(me.missileCd)&&me.missileCd<=0;}
 export function hudContactState(me,p,rearView=false){
