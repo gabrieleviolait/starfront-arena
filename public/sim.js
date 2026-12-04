@@ -9,13 +9,13 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=5';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=62;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=63;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:106,boost:197,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:105,minSpeed:24,speed:86,boost:160,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
   heavy:{name:'Titan',role:'Heavy',hp:200,shield:185,minSpeed:18,speed:62,boost:117,turn:1.12,damage:35,rate:.32,missileDamage:60,response:2.4,boostResponse:3.4,radius:4.5,color:[.65,.78,.45]},
   raptor:{name:'Raptor',role:'Strike',hp:92,shield:85,minSpeed:21,speed:84,boost:159,turn:1.68,damage:39,rate:.27,missileDamage:84,response:3.2,boostResponse:4.4,radius:3.5,color:[.96,.21,.32]},
-  sentinel:{name:'Sentinel',role:'Guardian',hp:135,shield:185,minSpeed:20,speed:78,boost:150,turn:1.60,damage:25,rate:.28,missileDamage:50,response:3.3,boostResponse:4.4,radius:4.2,color:[.34,.72,.95]},
+  sentinel:{name:'Sentinel',role:'Guardian',hp:135,shield:185,minSpeed:20,speed:78,boost:150,turn:1.60,damage:20,rate:.28,missileDamage:50,response:3.3,boostResponse:4.4,radius:4.2,color:[.34,.72,.95]},
   falcon:{name:'Falcon',role:'Scout',hp:98,shield:85,minSpeed:27,speed:102,boost:191,turn:2.08,damage:17,rate:17/90,missileDamage:44,response:4.1,boostResponse:5.3,radius:2.9,color:[.76,.63,.24]},
   renegade:{name:'Renegade',role:'Raider',hp:105,shield:85,minSpeed:25,speed:90,boost:167,turn:1.78,damage:27,rate:.25,missileDamage:56,response:3.85,boostResponse:5.0,radius:3.5,color:[.90,.22,.29]},
   turtle:{name:'Turtle',role:'Dreadnought',hp:280,shield:260,minSpeed:12,speed:48,boost:89,turn:.68,damage:52,rate:.36,missileDamage:76,response:1.75,boostResponse:2.55,radius:TURTLE_RADIUS,color:[.35,.76,.70]}
