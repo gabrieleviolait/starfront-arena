@@ -9,4 +9,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
-      - run: node --check public/game.js && node --check public/render.js && node --check server/worker.js
+      - name: Syntax check (also when other tests fail)
+        if: always()
+        run: node --check public/game.js && node --check public/render.js && node --check server/worker.js && node --check public/privacy-preferences.js && node --check public/instance-batch.js && node --check public/bootstrap.js

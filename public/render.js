@@ -569,6 +569,10 @@ function drawDecorativeRocks(t){
  }
  if(rockGroups)for(let i=0;i<rockGroups.length;i++)if(rockGroups[i].count)drawInstances(rockLOD(i,SCENIC_GEOMETRY.rockMesh),rockGroups[i],4);
 }
+function resetInstanceAttributes(){
+ for(const a of instanceAttrs){if(a<0)continue;instanceExt?.vertexAttribDivisorANGLE(a,0);gl.disableVertexAttribArray(a);}
+ gl.uniform1f(u.uInstanced,0);
+}
 function cameraUniforms(loc, depth) {
  gl.uniform3fv(loc.uEye, eye);
  gl.uniform3fv(loc.uRight, right);
@@ -715,7 +719,7 @@ function drawCarrierSky(t,mapTime){
  openSpaceGL??=createOpenSpaceGL(gl,program);
  openSpaceGL({eye,right,up,forward,aspect,focal});
  drawStars(t);
- gl.useProgram(main);boundMesh=null;gl.uniform1f(u.uInstanced,0);cameraUniforms(u,spaceDepth);gl.uniform1f(u.uTime,t);
+ gl.useProgram(main);boundMesh=null;resetInstanceAttributes();cameraUniforms(u,spaceDepth);gl.uniform1f(u.uTime,t);
  gl.uniform3fv(u.uSolarPosition,CARRIER_SUN);gl.uniform1f(u.uSolarBoost,1);
  drawSkyStreak(t,CARRIER_SUN,9182);
  drawSolarPanorama(t,CARRIER_SUN,CARRIER_CELESTIAL);
@@ -801,7 +805,7 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
  }
  gl.useProgram(main);
  boundMesh=null;
- gl.uniform1f(u.uInstanced,0);
+ resetInstanceAttributes();
  cameraUniforms(u, depth);
  gl.uniform1f(u.uTime, t);
  gl.uniform3fv(u.uSolarPosition,SUN);gl.uniform1f(u.uSolarBoost,map==='space'?1:0);

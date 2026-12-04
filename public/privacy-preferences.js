@@ -33,7 +33,7 @@
  };
  function refresh(){
   active();
-  const c=copy[document.documentElement.lang==='en'?'en':'it'];
+  const c=copy[(window.StarfrontI18n?.language??document.documentElement.lang)==='en'?'en':'it'];
   for(const el of document.querySelectorAll('[data-privacy-copy]'))el.textContent=c[el.dataset.privacyCopy];
   for(const el of document.querySelectorAll('[data-privacy-state]'))el.textContent=choice?.mode==='remember'?c.saved:choice?.mode==='session'?c.off:'';
   for(const el of document.querySelectorAll('[data-privacy-choice]'))el.setAttribute('aria-pressed',String(choice?.mode===el.dataset.privacyChoice));
