@@ -6,6 +6,8 @@ import {createShipPresentation} from './ship-presentation.js?v=1';
 const shipPresentation=createShipPresentation();
 import {createAudio} from './audio.js?v=overdrive1';
 import {projectShot} from './projectile-presentation.js?v=1';
+import {createLocalLasers} from './local-lasers.js?v=1';
+const localLasers=createLocalLasers();
 import {mapWallHit} from './maps.js?v=9';
 import {damageFeedback} from './damage-feedback.js?v=2';
 import {drawNavigation} from './navigation.js?v=i18n1';
@@ -285,8 +287,8 @@ function setControlsVisible(show){
 controlToggle.addEventListener('click',()=>{setControlsVisible(controlGuide.hidden);controlToggle.blur();});
 controlGuide.addEventListener('toggle',()=>{if(!controlGuide.open&&!controlGuide.hidden)setControlsVisible(false);});
 setControlsVisible(false);
-function launch(m){shipPresentation.reset();resetStopUI();$('tutorial-complete').hidden=true;hangarOrbit.stop();chargeState=null;hitMarkerAt=laserFiredAt=-Infinity;damageFloats=[];mode=m;gameEl.classList.add('in-flight');if(m==='tutorial'){activeMap='space';activeMode='ffa';activeChaoz=false;}gameEl.classList.toggle('chaoz-active',activeChaoz);$('chaoz-indicator').hidden=!activeChaoz;sound.setSoundtrackMap(soundtrackMap());liveMatch=null;$('map-status').textContent=MAPS[activeMap].name.toUpperCase();localState=null;localRevision=-1;scoreSignature='';liveScoreSignature='';scoreboardRows=[];feedSignature='';$('tutorial-guide').hidden=m!=='tutorial';setControlsVisible(false);$('lobby').hidden=true;$('flight-ui').hidden=false;exitButton.hidden=false;canvas.classList.add('free-flight');$('touch').hidden=!touch;clearFlightInput();feed=[];fx=[];pred=null;acc=0;sendTimer=0;updateMatchUI(null);net(m==='online'?'ONLINE':m==='tutorial'?'TUTORIAL':'ADDESTRAMENTO · PRIVATO');mouseLockButton.hidden=touch||!canvas.requestPointerLock;flightHelp.textContent=freeMouseHelp;syncOrientation()}
-function leave(msg=''){damageFloats=[];shipPresentation.reset();endLaunch();resetStopUI();$('tutorial-complete').hidden=true;let old=ws;ws=null;if(old)old.close();mode='lobby';activeChaoz=false;gameEl.classList.remove('in-flight','chaoz-active');$('chaoz-indicator').hidden=true;sound.setSoundtrackMap(soundtrackMap());activeMap='space';fx=[];tutorial=null;localState=null;$('tutorial-guide').hidden=true;world=null;remote=null;pred=null;clearFlightInput();if(mouseLocked())document.exitPointerLock();mouseLockButton.hidden=true;$('flight-ui').hidden=true;exitButton.hidden=true;updateMatchUI(null);canvas.classList.remove('free-flight');$('touch').hidden=true;$('lobby').hidden=false;$('join').disabled=$('practice').disabled=$('tutorial').disabled=$('map-select').disabled=false;net('STANDBY');if(msg)note(msg);if(touch)screen.orientation?.unlock?.();syncOrientation()}exitButton.onclick=()=>leave();
+function launch(m){localLasers.reset();shipPresentation.reset();resetStopUI();$('tutorial-complete').hidden=true;hangarOrbit.stop();chargeState=null;hitMarkerAt=laserFiredAt=-Infinity;damageFloats=[];mode=m;gameEl.classList.add('in-flight');if(m==='tutorial'){activeMap='space';activeMode='ffa';activeChaoz=false;}gameEl.classList.toggle('chaoz-active',activeChaoz);$('chaoz-indicator').hidden=!activeChaoz;sound.setSoundtrackMap(soundtrackMap());liveMatch=null;$('map-status').textContent=MAPS[activeMap].name.toUpperCase();localState=null;localRevision=-1;scoreSignature='';liveScoreSignature='';scoreboardRows=[];feedSignature='';$('tutorial-guide').hidden=m!=='tutorial';setControlsVisible(false);$('lobby').hidden=true;$('flight-ui').hidden=false;exitButton.hidden=false;canvas.classList.add('free-flight');$('touch').hidden=!touch;clearFlightInput();feed=[];fx=[];pred=null;acc=0;sendTimer=0;updateMatchUI(null);net(m==='online'?'ONLINE':m==='tutorial'?'TUTORIAL':'ADDESTRAMENTO · PRIVATO');mouseLockButton.hidden=touch||!canvas.requestPointerLock;flightHelp.textContent=freeMouseHelp;syncOrientation()}
+function leave(msg=''){localLasers.reset();damageFloats=[];shipPresentation.reset();endLaunch();resetStopUI();$('tutorial-complete').hidden=true;let old=ws;ws=null;if(old)old.close();mode='lobby';activeChaoz=false;gameEl.classList.remove('in-flight','chaoz-active');$('chaoz-indicator').hidden=true;sound.setSoundtrackMap(soundtrackMap());activeMap='space';fx=[];tutorial=null;localState=null;$('tutorial-guide').hidden=true;world=null;remote=null;pred=null;clearFlightInput();if(mouseLocked())document.exitPointerLock();mouseLockButton.hidden=true;$('flight-ui').hidden=true;exitButton.hidden=true;updateMatchUI(null);canvas.classList.remove('free-flight');$('touch').hidden=true;$('lobby').hidden=false;$('join').disabled=$('practice').disabled=$('tutorial').disabled=$('map-select').disabled=false;net('STANDBY');if(msg)note(msg);if(touch)screen.orientation?.unlock?.();syncOrientation()}exitButton.onclick=()=>leave();
 $('practice').onclick=()=>requestFlight(startPractice);
 function startPractice(){
   resumeAudio();
@@ -897,7 +899,7 @@ function onMatchUpdate(previous,next){
     fx=[];
     feed=[];
   }
-  shipPresentation.reset();
+  shipPresentation.reset();localLasers.reset();
   $('touch').hidden=!touch||next.phase==='intermission';
   return true;
 }
@@ -984,7 +986,7 @@ function quality(v){qualityMode=v;renderScale=1;slowWindows=fastWindows=0;render
 $('quality').onchange=()=>quality($('quality').value);quality('auto');
 function performanceTick(t){if(!frameWindow)frameWindow=t;frameCount++;const elapsed=t-frameWindow;if(elapsed<1200)return;const fps=Math.round(frameCount*1000/elapsed);$('fps').textContent=fps+' FPS';frameCount=0;frameWindow=t;if(qualityMode!=='auto')return;if(fps<42){slowWindows++;fastWindows=0}else if(fps>=56){fastWindows++;slowWindows=0}else{slowWindows=fastWindows=0}if(slowWindows>=2){renderScale=Math.max(.55,renderScale*.85);renderer.setScale?.(renderScale);slowWindows=0}else if(fastWindows>=4&&renderScale<1){renderScale=Math.min(1,renderScale+.1);renderer.setScale?.(renderScale);fastWindows=0}}
 document.addEventListener('visibilitychange',()=>{
- last=0;frameWindow=0;frameCount=0;acc=0;shipPresentation.reset();clearFlightInput();
+ last=0;frameWindow=0;frameCount=0;acc=0;shipPresentation.reset();localLasers.reset();clearFlightInput();
  if(document.hidden){
   sound.updateEngine(false);
   sound.updateMissiles();
@@ -1125,6 +1127,12 @@ function frame(t){
     preview.pitch=0;
   }
   const engineShip=flightStats(me),activeFlight=flying()&&!rotationBlocked&&me.id===myId&&!me.dead&&match?.phase!=='intermission';
+  if(activeChaoz&&activeFlight&&!launchSequence){
+    // Do not display the server copy of local bolts as well as the predicted copy.
+    // Other pilots and all missiles continue using authoritative snapshots.
+    const visual=localLasers.frame(me,!!localInput.fire,dt,mapTime,(from,to,start,end)=>mapWallHit(activeMap,from,to,start,end),ps);
+    shots=shots.filter(s=>s.missile||s.owner!==myId).concat(visual);
+  }else localLasers.reset();
   sound.updateEngine(activeFlight,me.boosting===true&&!(me.boostOverheat>0),length(me.vel||[0,0,0]),engineShip.speed,engineShip.boost);
   fx=advanceParticles(fx.slice(-240),dt,activeMap);
   feed=feed.filter(e=>now-e.t<FEED_TTL).slice(-FEED_CAP);

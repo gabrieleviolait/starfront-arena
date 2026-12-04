@@ -10,8 +10,8 @@ test('CHAOZ lasers start at the actual post-movement muzzles and travel at twice
   Object.assign(p,{pos:[0,0,0],yaw:0,pitch:0,roll:0,vel:[0,0,-SHIPS[ship].boost*2],boostBlend:1,protect:0});
   setInput(w,p,{boost:true,fire:true});step(w,TICK);
   const mounts=laserMuzzleOrigins(p);assert.equal(w.shots.length,mounts.length);
-  for(let i=0;i<mounts.length;i++){const shot=w.shots[i];assert.ok(length(sub(shot.pos,mounts[i]))<1e-8);assert.ok(Math.abs(length(shot.vel)-1000)<1e-8);assert.equal(shot.travel,0);}
-  setInput(w,p,{});step(w,TICK);assert.ok(w.shots.every(s=>Math.abs(s.travel-50)<1e-8));
+  for(let i=0;i<mounts.length;i++){const shot=w.shots[i];assert.ok(length(sub(shot.pos,mounts[i]))<1e-8);assert.ok(Math.abs(length(shot.vel)-laserSpeed(p))<1e-8);assert.equal(shot.travel,0);}
+  setInput(w,p,{});step(w,TICK);assert.ok(w.shots.every(s=>Math.abs(s.travel-length(s.vel)*TICK)<1e-8));
   assert.equal(laserSpeed({}),500);
  }
 });

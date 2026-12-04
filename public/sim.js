@@ -7,7 +7,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=5';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=57;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=58;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:106,boost:197,turn:2.45,damage:13,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:105,minSpeed:24,speed:86,boost:160,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -25,7 +25,11 @@ export const BOOST_OVERHEAT=3, BOOST_DRAIN=10, BOOST_RECHARGE=20;
 export const REPAIR_HP=.25, REPAIR_SHIELD=.35, HP_COOLDOWN=27, SHIELD_COOLDOWN=18;
 export const ROLL_COOLDOWN=5, ROLL_DURATION=.6;
 export const LOCK_DOT=.96, LOCK_TIME=.35, LASER_SPEED=500;
-export const laserSpeed=p=>LASER_SPEED*(p.chaoz===true?CHAOZ_SPEED_MULTIPLIER:1);
+// OVERDRIVE bolts have constant forward separation speed from their firing ship.
+export function laserSpeed(p,forward=basis(p.yaw||0,p.pitch||0).f){
+ if(p.chaoz!==true)return LASER_SPEED;
+ return LASER_SPEED*CHAOZ_SPEED_MULTIPLIER+Math.max(0,dot(p.vel||[0,0,0],forward));
+}
 // Preserve established attack ranges for the original seven classes.
 const legacyRangeStats=(id,s)=>id==='raptor'?{...s,damage:38,rate:.30,missileDamage:66}:s;
 const roster=Object.entries(SHIPS).filter(([id])=>id!=='turtle').map(([id,s])=>legacyRangeStats(id,s));
@@ -669,7 +673,7 @@ function shoot(w,p,b,missile,target=null){
   // An obstructed hardpoint cannot suppress a clear hardpoint.
   if(!clear.some(Boolean))return false;
 
-  const rules=missileRules(p),speed=missile?rules.launchSpeed:laserSpeed(p);
+  const rules=missileRules(p),speed=missile?rules.launchSpeed:laserSpeed(p,gunBasis.f);
   const life=missile?rules.life:ATTACK_RANGES[p.ship].laser/speed;
   const damages=missile?[Math.ceil(ship.missileDamage/2),Math.floor(ship.missileDamage/2)]:p.ship==='turtle'?[9,9,9,9,8,8]:origins.map(()=>ship.damage/origins.length);
   origins.forEach((pos,i)=>{
