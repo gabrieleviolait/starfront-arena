@@ -23,7 +23,7 @@ import {markImportedCockpit,isGlassColor} from './cockpit.js';
 import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=12';
 import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=5';
-import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=6';
+import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=8';
 import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=7';
 import {createCityGL,createCityCanvas,cityLights} from './city-view.js';
 import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=11';
@@ -280,6 +280,10 @@ const spaceFar=8500,spaceNear=.48;
 const spaceDepth=[(spaceFar+spaceNear)/(spaceFar-spaceNear),-2*spaceFar*spaceNear/(spaceFar-spaceNear)];
 const cityFar=7600,cityNear=.5;
 const cityDepth=[(cityFar+cityNear)/(cityFar-cityNear),-2*cityFar*cityNear/(cityFar-cityNear)];
+// The ground reaches +/-6600; keep its far corners visible across the flight area.
+const jungleFar=11500;
+const jungleDepth=[(jungleFar+cityNear)/(jungleFar-cityNear),-2*jungleFar*cityNear/(jungleFar-cityNear)];
+let jungleQuality;
 let drawCity,drawArctic,drawSpaceStructures;
 let drawJungle,drawEgypt;
 // The clipped indoor camera stays inside the hull.
@@ -703,7 +707,8 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
   const offset=sub(desired,me.pos);
   cam=smoothChaseOffset(camId!==me.id||camRearView!==rearView||(camDead&&!me.dead)?null:cam,offset,dt);camId=me.id;
   camDead=!!me.dead;camRearView=rearView;if(orbit&&me.id==='preview'){({eye,forward,right,up}=orbitFrame(me,orbit,width,height,focal));}else{eye=mapCamera(map,me.pos,add(me.pos,cam),mapTime);({forward,right,up}=chaseFrame(b,focus,eye));}gl.clearColor(...(map==='space'?[.002,.004,.009,1]:[.008,.015,.031,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const indoors = map === 'carrier';
- const depth=indoors?carrierDepth:map==='space'?spaceDepth:cityDepth;
+ const depth=indoors?carrierDepth:map==='space'?spaceDepth:map==='jungle'?jungleDepth:cityDepth;
+ if(map!=='jungle')jungleQuality=undefined;
  if (indoors) {
   const showDome=eye[1]>DOME_APPROACH;
   if(showDome||eye[1]<-90&&visible([-200,-151,COMMAND_VIEW_Z],90))drawCarrierSky(t);
@@ -720,7 +725,9 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
   drawEgypt(t,depth,{eye,right,up,forward,focal,aspect},quality,visible);
  } else if(map==='jungle'){
   drawJungle??=createJungleGL(gl,program,fragmentPrecision);
-  drawJungle(t,depth,{eye,right,up,forward,focal,aspect},quality,visible);
+  // Adaptive resolution can change in flight. Keep the environment shading profile for this visit.
+  jungleQuality??=quality;
+  drawJungle(t,depth,{eye,right,up,forward,focal,aspect},jungleQuality,visible);
  } else {
   drawStars(t);
  }

@@ -1,5 +1,5 @@
 import {JUNGLE_FLOOR,JUNGLE_STONE,JUNGLE_WOOD,JUNGLE_CROWNS,TEMPLE_Z,jungleRandom,jungleRiver} from './jungle-map.js?v=2';
-import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=4';
+import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=5';
 import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,ridgeProfile,jungleFloorDetailAllowed,templeTorches,smoothTimberNormal,ruinVines} from './jungle-detail.js?v=4';
 
 const sun=JUNGLE_SUN;
@@ -16,15 +16,14 @@ const green=[[.13,.30,.105],[.18,.38,.12],[.29,.43,.115],[.105,.32,.19],[.32,.46
 
 export function buildScene(detailed){
  const random=jungleRandom(812031),batches=new Map(),faces=[];
- let detail=false;
  function face(points,color,material,normalAt=null){
   const normal=cross(sub(points[1],points[0]),sub(points[2],points[0]));
   const len=Math.hypot(...normal);
   if(len<.00001)return;
   const n=normal.map(v=>v/len);
   if(detailed){
-   const [x,,z]=points[0],key=material===0||material===4?'horizon':Math.floor(x/440)+','+Math.floor(z/440)+','+detail;
-   if(!batches.has(key))batches.set(key,{vertices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],detail,scenic:key==='horizon'});
+   const [x,,z]=points[0],key=material===0||material===4?'horizon':Math.floor(x/440)+','+Math.floor(z/440);
+   if(!batches.has(key))batches.set(key,{vertices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],scenic:key==='horizon'});
    const {vertices,min,max}=batches.get(key);
    for(const p of points)for(let i=0;i<3;i++){min[i]=Math.min(min[i],p[i]);max[i]=Math.max(max[i],p[i]);}
    for(let i=1;i<points.length-1;i++){
@@ -44,9 +43,7 @@ export function buildScene(detailed){
   }
  }
  for(const {min,max,style,seed} of JUNGLE_STONE)block(min,max,shade(stoneColors[style],.79+seed*.32));
- detail=true;
  for(const leaf of ruinVines(JUNGLE_STONE,TEMPLE_Z,detailed))face(leaf.points,leaf.color,leaf.material);
- detail=false;
  // Jamb insets and friezes repeat the stepped motif of the terrace profile.
  for(const z of [TEMPLE_Z+168,TEMPLE_Z-158]){
   for(const x of [-75,-33,33,75]){
@@ -168,7 +165,6 @@ export function buildScene(detailed){
   const form=.85+.25*seed;
   dome(p,r*.88*form,r*(.35+.19*seed),r*.77/form,palette,7,seed,detailed?12:7);
   if(!detailed)continue;
-  detail=true;
   for(let i=0;i<6;i++){
    const angle=i*2.39996+seed*8;
    const dx=Math.cos(angle),dz=Math.sin(angle);
@@ -186,10 +182,8 @@ export function buildScene(detailed){
   }
   // Palm-like crowns on a subset of existing trees, with no new solid trunks.
   if(seed<.19)for(let i=0;i<7;i++)frond(p,i*tau/7+seed*9,r*(.58+.32*seed),palette);
-  detail=false;
  }
- // Near-detail leaves along existing non-solid vines and outer carved jambs.
- detail=true;
+ // Leaves along existing non-solid vines and outer carved jambs.
  const botanic=jungleRandom(49281);
  if(detailed){
   for(const {start,end,style,seed} of JUNGLE_WOOD){
@@ -278,7 +272,6 @@ export function buildScene(detailed){
    for(let k=0;k<4;k++)face([p[(k+1)%4],p[k],q],[.36+debris()*.10,.34,.23],1);
   }
  }
- detail=false;
  // Distant green limestone ridges frame the sky from beyond the flyable valley.
  const ridgeRandom=jungleRandom(7136);
  for(let i=0;i<54;i++){
@@ -326,12 +319,12 @@ export function createJungleGL(gl,program,precision){
  const backdrop=gl.createBuffer();
  gl.bindBuffer(gl.ARRAY_BUFFER,backdrop);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
- const batches=buildScene(true).map(({vertices,min,max,detail,scenic})=>{
+ const batches=buildScene(true).map(({vertices,min,max,scenic})=>{
   const buffer=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
   const center=min.map((v,i)=>(v+max[i])*.5);
-  return {buffer,count:vertices.length/10,center,radius:Math.hypot(...sub(max,center)),detail,scenic};
+  return {buffer,count:vertices.length/10,center,radius:Math.hypot(...sub(max,center)),scenic};
  });
  return (time,depth,camera,quality,visible)=>{
   const bind=(pass)=>{
@@ -349,9 +342,8 @@ export function createJungleGL(gl,program,precision){
   gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(ground.uniforms.uCanopyShadow,0);
   gl.uniform2fv(ground.uniforms.uDepth,depth);
   attrs.forEach(location=>gl.enableVertexAttribArray(location));
-  for(const {buffer,count,center,radius,detail,scenic} of batches){
+  for(const {buffer,count,center,radius,scenic} of batches){
    if(!scenic&&!visible(center,radius))continue;
-   if(detail&&Math.hypot(...sub(center,camera.eye))-radius>(quality<.8?385:1250))continue;
    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
    attrs.forEach((location,i)=>gl.vertexAttribPointer(location,i===3?1:3,gl.FLOAT,false,40,i*12));
    gl.drawArrays(gl.TRIANGLES,0,count);
@@ -414,7 +406,7 @@ export function createJungleCanvas(ctx,project,projectWall,fillWall){
   const visible=[];
   for(const f of faces){
    const delta=sub(f.center,eye),depth=dot(delta,forward);
-   if(depth< -125||f.material<3&&dot(f.n,delta)>0)continue;
+   if(f.material<3&&dot(f.n,delta)>0)continue;
    const points=projectWall(f.points);
    if(points)visible.push({f,points,depth,haze:Math.min(.83,Math.hypot(...delta)/4350)});
   }

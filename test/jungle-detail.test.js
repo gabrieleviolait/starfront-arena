@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JUNGLE_FLOOR,JUNGLE_CROWNS,TEMPLE_Z,jungleRiver} from '../public/jungle-map.js';
 import {buildCanopyShadow,SHADOW_SIZE,barkPanels,ridgeProfile,groundDetailAllowed} from '../public/jungle-detail.js';
-import {buildScene} from '../public/jungle-scene.js';
+import {buildScene,createJungleGL} from '../public/jungle-scene.js';
 test('canopy shadow is deterministic and covers only part of the terrain',()=>{
  const a=buildCanopyShadow(JUNGLE_CROWNS,JUNGLE_FLOOR),b=buildCanopyShadow(JUNGLE_CROWNS,JUNGLE_FLOOR);
  assert.equal(a.length,SHADOW_SIZE**2);assert.deepEqual(a,b);assert.ok(a.some(v=>v>100));assert.ok(a.some(v=>v===0));
@@ -22,13 +22,36 @@ test('mountain profiles and ground detail exclusions are bounded',()=>{
  assert.equal(groundDetailAllowed(0,500,jungleRiver,TEMPLE_Z),false);
  assert.equal(groundDetailAllowed(-900,900,jungleRiver,TEMPLE_Z),true);
 });
-test('jungle static batches contain finite geometry and near-detail groups',()=>{
+test('jungle static batches contain finite geometry and localized groups',()=>{
  const batches=buildScene(true);
- assert.ok(batches.some(b=>b.detail));assert.ok(batches.some(b=>b.scenic));
+ assert.ok(batches.filter(b=>!b.scenic).length>20);assert.ok(batches.some(b=>b.scenic));
  let triangles=0;
  for(const b of batches){assert.equal(b.vertices.length%30,0);assert.ok(b.vertices.every(Number.isFinite));triangles+=b.vertices.length/30;}
  assert.ok(triangles>10000&&triangles<750000,'triangles: '+triangles);
  const canvas=buildScene(false);assert.ok(canvas.length>1000&&canvas.length<100000);
+});
+
+test('jungle WebGL keeps in-frame geometry across flight distances',()=>{
+ const draws=[];
+ let buffer,nextBuffer=0;
+ const gl=new Proxy({
+  TRIANGLES:4,TRIANGLE_STRIP:5,
+  createBuffer:()=>++nextBuffer,
+  bindBuffer:(_,value)=>{buffer=value;},
+  drawArrays:(mode,_,count)=>{if(mode===4)draws.push({buffer,count});},
+ },{get:(target,key)=>target[key]??(()=>{})});
+ const draw=createJungleGL(gl,()=>({}),'highp');
+ const camera={eye:[0,100,0],right:[1,0,0],up:[0,1,0],forward:[0,0,1],aspect:16/9,focal:1.38};
+ const depth=[1,-1];
+ draw(0,depth,camera,1,()=>true);
+ const near=draws.splice(0);
+ assert.ok(near.length>20);
+ for(const eye of [[0,100,-500],[0,200,-1400],[0,100,-500],[0,100,0]]){
+  draw(0,depth,{...camera,eye},.7,()=>true);
+  assert.deepEqual(draws.splice(0),near);
+ }
+ draw(0,depth,camera,1,()=>false);
+ assert.equal(draws.length,1);
 });
 
 import {JUNGLE_STONE} from '../public/jungle-map.js';

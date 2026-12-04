@@ -186,12 +186,10 @@ void main(){
  }else if(material<3.5||material>6.5){
   light=.60+.54*abs(dot(n,sun));
   if(material>6.5){
-   // Porous leaf clusters on the crown shells; stable world-space cutouts,
-   // disabled at distance and in low quality to avoid aliasing.
+   // Keep the original close-up cutouts fixed in world space at every distance.
    float cluster=noise(p.xz*.33+p.y*vec2(.21,.17));
    float fine=noise(p.xz*1.06+p.y*vec2(.74,-.62));
-   float nearMask=1.-smoothstep(140.,440.,length(p-uEye));
-   if(!uLow&&cluster*.69+fine*.31<.26*nearMask)discard;
+   if(!uLow&&cluster*.69+fine*.31<.26)discard;
    color*=.67+.40*cluster+.15*fine;
   }
   float foliage=noise(p.xz*.15+p.y*.13);

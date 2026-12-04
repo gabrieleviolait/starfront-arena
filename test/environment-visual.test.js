@@ -20,7 +20,7 @@ test('fjord bridge retains finite batched geometry and its own material',()=>{
 });
 test('jungle high and low scene meshes are finite and bounded',()=>{
  const batches=buildScene(true),low=buildScene(false);
- assert.ok(batches.some(b=>b.detail));
+ assert.ok(batches.some(b=>!b.scenic));
  let total=0;
  for(const b of batches){
   assert.ok(b.vertices.length%30===0&&b.vertices.every(Number.isFinite));
