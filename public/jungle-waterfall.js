@@ -1,0 +1,104 @@
+// Render-only source at the upstream end of the river (+Z flow).
+export const JUNGLE_WATERFALL=Object.freeze({x:315,halfWidth:44,sourceZ:-3545,mouthZ:-2680,sector:110.5,material:8});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+// Retain the original annular mountain everywhere except a narrow upstream
+// sector. Compress three radial rows into a steep, moss-covered escarpment.
+export function waterfallRidgeProfile(angle,t,floor,radius,height){
+ const i=angle/(Math.PI*2)*144,d=Math.abs(i-JUNGLE_WATERFALL.sector);
+ const influence=1-smooth((d-.60)/1.40);
+ if(influence===0||t<=2/14||t>=6/14)return [radius,height];
+ const row=t*14,j=Math.floor(row),u=row-j;
+ const offsets=[0,0,0,82,-23,-125,0],heights=[0,0,0,38,215,390,0];
+ const w=j===2?u:j===5?1-u:1;
+ const target=floor+(j===2?heights[3]:j===5?heights[5]:heights[j]*(1-u)+heights[j+1]*u);
+ return [radius+influence*(offsets[j]*(1-u)+offsets[j+1]*u),height+(target-height)*influence*w];
+}
+function clip(poly,distance){
+ const out=[];
+ for(let i=0;i<poly.length;i++){
+  const a=poly[i],b=poly[(i+1)%poly.length],da=distance(a),db=distance(b);
+  if(da>=0)out.push(a);
+  if((da>=0)!==(db>=0))out.push(mix(a,b,da/(da-db)));
+ }
+ return out;
+}
+// Clip the actual mountain triangles to the water channel: the water follows
+// the rock rather than intersecting it. Taper toward the high spring.
+export function jungleWaterfallFaces(ridges,floor){
+ const {x,halfWidth,sourceZ,mouthZ,material}=JUNGLE_WATERFALL,out=[];
+ const width=z=>halfWidth*(.3+.7*smooth((z-sourceZ)/200));
+ for(const face of ridges){
+  if(face.points.every(p=>p[2]>mouthZ)||face.points.every(p=>p[2]<sourceZ)||face.points.every(p=>p[0]<x-halfWidth)||face.points.every(p=>p[0]>x+halfWidth))continue;
+  let p=face.points;
+  for(const dist of [v=>v[2]-sourceZ,v=>mouthZ-v[2],v=>width(v[2])-(v[0]-x),v=>width(v[2])+(v[0]-x),v=>v[1]-floor-.12]){
+   p=clip(p,dist);if(p.length<3)break;
+  }
+  if(p.length<3)continue;
+  p=p.map(([px,y,z])=>[px,y+1.6,z]);
+  for(let i=1;i<p.length-1;i++){
+   const a=p[0],b=p[i],c=p[i+1],u=b.map((v,k)=>v-a[k]),v=c.map((n,k)=>n-a[k]);
+   if(Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])<1e-5)continue;
+   out.push({points:[a,b,c],color:[.58,.81,.82],material});
+  }
+ }
+ return out;
+}
+// Soft, white rising spray at the drop and at the river connection.
+export function waterfallMist(time,floor){
+ const out=[];
+ for(const [group,cz,cy,count,scale] of [[0,-3180,floor+31,20,1],[1,-2820,floor+9,12,.72]]){
+  for(let i=0;i<count;i++){
+   const seed=i+group*29,phase=((time/(3.8+seed%5*.38)+i/count)%1+1)%1;
+   const a=seed*2.399963,drift=phase*43*scale;
+   out.push({position:[315+Math.cos(a)*(21+drift),cy+phase*69*scale,cz+Math.sin(a)*(15+drift)+phase*38*scale],radius:(16+phase*37+(seed%4)*3)*scale,alpha:Math.sin(Math.PI*phase)*(.19+(seed%3)*.035)});
+  }
+ }
+ return out;
+}
+const vert=`
+attribute vec3 aPoint;attribute vec2 aUV;attribute float aAlpha;
+uniform vec3 uEye,uRight,uUp,uForward;uniform vec2 uDepth;
+uniform float uFocal,uAspect;varying vec2 vUV;varying float vAlpha;
+void main(){vec3 r=aPoint-uEye;float z=dot(r,uForward);vUV=aUV;vAlpha=aAlpha;
+gl_Position=vec4(dot(r,uRight)*uFocal/uAspect,dot(r,uUp)*uFocal,z*uDepth.x+uDepth.y,z);}
+`;
+const frag=`
+precision mediump float;varying vec2 vUV;varying float vAlpha;
+void main(){float edge=1.-smoothstep(.15,1.,length(vUV));
+float cloud=.76+.24*sin(vUV.x*8.+sin(vUV.y*6.))*cos(vUV.y*7.);
+gl_FragColor=vec4(.91,.96,.94,edge*edge*cloud*vAlpha);}
+`;
+export function createWaterfallMistGL(gl,program,floor){
+ const shader=program(vert,frag),buffer=gl.createBuffer();
+ const names=['uEye','uRight','uUp','uForward','uDepth','uFocal','uAspect'];
+ const uniforms=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(shader,n)]));
+ const attrs=['aPoint','aUV','aAlpha'].map(n=>gl.getAttribLocation(shader,n));
+ return (time,depth,camera,visible)=>{
+  if(!visible([315,floor+65,-3000],420))return;
+  const {eye,right,up,forward,focal,aspect}=camera;
+  const distance=p=>p.reduce((v,n,i)=>v+(n-eye[i])*forward[i],0);
+  const particles=waterfallMist(time,floor).sort((a,b)=>distance(b.position)-distance(a.position));
+  const data=[];
+  for(const {position,radius,alpha} of particles)for(const [x,y] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]])data.push(...position.map((v,k)=>v+radius*(x*right[k]+y*up[k])),x,y,alpha);
+  const blend=gl.isEnabled(gl.BLEND),cull=gl.isEnabled(gl.CULL_FACE),mask=gl.getParameter(gl.DEPTH_WRITEMASK);
+  const blendState=[gl.BLEND_SRC_RGB,gl.BLEND_DST_RGB,gl.BLEND_SRC_ALPHA,gl.BLEND_DST_ALPHA].map(p=>gl.getParameter(p));
+  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+  gl.useProgram(shader);
+  for(const [name,value] of Object.entries({uEye:eye,uRight:right,uUp:up,uForward:forward}))gl.uniform3fv(uniforms[name],value);
+  gl.uniform2fv(uniforms.uDepth,depth);gl.uniform1f(uniforms.uFocal,focal);gl.uniform1f(uniforms.uAspect,aspect);
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
+  attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,[3,2,1][i],gl.FLOAT,false,24,[0,12,20][i]);});
+  gl.drawArrays(gl.TRIANGLES,0,data.length/6);attrs.forEach(a=>gl.disableVertexAttribArray(a));
+  gl.depthMask(mask);if(blendState.every(Number.isFinite))gl.blendFuncSeparate(...blendState);if(!blend)gl.disable(gl.BLEND);if(cull)gl.enable(gl.CULL_FACE);
+ };
+}
+export function drawWaterfallMistCanvas(ctx,project,time,floor,height){
+ for(const {position,radius,alpha} of waterfallMist(time,floor)){
+  const p=project(position);if(!p||p.z<=0)continue;
+  const r=Math.max(1,radius*height*.69/p.z),g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
+  g.addColorStop(0,'rgba(236,246,241,'+alpha+')');g.addColorStop(.45,'rgba(236,246,241,'+(alpha*.66)+')');g.addColorStop(1,'rgba(236,246,241,0)');
+  ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,2*r,2*r);
+ }
+}

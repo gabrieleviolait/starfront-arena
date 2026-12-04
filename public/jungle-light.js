@@ -87,6 +87,18 @@ void main(){
  vec3 view=normalize(uEye-p);
  float shadow=canopyShadow(p);
  float material=vMaterial;
+ // White aerated streaks descend the escarpment and flow toward +Z.
+ if(material>7.5&&material<8.5){
+  float phase=p.y*.027-p.z*.009+uTime*2.1;
+  float fine=noise(vec2(p.x*.19,phase*1.9));
+  float bands=noise(vec2(p.x*.062,phase*.85));
+  float streak=smoothstep(.35,.76,.62*fine+.38*bands);
+  float froth=smoothstep(.32,.85,noise(vec2(p.x*.24,p.y*.075-p.z*.027+uTime*3.2)));
+  vec3 water=mix(vec3(.29,.55,.57),vec3(.86,.95,.94),.34+.56*streak);
+  water=mix(water,vec3(.95,.98,.97),froth*.42);
+  float fog=smoothstep(165.,6600.,length(p-uEye))*.70;
+  gl_FragColor=vec4(mix(water,vec3(.69,.80,.71),fog),1.);return;
+ }
  float light=.48+.55*max(dot(sun,n),0.)+.12*max(n.y,0.);
  float mottling=noise(p.xz*.035+p.y*.023);
  float grove=smoothstep(.23,.67,uLow?mottling:noise(p.xz*.012+p.y*.022));

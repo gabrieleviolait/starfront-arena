@@ -1,6 +1,7 @@
 // Permanent exterior geometry. Shared by the native WebGL and Canvas scenes.
 // Independent RNG streams ensure existing playable assets never move.
 import {scenicRing,SCENIC_PROFILES} from './scenic-world.js?v=1';
+import {waterfallRidgeProfile,jungleWaterfallFaces} from './jungle-waterfall.js?v=1';
 import {egyptDryFootprint,egyptDryX} from './egypt-dry-banks.js?v=2';
 const tau=Math.PI*2;
 const rng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -152,7 +153,8 @@ export function jungleHorizon(floor){
  // Bounded geometry, with coverage spread in all four directions.
  candidates.sort((a,b)=>b.priority-a.priority);
  for(const {x,z,h,r,phase,green} of candidates.slice(0,900))distantJungleTree(out,x,floor,z,h,r,phase,green);
- return out.concat(jungleRidges(floor));
+ const ridges=jungleRidges(floor);
+ return out.concat(ridges,jungleWaterfallFaces(ridges,floor));
 }
 // Continuous forested limestone relief, rather than stacked conical peaks.
 // A fixed annular mesh, with a closed angular seam and smooth vertex normals.
@@ -170,7 +172,7 @@ export function jungleRidges(floor){
   const ribs=wave(a,38,t*13+1.4)*.045+wave(a,53,-t*17)*.025;
   return floor-24+envelope*clamp(170+main*(220+220*peaks)+lower*95+530*ribs,0,610);
  };
- const sample=(a,t)=>{const radius=inner+(outer-inner)*t;return [Math.cos(a)*radius,height(a,t),Math.sin(a)*radius];};
+ const sample=(a,t)=>{const [radius,y]=waterfallRidgeProfile(a,t,floor,inner+(outer-inner)*t,height(a,t));return [Math.cos(a)*radius,y,Math.sin(a)*radius];};
  const sub=(a,b)=>a.map((v,i)=>v-b[i]);
  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  const grid=Array.from({length:radial+1},(_,j)=>Array.from({length:angular},(_,i)=>{
