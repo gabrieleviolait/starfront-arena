@@ -17,8 +17,8 @@ import {SHIPS,makeWorld,spawn,setInput,snapshot,makeMatch,joinMatch,stepMatch,ma
 import {laserSightStatus} from './laser-sight.js?v=32';
 import {setupShipRadar} from './ship-radar.js?v=30';
 import {createTutorial} from './tutorial.js?v=37';
-import {setupHangarOrbit,hangarSceneYaw} from './hangar-orbit.js?v=11';
-import {createRenderer} from './render.js?v=110';import {SERVER_URL} from './config.js';
+import {setupHangarOrbit,hangarSceneYaw,moveOrbit} from './hangar-orbit.js?v=11';
+import {createRenderer} from './render.js?v=stopped-orbit1';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=2';
 import {advanceParticles,deckBurst,destructionBurst,sparks} from './ship-destruction.js';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
@@ -352,13 +352,17 @@ const currentPilot=()=>mode==='online'?pred:world?.players.get(myId);
 const stopOpen=()=>$('stop-prompt').hidden===false;
 const completed=()=>$('tutorial-complete').hidden===false;
 const isStopped=()=>pendingStop??!!currentPilot()?.stopped;
-function resetStopUI(){pendingStop=null;$('stop-prompt').hidden=true;gameEl.classList.remove('stopped-flight');}
+let stoppedOrbit={azimuth:0,elevation:.30},stoppedCamera=false;
+const stoppedOrbitHelp='VISUALE LIBERA · MOUSE PER RUOTARE · K/W/BOOST PER RIPARTIRE';
+function resetStoppedOrbit(){stoppedOrbit={azimuth:0,elevation:.30};}
+function refreshFlightHelp(){flightHelp.textContent=stoppedCamera?stoppedOrbitHelp:mouseLocked()?'MOUSE BLOCCATO · ESC PER LIBERARLO':freeMouseHelp;}
+function resetStopUI(){pendingStop=null;resetStoppedOrbit();stoppedCamera=false;$('stop-prompt').hidden=true;gameEl.classList.remove('stopped-flight');}
 function closeStop(){ $('stop-prompt').hidden=true;resetAim(); }
 function toggleStop(){
  const p=currentPilot(),match=mode==='online'?remote?.match:world?.match;
  if(!flying()||!p||p.dead||completed()||match?.phase==='intermission')return;
  if(stopOpen()){closeStop();return;}
- if(isStopped()){pendingStop=false;resetAim();return;}
+ if(isStopped()){pendingStop=false;resetStoppedOrbit();resetAim();return;}
  clearFlightInput();
  if(mouseLocked())document.exitPointerLock();
  $('stop-prompt').hidden=false;$('cancel-stop').focus();
@@ -366,7 +370,7 @@ function toggleStop(){
 function confirmStop(){
  const p=currentPilot();
  if(!stopOpen()||!p||p.dead){closeStop();return;}
- clearFlightInput();pendingStop=true;closeStop();
+ clearFlightInput();resetStoppedOrbit();pendingStop=true;closeStop();
 }
 $('stop-toggle').onclick=toggleStop;
 $('touch-stop').onclick=toggleStop;
@@ -486,12 +490,19 @@ document.addEventListener('pointerlockchange',()=>{
  resetAim();
  buttons.clear();
  mouseLockButton.setAttribute('aria-pressed',String(mouseLocked()));
- flightHelp.textContent=mouseLocked()?'MOUSE BLOCCATO · ESC PER LIBERARLO':freeMouseHelp;
+ refreshFlightHelp();
 });
 document.addEventListener('pointerlockerror',()=>{
  if(flying()&&!mouseLocked())flightHelp.textContent='BLOCCO MOUSE NON DISPONIBILE · MOUSE LIBERO';
 });
 
+// Orbit is exclusively a camera input: never write mouse aim or ship attitude.
+document.addEventListener('mousemove',e=>{
+ if(touch||!flying()||!stoppedCamera||!isStopped()||settings.open||stopOpen()||completed()||launchSequence||!rotateScreen.hidden)return;
+ if(!mouseLocked()&&e.target.closest?.('button,input,select,textarea,a,[role=dialog]'))return;
+ const dx=clamp(e.movementX||0,-120,120),dy=clamp(e.movementY||0,-120,120);
+ stoppedOrbit=moveOrbit(stoppedOrbit,dx,dy);
+},true);
 function aimAt(e){const rect=canvas.getBoundingClientRect();mouse=[e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2]}
 // Keep steering across the HUD, while weapon presses still start on the canvas.
 document.addEventListener('pointermove',e=>{
@@ -1116,11 +1127,13 @@ function frame(t){
   fx=advanceParticles(fx.slice(-240),dt,activeMap);
   feed=feed.filter(e=>now-e.t<FEED_TTL).slice(-FEED_CAP);
   hitFlash=Math.max(0,hitFlash-dt);
-  const rearView=activeFlight&&(keys.has('KeyR')||touchPresses.has('rearView'));
+  const orbitActive=activeFlight&&!!me.stopped&&isStopped()&&!touch&&!completed();
+  if(orbitActive!==stoppedCamera){stoppedCamera=orbitActive;if(!orbitActive)resetStoppedOrbit();refreshFlightHelp();}
+  const rearView=activeFlight&&!stoppedCamera&&(keys.has('KeyR')||touchPresses.has('rearView'));
   const orbit=mode==='lobby'?hangarOrbit.frame(canvas):null;
   const approach=launchSequence?.phase==='approach'?launchVisual('approach',t-launchSequence.at,launchSequence.reduced).orbit:0;
   if(launchSequence?.preparing){requestAnimationFrame(frame);return;}
-  const v=renderer.render(me,ps,shots,now,dt,fx,activeMap,hazards,orbit?launchOrbit(orbit,approach):null,mapTime,rearView);
+  const v=renderer.render(me,ps,shots,now,dt,fx,activeMap,hazards,orbit?launchOrbit(orbit,approach):null,mapTime,rearView,stoppedCamera?stoppedOrbit:null);
   if(launchSequence?.phase==='wait'&&flying()&&me.id===myId&&!rotationBlocked)advanceLaunch(t,true);
   drawHud(me,ps,v,mapTime,rearView);
   drawThreats(me,ps,shots,hazards,v,activeFlight,mapTime);
