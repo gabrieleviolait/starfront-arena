@@ -1,4 +1,4 @@
-import {createCombatSamples,COMBAT_SOUND_LIMITS} from './combat-audio.js?v=1';
+import {createCombatSamples,COMBAT_SOUND_LIMITS} from './combat-audio.js?v=2';
 // Procedural audio with locally bundled soundtracks and missile launch sample (see asset credits).
 export function engineTarget(active,boosting,speed,cruise,boostMax){
  const ratio=Math.max(0,Math.min(1,(Number(speed)||0)/(boostMax||1)));

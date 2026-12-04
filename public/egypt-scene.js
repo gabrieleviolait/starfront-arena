@@ -152,10 +152,10 @@ export function buildEgyptScene(detailed=true){
    const a=j*tau/sides,r=scale*(.86+.11*Math.sin(a*3+seed*17)+.06*Math.cos(a*7));
    return [x+Math.cos(a)*w*r+(peak[0]-x)*(1-scale),F+y*(.9+.1*Math.sin(a*4+seed)),z+Math.sin(a)*w*.7*r+(peak[2]-z)*(1-scale)];
   });
-  const a=ring(1,0),b=ring(.56,h*.46),c=ring(.20,h*.79);
+  const foot=ring(1,0),middle=ring(.56,h*.46),crest=ring(.20,h*.79);
   for(let j=0;j<sides;j++){
    const k=(j+1)%sides,col=[.69,.53,.33].map(v=>v*(.90+.13*Math.sin(j*2.4+seed)));
-   face([a[j],b[j],b[k],a[k]],col,8);face([b[j],c[j],c[k],b[k]],col,8);face([c[j],peak,c[k]],col,8);
+   face([foot[j],middle[j],middle[k],foot[k]],col,8);face([middle[j],crest[j],crest[k],middle[k]],col,8);face([crest[j],peak,crest[k]],col,8);
   }
  }
  return detailed?[...batches.values()]:faces;

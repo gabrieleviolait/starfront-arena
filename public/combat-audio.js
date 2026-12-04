@@ -58,6 +58,7 @@ export function synthesizeCombatSound(kind,rate=24000,seed=1){
  let mean=0;for(const x of out)mean+=x;mean/=out.length;
  let peak=0;for(let i=0;i<out.length;i++){out[i]-=mean;out[i]*=Math.min(1,i/(rate*.001), (out.length-1-i)/(rate*.014));peak=Math.max(peak,Math.abs(out[i]));}
  if(peak>0)for(let i=0;i<out.length;i++)out[i]*=profile.peak/peak;
+ out[0]=0;out[out.length-1]=0;
  return out;
 }
 export function createCombatSamples(ac,bus){

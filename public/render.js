@@ -24,7 +24,7 @@ import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCan
 import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=3';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=4';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=5';
-import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=4';
+import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=5';
 import {createCityGL,createCityCanvas,cityLights} from './city-view.js';
 import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=8';
 import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED,COMMAND_VIEW_Z} from './carrier-interior.js?v=2';
