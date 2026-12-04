@@ -605,28 +605,13 @@ function drawDamageFloats(v,mapTime){
  ctx.restore();
 }
 
-function drawLaserReticle(x,y,muzzle,state){
+function drawLaserReticle(x,y,state){
  const outer=18;
  const hitAge=now-hitMarkerAt;
- const hit=hitAge<.2,fired=now-laserFiredAt<.13;
+ const hit=hitAge<.2;
  const color=state==='target'?'#99ffb3':state==='wall'?'#ffbf74':'#edfbff';
  ctx.save();
  ctx.lineJoin='round';
- if(muzzle&&state!=='wall'){
-  const dx=x-muzzle.x,dy=y-muzzle.y,length=Math.hypot(dx,dy);
-  if(length>outer+8){
-   const end=1-(outer+5)/length;
-   const guide=ctx.createLinearGradient(muzzle.x,muzzle.y,x,y);
-   guide.addColorStop(0,'transparent');
-   guide.addColorStop(1,fired?'rgba(147,255,170,.82)':'rgba(198,231,247,.22)');
-   ctx.beginPath();
-   ctx.moveTo(muzzle.x,muzzle.y);
-   ctx.lineTo(muzzle.x+dx*end,muzzle.y+dy*end);
-   ctx.strokeStyle=guide;
-   ctx.lineWidth=fired?2:1;
-   ctx.stroke();
-  }
- }
 
  ctx.beginPath();
  for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
@@ -683,8 +668,8 @@ function drawHud(me,players,v,mapTime,rearView){let w=v.width,h=v.height,dpr=Mat
  }
  if(!me.dead&&!me.stopped){
   if(!rearView){
-   const {origin,state}=laserSightStatus(me,players,b,mapTime);
-   drawLaserReticle(cx,cy,v.project(origin),state);
+   const {state}=laserSightStatus(me,players,b,mapTime);
+   drawLaserReticle(cx,cy,state);
   }
   if(mouseLocked()&&Math.hypot(...mouse)>aimRadius()*.075){
    ctx.beginPath();

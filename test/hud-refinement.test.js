@@ -16,3 +16,12 @@ test('both overlays share team score header and local sci-fi font',()=>{
  assert.match(css,/font:800 clamp\(16px,2.4vw,25px\)\/1.2 Orbitron/);
  assert.match(css,/#live-scoreboard\{background:rgba\(3,9,17,.14\)/);
 });
+
+test('laser reticle has no diagonal muzzle guide while preserving target colors and hit markers',()=>{
+ const reticle=js.slice(js.indexOf('function drawLaserReticle('),js.indexOf('function contactProjection('));
+ assert.match(reticle,/function drawLaserReticle\(x,y,state\)/);
+ assert.doesNotMatch(reticle,/muzzle|createLinearGradient|laserFiredAt/);
+ assert.match(reticle,/state==='target'/);
+ assert.match(reticle,/if\(hit\)/);
+ assert.match(js,/drawLaserReticle\(cx,cy,state\)/);
+});
