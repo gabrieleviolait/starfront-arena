@@ -1,1 +1,38 @@
 .privacy-preferences{margin:12px 0;padding:12px;border:1px solid #304658;border-radius:4px;background:#0b1521;color:#d4e4ee;font:13px/1.5 system-ui,sans-serif;letter-spacing:normal}.privacy-preferences p{margin:6px 0}.privacy-actions{display:flex;flex-wrap:wrap;gap:8px}.privacy-actions button{flex:1;min-width:110px;padding:8px;border:1px solid #557185;background:#142332;color:#e5edf6;border-radius:4px;font:inherit}.privacy-actions button:focus-visible{outline:2px solid #83deed;outline-offset:2px}.privacy-actions button[aria-pressed=true]{border-color:#83deed}.privacy-preferences a{color:#9fe2f3}.privacy-preferences[hidden]{display:none!important}.privacy-preferences [data-privacy-state]:empty{display:none}
+
+/* Accessible reset control: same legibility as the preference choices. */
+.privacy-preferences button[data-privacy-reset]{
+  color:#e5edf6;
+  background:#142332;
+  border:1px solid #557185;
+  border-radius:4px;
+  padding:8px 12px;
+  font:inherit;
+  cursor:pointer;
+}
+.privacy-preferences button[data-privacy-reset]:hover{
+  background:#203449;
+  border-color:#9fe2f3;
+}
+.privacy-preferences button[data-privacy-reset]:focus-visible{
+  outline:2px solid #83deed;
+  outline-offset:2px;
+}
+
+/* Subtle white perimeter glow, only on the unacknowledged home notice.
+   Neither preference choice is visually privileged. */
+#lobby [data-privacy-notice]:not([hidden]) .privacy-preferences{
+  border-color:#a1b0bd;
+  box-shadow:0 0 7px rgba(255,255,255,.13);
+  animation:privacy-notice-glow 4.8s ease-in-out infinite;
+}
+@keyframes privacy-notice-glow{
+  0%,100%{box-shadow:0 0 5px rgba(255,255,255,.10),0 0 10px rgba(255,255,255,.04)}
+  50%{box-shadow:0 0 9px rgba(255,255,255,.24),0 0 19px rgba(255,255,255,.12)}
+}
+@media (prefers-reduced-motion:reduce){
+  #lobby [data-privacy-notice]:not([hidden]) .privacy-preferences{
+    animation:none;
+    box-shadow:0 0 7px rgba(255,255,255,.13);
+  }
+}
