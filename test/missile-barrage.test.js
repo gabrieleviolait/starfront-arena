@@ -93,12 +93,12 @@ test('multi-rack geometry remains symmetric and rotates with the ship',()=>{
 });
 
 test('Storm direct damage follows ordinary missile strength and original splash is restored',()=>{
- const expected={assault:[6,10,108],raptor:[11,10,198],falcon:[6,10,108],renegade:[7,10,126]};
+ const expected={assault:[24,10,432],raptor:[42,10,756],falcon:[22,10,396],renegade:[28,10,504]};
  assert.equal(R.splash,10);
  for(const [id,ship] of Object.entries(SHIPS)){
   const value=barrageDamage(id);
   if(!expected[id]){assert.equal(value,null);continue;}
   assert.deepEqual([value.damage,value.splash,value.total],expected[id]);
-  assert.equal(value.damage,Math.round(ship.missileDamage/8));
+  assert.equal(value.damage,Math.round(ship.missileDamage/2));
  }
 });

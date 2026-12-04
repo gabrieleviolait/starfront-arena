@@ -9,7 +9,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=5';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=70;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=71;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:106,boost:197,turn:2.45,damage:12,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:105,minSpeed:24,speed:86,boost:160,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -59,11 +59,11 @@ export function shipRoll(p){
   return p.roll+Math.PI*2*progress;
 }
 export const BARRAGE_RULES=Object.freeze({id:'barrage',cooldown:30,count:18,range:240,speed:330,fuse:4.5,blastRadius:13,splash:10});
-// Direct damage is 25% of a standard single missile, rounded to the nearest integer.
+// Each Storm missile deals the same direct damage as one ordinary guided missile.
 // The original maximum area damage of 10 is shared by all Storm classes.
 export function barrageDamage(ship){
  if(SHIP_SKILLS[ship]!==BARRAGE_RULES)return null;
- const damage=Math.round(SHIPS[ship].missileDamage/8);
+ const damage=Math.round(SHIPS[ship].missileDamage/2);
  return {damage,splash:BARRAGE_RULES.splash,total:damage*BARRAGE_RULES.count};
 }
 export const BARRIER_RULES=Object.freeze({id:'barrier',duration:4,cooldown:45});
