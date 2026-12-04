@@ -1,6 +1,6 @@
 import {JUNGLE_FLOOR,JUNGLE_STONE,JUNGLE_WOOD,JUNGLE_CROWNS,TEMPLE_Z,jungleRandom,jungleRiver} from './jungle-map.js?v=2';
 import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=4';
-import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,ridgeProfile,jungleFloorDetailAllowed,templeTorches,smoothTimberNormal} from './jungle-detail.js?v=3';
+import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,ridgeProfile,jungleFloorDetailAllowed,templeTorches,smoothTimberNormal,ruinVines} from './jungle-detail.js?v=4';
 
 const sun=JUNGLE_SUN;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -44,6 +44,9 @@ export function buildScene(detailed){
   }
  }
  for(const {min,max,style,seed} of JUNGLE_STONE)block(min,max,shade(stoneColors[style],.79+seed*.32));
+ detail=true;
+ for(const leaf of ruinVines(JUNGLE_STONE,TEMPLE_Z,detailed))face(leaf.points,leaf.color,leaf.material);
+ detail=false;
  // Jamb insets and friezes repeat the stepped motif of the terrace profile.
  for(const z of [TEMPLE_Z+168,TEMPLE_Z-158]){
   for(const x of [-75,-33,33,75]){

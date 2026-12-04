@@ -1,5 +1,6 @@
 import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom} from './egypt-map.js?v=2';
-import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=4';
+import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=5';
+import {createEgyptPalmRenderer} from './egypt-palm.js?v=1';
 const sun=[-.48,.76,-.438],tau=Math.PI*2;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const palette={
@@ -20,14 +21,14 @@ export function egyptFloorTiles(){
  return tiles;
 }
 export function buildEgyptScene(detailed=true){
- const faces=[],batches=new Map(),rand=egyptRandom(6026001);
+ const faces=[],batches=new Map(),rand=egyptRandom(6026001);let activePalm=null,palmSolidIndex=0;
  function face(points,color,material,normal,detail=false){
   const n=normal||cross(sub(points[1],points[0]),sub(points[2],points[0])),len=Math.hypot(...n);
   if(len<1e-8)return;
   const nn=n.map(v=>v/len),center=[0,1,2].map(i=>points.reduce((s,p)=>s+p[i],0)/points.length);
   if(!detailed){faces.push({points,n:nn,center,material,fill:color.map(v=>v*(material===7?1:.52+.55*Math.max(0,dot(nn,sun))))});return;}
-  const scenic=material===0||material===10,key=scenic?'floor':Math.floor(center[0]/420)+','+Math.floor(center[2]/420)+','+detail;
-  if(!batches.has(key))batches.set(key,{vertices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],detail,scenic});
+  const scenic=material===0||material===10,key=activePalm!==null?'palm:'+activePalm:scenic?'floor':Math.floor(center[0]/420)+','+Math.floor(center[2]/420)+','+detail;
+  if(!batches.has(key))batches.set(key,{vertices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],detail,scenic,palmIndex:activePalm});
   const b=batches.get(key);
   for(const p of points)for(let k=0;k<3;k++){b.min[k]=Math.min(b.min[k],p[k]);b.max[k]=Math.max(b.max[k],p[k]);}
   for(let i=1;i<points.length-1;i++)for(const p of [points[0],points[i],points[i+1]])b.vertices.push(...p,...nn,...color,material);
@@ -71,8 +72,12 @@ export function buildEgyptScene(detailed=true){
   return true;
  }
  for(const s of EGYPT_SOLIDS){
-  const [col,mat]=palette[s.style]||palette.stone;
+  activePalm=s.style==='palm'?palmSolidIndex++:null;
+  const [col,baseMat]=palette[s.style]||palette.stone;
+  const bridge=isNileBridgeSolid(s),mat=bridge?11:baseMat;
   const color=col.map(v=>v*(.87+.20*s.seed));
+  const pier=bridge&&s.min[1]===F&&Math.abs(s.max[1]-F-55)<1e-6;
+  if(pier){for(const f of nilePierFaces(s))face(f.points,color.map(v=>v*f.tint),11);continue;}
   for(const f of s.faces){
    // Bottom faces embedded in the terrain cannot be seen from above.
    // Removing them also avoids coplanar depth contention with the floor.
@@ -90,6 +95,7 @@ export function buildEgyptScene(detailed=true){
    }
   }
  }
+ activePalm=null;
  // Recessed-looking wall lights: keep all navigation volumes clear.
  for(const s of [-1,1])for(const offset of [-264,-216,-168,-120,120,168,216,264]){
   const y=F+40,z=G.z+offset,x=G.x+s*35.94;
@@ -98,7 +104,15 @@ export function buildEgyptScene(detailed=true){
   face([[xx-2,y-4,zz],[xx+2,y-4,zz],[xx+2,y+4,zz],[xx-2,y+4,zz]],[1,.60,.21],7,[0,0,-s],true);
  }
  // Palm crowns with curved frond spines and individual tapered leaflets.
- for(const {x,y,z,size,seed} of EGYPT_PALMS){
+ const distantPalms=[];
+ for(const side of [-1,1])for(let i=0;i<11;i++){
+  const z=side*(1960+i*137),x=nile(z)+(i%2?1:-1)*(nileHalf(z)+32+rand()*65),height=28+rand()*31;
+  distantPalms.push({x,y:F+height,z,size:height*.43,seed:rand()});
+  const r=2.4,lo=Array.from({length:6},(_,j)=>[x+Math.cos(j*tau/6)*r,F,z+Math.sin(j*tau/6)*r]),hi=lo.map(p=>[x+(p[0]-x)*.6,F+height,z+(p[2]-z)*.6]);
+  for(let j=0;j<6;j++)face([lo[j],lo[(j+1)%6],hi[(j+1)%6],hi[j]],[.33,.24,.14],4);
+ }
+ for(const [index,{x,y,z,size,seed}] of [...EGYPT_PALMS,...distantPalms].entries()){
+  activePalm=index<EGYPT_PALMS.length?index:null;
   for(let j=0;j<(detailed?9:6);j++){
    const a=j*tau/9+seed*3,dx=Math.cos(a),dz=Math.sin(a),l=size*(.81+.28*rand());
    const spine=t=>[x+dx*l*t,y+l*(.44*Math.sin(t*Math.PI)-.17*t),z+dz*l*t];
@@ -117,18 +131,24 @@ export function buildEgyptScene(detailed=true){
    }
   }
  }
+ activePalm=null;
  // Riverbank reeds and low grasses, kept close to the ground so they
  // never obstruct the existing flight lanes. Static crossed blades.
- for(let i=0;i<(detailed?440:100);i++){
-  const z=-1740+rand()*3480,s=rand()<.5?-1:1,x=nile(z)+s*(nileHalf(z)+3+rand()*23);
+ for(let i=0;i<(detailed?680:170);i++){
+  const z=-1740+rand()*3480,s=rand()<.5?-1:1,cluster=.5+.5*Math.sin(z*.023+s*2.7),x=nile(z)+s*(nileHalf(z)+2+rand()*(15+cluster*35));
   if(Math.abs(z+850)<42||Math.abs(z-830)<42)continue;
   const patch=.7+.3*Math.sin(z*.038+s*1.8);
-  const h=(1.6+rand()*4.6)*patch,w=.35+rand()*.65;
-  for(let j=0;j<3;j++){
-   const a=rand()*tau,dx=Math.cos(a),dz=Math.sin(a);
-   face([[x-dx*w,F+.03,z-dz*w],[x+dx*w,F+.03,z+dz*w],[x+dz*h*.3,F+h,z-dx*h*.3]],[.36+rand()*.08,.42+rand()*.12,.16],5,null,true);
+  if(EGYPT_SOLIDS.some(q=>x>q.min[0]-3&&x<q.max[0]+3&&z>q.min[2]-3&&z<q.max[2]+3))continue;
+  const h=(1.4+rand()*4.6)*patch,w=.35+rand()*.75;
+  for(let j=0;j<(detailed?5:3);j++){
+   const a=rand()*tau,dx=Math.cos(a),dz=Math.sin(a),l=h*(.65+rand()*.45),c=[.25+rand()*.13,.38+rand()*.17,.095+rand()*.07];
+   const base=[x,F+.04,z],mid=[x+dz*l*.23,F+l*.68,z-dx*l*.23],tip=[x+dz*l*.68,F+l*.80,z-dx*l*.68];
+   face([[base[0]-dx*w,base[1],base[2]-dz*w],[base[0]+dx*w,base[1],base[2]+dz*w],[mid[0]+dx*w*.43,mid[1],mid[2]+dz*w*.43],[mid[0]-dx*w*.43,mid[1],mid[2]-dz*w*.43]],c,5,null,true);
+   face([[mid[0]-dx*w*.43,mid[1],mid[2]-dz*w*.43],[mid[0]+dx*w*.43,mid[1],mid[2]+dz*w*.43],tip],c.map(v=>v*.92),5,null,true);
   }
  }
+ // Bridge masonry details stay within the existing deck and pier envelope.
+ for(const p of nileBridgeDetails())face(p.points,p.color,11,p.normal,true);
  // Ground-level chips, weathered masonry and gravel clusters. These are
  // deliberately smaller than hull clearance and outside the flight corridors.
  for(let i=0;i<(detailed?330:80);i++){
@@ -166,6 +186,7 @@ export function createEgyptGL(gl,program,precision){
   const shader=program(vert.replaceAll('highp',precision),'precision '+precision+' float;\n'+frag.replaceAll('highp',precision));
   return {shader,uniforms:Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(shader,n)]))};
  };
+ const drawPalms=createEgyptPalmRenderer(gl,program,precision,egyptPalmInstances());
  const sky=load(skyVert,egyptSkyFrag,common),ground=load(sceneVert,egyptSceneFrag,[...common,'uDepth']);
  const attrs=['aPoint','aNormal','aColor','aMaterial'].map(n=>gl.getAttribLocation(ground.shader,n)),skyAttr=gl.getAttribLocation(sky.shader,'aCorner');
  const backdrop=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,backdrop);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
@@ -180,11 +201,12 @@ export function createEgyptGL(gl,program,precision){
    gl.uniform3fv(u.uEye,camera.eye);gl.uniform3fv(u.uRight,camera.right);gl.uniform3fv(u.uUp,camera.up);gl.uniform3fv(u.uForward,camera.forward);
    gl.uniform1f(u.uFocal,camera.focal);gl.uniform1f(u.uAspect,camera.aspect);gl.uniform1f(u.uTime,time);gl.uniform1i(u.uLow,quality<.8);
   };
-  gl.enable(gl.DEPTH_TEST);bind(ground);gl.uniform2fv(ground.uniforms.uDepth,depth);
+  gl.enable(gl.DEPTH_TEST);const imported=drawPalms(depth,camera,quality,visible);bind(ground);gl.uniform2fv(ground.uniforms.uDepth,depth);
   for(const a of attrs)gl.enableVertexAttribArray(a);
   for(const b of batches){
+   if(imported.has(b.palmIndex))continue;
    if(!b.scenic&&!visible(b.center,b.radius))continue;
-   if(b.detail&&Math.hypot(...sub(b.center,camera.eye))-b.radius>(quality<.8?520:1450))continue;
+   if(b.palmIndex===null&&b.detail&&Math.hypot(...sub(b.center,camera.eye))-b.radius>(quality<.8?520:1450))continue;
    gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);
    attrs.forEach((a,i)=>gl.vertexAttribPointer(a,i===3?1:3,gl.FLOAT,false,40,i*12));gl.drawArrays(gl.TRIANGLES,0,b.count);
   }
@@ -206,14 +228,14 @@ export function createEgyptCanvas(ctx,project,projectWall,fillWall){
   for(let z=-5000;z<5000;z+=78){
    const a=nile(z),b=nile(z+78),w=nileHalf(z),w2=nileHalf(z+78),q=projectWall([[a-w,F+.01,z],[b-w2,F+.01,z+78],[b+w2,F+.01,z+78],[a+w,F+.01,z]]);
    if(q){
-    fillWall(q,'#285d60');
+    fillWall(q,'#315d56');
     const strip=(side,t0,t1)=>projectWall([[a+side*w*t0,F,z],[b+side*w2*t0,F,z+78],[b+side*w2*t1,F,z+78],[a+side*w*t1,F,z]]);
     for(const side of [-1,1]){
-     const edge=strip(side,.86,1);if(edge)fillWall(edge,'#638571');
-     const shallows=strip(side,.96,1);if(shallows)fillWall(shallows,'#819d87');
+     const edge=strip(side,.86,1);if(edge)fillWall(edge,'#526e4e');
+     const shallows=strip(side,.96,1);if(shallows)fillWall(shallows,'#7a8a63');
     }
     const center=strip(1,.08+.08*Math.sin(z*.017-time*.7),.12+.08*Math.sin(z*.017-time*.7));
-    if(center)fillWall(center,'#487d7d');
+    if(center)fillWall(center,'#416c65');
    }
   }
   const visible=[];
@@ -225,4 +247,51 @@ export function createEgyptCanvas(ctx,project,projectWall,fillWall){
   visible.sort((a,b)=>b.depth-a.depth);
   for(const {f,q,haze} of visible){const c=f.fill.map((v,i)=>Math.round(255*Math.max(0,Math.min(1,v*(1-haze)+[.86,.77,.59][i]*haze))));fillWall(q,'rgb('+c.join(',')+')');}
  };
+}
+
+// Pair the visual model with the original trunk's real base (bend is not
+// mistaken for root position). Physics solids are deliberately unchanged.
+export function egyptPalmInstances(){
+ const trunks=EGYPT_SOLIDS.filter(s=>s.style==='palm');
+ return EGYPT_PALMS.map((p,id)=>{
+  const s=trunks[id],basePoints=s?.faces.flatMap(f=>f.points).filter(q=>Math.abs(q[1]-EGYPT_FLOOR)<1e-5)||[];
+  const x=basePoints.length?basePoints.reduce((a,q)=>a+q[0],0)/basePoints.length:p.x;
+  const z=basePoints.length?basePoints.reduce((a,q)=>a+q[2],0)/basePoints.length:p.z;
+  return {id,base:[x,EGYPT_FLOOR,z],height:(p.y-EGYPT_FLOOR)*1.17,angle:p.seed*tau};
+ });
+}
+export function isNileBridgeSolid(s){
+ if(!['limestone','temple','column','gold'].includes(s.style)||s.max[1]>EGYPT_FLOOR+69.01)return false;
+ return [-850,830].some(z=>{
+  const x=nile(z),w=nileHalf(z)+65;
+  return s.min[2]>=z-30.01&&s.max[2]<=z+30.01&&s.min[0]>=x-w-20.01&&s.max[0]<=x+w+20.01;
+ });
+}
+export function nileBridgeDetails(){
+ const faces=[],F=EGYPT_FLOOR;
+ for(const z of [-850,830]){
+  const x=nile(z),w=nileHalf(z)+65;
+  // Flush-looking fascia courses, voussoir-like joints over each clear bay.
+  for(const side of [-1,1]){
+   const zz=z+side*29.22,normal=[0,0,side];
+   const quad=(a,b,y0,y1,color)=>faces.push({points:[[a,y0,zz],[b,y0,zz],[b,y1,zz],[a,y1,zz]],normal,color});
+   for(const [lo,hi,col] of [[55.3,56.2,[.57,.49,.35]],[62.7,64.4,[.83,.75,.58]]])quad(x-w,x+w,F+lo,F+hi,col);
+   for(let a=x-w+5;a<x+w-4;a+=16)quad(a,a+.65,F+56.2,F+62.7,[.55,.47,.34]);
+
+  }
+ }
+ return faces;
+}
+
+// Chamfered masonry piers with footings, shaft and bearing capitals. Rings
+// are wholly inside the original collision box, with small visual bevels.
+export function nilePierFaces(s){
+ const [x0,y0,z0]=s.min,[x1,y1,z1]=s.max;
+ const ring=(y,inset)=>{
+  const a=x0+inset,b=x1-inset,c=z0+inset,d=z1-inset,k=Math.min(1.05,(b-a)*.10,(d-c)*.10);
+  return [[a+k,y,c],[b-k,y,c],[b,y,c+k],[b,y,d-k],[b-k,y,d],[a+k,y,d],[a,y,d-k],[a,y,c+k]];
+ };
+ const rings=[[y0,0],[y0+3,0],[y0+5,.4],[y1-6,.4],[y1-3,0],[y1,0]].map(([y,inset])=>ring(y,inset)),out=[];
+ for(let i=0;i<rings.length-1;i++)for(let k=0;k<8;k++){const next=(k+1)%8;out.push({points:[rings[i][next],rings[i][k],rings[i+1][k],rings[i+1][next]],tint:i===0?.81:i===2?1:1.04});}
+ out.push({points:[...rings.at(-1)].reverse(),tint:1.03});return out;
 }

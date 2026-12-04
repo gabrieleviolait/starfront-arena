@@ -57,10 +57,10 @@ void main(){
   if(material>7.5)sand*=.90+.14*broad;
   float bank=abs(p.x-river(p.z)),width=riverWidth(p.z);
   float water=(1.-smoothstep(width-1.,width+1.,bank))*step(material,.5);
-  float shore=(1.-smoothstep(width+3.,width+40.,bank))*step(material,.5);
-  float vegetation=smoothstep(.33,.75,noise(p.xz*.052));
+  float shore=(1.-smoothstep(width+4.,width+65.,bank))*step(material,.5);
+  float vegetation=smoothstep(.29,.76,noise(p.xz*.032)*.65+noise(p.xz*.085)*.35);
   float wet=(1.-smoothstep(width,width+12.,bank))*step(material,.5);
-  sand=mix(sand,mix(vec3(.59,.52,.36),vec3(.33,.46,.25),vegetation),shore*.70*(1.-water));
+  sand=mix(sand,mix(vec3(.59,.52,.36),vec3(.30,.42,.21),vegetation),shore*.80*(1.-water));
   sand=mix(sand,vec3(.48,.44,.32),wet*.67*(1.-water));
   float shadow=rectShade(p.xz,vec2(-490.,-316.),vec2(325.,317.));
   shadow=max(shadow,rectShade(p.xz,vec2(205.,507.),vec2(190.,170.))*.65);
@@ -70,17 +70,17 @@ void main(){
   // Three traveling wave fields. Derivatives are analytic, so specular
   // highlights follow the moving water instead of the old mismatched noise.
   vec2 xz=p.xz;
-  float w1=dot(xz,vec2(.075,.16))-uTime*1.5;
-  float w2=dot(xz,vec2(-.21,.09))-uTime*.94;
-  float w3=dot(xz,vec2(.37,.28))-uTime*2.2;
+  float w1=dot(xz,vec2(.037,.069))-uTime*.67;
+  float w2=dot(xz,vec2(-.096,.037))-uTime*.49;
+  float w3=dot(xz,vec2(.20,.15))-uTime*.83;
   float warp=noise(xz*.016+vec2(.0,-uTime*.035));
-  vec2 slopes=vec2(.075,.16)*cos(w1+warp*2.)*.55+vec2(-.21,.09)*cos(w2+warp)*.29;
-  if(!uLow)slopes+=vec2(.37,.28)*cos(w3)*.10;
+  vec2 slopes=vec2(.037,.069)*cos(w1+warp*4.)*.42+vec2(-.096,.037)*cos(w2+warp*3.)*.28;
+  if(!uLow)slopes+=vec2(.20,.15)*cos(w3+warp*5.)*.07*close;
   vec3 wn=normalize(vec3(-slopes.x,1.,-slopes.y)),view=normalize(uEye-p);
   float shallow=smoothstep(width-35.,width-1.,bank);
-  float fresnel=.025+.78*pow(1.-clamp(dot(wn,view),0.,1.),5.);
-  vec3 deep=mix(vec3(.035,.145,.16),vec3(.09,.27,.25),warp);
-  vec3 waterColor=mix(deep,vec3(.33,.48,.35),shallow*.83);
+  float fresnel=.025+.60*pow(1.-clamp(dot(wn,view),0.,1.),5.);
+  vec3 deep=mix(vec3(.055,.17,.16),vec3(.12,.29,.25),warp);
+  vec3 waterColor=mix(deep,vec3(.32,.43,.26),shallow*.77);
   // Approximate sky reflection, not a second reflected scene render.
   vec3 reflection=reflect(-view,wn);
   vec3 reflectedSky=mix(vec3(.89,.80,.65),vec3(.25,.49,.69),pow(max(reflection.y,0.),.43));
@@ -88,11 +88,23 @@ void main(){
   waterColor=mix(waterColor,vec3(.31,.36,.225),bankSediment*.29);
   waterColor=mix(waterColor,reflectedSky,fresnel);
   float spec=max(dot(reflection,sun),0.);
-  waterColor+=vec3(.95,.83,.63)*(.30*pow(spec,24.)+.70*pow(spec,110.));
-  float shoreline=(1.-smoothstep(.0,2.4,abs(bank-width+1.6)))*(.25+.75*noise(vec2(p.z*.15,uTime*.25)));
-  waterColor+=vec3(.22,.24,.18)*shoreline*.52;
+  waterColor+=vec3(.88,.82,.67)*(.11*pow(spec,18.)+.13*pow(spec,54.));
+  float bridgeShade=max(1.-smoothstep(16.,62.,abs(p.z+850.)),1.-smoothstep(16.,62.,abs(p.z-830.)));
+  waterColor*=1.-bridgeShade*.30;
+  float shoreline=(1.-smoothstep(.2,4.2,abs(bank-width+1.6)))*(.35+.65*noise(vec2(p.z*.045,uTime*.12)));
+  waterColor+=vec3(.17,.18,.12)*shoreline*.28;
   color=mix(sand,waterColor,water);
   light=mix(light,1.,water);
+ }else if(material>10.5){
+  // Dressed bridge limestone: smaller offset ashlar, restrained wet staining.
+  float lane=abs(n.x)>abs(n.z)?p.z:p.x;
+  float row=floor((p.y+76.)/5.6);
+  vec2 q=abs(n.y)>.7?p.xz/12.:vec2((lane+mod(row,2.)*5.7)/11.4,(p.y+76.)/5.6);
+  vec2 f=fract(q);float seam=smoothstep(.012,.065,min(min(f.x,1.-f.x),min(f.y,1.-f.y)));
+  color*=mix(.72,1.,seam)*(.88+.17*hash(floor(q))+.10*broad);
+  float stain=(1.-smoothstep(1.,9.,p.y+76.))*smoothstep(.25,.78,broad);
+  color=mix(color,vec3(.37,.39,.27),stain*.58);
+  color+=(fine-.5)*.045*close;
  }else if(material>9.5){
   // Limestone slabs are the actual floor material, not a depth-biased overlay.
   vec2 uv=p.xz/12.;vec2 edge=abs(fract(uv)-.5);

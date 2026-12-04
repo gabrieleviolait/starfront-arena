@@ -106,3 +106,18 @@ test('pyramid paving replaces sand without any overlapping ground tiles or verti
  assert.ok(!faces.some(f=>f.n[1]<-.999&&f.points.every(p=>Math.abs(p[1]-F)<1e-7)));
  assert.ok(!faces.some(f=>f.points.every(p=>Math.abs(p[1]-(F+.025))<1e-7)));
 });
+
+import {egyptPalmInstances,isNileBridgeSolid,nileBridgeDetails,nilePierFaces} from '../public/egypt-scene.js';
+test('palm instances share authoritative trunk bases and have independent fallback batches',()=>{
+ const p=egyptPalmInstances();assert.equal(p.length,EGYPT_PALMS.length);
+ assert.equal(EGYPT_SOLIDS.filter(s=>s.style==='palm').length,p.length);
+ assert.ok(p.every((q,i)=>q.id===i&&q.base[1]===F&&q.base.every(Number.isFinite)&&q.height>20&&q.height<90));
+ const batches=buildEgyptScene(true);assert.equal(new Set(batches.filter(b=>b.palmIndex!==null).map(b=>b.palmIndex)).size,p.length);
+});
+test('bridge details and shaped piers preserve the original collision envelope and underpass',()=>{
+ const piers=EGYPT_SOLIDS.filter(s=>isNileBridgeSolid(s)&&s.min[1]===F&&Math.abs(s.max[1]-F-55)<1e-6);
+ assert.equal(piers.length,8);
+ for(const s of piers)for(const f of nilePierFaces(s))assert.ok(f.points.every(p=>p.every((v,k)=>v>=s.min[k]-1e-8&&v<=s.max[k]+1e-8)));
+ assert.ok(nileBridgeDetails().length>20&&nileBridgeDetails().every(f=>f.points.flat().every(Number.isFinite)));
+ for(const z of [-850,830])assert.ok(mapFlightClear('egypt',[nile(z),F+25,z-70],[nile(z),F+25,z+70],4.5));
+});

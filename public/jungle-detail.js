@@ -74,3 +74,43 @@ export function smoothTimberNormal(p,a,b,faceNormal){
 export function jungleFloorDetailAllowed(x,z,river,templeZ,stones,padding=6){
  return groundDetailAllowed(x,z,river,templeZ)&&!stones.some(({min,max})=>x>=min[0]-padding&&x<=max[0]+padding&&z>=min[2]-padding&&z<=max[2]+padding);
 }
+
+// Vegetation follows actual exterior terrace faces, never bridges an entrance.
+// Only narrow decorative leaves and stems, without new collision objects.
+export function ruinVines(stones,templeZ,detailed=true){
+ const out=[],greens=[[.17,.33,.10],[.24,.43,.13],[.12,.29,.12],[.31,.47,.16]];
+ let seed=501391;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ for(const {min,max,style} of stones){
+  if(style!=='stone'&&style!=='trim')continue;
+  const [x0,y0,z0]=min,[x1,y1,z1]=max,w=x1-x0,d=z1-z0,h=y1-y0,cx=(x0+x1)/2,cz=(z0+z1)/2;
+  const main=Math.abs(cx)<1&&Math.abs(cz-templeZ)<1&&y0>=53&&y1<=154&&w>90&&d>75;
+  const shrine=Math.abs(cx+455)<1&&Math.abs(cz-85)<1&&y1<=-20&&w>100&&d>85;
+  if((!main&&!shrine)||h<10)continue;
+  for(const axis of [0,2])for(const side of [-1,1]){
+   const lane=axis===0?2:0,span=max[lane]-min[lane],plane=side>0?max[axis]:min[axis];
+   const groups=detailed?4:2;
+   for(let i=0;i<groups;i++){
+    const u=(i+.28+rng()*.44)/groups;
+    const start=min[lane]+span*(.10+.80*u),length=h*(.55+rng()*.39);
+    const count=Math.max(4,Math.ceil(length/1.6)),phase=rng()*6.28,spread=.55+rng()*1.05;
+    const at=(t,lift=.25)=>{const p=[0,y1-.35-length*t,0];p[axis]=plane+side*lift;p[lane]=start+Math.sin(phase+t*6.8)*spread+Math.sin(t*12+phase)*.3;return p;};
+    for(let k=0;k<count;k++){
+     const a=at(k/count),b=at((k+1)/count),q=[...a],r=[...b];q[lane]+=.12;r[lane]+=.12;
+     out.push({points:[a,b,r,q],color:[.20,.26,.085],material:3});
+     for(const leafSide of [-1,1]){
+      if(rng()<.13)continue;
+      const t=(k+.2+rng()*.50)/count,p=at(t,.32),len=.9+rng()*1.6,wide=.28+rng()*.43;
+      const tip=[...p],mid=[...p],l=[...p],r=[...p];
+      tip[lane]+=leafSide*len;tip[1]-=.35+len*.34;tip[axis]+=side*(.35+rng()*.25);
+      mid[lane]+=leafSide*len*.48;mid[1]-=len*.12;mid[axis]+=side*.38;
+      l[lane]+=leafSide*len*.42;l[1]+=wide*.70;l[axis]+=side*.16;
+      r[lane]+=leafSide*len*.67;r[1]-=wide;r[axis]+=side*.10;
+      const color=greens[Math.floor(rng()*greens.length)];
+      for(const [a,b,c,tint] of [[p,l,mid,1],[l,tip,mid,1.08],[p,mid,r,.85],[mid,tip,r,.91]])out.push({points:[a,b,c],color:color.map(v=>v*tint),material:3});
+     }
+    }
+   }
+  }
+ }
+ return out;
+}

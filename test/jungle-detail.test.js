@@ -48,3 +48,13 @@ test('smoothed timber normals are finite and unit length',()=>{
  const n=smoothTimberNormal([2,4,0],[0,0,0],[0,8,0],[1,0,0]);
  assert.ok(n.every(Number.isFinite));assert.ok(Math.abs(Math.hypot(...n)-1)<1e-8);assert.ok(n[0]>.99);
 });
+
+import {ruinVines} from '../public/jungle-detail.js';
+test('climbing vines are deterministic, finite and attached to outer terraces',()=>{
+ const hi=ruinVines(JUNGLE_STONE,TEMPLE_Z,true),lo=ruinVines(JUNGLE_STONE,TEMPLE_Z,false);
+ assert.ok(hi.length>lo.length&&lo.length>100&&hi.length<10000);
+ assert.deepEqual(hi,ruinVines(JUNGLE_STONE,TEMPLE_Z,true));
+ assert.ok(hi.every(f=>f.material===3&&f.points.flat().every(Number.isFinite)));
+ assert.ok(hi.some(f=>f.points[0][0]<-300)&&hi.some(f=>Math.abs(f.points[0][0])<170));
+ assert.ok(hi.every(f=>f.points.every(p=>p[1]>=53||p[0]<-340&&Math.abs(p[2]-85)<90)));
+});
