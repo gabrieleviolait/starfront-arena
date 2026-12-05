@@ -9,7 +9,7 @@ await nextPaint();
 try{
  status.textContent='Inizializzazione motore di volo…';
  await nextPaint();
- await import('./game.js?v=hangar87');
+ await import('./game.js?v=hangar88');
  document.getElementById('game').inert=false;
  screen.hidden=true;
 }catch(error){
