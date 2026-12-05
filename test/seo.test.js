@@ -61,3 +61,13 @@ test('catalog pages have reciprocal localization and direct navigation',()=>{
  assert.equal(catalogRoutes.length,2*(4+content.ships.length+content.maps.length+content.modes.length+content.posts.length));
  for(const lang of ['it','en'])for(const cat of ['ships','maps','modes','devlog'])assert.ok(read(lang+'/index.html').includes('href="/'+lang+'/'+cat+'/"'));
 });
+
+test('catalog visual elements and historical devlog are present in both languages',()=>{
+ for(const lang of ['it','en']){
+  const ship=read(lang+'/ships/viper/index.html');assert.match(ship,/class="catalog-radar"/);assert.match(ship,/class="ship-schematic"/);assert.match(ship,/class="trait-grid"/);
+  const map=read(lang+'/maps/neon-ruins/index.html');assert.match(map,/assets\/infinite-horizons\/city\/far-a\.webp/);assert.match(map,/class="capacity-grid"/);
+  const index=read(lang+'/devlog/index.html');for(const post of content.posts)assert.ok(index.includes('/'+lang+'/devlog/'+post[0]+'/'));
+  const dates=content.posts.map(p=>p[2]);assert.deepEqual(dates,[...dates].sort().reverse());assert.ok(dates.includes('2026-12-01')&&dates.includes('2026-12-02')&&dates.includes('2026-12-03')&&dates.includes('2026-12-04'));
+  const historic=read(lang+'/devlog/2026-12-01-alpha-flight/index.html');assert.match(historic,/datetime="2026-12-01"/);assert.match(historic,/"datePublished":"2026-12-05"/);
+ }
+});

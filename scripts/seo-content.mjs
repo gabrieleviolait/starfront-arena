@@ -425,23 +425,6 @@ export const content = {
   ],
   "posts": [
     [
-      "2026-12-05-missile-customization",
-      [
-        "Livree missilistiche e nuovi modelli 3D",
-        "Missile liveries and refined 3D models"
-      ],
-      "2026-12-05",
-      "1a94d7a6c10aaaf878d6e266b78e3e2422bda77c",
-      [
-        "Il protocollo 89 introduce la personalizzazione separata delle livree dell'astronave e dei missili. La scelta viene mantenuta per ciascuna classe e sincronizzata nelle partite online. Le undici finiture disponibili comprendono mimetiche, Black, White e varianti speciali.",
-        "Protocol 89 introduces independent ship and missile livery customization. Each class keeps its own selection, synchronized during online matches. Eleven finishes include camouflage, Black, White and special variants."
-      ],
-      [
-        "Il modello dei missili distingue puntale ceramico, anelli metallici, fasce, alette e motore. I missili della Viper sono visivamente ridotti del 28%; la modifica è cosmetica e non altera la fisica. Il modello aggiornato è previsto nei renderer WebGL e Canvas.",
-        "The missile model distinguishes its ceramic nose, metal rings, bands, fins and motor. Viper missiles are visually 28% smaller; this is a cosmetic change and does not alter physics. The updated model is implemented for WebGL and Canvas."
-      ]
-    ],
-    [
       "2026-12-05-combat-hud",
       [
         "Nuovo HUD di combattimento e hardpoint interni",
@@ -474,6 +457,185 @@ export const content = {
         "L'obiettivo è differenziare il ritmo offensivo delle classi senza trasformare ogni caccia in una piattaforma identica. I valori correnti e i confronti completi restano consultabili nella guida del pilota, che legge la simulazione condivisa.",
         "The aim is to distinguish class offensive rhythms rather than turn every fighter into an identical platform. Current values and full comparisons remain available in the pilot guide, which reads the shared simulation."
       ]
+    ],
+    [
+      "2026-12-05-missile-customization",
+      [
+        "Livree missilistiche e nuovi modelli 3D",
+        "Missile liveries and refined 3D models"
+      ],
+      "2026-12-05",
+      "1a94d7a6c10aaaf878d6e266b78e3e2422bda77c",
+      [
+        "Il protocollo 89 introduce la personalizzazione separata delle livree dell'astronave e dei missili. La scelta viene mantenuta per ciascuna classe e sincronizzata nelle partite online. Le undici finiture disponibili comprendono mimetiche, Black, White e varianti speciali.",
+        "Protocol 89 introduces independent ship and missile livery customization. Each class keeps its own selection, synchronized during online matches. Eleven finishes include camouflage, Black, White and special variants."
+      ],
+      [
+        "Il modello dei missili distingue puntale ceramico, anelli metallici, fasce, alette e motore. I missili della Viper sono visivamente ridotti del 28%; la modifica è cosmetica e non altera la fisica. Il modello aggiornato è previsto nei renderer WebGL e Canvas.",
+        "The missile model distinguishes its ceramic nose, metal rings, bands, fins and motor. Viper missiles are visually 28% smaller; this is a cosmetic change and does not alter physics. The updated model is implemented for WebGL and Canvas."
+      ]
+    ],
+    [
+      "2026-12-04-ai-performance",
+      [
+        "Piloti IA più tattici e un motore più efficiente",
+        "More tactical AI pilots and a more efficient engine"
+      ],
+      "2026-12-04",
+      "06bf4d4938211e6d720b0b6da7ebef1f81aa84b4",
+      [
+        "I piloti controllati dall'IA ricevono comportamenti più articolati: uso tattico di abilità, booster e riparazioni, evasione dei missili e gestione della velocità negli inseguimenti. La navigazione negli ambienti complessi rimane un'area di sviluppo continuo.",
+        "AI-controlled pilots gained more elaborate behavior: tactical use of abilities, boost and repairs, missile evasion and pursuit speed management. Navigation in complex environments remains an area of ongoing development."
+      ],
+      [
+        "Parallelamente il motore introduce preparazione delle risorse, elaborazione geometrica tramite Web Worker, raggruppamento delle geometrie statiche e ottimizzazioni delle collisioni. L'obiettivo è ridurre il lavoro ripetuto senza sacrificare i dettagli del mondo.",
+        "Meanwhile, the engine gained asset preparation, geometry processing through Web Workers, static geometry batching and collision optimizations. The aim is to reduce repeated work without sacrificing world detail."
+      ],
+      "2026-12-05"
+    ],
+    [
+      "2026-12-04-infinite-horizons",
+      [
+        "Infinite Horizons: ambientazioni più immersive",
+        "Infinite Horizons: more immersive environments"
+      ],
+      "2026-12-04",
+      "960eab0c4db424bdb8c9a73f49995337cfbf5af2",
+      [
+        "Infinite Horizons amplia la percezione del mondo oltre le aree di combattimento. Panorami galattici, flotte orbitali e scenari terrestri stratificati danno maggiore profondità alle arene senza cambiare arbitrariamente i confini di gioco.",
+        "Infinite Horizons expands the perceived world beyond the combat areas. Galactic panoramas, orbital fleets and layered terrestrial scenery add depth to arenas without arbitrarily changing gameplay boundaries."
+      ],
+      [
+        "Le rovine di Neon Ruins, i rilievi innevati del fiordo, la vegetazione tropicale e gli scenari egizi ricevono miglioramenti dedicati. Il lavoro interessa anche acqua, montagne, foreste e transizioni verso l'orizzonte.",
+        "Neon Ruins' skyline, snowy fjord ridges, tropical vegetation and Egyptian scenery received dedicated improvements. Work also covers water, mountains, forests and transitions toward the horizon."
+      ],
+      "2026-12-05"
+    ],
+    [
+      "2026-12-04-new-game-modes",
+      [
+        "Free Flight e OVERDRIVE: due modi di vivere il volo",
+        "Free Flight and OVERDRIVE: two ways to experience flight"
+      ],
+      "2026-12-04",
+      "bbc9783d7211c0c4ba138aa411e10b3f4402712b",
+      [
+        "Free Flight permette di esplorare le arene senza avversari né timer, ideale per familiarizzare con i percorsi o provare un'astronave senza la pressione della classifica.",
+        "Free Flight lets players explore arenas without opponents or a timer, ideal for learning routes or trying a starship without scoreboard pressure."
+      ],
+      [
+        "OVERDRIVE propone invece una variante ad alta velocità dei combattimenti, con booster illimitato, comportamento dei proiettili dedicato e colonna sonora specifica. Le partite standard mantengono la propria identità.",
+        "OVERDRIVE instead offers a high-speed combat modifier with unlimited boost, dedicated projectile behavior and a distinctive soundtrack. Standard matches retain their own identity."
+      ],
+      "2026-12-05"
+    ],
+    [
+      "2026-12-04-special-abilities",
+      [
+        "Abilità speciali e identità tattiche",
+        "Special abilities and tactical identities"
+      ],
+      "2026-12-04",
+      "48e78d8ef1c4f0fca04e3f43efa7a3f30c031b5f",
+      [
+        "Stealth, Missile Storm ed Energy Barrier definiscono tre differenti approcci al combattimento: furtività, offensiva e protezione. Le abilità appartengono alle classi, così scegliere una nave significa anche scegliere un ruolo tattico.",
+        "Stealth, Missile Storm and Energy Barrier define three approaches to combat: stealth, offense and protection. Abilities belong to classes, so choosing a ship also means choosing a tactical role."
+      ],
+      [
+        "Le prime implementazioni sono state seguite da revisioni di bilanciamento e da un lavoro sugli effetti visivi. Durate, ricariche e danni possono cambiare con il playtest; la guida del pilota raccoglie i valori correnti.",
+        "Initial implementations were followed by balance revisions and work on visual effects. Durations, cooldowns and damage may change through playtesting; the pilot guide contains current values."
+      ],
+      "2026-12-05"
+    ],
+    [
+      "2026-12-03-hangar-and-identity",
+      [
+        "Un hangar più accessibile e astronavi più riconoscibili",
+        "A more accessible hangar and distinctive starships"
+      ],
+      "2026-12-03",
+      "05025e40dc2e6f4c34c4a54efae8e9f631279a1b",
+      [
+        "L'hangar viene riorganizzato per i dispositivi mobili, separando meglio l'anteprima dell'astronave dai comandi di avvio e dalla scelta della modalità. La priorità è rendere il gioco leggibile anche sugli schermi più piccoli.",
+        "The hangar was reorganized for mobile devices, separating the starship preview from launch and mode controls. The priority was to keep the game readable on smaller displays."
+      ],
+      [
+        "Prosegue anche il lavoro sull'identità visiva delle classi: dettagli della fusoliera, componenti posteriori, armamenti e sistemi difensivi rendono le navi progressivamente più distinguibili. I modelli continuano a evolversi insieme al bilanciamento.",
+        "Work on the visual identity of the classes also continued: hull details, rear components, weapons and defensive systems make ships increasingly distinctive. Models continue to evolve alongside balance."
+      ],
+      "2026-12-05"
+    ],
+    [
+      "2026-12-02-flight-combat",
+      [
+        "Un combattimento più fisico e cinematografico",
+        "More physical and cinematic combat"
+      ],
+      "2026-12-02",
+      "317b7bf505f748d11249afcf59dc8451842f6bfa",
+      [
+        "Le batterie laser iniziano a sparare raggi indipendenti dai cannoni fisici delle astronavi. La presentazione dei missili, dei propulsori e degli effetti di combattimento viene rifinita per rendere più leggibili le azioni durante il volo.",
+        "Laser batteries began firing independent beams from each starship's physical cannons. Missile presentation, thrusters and combat effects were refined to make actions easier to read during flight."
+      ],
+      [
+        "Nello stesso periodo l'ingresso in partita riceve una transizione cinematografica dall'hangar, mentre il comando PLAY rende più immediato il passaggio dalla scelta della nave al combattimento.",
+        "During the same period, entering a match gained a cinematic transition from the hangar, while the PLAY command made moving from ship selection to combat more immediate."
+      ],
+      "2026-12-05"
+    ],
+    [
+      "2026-12-02-terrestrial-arenas",
+      [
+        "Dallo spazio alla superficie: nuovi mondi",
+        "From space to the surface: new worlds"
+      ],
+      "2026-12-02",
+      "31edd42db442ff0fc49e4a937488f24344974f86",
+      [
+        "Il combattimento si estende alle ambientazioni terrestri. Neon Ruins, Fiordo Boreale e Selva del Sole introducono rispettivamente strutture urbane, ghiaccio e foresta tropicale. Sun of Khemet porta le battaglie tra il Nilo, il deserto e piramidi attraversabili.",
+        "Combat expanded to terrestrial settings. Neon Ruins, Fiordo Boreale and Selva del Sole introduce urban structures, ice and tropical forest respectively. Sun of Khemet brings battles to the Nile, desert and traversable pyramids."
+      ],
+      [
+        "Queste ambientazioni cambiano il modo di pilotare: quota, ostacoli e scelta dei percorsi contano quanto la velocità. Materiali, acqua, ponti e punti di riferimento sono stati progressivamente migliorati.",
+        "These environments change how pilots fly: altitude, obstacles and route selection matter as much as speed. Materials, water, bridges and landmarks have been progressively refined."
+      ],
+      "2026-12-05"
+    ],
+    [
+      "2026-12-01-alpha-flight",
+      [
+        "Le origini: nasce Starfront Arena",
+        "The beginning: Starfront Arena takes flight"
+      ],
+      "2026-12-01",
+      "219a9724c1fa07ef7712227cb764cbf7fb36d538",
+      [
+        "Le prime alpha hanno definito l'identità di Starfront Arena: dogfight tridimensionale nel browser, astronavi con ruoli differenti, laser, missili guidati e propulsori con effetti visivi. L'hangar e il radar permettono di scegliere una nave in base al proprio stile di gioco.",
+        "The first alpha builds established Starfront Arena's identity: browser-based 3D dogfighting, distinct starship roles, lasers, guided missiles and visual thruster effects. The hangar and radar help pilots choose a ship that suits their playstyle."
+      ],
+      [
+        "Il sistema di volo è stato affiancato da un tutorial guidato, recupero di scafo e scudo, manovre evasive e grafica adattiva. L'obiettivo era rendere immediato l'accesso senza rinunciare alla profondità dei combattimenti.",
+        "Flight controls were complemented by guided training, hull and shield recovery, evasive maneuvers and adaptive graphics. The goal was to make the game accessible without sacrificing depth in combat."
+      ],
+      "2026-12-05"
+    ],
+    [
+      "2026-12-01-leviathan",
+      [
+        "Leviathan: combattere dentro una nave madre",
+        "Leviathan: fighting inside a mothership"
+      ],
+      "2026-12-01",
+      "55e1ea14e7ce836f6d8c84fee7733c9670e4d021",
+      [
+        "Accanto alle battaglie nello spazio aperto è arrivata Leviathan, una nave madre esplorabile dall'interno. Hangar collegati e corridoi hanno introdotto un tipo di combattimento più ravvicinato, dove il controllo della velocità è importante quanto la mira.",
+        "Alongside open-space battles came Leviathan, a mothership that can be explored from within. Connected hangars and corridors introduced close-quarters dogfighting, where speed control matters as much as aim."
+      ],
+      [
+        "La mappa ha richiesto collisioni coerenti con gli ambienti e una navigazione dedicata ai piloti controllati dall'IA. Da qui è iniziata l'espansione verso arene sempre più articolate.",
+        "The arena required collisions consistent with its interiors and dedicated AI navigation. It marked the start of the expansion toward increasingly elaborate battlefields."
+      ],
+      "2026-12-05"
     ]
   ]
 };
