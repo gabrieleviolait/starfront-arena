@@ -20,9 +20,14 @@ test('hangar reports each ship weapon timing and translates the selected profile
  const stats=()=>['laser-cannons','laser-damage','laser-interval','laser-range',
   'missile-damage','missile-reload','missile-range'].map(displayed);
  assert.deepEqual(stats(),['8','68','0,29 s','627 u','76','1,6 s','630 u']);
- assert.match(displayed('description'),/due coppie dorsali/);
+ assert.match(displayed('description'),/Una fortezza volante/);
  select('assault');
  assert.deepEqual(stats(),['2','22','0,21 s','511 u','48','3,2 s','620 u']);
+ assert.match(displayed('description'),/Versatilità, precisione e potenza di fuoco/);
+ select('raptor');
+ assert.equal(displayed('missile-reload'),'2,7 s');
+ select('renegade');
+ assert.equal(displayed('missile-reload'),'3,0 s');
  select('heavy');
  assert.equal(displayed('missile-reload'),'1,6 s');
  select('falcon');
@@ -31,5 +36,5 @@ test('hangar reports each ship weapon timing and translates the selected profile
  view.StarfrontI18n.language='en';
  view.dispatchEvent(new Event('starfront-languagechange'));
  assert.deepEqual(stats(),['8','68','0.29 s','627 u','76','1.6 s','630 u']);
- assert.match(displayed('description'),/two dorsal pairs/);
+ assert.match(displayed('description'),/A flying fortress/);
 });
