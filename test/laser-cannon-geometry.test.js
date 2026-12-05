@@ -108,3 +108,24 @@ test('Turtle rear and medium gun receiver shells extend above and around the bar
   }
  }
 });
+
+test('Titan and Turtle retain full mesh detail and enclose the dorsal barrels almost to their muzzles',()=>{
+ for(const detail of [false,true]){
+  const titan=titanGeometry(detail,false),turtle=turtleGeometry(detail);
+  assert.ok(titan.length/27>=(detail?6832:3536));
+  assert.ok(turtle.length/27>=(detail?13912:6600));
+  for(const side of [-1,1])for(const [mesh,x,y,z,width,height] of [
+   [titan,side*.92,1.38,-.84,.215,.23],
+   [turtle,side*.92*TURTLE_SCALE[0]*TURTLE_PLANFORM,1.38*TURTLE_SCALE[1],-1.08*TURTLE_PLANFORM,.28*TURTLE_PLANFORM,.30],
+   [turtle,side*TURTLE_DORSAL.x*TURTLE_PLANFORM,TURTLE_DORSAL.y,.84*TURTLE_PLANFORM,.27*TURTLE_PLANFORM,.29]
+  ]){
+   const ring=[];
+   for(let i=0;i<mesh.length;i+=9){
+    if(mesh[i+6]<0||Math.abs(mesh[i+2]-z)>1e-5||Math.abs(mesh[i]-x)>width+1e-5)continue;
+    ring.push([mesh[i],mesh[i+1]]);
+   }
+   assert.ok(ring.some(([px,py])=>Math.abs(px-x)<1e-5&&py>=y+height-1e-5),'raised armour roof');
+   assert.ok(ring.some(([px])=>px<x-width+.01)&&ring.some(([px])=>px>x+width-.01),'full armour sidewalls');
+  }
+ }
+});
