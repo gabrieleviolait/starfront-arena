@@ -1,6 +1,6 @@
-import {SHIPS,ATTACK_RANGES,missileReload} from './sim.js?v=turtle86';
+import {SHIPS,ATTACK_RANGES,missileReload} from './sim.js?v=missiles87';
 import {LASER_MUZZLES} from './laser-mounts.js?v=heavy85';
-import {PROFILES} from './ship-profiles.js?v=1';
+import {PROFILES} from './ship-profiles.js?v=2';
 export {PROFILES};
 // Identical axes and scale for every class; values are actual simulation parameters.
 export const AXES=[
