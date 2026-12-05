@@ -1,5 +1,5 @@
 import {MISSILE_MOUNTS} from './missile-mounts.js?v=3';
-import {MISSILE_FACES} from './missile-visual.js?v=3';
+import {MISSILE_FACES,missileVisualScale} from './missile-visual.js?v=4';
 
 const CORNERS=[[-1,1],[1,1],[1,-1],[-1,-1]];
 const BODY_SCALE=.32;
@@ -78,16 +78,17 @@ export function mountedMissileRack(vertices,ship,visualScale){
  for(const [index,top] of mount.supports.entries()){
   const x=SIDES[index]*mount.x,z=mount.z;
   const surface=Math.min(...top.map(p=>p[1]));
-  const y=surface-.47;
-  const bottom=CORNERS.map(([dx,dz])=>[x+dx*.083,y+.123,z+dz*.29]);
+  const size=missileVisualScale(ship);
+  const y=surface-.47*size;
+  const bottom=CORNERS.map(([dx,dz])=>[x+dx*.083,y+.123*size,z+dz*.29]);
   const upper=top.map(([px,py,pz])=>[px,py+.035,pz]);
   for(let i=0;i<4;i++){
    const j=(i+1)%4;
    pylons.push({points:[bottom[i],bottom[j],upper[j],upper[i]],color:[.27,.31,.36]});
   }
   pylons.push({points:[...bottom].reverse(),color:[.43,.47,.51]});
-  for(const {points,color} of MISSILE_FACES){
-   missiles.push({points:points.map(([px,py,pz])=>[x+px*BODY_SCALE,y+py*BODY_SCALE,z+pz*LENGTH_SCALE]),color});
+  for(const {points,color,part} of MISSILE_FACES){
+   missiles.push({points:points.map(([px,py,pz])=>[x+px*BODY_SCALE*size,y+py*BODY_SCALE*size,z+pz*LENGTH_SCALE*size]),color,part,paintPoints:points});
   }
  }
  return {pylons,missiles};
