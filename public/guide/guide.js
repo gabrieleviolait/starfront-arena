@@ -1,7 +1,7 @@
 import {MISSILE_RULES} from '../missile-guidance.js?v=6';
 import {PROFILES} from '../ship-profiles.js?v=2';
 import {LASER_MUZZLES} from '../laser-mounts.js?v=heavy85';
-import {SHIPS,SHIP_SKILLS,ATTACK_RANGES,ATTACK_RANGE_MULTIPLIERS,STEALTH_RULES,BARRAGE_RULES,barrageDamage,BARRIER_RULES,REPAIR_HP,REPAIR_SHIELD,HP_COOLDOWN,SHIELD_COOLDOWN,missileReload} from '../sim.js?v=missiles87';
+import {SHIPS,SHIP_SKILLS,ATTACK_RANGES,ATTACK_RANGE_MULTIPLIERS,STEALTH_RULES,BARRAGE_RULES,barrageDamage,BARRIER_RULES,REPAIR_HP,REPAIR_SHIELD,HP_COOLDOWN,SHIELD_COOLDOWN,missileReload} from '../sim.js?v=mounts88';
 export const ABILITY_NAMES={stealth:'Stealth',barrage:'Missile Storm',barrier:'Energy Barrier'};
 export function guideFleet(){return Object.entries(SHIPS).map(([id,s])=>({...s,id,skill:SHIP_SKILLS[id].id,ability:ABILITY_NAMES[SHIP_SKILLS[id].id],dps:s.damage/s.rate,laserRange:ATTACK_RANGES[id].laser,missileRange:ATTACK_RANGES[id].missile,laserCannons:LASER_MUZZLES[id].length,missileReload:missileReload(id),description:PROFILES[id]?.en.desc||s.role}));}
 export function guideBarrageValues(){return guideFleet().filter(s=>s.skill==='barrage').map(s=>({id:s.id,name:s.name,...barrageDamage(s.id)}));}
