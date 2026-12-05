@@ -16,8 +16,10 @@ function icon(doc,kind){
  const svg=doc.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('feed-symbol',kind);
  const path=(d,cls)=>{const p=doc.createElementNS(NS,'path');p.setAttribute('d',d);p.classList.add(cls);svg.append(p);};
  if(kind==='kill'){
-  path('M12 1.8 14.2 7.5 19.7 4.2 17 10.1 22.8 11.6 17 14.1 20.1 19.9 14.2 16.8 12 22.3 9.7 16.8 4 20 7 14.1 1.2 11.8 7 9.8 4.1 4.1 9.8 7.5Z','blast-outer');
-  path('M12 6.8 13.5 10 17 10.8 14.1 13 14.5 16.7 12 14.6 9.4 16.7 9.9 13 7 10.8 10.5 10Z','blast-core');
+  path('M4 16 2.8 12.8 5.2 10.1 4.7 7.5 8.1 7.8 10.2 4.6 13.6 6.3 16.8 5.6 17.4 9.1 21 10.5 19.3 13.6 20.1 16.3 16.3 16.9 14.3 20 10.8 17.7 7 19Z','blast-outer');
+  path('M6.5 14.1 8.2 10.9 11.1 11.7 10.9 8.2 14 10.1 16.4 9.7 15.6 12.8 17.4 14.8 13.6 14.6 12.5 17 10.4 14.6 8.2 16.3Z','blast-core');
+  path('M3 4 5 5.1 4.1 6.6 2 5.4Z M18 2.4 20.2 3.2 19.2 5.1 17.6 4.1Z M21.3 18.4 23 19.2 21.6 21.1 20.3 20.2Z M4.8 20.2 6.8 21.3 5.7 23 3.8 21.7Z','blast-debris');
+  path('M1.4 9.2 3 8.9 M14.5 2 15.2 3.8 M22.1 6.6 21 8.3 M11 20.6 11.8 23','blast-sparks');
  }else{
   path('M12 4v16M4 12h16','assist-cross');
  }
@@ -33,3 +35,10 @@ export function createFeedRow(doc,e){
  row.append(pilot(e.actor),action,pilot(e.target));
  return row;
 }
+
+// Only a confirmed hostile kill credited to the local pilot triggers the HUD banner.
+export const KILL_NOTICE_SECONDS=2.2;
+export function isEnemyKill(e,players,myId){
+ return e.type==='kill'&&myId!=null&&e.owner===myId&&e.id!=null&&e.id!==myId&&feedPilot(e.id,e.victim,players,myId).relation==='enemy';
+}
+export function killNoticeText(language){return language==='en'?'ENEMY DESTROYED':'NEMICO DISTRUTTO';}
