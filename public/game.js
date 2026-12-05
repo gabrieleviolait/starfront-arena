@@ -12,19 +12,19 @@ import {createLocalLasers} from './local-lasers.js?v=1';
 const localLasers=createLocalLasers();
 import {mapWallHit} from './maps.js?v=9';
 import {damageFeedback,isSecondMissileHit} from './damage-feedback.js?v=3';
-import {drawNavigation} from './navigation.js?v=i18n1';
+import {drawNavigation} from './navigation.js?v=track92';
 import {CONTACT_COLORS,contactState,hudContactState,missileReady,missileLocked} from './contact-colors.js?v=skill78';
 import {arcticZone} from './arctic-map.js?v=2';
 import {jungleZone} from './jungle-map.js?v=2';
 import {egyptZone} from './egypt-map.js?v=4';
 import {mouseAxes,smoothAxes,blendSteering,touchFlightAxes} from './flight-controls.js?v=2';
 import {MAPS,cleanMap,zoneName,hasCover,mapLineClear,moveOnMap,altitudeLimits,SPACE_ALTITUDE} from './maps.js?v=9';
-import {SHIPS,flightStats,makeWorld,makeFreeFlight,spawn,setInput,step,snapshot,makeMatch,arenaCapacity,joinMatch,stepMatch,matchSnapshot,rankPilots,pilotScore,cleanMode,drive,moveShipOnMap,wrapAngle,angleDelta,basis,add,sub,mul,dot,length,unit,clamp,neutral,TICK,ARENA,findLock,FLIGHT_VERSION,isRolling,predictWreck,hasAtmosphericFlight,DIVE_GAIN,hasBarrierSkill,barrierActive,SKILL_UNLOCK_KILLS,skillUnlocked} from './sim.js?v=dogfight91';
+import {SHIPS,flightStats,makeWorld,makeFreeFlight,spawn,setInput,step,snapshot,makeMatch,arenaCapacity,joinMatch,stepMatch,matchSnapshot,rankPilots,pilotScore,cleanMode,drive,moveShipOnMap,wrapAngle,angleDelta,basis,add,sub,mul,dot,length,unit,clamp,neutral,TICK,ARENA,findLock,FLIGHT_VERSION,isRolling,predictWreck,hasAtmosphericFlight,DIVE_GAIN,hasBarrierSkill,barrierActive,SKILL_UNLOCK_KILLS,skillUnlocked} from './sim.js?v=track92';
 import {laserSightStatus} from './laser-sight.js?v=32';
-import {setupShipRadar} from './ship-radar.js?v=dogfight91';
+import {setupShipRadar} from './ship-radar.js?v=track92';
 import {createTutorial} from './tutorial.js?v=missilepaint89';
 import {setupHangarOrbit,hangarSceneYaw,moveOrbit} from './hangar-orbit.js?v=12';
-import {createRenderer} from './render.js?v=dogfight91';import {SERVER_URL} from './config.js';
+import {createRenderer} from './render.js?v=track92';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=7';
 import {advanceParticles,deckBurst,destructionBurst,sparks,barrageBurst,missileStorm} from './ship-destruction.js?v=barrage4';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
@@ -751,7 +751,7 @@ function contactProjection(v,pos){
 function drawHud(me,players,v,mapTime,rearView){let w=v.width,h=v.height,dpr=Math.min(devicePixelRatio||1,1.25,Math.sqrt(1500000/(w*h)));if(hud.width!==Math.round(w*dpr)||hud.height!==Math.round(h*dpr)){hud.width=Math.round(w*dpr);hud.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(!flying()||!me||me.id!==myId)return;if(!rearView)drawSpeedLines(me,w,h);const b=basis(me.yaw,me.pitch,me.roll);
  const cx=w/2,cy=h/2;
  ctx.lineWidth=1.5;
- ctx.font='600 12px monospace';ctx.textAlign='center';const authoritative=typeof me.lockTime==='number';const target=rearView||me.stopped||me.dead?null:authoritative?players.find(p=>p.id===me.lockId&&!p.dead&&!p.protect&&contactState(me,p)!=='ally'):findLock(players,me,b,mapTime);const ready=missileReady(me,target),locked=missileLocked(me,target);let lockVisible=false;const progress=authoritative?clamp(me.lockTime,0,1):0;for(const p of players){if(p.id===me.id||p.dead||!mapLineClear(activeMap,v.eye,p.pos,mapTime))continue;let delta=sub(p.pos,me.pos),dist=length(delta),pr=contactProjection(v,p.pos),lock=p.id===target?.id;if(!pr)continue;if(lock)lockVisible=true;let size=clamp(3.8*1.38/pr.z*h/2,11,45);const state=hudContactState(me,p,rearView),color=CONTACT_COLORS[state];ctx.strokeStyle=color;ctx.strokeRect(pr.x-size,pr.y-size,size*2,size*2);if(lock&&progress>0){ctx.beginPath();ctx.arc(pr.x,pr.y,size+8,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);ctx.strokeStyle=locked?CONTACT_COLORS.ready:CONTACT_COLORS.enemy;ctx.lineWidth=locked?3:2;ctx.stroke();ctx.lineWidth=1.5;}ctx.fillStyle=color;ctx.fillText(p.name,pr.x,pr.y-size-6);ctx.fillText(String(Math.round(dist)),pr.x,pr.y+size+13);ctx.fillStyle=color;ctx.fillRect(pr.x-size,pr.y+size+3,size*2*clamp(p.hp/SHIPS[p.ship].hp,0,1),2)}
+ ctx.font='600 12px monospace';ctx.textAlign='center';const authoritative=typeof me.lockTime==='number';const target=rearView||me.stopped||me.dead?null:authoritative?players.find(p=>p.id===me.lockId&&!p.dead&&!p.protect&&contactState(me,p)!=='ally'):findLock(players,me,b,mapTime);const ready=missileReady(me,target),locked=missileLocked(me,target);let lockVisible=false;const progress=authoritative?clamp(me.lockTime,0,1):0;for(const p of players){if(p.id===me.id||p.dead||!mapLineClear(activeMap,v.eye,p.pos,mapTime))continue;let delta=sub(p.pos,me.pos),dist=length(delta),pr=contactProjection(v,p.pos),lock=p.id===target?.id;if(!pr)continue;if(lock)lockVisible=true;let size=clamp(3.8*1.38/pr.z*h/2,11,45);const state=hudContactState(me,p,rearView),color=lock&&!locked?'#ffad65':CONTACT_COLORS[state];ctx.strokeStyle=color;ctx.strokeRect(pr.x-size,pr.y-size,size*2,size*2);if(lock&&progress>0){ctx.beginPath();ctx.arc(pr.x,pr.y,size+8,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);ctx.strokeStyle=locked?CONTACT_COLORS.ready:CONTACT_COLORS.enemy;ctx.lineWidth=locked?3:2;ctx.stroke();ctx.lineWidth=1.5;}ctx.fillStyle=color;ctx.fillText(p.name,pr.x,pr.y-size-6);ctx.fillText(String(Math.round(dist)),pr.x,pr.y+size+13);ctx.fillStyle=color;ctx.fillRect(pr.x-size,pr.y+size+3,size*2*clamp(p.hp/SHIPS[p.ship].hp,0,1),2)}
  if(rearView){
   ctx.save();
   ctx.lineWidth=4;
@@ -776,9 +776,9 @@ function drawHud(me,players,v,mapTime,rearView){let w=v.width,h=v.height,dpr=Mat
    ctx.stroke();
   }
  }
- if(target){const color=locked?CONTACT_COLORS.ready:CONTACT_COLORS.enemy,manual=me.manualLockId===target.id?'MANUAL · ':'';
+ if(target){const color=locked?CONTACT_COLORS.ready:me.lockRetained?'#ffad65':CONTACT_COLORS.enemy,manual=me.manualLockId===target.id?localizeHUD('MANUALE')+' · ':'';
   ctx.save();ctx.fillStyle=color;ctx.strokeStyle='#050b15';ctx.lineWidth=4;ctx.font='700 13px monospace';
-  const label=manual+(ready?localizeHUD('MISSILE READY')+' · '+target.name:locked?localizeHUD('LOCK')+' · '+target.name+' · '+Math.max(0,me.missileCd||0).toFixed(1)+'s':localizeHUD('LOCKING')+' · '+target.name+' '+Math.round(progress*100)+'%');
+  const label=manual+(me.lockRetained&&progress===0?localizeHUD('BERSAGLIO TRACCIATO')+' · '+target.name+(me.lockLostTime>0?' · '+Math.max(0,5-me.lockLostTime).toFixed(1)+'s':''):ready?localizeHUD('MISSILE READY')+' · '+target.name:locked?localizeHUD('LOCK')+' · '+target.name+' · '+Math.max(0,me.missileCd||0).toFixed(1)+'s':localizeHUD('LOCKING')+' · '+target.name+' '+Math.round(progress*100)+'%');
   ctx.strokeText(label,cx,cy+47);ctx.fillText(label,cx,cy+47);
   if(locked&&!lockVisible){ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(cx,cy,34,0,Math.PI*2);ctx.stroke();}
   ctx.restore();}drawNavigation(ctx,me,players,activeMap,w,h,touch,mapTime,radarBottom);if(hasCover(activeMap)&&me.wallContact){ctx.fillStyle='#ffb566';ctx.fillText(localizeHUD(activeMap==='carrier'?'CONTATTO SCAFO · CORREGGI ROTTA':'OSTACOLO · CORREGGI ROTTA'),w/2,90)}else if(activeMap==='space'&&(Math.hypot(me.pos[0],me.pos[2])>ARENA-70||Math.abs(me.pos[1])>SPACE_ALTITUDE-70)){ctx.fillStyle='#ffb566';ctx.fillText(localizeHUD('LIMITE ARENA · INVERTI ROTTA'),w/2,90)}if(hitFlash>0){ctx.strokeStyle=`rgba(255,87,64,${hitFlash*2.7})`;ctx.lineWidth=12;ctx.strokeRect(0,0,w,h)}}
@@ -1002,6 +1002,7 @@ function updateTouchUI(p,ship,mapTime){
  if(recentHit&&hitMarkerMissile)setTouchStatus('missile','COLPITO','active');
  else if(p.missileCd>0)setTouchStatus('missile',seconds(p.missileCd),'charging');
  else if(p.lockTime>=1)setTouchStatus('missile','AGGANCIATO','locked');
+ else if(p.lockRetained&&p.lockTime===0)setTouchStatus('missile',localizeHUD('BERSAGLIO TRACCIATO'),'charging');
  else if(p.lockId)setTouchStatus('missile','MIRA '+Math.round(p.lockTime*100)+'%','charging');
  else setTouchStatus('missile','MIRA');
  if(p.boostOverheat>0)setTouchStatus('boost','CALDO '+seconds(p.boostOverheat),'charging');
@@ -1125,7 +1126,7 @@ function frame(t){
         shipPresentation.capture(remote);
         shipPresentation.beginFrame(remote.time,age,dt,TICK*2,frozen);
         if(!frozen&&!pred.dead){
-          if(pendingStop!==null){pred.stopped=pendingStop;if(pred.stopped){pred.lockId=null;pred.lockTime=0;}}
+          if(pendingStop!==null){pred.stopped=pendingStop;if(pred.stopped){pred.lockId=null;pred.lockTime=0;pred.lockRetained=false;pred.lockLostTime=0;pred.manualLockId=null;}}
           // Ignore ordinary snapshot lag during a commanded transition. Correct
           // only sustained discrepancies, through angular velocity, not position.
           if(Math.abs(pred.bankError||0)>.12&&Math.abs(pred.bankRate||0)<.08){

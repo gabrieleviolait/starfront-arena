@@ -9,7 +9,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=6';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,mapCombatPassages,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=91;
+export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=92;
 // Wing, middle dorsal, and rear dorsal damage follow the muzzle order.
 const LASER_DAMAGE_BY_MUZZLE={
   heavy:[8.75,8.75,8.75,8.75,8,8],
@@ -33,6 +33,7 @@ export const BOOST_OVERHEAT=3, BOOST_DRAIN=10, BOOST_RECHARGE=20;
 export const REPAIR_HP=.25, REPAIR_SHIELD=.35, HP_COOLDOWN=27, SHIELD_COOLDOWN=18;
 export const ROLL_COOLDOWN=5, ROLL_DURATION=.6;
 export const LOCK_DOT=.96, LOCK_TIME=.35, LASER_SPEED=500;
+export const LOCK_TRACK_SECONDS=5, LOCK_TRACK_RANGE=1.15, LOCK_VIEW_DOT=.70;
 export const missileReload=ship=>ship==='heavy'||ship==='turtle'?1.6:ship==='raptor'?2.7:ship==='renegade'?2.9:ship==='falcon'||ship==='assault'?3.0:3.2;
 // OVERDRIVE bolts have constant forward separation speed from their firing ship.
 export function laserSpeed(p,forward=basis(p.yaw||0,p.pitch||0).f){
@@ -156,7 +157,7 @@ export function spawn(w,id,name,ship='assault',bot=false,livery='base',slot=w.pl
   const s=SHIPS[ship];
   const p={id,name:cleanName(name),ship,livery:cleanLivery(livery),missileLivery:cleanLivery(missileLivery),bot,map:w.map,chaoz:w.chaoz===true,team:w.match?.mode==='tdm'?teamForSlot(slot):null,roll:0,bank:0,bankRate:0,
     hp:s.hp,shield:s.shield,energy:100,kills:0,assists:0,deaths:0,dead:0,protect:2,cd:0,missileCd:0,skillCd:0,skillRequested:false,barrierUntil:0,stealthActive:false,stealthHidden:false,stealthSince:0,stealthUntil:0,stealthRevealAt:null,stealthRevealFrom:0,rollCd:0,
-    rollRequested:false,lockRequested:false,manualLockId:null,stopped:false,damageAgo:99,input:neutral(),lastInput:w.time,seq:0,lockId:null,lockTime:0,
+    rollRequested:false,lockRequested:false,manualLockId:null,lockRetained:false,lockLostTime:0,stopped:false,damageAgo:99,input:neutral(),lastInput:w.time,seq:0,lockId:null,lockTime:0,
     wallReleaseTime:0,wallReleaseNormal:null,hpCd:0,shieldCd:0,hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0,gravityFactor:1};
   placePilot(w,p,slot);
   w.players.set(id,p);
@@ -401,8 +402,8 @@ function kill(w,p,owner){
   p.boosting=false;
   p.wallContact=false;
   p.wallReleaseTime=0;p.wallReleaseNormal=null;
-  p.lockId=null;
-  p.lockTime=0;p.manualLockId=null;p.lockRequested=false;p.skillRequested=false;
+  clearTargetLock(p);p.lockRequested=false;p.skillRequested=false;
+  for(const other of w.players.values())if(other.lockId===p.id||other.manualLockId===p.id)clearTargetLock(other);
   p.deaths++;
   p.hp=0;
   if(w.map==='carrier'){
@@ -442,7 +443,7 @@ function stepDestroyedShip(w,p,dt){
   Object.assign(p,{roll:0,bank:0,bankRate:0,rollCd:0,rollRequested:false,stopped:false,hp:s.hp,shield:s.shield,energy:100,
     protect:2,dead:0,cd:.4,missileCd:1.5,skillRequested:false,barrierUntil:0,hpCd:0,shieldCd:0,hpFx:0,shieldFx:0,
     hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0,gravityFactor:1,
-    impactCd:0,impactSpeed:0,lockId:null,lockTime:0,manualLockId:null,lockRequested:false,wallContact:false,wallReleaseTime:0,wallReleaseNormal:null});
+    impactCd:0,impactSpeed:0,lockId:null,lockTime:0,manualLockId:null,lockRetained:false,lockLostTime:0,lockRequested:false,wallContact:false,wallReleaseTime:0,wallReleaseNormal:null});
   delete p.wreckGrounded;
   event(w,'spawn',{id:p.id});
 }
@@ -463,7 +464,7 @@ export function setInput(w,p,input,seq=0){
   // Stop is a persistent, server-authoritative state, not a pause.
   if(!p.dead&&!p.anchored&&!p.bot){
     if(next.resumeFlight||next.throttle>.35||next.boost)p.stopped=false;
-    else if(next.stopFlight){p.stopped=true;p.lockId=null;p.lockTime=0;p.manualLockId=null;p.lockRequested=false;p.skillRequested=false;p.rollRequested=false;if(isRolling(p))p.rollCd=ROLL_COOLDOWN-ROLL_DURATION;}
+    else if(next.stopFlight){p.stopped=true;clearTargetLock(p);p.lockRequested=false;p.skillRequested=false;p.rollRequested=false;if(isRolling(p))p.rollCd=ROLL_COOLDOWN-ROLL_DURATION;}
   }
   // Keep the press until the simulation ticks, even if a release arrives first.
   if(!p.dead&&!p.stopped&&next.evasiveRoll&&!p.input.evasiveRoll)p.rollRequested=true;
@@ -633,7 +634,8 @@ function botInput(w,p,targetLoads,incoming){
     }
     const sameTarget=other.id===flight.target;
     const pursuers=(targetLoads.get(other.id)??0)-Number(sameTarget);
-    const cost=range+(other.protect>0?35:0)-(sameTarget?30:0)+pursuers*(carrier?85:150);
+    const retained=other.id===p.lockId&&(p.lockRetained||p.lockTime>=1)&&validTrackedTarget(p,other)&&(p.lockLostTime||0)<LOCK_TRACK_SECONDS;
+    const cost=range+(other.protect>0?35:0)-(sameTarget?30:0)+pursuers*(carrier?85:150)-(retained?10000:0);
     if(cost>=score)continue;
     const clear=mapLineClear(p.map,p.pos,other.pos,w.time);
     const candidateScore=cost+(clear?0:65);
@@ -829,27 +831,70 @@ function botInput(w,p,targetLoads,incoming){
     missile:!holdFire&&weaponWindow&&distance<=ATTACK_RANGES[p.ship].missile&&p.lockId===target.id&&p.lockTime>=1,
   };
 }
-export function findLock(players,p,b=basis(p.yaw,p.pitch,p.roll),time=0,manualSelect=false){
+// Target memory and actual missile readiness are deliberately separate.
+export function clearTargetLock(p){
+ p.lockId=null;p.lockTime=0;p.manualLockId=null;p.lockRetained=false;p.lockLostTime=0;
+}
+function validTrackedTarget(p,q){
+ if(!q||q.id===p.id||q.dead||q.protect||isCloaked(q)||sameTeam(p,q))return false;
+ const distance=length(sub(q.pos,p.pos));
+ return distance>1e-8&&distance<=ATTACK_RANGES[p.ship].missile*LOCK_TRACK_RANGE;
+}
+function lockCandidates(players,p,b,time){
  const origin=weaponOrigin(p,b),range=ATTACK_RANGES[p.ship].missile,candidates=[];
- if(!mapLineClear(p.map,p.pos,origin,time))return null;
+ if(!mapLineClear(p.map,p.pos,origin,time))return candidates;
  for(const q of players){
-  if(q.id===p.id||q.dead||q.protect||isCloaked(q)||sameTeam(p,q))continue;
+  if(!validTrackedTarget(p,q))continue;
   const distance=length(sub(q.pos,p.pos));
-  if(distance>range||distance<1e-8)continue;
-  const offset=sub(q.pos,origin),alignment=dot(unit(offset),b.f);
+  if(distance>range)continue;
+  const alignment=dot(unit(sub(q.pos,origin)),b.f);
   if(alignment<LOCK_DOT||!mapLineClear(p.map,p.pos,q.pos,time)||!mapLineClear(p.map,origin,q.pos,time))continue;
   candidates.push({q,distance,alignment});
  }
- candidates.sort((a,b)=>b.alignment-a.alignment||a.distance-b.distance||String(a.q.id).localeCompare(String(b.q.id)));
- const best=candidates[0];
+ return candidates.sort((a,b)=>b.alignment-a.alignment||a.distance-b.distance||String(a.q.id).localeCompare(String(b.q.id)));
+}
+export function findLock(players,p,b=basis(p.yaw,p.pitch,p.roll),time=0,manualSelect=false){
+ const candidates=lockCandidates(players,p,b,time),best=candidates[0];
  if(!best)return null;
  if(manualSelect)return best.q;
  const manual=candidates.find(x=>x.q.id===p.manualLockId);
  if(manual)return manual.q;
- // Tiny hysteresis avoids resetting progress for virtually overlapping reticles.
- // A visibly better-centered enemy always wins, regardless of physical distance.
  const current=candidates.find(x=>x.q.id===p.lockId);
  return current&&best.alignment-current.alignment<=.00035?current.q:best.q;
+}
+export function updateTargetLock(w,p,b,dt,manualSelect=false){
+ if(p.stopped||p.dead){clearTargetLock(p);return null;}
+ const candidates=lockCandidates(w.players.values(),p,b,w.time),best=candidates[0]?.q??null;
+ if(manualSelect){
+  const previous=p.lockId,progress=p.lockTime;
+  clearTargetLock(p);
+  if(!best)return null; // F on empty space returns to auto acquisition on the next tick.
+  p.lockId=best.id;p.manualLockId=best.id;p.lockRetained=true;
+  if(previous===best.id)p.lockTime=progress;
+ }
+ if(p.lockId&&(p.lockRetained||p.manualLockId===p.lockId||p.lockTime>=1)){
+  const target=w.players.get(p.lockId);
+  if(validTrackedTarget(p,target)){
+   p.lockRetained=true;
+   // A conservative shared forward visibility cone, independent of screen aspect.
+   const visible=dot(b.f,unit(sub(target.pos,p.pos)))>=LOCK_VIEW_DOT&&mapLineClear(p.map,p.pos,target.pos,w.time);
+   p.lockLostTime=visible?0:(p.lockLostTime||0)+dt;
+   if(p.lockLostTime+1e-8<LOCK_TRACK_SECONDS){
+    const aim=candidates.find(x=>x.q.id===target.id);
+    // Losing the firing cone/LOS cancels missile readiness, not target memory.
+    p.lockTime=aim?Math.min(1,p.lockTime+dt/LOCK_TIME+1e-10):0;
+    return aim?target:null;
+   }
+  }
+  clearTargetLock(p);
+ }
+ const current=candidates.find(x=>x.q.id===p.lockId);
+ const selected=current&&candidates[0].alignment-current.alignment<=.00035?current.q:best;
+ if(!selected){clearTargetLock(p);return null;}
+ if(p.lockId!==selected.id){clearTargetLock(p);p.lockId=selected.id;}
+ p.lockTime=Math.min(1,p.lockTime+dt/LOCK_TIME+1e-10);
+ if(p.lockTime>=1)p.lockRetained=true;
+ return selected;
 }
 export const weaponOrigin=(p,b)=>add(add(p.pos,mul(b.f,p.ship==='turtle'?5.832:4.8)),mul(b.u,p.ship==='turtle'?-.759:-.2));
 export const laserMuzzleOrigins=(p,b=basis(p.yaw,p.pitch,shipRoll(p)))=>LASER_MUZZLES[p.ship].map(([x,y,z])=>add(p.pos,add(add(mul(b.r,x),mul(b.u,y)),mul(b.f,z))));
@@ -984,8 +1029,7 @@ function startStealth(w,p){
 function finishCloak(w,p){
  p.stealthHidden=true;
  for(const other of w.players.values()){
-  if(other.lockId===p.id){other.lockId=null;other.lockTime=0;}
-  if(other.manualLockId===p.id)other.manualLockId=null;
+  if(other.lockId===p.id||other.manualLockId===p.id)clearTargetLock(other);
  }
  // Existing missile guidance is preserved. Cloaking prevents new locks only.
 }
@@ -1028,10 +1072,7 @@ export function step(w,dt=TICK){
     if(i.evasiveRoll)p.rollRequested=true;
   }
   for(const p of w.players.values()){const s=SHIPS[p.ship];if(p.dead>0){stepDestroyedShip(w,p,dt);continue;}p.hpFx=Math.max(0,(p.hpFx||0)-dt);p.shieldFx=Math.max(0,(p.shieldFx||0)-dt);p.protect=Math.max(0,p.protect-dt);p.damageAgo+=dt;p.missileCd-=dt;p.hpCd=Math.max(0,p.hpCd-dt);p.shieldCd=Math.max(0,p.shieldCd-dt);if(p.damageAgo>5)p.shield=Math.min(s.shield,p.shield+8*dt);const i=p.bot?botInputs.get(p.id):w.time-p.lastInput>.55?neutral():p.input;applyRepair(w,p,i);p.impactCd=Math.max(0,(p.impactCd||0)-dt);const b=drive(p,i,dt,w.time-dt);if(!w.freeFlight&&hasCover(w.map)&&p.impactSpeed>=12&&!p.protect&&!barrierActive(p,w.time)&&!p.anchored&&p.impactCd<=0){p.impactCd=.9;const damage=Math.min(45,Math.round((p.impactSpeed-10)*.32));const shield=Math.min(p.shield,damage),hull=Math.min(p.hp,damage-shield);p.shield-=shield;p.hp=Math.max(0,p.hp-hull);p.damageAgo=0;event(w,'impact',{id:p.id,damage,shield,amount:shield+hull,pos:[...p.pos]});if(!p.hp){kill(w,p,{name:w.map==='arctic'?'Impatto sul fiordo':w.map==='city'?'Impatto urbano':w.map==='space'?'Collisione con ostacolo':w.map==='egypt'?'Impatto nel deserto':'Collisione scafo'});continue}}const manualSelect=!p.stopped&&!p.bot&&p.lockRequested; p.lockRequested=false;
-    const lock=p.stopped?null:findLock(w.players.values(),p,b,w.time,manualSelect);
-    if(manualSelect)p.manualLockId=lock?.id??null;
-    else if(p.manualLockId!==lock?.id)p.manualLockId=null;
-    if(lock){if(p.lockId!==lock.id){p.lockId=lock.id;p.lockTime=0}p.lockTime=Math.min(1,p.lockTime+dt/LOCK_TIME+1e-10)}else{p.lockId=null;p.lockTime=0}
+    const lock=updateTargetLock(w,p,b,dt,manualSelect);
     p.rollCd=p.rollCd>dt+1e-8?p.rollCd-dt:0;
     if(p.rollRequested&&!p.anchored&&!p.stopped&&p.rollCd===0)p.rollCd=ROLL_COOLDOWN;
     p.rollRequested=false;
@@ -1080,7 +1121,7 @@ export function step(w,dt=TICK){
   for(const id of evaded)event(w,'evade',{id});
   w.shots=w.shots.filter(s=>s.life>0);
   stepHazards(w,dt,previous,p=>SHIPS[p.ship].radius,(p,h)=>{if(w.freeFlight||barrierActive(p,w.time))return;const shield=p.shield,amount=shield+p.hp;p.shield=0;event(w,'hazardHit',{id:p.id,kind:h.kind,amount,shield,pos:[...p.pos]});kill(w,p,{name:h.kind==='comet'?'Cometa':'Meteorite',kills:0});});}
-export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,missileLivery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthHidden,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,missileLivery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthHidden,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target,side,chaoz,travel,skill,ship,missileLivery})=>({id,owner,pos,vel,missile,target,...(skill?{skill}:{}),...(chaoz?{chaoz:true,travel}:{}),...(missile?{side,ship,missileLivery}:{})}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
+export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,missileLivery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthHidden,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,lockRetained,lockLostTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,missileLivery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthHidden,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,lockRetained,lockLostTime,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target,side,chaoz,travel,skill,ship,missileLivery})=>({id,owner,pos,vel,missile,target,...(skill?{skill}:{}),...(chaoz?{chaoz:true,travel}:{}),...(missile?{side,ship,missileLivery}:{})}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
 
 const MATCH_MS=10*60*1000, INTERMISSION_MS=10*1000;
 const botNames=['Wraith','Orion','Echo','Nova','Spectre','Astra','Draco','Vega','Nyx','Atlas','Sirius','Lyra','Phoenix','Zenith','Cosmo','Helix'];
@@ -1158,11 +1199,7 @@ function removePilot(w,id){
   for(const p of w.players.values())recentDamage.get(p)?.delete(id);
   w.shots=w.shots.filter(shot=>shot.owner!==id&&shot.target!==id);
   for(const p of w.players.values()){
-    if(p.manualLockId===id)p.manualLockId=null;
-    if(p.lockId===id){
-      p.lockId=null;
-      p.lockTime=0;
-    }
+    if(p.lockId===id||p.manualLockId===id)clearTargetLock(p);
   }
 }
 
