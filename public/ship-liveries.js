@@ -26,7 +26,7 @@ export const CAMOUFLAGE_PALETTES = new Map([
 ]);
 
 // Stable wire/storage IDs. New finishes are cosmetic only.
-export const SPECIAL_LIVERIES = Object.freeze({white:1,hunger:2,beast:3});
+export const SPECIAL_LIVERIES = Object.freeze({white:1,hunger:2,beast:3,frenzy:4});
 export const specialLiveryCode = value => typeof value === 'string' && Object.hasOwn(SPECIAL_LIVERIES,value) ? SPECIAL_LIVERIES[value] : 0;
 
 export function cleanLivery(value) {
@@ -114,10 +114,38 @@ export function beastMask([x,y,z]){
   return mask;
 }
 
+// Irregular, fine branching traces run from wing tips toward the fuselage.
+// Signed lateral cells give port and starboard independent patterns.
+const frenzyHash=(a,b)=>fract(fract(a*.3183099+b*.173+.41)*fract(a*.127+b*.371+.73)*19.17);
+function frenzySegment(p,a,b,w){
+ const dx=b[0]-a[0],dy=b[1]-a[1],x=p[0]-a[0],y=p[1]-a[1];
+ const t=Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy)));
+ return 1-smoothstep(w,w+.024,Math.hypot(x-dx*t,y-dy*t));
+}
+export function frenzyMask([x,y,z]){
+ const u=x+.27*y,v=z+.63*y+.38*x;
+ const side=u<0?-1:1;
+ const cx=Math.floor(Math.abs(u)/2.8),cz=Math.floor(v/3.6);
+ const r=frenzyHash(cx*side+side*7,cz),q=frenzyHash(cz+11,cx*side+3);
+ const a=[fract(Math.abs(u)/2.8)*2.8,fract(v/3.6)*3.6];
+ const p0=[2.63,.40+.68*r],p1=[1.78,1.05+.72*q],p2=[1.08,.88+1.35*r],p3=[.18,1.75+1.18*q];
+ const b1=[1.48,.24+.26*r],b2=[.72,.27+.47*q],b3=[.35,.72+.57*r];
+ const c1=[2.06,2.50+.55*r],c2=[1.42,3.15+.24*q],c3=[.64,3.04+.36*r];
+ const line=(start,end,w)=>frenzySegment(a,start,end,w);
+ const main=Math.max(line(p0,p1,.042),line(p1,p2,.039),line(p2,p3,.032));
+ const forks=Math.max(line(p1,b1,.025),line(b1,b2,.019),line(p2,b3,.020),
+                      line(p1,c1,.026),line(c1,c2,.019),line(p2,c3,.020));
+ const twigs=Math.max(line(b1,[2.10,.19+.25*q],.013),line(c1,[2.61,2.10+.35*q],.014),line(c2,[.90,2.55+.19*r],.012));
+ const lateral=.28+.72*smoothstep(.35,1.45,Math.abs(x)+.20*Math.abs(y));
+ const density=.62+.38*smoothstep(.12,.48,q);
+ return Math.max(main,forks*.91,twigs*.76)*lateral*density;
+}
+
 export function specialColorAt(points,livery){
   const center=points[0].map((_,i)=>points.reduce((sum,p)=>sum+p[i],0)/points.length);
   if(livery==='white')return SPECIAL_PAINT.white;
   if(livery==='hunger')return SPECIAL_PAINT.hunger.map((v,i)=>mix(.045,v,hungerMask(center)));
+  if(livery==='frenzy')return SPECIAL_PAINT.hunger.map(v=>mix(.045,v,frenzyMask(center)));
   if(livery==='beast')return SPECIAL_PAINT.beast.map((v,i)=>mix(v,SPECIAL_PAINT.claw[i],beastMask(center)));
   return null;
 }
@@ -135,6 +163,28 @@ float hungerMask(vec3 p){
  float twig=decalStripe(b,.010,.008)*(1.-smoothstep(.16,.23,abs(spine)))*smoothstep(.25,.55,decalTri(v*.62));
  float shard=(1.-smoothstep(.085,.12,abs(a)))*smoothstep(.73,.88,decalTri(v*.31+.21));
  return max(max(primary,branch*.93),max(twig*.75,shard));
+}
+float frenzyHash(float a,float b){return fract(fract(a*.3183099+b*.173+.41)*fract(a*.127+b*.371+.73)*19.17);}
+float frenzySegment(vec2 p,vec2 a,vec2 b,float w){
+ vec2 d=b-a,x=p-a;
+ float t=clamp(dot(x,d)/dot(d,d),0.,1.);
+ return 1.-smoothstep(w,w+.024,length(x-d*t));
+}
+float frenzyMask(vec3 p){
+ float u=p.x+.27*p.y,v=p.z+.63*p.y+.38*p.x;
+ float side=u<0.?-1.:1.;
+ float cx=floor(abs(u)/2.8),cz=floor(v/3.6);
+ float r=frenzyHash(cx*side+side*7.,cz),q=frenzyHash(cz+11.,cx*side+3.);
+ vec2 a=vec2(fract(abs(u)/2.8)*2.8,fract(v/3.6)*3.6);
+ vec2 p0=vec2(2.63,.40+.68*r),p1=vec2(1.78,1.05+.72*q),p2=vec2(1.08,.88+1.35*r),p3=vec2(.18,1.75+1.18*q);
+ vec2 b1=vec2(1.48,.24+.26*r),b2=vec2(.72,.27+.47*q),b3=vec2(.35,.72+.57*r);
+ vec2 c1=vec2(2.06,2.50+.55*r),c2=vec2(1.42,3.15+.24*q),c3=vec2(.64,3.04+.36*r);
+ float main=max(max(frenzySegment(a,p0,p1,.042),frenzySegment(a,p1,p2,.039)),frenzySegment(a,p2,p3,.032));
+ float forks=max(max(max(frenzySegment(a,p1,b1,.025),frenzySegment(a,b1,b2,.019)),frenzySegment(a,p2,b3,.020)),max(max(frenzySegment(a,p1,c1,.026),frenzySegment(a,c1,c2,.019)),frenzySegment(a,p2,c3,.020)));
+ float twigs=max(max(frenzySegment(a,b1,vec2(2.10,.19+.25*q),.013),frenzySegment(a,c1,vec2(2.61,2.10+.35*q),.014)),frenzySegment(a,c2,vec2(.90,2.55+.19*r),.012));
+ float lateral=.28+.72*smoothstep(.35,1.45,abs(p.x)+.20*abs(p.y));
+ float density=.62+.38*smoothstep(.12,.48,q);
+ return max(main,max(forks*.91,twigs*.76))*lateral*density;
 }
 float beastMask(vec3 p){
  float u=p.x+.42*p.y,v=p.z+.70*p.y;
