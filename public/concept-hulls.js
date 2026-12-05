@@ -221,6 +221,55 @@ export function renegadeReinforcement(data){
  }
  return out;
 }
+// Two low swept vertical stabilizers on the central aft deck above the
+// Sentinel's twin boosters. No emissive material, no changes to hardpoints.
+// A shared footprint is fitted to both sides of the actual base hull.
+export function sentinelDorsalCrests(data){
+ const s=surfaceSampler(data),out=[];
+ const shell=[.38,.46,.54],bevel=[.51,.59,.65],root=[.24,.31,.38];
+ // Low rear notch, clipped crown and long tapered forward edge (+Z).
+ const profile=[[0,.18,.10],[.17,.47,.105],[.46,.47,.095],[.83,.15,.075],[1,.035,.055]];
+ let fit=null;
+ for(const shift of [0,.16,.32,.48,-.10]){
+  for(const x of [.64,.76,.53,.88]){
+   for(const length of [1.12,.92,.72]){
+    const z0=s.minZ+.30+shift;
+    const rings=[-1,1].map(side=>profile.map(([t,h,w])=>{
+     const z=z0+t*length,cx=side*x;
+     const a=s.sample(cx-w,z),b=s.sample(cx+w,z),c=s.sample(cx,z);
+     if(a===null||b===null||c===null)return null;
+     return {cx,z,h,w,a,b,c};
+    }));
+    if(rings.some(r=>r.some(v=>!v)))continue;
+    const heights=rings.flat().flatMap(v=>[v.a,v.b,v.c]);
+    if(Math.max(...heights)-Math.min(...heights)>.44)continue;
+    fit=rings;break;
+   }
+   if(fit)break;
+  }
+  if(fit)break;
+ }
+ if(!fit)return out;
+ for(let sideIndex=0;sideIndex<2;sideIndex++){
+  const side=sideIndex===0?-1:1;
+  const rings=fit[sideIndex].map(({cx,z,h,w,a,b,c})=>{
+   const crown=Math.max(a,b,c)+h;
+   const lean=side*.035*(h/.47);
+   const upperHalf=w*.40;
+   return [[cx-w,a-.07,z],[cx+w,b-.07,z],
+    [cx+lean+upperHalf,crown-.025,z],[cx+lean-upperHalf,crown,z]];
+  });
+  for(let i=0;i<rings.length-1;i++)for(let j=0;j<4;j++){
+   const k=(j+1)%4,A=rings[i],B=rings[i+1];
+   const normals=[[0,-1,0],[1,0,0],[0,1,0],[-1,0,0]];
+   face(out,[A[j],A[k],B[k],B[j]],j===2?bevel:j===0?root:shell,normals[j]);
+  }
+  face(out,rings[0],root,[0,0,-1]);
+  face(out,rings.at(-1),shell,[0,0,1]);
+ }
+ return out;
+}
+
 export function conceptModules(data,type){
  // Renegade uses dedicated integrated crests instead of bolt-on vent boxes.
  if(type==='renegade')return renegadeReinforcement(data);
@@ -258,6 +307,7 @@ export function conceptModules(data,type){
    face(out,[[xx,yy-.06,z-l*.45],[xx,yy+.06,z-l*.45],[xx,yy+.06,z+l*.45],[xx,yy-.06,z+l*.45]],light,[side,0,0]);
   }else stripe(out,x,top+.133,z+l*.73,w*.54,.035);
  }
+ if(type==='sentinel')out.push(...sentinelDorsalCrests(data));
  return out;
 }
 
