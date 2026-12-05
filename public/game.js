@@ -24,7 +24,7 @@ import {laserSightStatus} from './laser-sight.js?v=32';
 import {setupShipRadar} from './ship-radar.js?v=skill78';
 import {createTutorial} from './tutorial.js?v=skill78';
 import {setupHangarOrbit,hangarSceneYaw,moveOrbit} from './hangar-orbit.js?v=12';
-import {createRenderer} from './render.js?v=turtle-mounts1';import {SERVER_URL} from './config.js';
+import {createRenderer} from './render.js?v=turtle-mounts2';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=7';
 import {advanceParticles,deckBurst,destructionBurst,sparks,barrageBurst,missileStorm} from './ship-destruction.js?v=barrage4';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
