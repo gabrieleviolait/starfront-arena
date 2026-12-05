@@ -1,4 +1,4 @@
-import {CAMOUFLAGE_PALETTES,SPECIAL_LIVERY_GLSL,SPECIAL_PAINT,specialColorAt,specialLiveryCode,hungerMask} from './ship-liveries.js?v=5';
+import {CAMOUFLAGE_PALETTES,SPECIAL_LIVERY_GLSL,SPECIAL_PAINT,specialColorAt,specialLiveryCode,hungerMask,frenzyMask} from './ship-liveries.js?v=6';
 
 // Each ship shares one lightweight shader, with class-specific alloy and finish.
 // hull RGB; finish = roughness, metallic, reflectivity. No texture fetches.
@@ -94,12 +94,13 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
  base=mix(base,vec3(.045,.15,.23)+paint*.32,glass*.9);
  // Total Black is a paint layer, like the other liveries, not a global
  // grayscale override. Leave glazing, recesses and fixed trim independent.
- float blackCoverage=(uTotalBlack||uSpecialLivery==2)?smoothstep(.07,.22,lum)*(1.-glass):0.;
+ float blackCoverage=(uTotalBlack||uSpecialLivery==2||uSpecialLivery==4)?smoothstep(.07,.22,lum)*(1.-glass):0.;
  base=mix(base,vec3(mix(.025,.105,alloy)),blackCoverage);
  float specialCoverage=(uSpecialLivery!=0)?smoothstep(.07,.22,lum)*(1.-glass):0.;
  float decal=0.;
  if(uSpecialLivery==1)base=mix(base,vec3(1.),specialCoverage);
  if(uSpecialLivery==2){decal=hungerMask(local);base=mix(base,vec3(.88,.018,.045),decal*specialCoverage);}
+ if(uSpecialLivery==4){decal=frenzyMask(local);base=mix(base,vec3(.88,.018,.045),decal*specialCoverage);}
  if(uSpecialLivery==3){decal=beastMask(local);base=mix(base,mix(vec3(.065,.205,.105),vec3(.98),decal),specialCoverage);}
  markings*=1.-specialCoverage;
  bool blackPaint=blackTrim;
@@ -115,7 +116,7 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
  }
  float metallic=mix(mix(blackPaint?.48:camouflage?.13:uFinish.y,.43,blackCoverage),.18,max(glass,markings*.60));
  if(uSpecialLivery==1||uSpecialLivery==3)metallic=mix(metallic,.12,specialCoverage);
- if(uSpecialLivery==2)metallic=mix(metallic,.17,decal*specialCoverage);
+ if(uSpecialLivery==2||uSpecialLivery==4)metallic=mix(metallic,.17,decal*specialCoverage);
  vec3 key=normalize(vec3(-.48,.76,-.44));
  vec3 fill=normalize(vec3(.63,.37,.66));
  vec3 R=reflect(-V,N);
@@ -135,7 +136,7 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
  float ambient=camouflage?.41:.29;
  if(uSpecialLivery==1)ambient=mix(ambient,.69,specialCoverage);
  if(uSpecialLivery==3)ambient=mix(ambient,.54,specialCoverage);
- if(uSpecialLivery==2)ambient=mix(ambient,.55,decal*specialCoverage);
+ if(uSpecialLivery==2||uSpecialLivery==4)ambient=mix(ambient,.55,decal*specialCoverage);
  vec3 diffuse=base*(ambient+.48*nl+.20*nf)*(1.-metallic*.39);
  vec3 reflected=env*fresnel*uFinish.z;
  vec3 spec=(vec3(.70,.80,.91)*highlight+vec3(.39,.54,.76)*highlight2)*(.32+.45*metallic);
@@ -191,9 +192,9 @@ export function canvasSpecialPaintable(color){
 export function canvasSpecialColor(color,normal,points,livery){
  if(!specialLiveryCode(livery)||!canvasSpecialPaintable(color))return null;
  const rgb=canvasSpecialRGB(color),shade=surfaceLight(normal),paint=specialColorAt(points,livery);
- if(livery==='hunger'){
+ if(livery==='hunger'||livery==='frenzy'){
   const center=points[0].map((_,i)=>points.reduce((sum,p)=>sum+p[i],0)/points.length);
-  const mask=hungerMask(center),black=(.034+luminance(rgb)*.07+shade*.075);
+  const mask=livery==='frenzy'?frenzyMask(center):hungerMask(center),black=(.034+luminance(rgb)*.07+shade*.075);
   return 'rgb('+SPECIAL_PAINT.hunger.map(v=>Math.round(255*Math.min(1,black*(1-mask)+v*(.68+.32*shade)*mask))).join(',')+')';
  }
  const light=livery==='white'?.77+.23*shade:.70+.30*shade;
