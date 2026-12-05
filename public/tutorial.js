@@ -17,7 +17,7 @@ export function createTutorial(world,playerId,notify=()=>{},{touch=false}={}){
  ['Rigenerazione scudo',touch?"Tocca SCUDO per ripristinare fino al 35% dello scudo.":`Lo scudo è danneggiato. Premi 2 per ripristinare il 35% dello scudo massimo. Ricarica di ${SHIELD_COOLDOWN} secondi.`],
  ["Missile Storm — Raven",touch?"Mira al drone e tocca MISSILE STORM: lancia 18 missili a rombo senza aggancio. Colpisci il drone.":"Mira al drone e premi 3: lancia 18 missili a rombo senza aggancio. Colpisci il drone con Missile Storm."],
  ["Stealth — Viper",touch?"Tocca STEALTH per attivare l’occultamento. La Viper scompare dai radar e dai sistemi di aggancio ostili. I missili già agganciati continuano a inseguirti.":"Premi 3 per attivare Stealth. La Viper scompare dai radar e dai sistemi di aggancio ostili. I missili già agganciati continuano a inseguirti."],
- ["Energy Barrier — Sentinel",touch?"Tocca ENERGY BARRIER. Il drone aprirà il fuoco: osserva che scudo e scafo non subiscono danni per 4 secondi.":"Premi 3 per attivare la barriera blu. Il drone aprirà il fuoco: osserva che scudo e scafo non subiscono danni per 4 secondi."],
+ ["Energy Barrier — Sentinel",touch?"Tocca ENERGY BARRIER. Il drone aprirà il fuoco: osserva che scudo e scafo non subiscono danni per 3 secondi.":"Premi 3 per attivare la barriera blu. Il drone aprirà il fuoco: osserva che scudo e scafo non subiscono danni per 3 secondi."],
  ['Duello: nemico attivo',touch?'Distruggi il pilota avversario. Se compare MISSILE IN ARRIVO, tocca SCHIVA. Usa BOOST per accelerare.':'Distruggi il pilota avversario. Ora si muove, ti insegue e può sparare: usa laser, missili, boost e manovre. Se compare MISSILE IN ARRIVO, premi Shift per una rollata evasiva. Puoi usarla ogni 5 secondi. Anche una virata brusca con il boost può farti perdere l’aggancio.'],
  ['Tutorial completato','Hai completato il volo, gli esercizi di tiro e rigenerazione, tutte e tre le abilità speciali e il duello contro un bot. Ora puoi passare all’addestramento libero o al multiplayer.']
  ];
@@ -77,7 +77,7 @@ export function createTutorial(world,playerId,notify=()=>{},{touch=false}={}){
    return;
   }
   if(phase===BARRIER){
-   if(barrierActive(p,world.time)){skillSeen=true;if(world.events.some(e=>e.type==='barrierBlock'&&e.id===playerId))skillHit=true;skillMessage="Barriera attiva: resisti alla raffica del drone per tutti i 4 secondi.";publish(Math.max(.05,1-(p.barrierUntil-world.time)/BARRIER_RULES.duration));}
+   if(barrierActive(p,world.time)){skillSeen=true;if(world.events.some(e=>e.type==='barrierBlock'&&e.id===playerId))skillHit=true;skillMessage="Barriera attiva: resisti alla raffica del drone per tutti i 3 secondi.";publish(Math.max(.05,1-(p.barrierUntil-world.time)/BARRIER_RULES.duration));}
    else if(skillSeen&&p.skillCd>0){
     if(!skillHit){reset(BARRIER);skillMessage="Nessun impatto registrato. Riprova la prova di difesa.";publish();return;}
     skillSuccess+=dt;skillMessage="Danni bloccati! La barriera è terminata e inizia il cooldown di 45 secondi.";publish(1);if(skillSuccess>=1.1)reset(DUEL);
