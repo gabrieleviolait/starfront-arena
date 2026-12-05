@@ -1,5 +1,5 @@
 // Original super-heavy hull, combining Titan keel and Sentinel-style shield plates.
-import {titanGeometry} from './titan-geometry.js?v=4';
+import {titanGeometry} from './titan-geometry.js?v=5';
 import {laserCannonFaces,appendLaserCannonVertices} from './laser-cannon-geometry.js?v=2';
 import {loft} from './fuselage.js';
 import {cannonSteel} from './ship-materials.js?v=11';
@@ -39,8 +39,11 @@ export function turtleGeometry(detail=true){
    [-2.30,.43,.42,rearY+.025],
    [-1.85,.43,.42,rearY+.025],
    [-1.52,.38,.38,rearY+.025],
-   [-1.36,.27,.30,rearY]
-  ],armor,{x:rearX,sides,exponent:.45});
+   [-1.36,.38,.38,rearY+.025],
+   [-1.23,.35,.36,rearY+.025],
+   [-1.12,.31,.33,rearY],
+   [-1.08,.28,.30,rearY]
+  ],armor,{x:rearX,sides:detail?20:16,exponent:.45});
   // Medium functional pair: a continuous armoured receiver extends past
   // the thickest barrel rings. The forward barrel and open muzzle stay clear.
   const {x:gunX,y:gunY,z:gunZ}=TURTLE_DORSAL;
@@ -52,8 +55,12 @@ export function turtleGeometry(detail=true){
    [-.67,.46,.42,gunY+.035],
    [-.12,.43,.40,gunY+.035],
    [.12,.36,.35,gunY+.025],
-   [.25,.29,.29,gunY]
-  ],armor,{x:gx,sides,exponent:.45});
+   [.25,.40,.39,gunY+.035],
+   [.48,.39,.38,gunY+.035],
+   [.64,.35,.35,gunY+.025],
+   [.76,.30,.31,gunY],
+   [.84,.27,.29,gunY]
+  ],armor,{x:gx,sides:detail?20:16,exponent:.45});
   // Low-profile cooling ribs follow the outside of the new receiver.
   if(detail)for(const rail of [-1,1])for(let k=0;k<3;k++)
    plate(gx+rail*.31,gunY+.39,-.55+k*.16,.07,.045,.045,dark);
