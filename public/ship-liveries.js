@@ -26,7 +26,7 @@ export const CAMOUFLAGE_PALETTES = new Map([
 ]);
 
 // Stable wire/storage IDs. New finishes are cosmetic only.
-export const SPECIAL_LIVERIES = Object.freeze({white:1,hunger:2,beast:3,frenzy:4});
+export const SPECIAL_LIVERIES = Object.freeze({white:1,hunger:2,beast:3,frenzy:4,chaoz:5});
 export const specialLiveryCode = value => typeof value === 'string' && Object.hasOwn(SPECIAL_LIVERIES,value) ? SPECIAL_LIVERIES[value] : 0;
 
 export function cleanLivery(value) {
@@ -141,8 +141,55 @@ export function frenzyMask([x,y,z]){
  return Math.max(main,forks*.91,twigs*.76)*lateral*density;
 }
 
-export function specialColorAt(points,livery){
+// Chaoz: overlapping, seeded electrical channels, fixed in hull coordinates.
+// The slow pulse changes brightness only; no random flashes or geometry changes.
+export const CHAOZ_PALETTE=Object.freeze([
+ Object.freeze([.64,.15,1]),Object.freeze([1,.055,.10]),
+ Object.freeze([1,.72,.10]),Object.freeze([.12,.66,1]),
+ Object.freeze([.006,.005,.012])
+]);
+const CHAOZ_BASE=Object.freeze([.14,.135,.18]);
+const chaozJag=(cell,seed)=>frenzyHash(cell+seed*3.1,seed+7.3);
+export function chaozPaint([x,y,z],time=0){
+ let color=[...CHAOZ_BASE],energy=0,kind=-1;
+ const clock=fract(time/12)*12;
+ for(let i=0;i<3;i++){
+  const sign=i===1?-1:1;
+  const u=x*sign+.46*y+(i-1)*.31*z;
+  const v=z+.55*y+sign*.44*x+i*2.7;
+  const lane=Math.floor((u+.7*v)/3.2);
+  const a=u+.7*v-lane*3.2-1.6;
+  const seed=lane*1.7+i*13.4;
+  const cell=Math.floor(v/.76),t=fract(v/.76);
+  const start=(chaozJag(cell,seed)-.5)*1.10;
+  const end=(chaozJag(cell+1,seed)-.5)*1.10;
+  const mid=(chaozJag(cell+.43,seed)-.5)*1.00;
+  const spine=t<.43?mix(start,mid,t/.43):mix(mid,end,(t-.43)/.57);
+  const d=a-spine;
+  const branchSide=chaozJag(cell+4.4,seed)>.5?1:-1;
+  const fork=mid+branchSide*(t-.43)*1.7+(end-mid)*(t-.43)*.35;
+  const forkGate=smoothstep(.43,.48,t)*(1-smoothstep(.88,.99,t))*smoothstep(.20,.35,chaozJag(cell+8.1,seed));
+  const main=stripe(d,.036,.035);
+  const branch=stripe(a-fork,.020,.030)*forkGate;
+  const core=Math.max(main,branch*.85);
+  const halo=Math.max(stripe(d,.090,.09),stripe(a-fork,.045,.055)*forkGate);
+  const index=((lane+i*2)%5+5)%5;
+  const tint=CHAOZ_PALETTE[index];
+  const pulse=.79+.21*tri(clock/3+i*.37+lane*.19+v*.12);
+  const edge=index===4?[.53,.39,.66]:tint;
+  const glow=index===4?.65:.27*pulse;
+  color=color.map((c,k)=>mix(c,edge[k],halo*glow));
+  color=color.map((c,k)=>mix(c,tint[k]*(index===4?1:pulse),core*.97));
+  const power=core*(index===4?0:pulse);
+  energy=Math.max(energy,power);
+  if(core>.65)kind=index;
+ }
+ return {color,energy,kind};
+}
+
+export function specialColorAt(points,livery,time=0){
   const center=points[0].map((_,i)=>points.reduce((sum,p)=>sum+p[i],0)/points.length);
+  if(livery==='chaoz')return chaozPaint(center,time).color;
   if(livery==='white')return SPECIAL_PAINT.white;
   if(livery==='hunger')return SPECIAL_PAINT.hunger.map((v,i)=>mix(.045,v,hungerMask(center)));
   if(livery==='frenzy')return SPECIAL_PAINT.hunger.map(v=>mix(.045,v,frenzyMask(center)));
@@ -185,6 +232,45 @@ float frenzyMask(vec3 p){
  float lateral=.28+.72*smoothstep(.35,1.45,abs(p.x)+.20*abs(p.y));
  float density=.62+.38*smoothstep(.12,.48,q);
  return max(main,max(forks*.91,twigs*.76))*lateral*density;
+}
+vec3 chaozTint(float k){
+ if(k<.5)return vec3(.64,.15,1.);
+ if(k<1.5)return vec3(1.,.055,.10);
+ if(k<2.5)return vec3(1.,.72,.10);
+ if(k<3.5)return vec3(.12,.66,1.);
+ return vec3(.006,.005,.012);
+}
+float chaozJag(float cell,float seed){return frenzyHash(cell+seed*3.1,seed+7.3);}
+vec4 chaozPaint(vec3 p,float time){
+ vec3 color=vec3(.14,.135,.18);
+ float energy=0.;
+ float clock=mod(time,12.);
+ for(int j=0;j<3;j++){
+  float i=float(j),sgn=j==1?-1.:1.;
+  float u=p.x*sgn+.46*p.y+(i-1.)*.31*p.z;
+  float v=p.z+.55*p.y+sgn*.44*p.x+i*2.7;
+  float lane=floor((u+.7*v)/3.2);
+  float a=u+.7*v-lane*3.2-1.6,seed=lane*1.7+i*13.4;
+  float cell=floor(v/.76),t=fract(v/.76);
+  float start=(chaozJag(cell,seed)-.5)*1.10;
+  float end=(chaozJag(cell+1.,seed)-.5)*1.10;
+  float mid=(chaozJag(cell+.43,seed)-.5)*1.00;
+  float spine=t<.43?mix(start,mid,t/.43):mix(mid,end,(t-.43)/.57);
+  float d=a-spine;
+  float branchSide=chaozJag(cell+4.4,seed)>.5?1.:-1.;
+  float fork=mid+branchSide*(t-.43)*1.7+(end-mid)*(t-.43)*.35;
+  float gate=smoothstep(.43,.48,t)*(1.-smoothstep(.88,.99,t))*smoothstep(.20,.35,chaozJag(cell+8.1,seed));
+  float core=max(decalStripe(d,.036,.035),decalStripe(a-fork,.020,.030)*gate*.85);
+  float halo=max(decalStripe(d,.090,.09),decalStripe(a-fork,.045,.055)*gate);
+  float k=mod(lane+i*2.,5.);
+  vec3 tint=chaozTint(k);
+  float pulse=.79+.21*decalTri(clock/3.+i*.37+lane*.19+v*.12);
+  bool dark=k>3.5;
+  color=mix(color,dark?vec3(.53,.39,.66):tint,halo*(dark?.65:.27*pulse));
+  color=mix(color,tint*(dark?1.:pulse),core*.97);
+  energy=max(energy,core*(dark?0.:pulse));
+ }
+ return vec4(color,energy);
 }
 float beastMask(vec3 p){
  float u=p.x+.42*p.y,v=p.z+.70*p.y;
