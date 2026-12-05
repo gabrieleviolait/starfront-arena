@@ -1,7 +1,7 @@
 import {isStealthed,isCloaked} from './stealth.js?v=3';
 import {attachLocalBenchmark} from './performance-benchmark.js?v=1';
 const localizeHUD=value=>globalThis.StarfrontI18n?.t(value)??value;
-import {FEED_TTL,FEED_CAP,combatFeedEntry,visibleCombatFeed,createFeedRow} from './combat-feed.js?v=1';
+import {FEED_TTL,FEED_CAP,combatFeedEntry,visibleCombatFeed,createFeedRow,isEnemyKill,killNoticeText,KILL_NOTICE_SECONDS} from './combat-feed.js?v=2';
 import {launchDurations,launchVisual,launchOrbit} from './launch-transition.js?v=2';
 import {createPreparation} from './preparation.js?v=1';
 import {createShipPresentation} from './ship-presentation.js?v=1';
@@ -289,8 +289,8 @@ function setControlsVisible(show){
 controlToggle.addEventListener('click',()=>{setControlsVisible(controlGuide.hidden);controlToggle.blur();});
 controlGuide.addEventListener('toggle',()=>{if(!controlGuide.open&&!controlGuide.hidden)setControlsVisible(false);});
 setControlsVisible(false);
-function launch(m){localLasers.reset();shipPresentation.reset();resetStopUI();$('tutorial-complete').hidden=true;hangarOrbit.stop();chargeState=null;hitMarkerAt=laserFiredAt=-Infinity;damageFloats=[];mode=m;gameEl.classList.add('in-flight');gameEl.classList.toggle('free-exploration',m==='free');$('free-flight-indicator').hidden=m!=='free';if(m==='tutorial'){activeMap='space';activeMode='ffa';activeChaoz=false;}gameEl.classList.toggle('chaoz-active',activeChaoz);$('chaoz-indicator').hidden=!activeChaoz;sound.setSoundtrackMap(soundtrackMap());liveMatch=null;$('map-status').textContent=MAPS[activeMap].name.toUpperCase();localState=null;localRevision=-1;scoreSignature='';liveScoreSignature='';scoreboardRows=[];feedSignature='';$('tutorial-guide').hidden=m!=='tutorial';setControlsVisible(false);$('lobby').hidden=true;$('flight-ui').hidden=false;exitButton.hidden=false;canvas.classList.add('free-flight');$('touch').hidden=!touch;clearFlightInput();feed=[];fx=[];pred=null;acc=0;sendTimer=0;updateMatchUI(null);net(m==='online'?'ONLINE':m==='tutorial'?'TUTORIAL':m==='free'?'GIRO LIBERO · LOCALE':'ADDESTRAMENTO · PRIVATO');mouseLockButton.hidden=touch||!canvas.requestPointerLock;flightHelp.textContent=freeMouseHelp;syncOrientation()}
-function leave(msg=''){localLasers.reset();damageFloats=[];shipPresentation.reset();endLaunch();resetStopUI();$('tutorial-complete').hidden=true;let old=ws;ws=null;if(old)old.close();mode='lobby';activeChaoz=false;gameEl.classList.remove('in-flight','chaoz-active','free-exploration');$('free-flight-indicator').hidden=true;$('chaoz-indicator').hidden=true;sound.setSoundtrackMap(soundtrackMap());activeMap='space';fx=[];tutorial=null;localState=null;$('tutorial-guide').hidden=true;world=null;remote=null;pred=null;clearFlightInput();if(mouseLocked())document.exitPointerLock();mouseLockButton.hidden=true;$('flight-ui').hidden=true;exitButton.hidden=true;updateMatchUI(null);canvas.classList.remove('free-flight');$('touch').hidden=true;$('lobby').hidden=false;$('join').disabled=$('practice').disabled=$('tutorial').disabled=$('free-flight').disabled=$('map-select').disabled=false;net('STANDBY');if(msg)note(msg);if(touch)screen.orientation?.unlock?.();syncOrientation()}exitButton.onclick=()=>leave();
+function launch(m){clearKillNotice();localLasers.reset();shipPresentation.reset();resetStopUI();$('tutorial-complete').hidden=true;hangarOrbit.stop();chargeState=null;hitMarkerAt=laserFiredAt=-Infinity;damageFloats=[];mode=m;gameEl.classList.add('in-flight');gameEl.classList.toggle('free-exploration',m==='free');$('free-flight-indicator').hidden=m!=='free';if(m==='tutorial'){activeMap='space';activeMode='ffa';activeChaoz=false;}gameEl.classList.toggle('chaoz-active',activeChaoz);$('chaoz-indicator').hidden=!activeChaoz;sound.setSoundtrackMap(soundtrackMap());liveMatch=null;$('map-status').textContent=MAPS[activeMap].name.toUpperCase();localState=null;localRevision=-1;scoreSignature='';liveScoreSignature='';scoreboardRows=[];feedSignature='';$('tutorial-guide').hidden=m!=='tutorial';setControlsVisible(false);$('lobby').hidden=true;$('flight-ui').hidden=false;exitButton.hidden=false;canvas.classList.add('free-flight');$('touch').hidden=!touch;clearFlightInput();feed=[];fx=[];pred=null;acc=0;sendTimer=0;updateMatchUI(null);net(m==='online'?'ONLINE':m==='tutorial'?'TUTORIAL':m==='free'?'GIRO LIBERO · LOCALE':'ADDESTRAMENTO · PRIVATO');mouseLockButton.hidden=touch||!canvas.requestPointerLock;flightHelp.textContent=freeMouseHelp;syncOrientation()}
+function leave(msg=''){clearKillNotice();localLasers.reset();damageFloats=[];shipPresentation.reset();endLaunch();resetStopUI();$('tutorial-complete').hidden=true;let old=ws;ws=null;if(old)old.close();mode='lobby';activeChaoz=false;gameEl.classList.remove('in-flight','chaoz-active','free-exploration');$('free-flight-indicator').hidden=true;$('chaoz-indicator').hidden=true;sound.setSoundtrackMap(soundtrackMap());activeMap='space';fx=[];tutorial=null;localState=null;$('tutorial-guide').hidden=true;world=null;remote=null;pred=null;clearFlightInput();if(mouseLocked())document.exitPointerLock();mouseLockButton.hidden=true;$('flight-ui').hidden=true;exitButton.hidden=true;updateMatchUI(null);canvas.classList.remove('free-flight');$('touch').hidden=true;$('lobby').hidden=false;$('join').disabled=$('practice').disabled=$('tutorial').disabled=$('free-flight').disabled=$('map-select').disabled=false;net('STANDBY');if(msg)note(msg);if(touch)screen.orientation?.unlock?.();syncOrientation()}exitButton.onclick=()=>leave();
 $('practice').onclick=()=>requestFlight(startPractice);
 function startPractice(){
   resumeAudio();
@@ -328,6 +328,10 @@ function queueDamage(e){
  damageFloats=damageFloats.slice(-48);
  sound.play(info.sound);
 }
+let killNoticeUntil=-Infinity;
+function clearKillNotice(){killNoticeUntil=-Infinity;$('kill-notice').hidden=true;}
+function refreshKillNotice(){const el=$('kill-notice');if(now>=killNoticeUntil){if(!el.hidden)clearKillNotice();return;}const label=$('kill-notice-title');const text=killNoticeText(globalThis.StarfrontI18n?.language??document.documentElement.lang);if(label.textContent!==text)label.textContent=text;}
+function showKillNotice(){const el=$('kill-notice');killNoticeUntil=now+KILL_NOTICE_SECONDS;refreshKillNotice();el.hidden=true;void el.offsetWidth;el.hidden=false;}
 function events(list,players=[]){for(const e of list){const local=e.id===myId,own=e.owner===myId,listener=pred||localState?.players.find(p=>p.id===myId),dist=e.pos&&listener?length(sub(e.pos,listener.pos)):100,near=local?1:Math.max(0,1-dist/240);
  if(e.type==='hazardHit'&&local){hitFlash=.32;feed.push({t:now,text:e.kind==='comet'?'IMPATTO COMETA':'IMPATTO METEORITE'});queueDamage(e)}
  if(e.type==='evade'&&local){feed.push({t:now,text:'AGGANCIO MISSILE PERSO'});sound.play('evade')}
@@ -336,6 +340,7 @@ function events(list,players=[]){for(const e of list){const local=e.id===myId,ow
  const combatEntry=combatFeedEntry(e,players,myId,now);
  if(combatEntry)feed.push(combatEntry);
  if(e.type==='kill'){
+  if(isEnemyKill(e,players,myId))showKillNotice();
   fx.push(...destructionBurst(e.blast,e.vel,SHIPS[e.ship].radius/3.3));
   if(local)sound.play('death');else if(own)sound.play('kill');else if(near>.15)sound.play('remoteExplosion',near*.32);
  }
@@ -919,7 +924,7 @@ function onMatchUpdate(previous,next){
     damageFloats=[];
     hitFlash=0;
     fx=[];
-    feed=[];
+    feed=[];clearKillNotice();
   }
   shipPresentation.reset();localLasers.reset();
   $('touch').hidden=!touch||next.phase==='intermission';
@@ -1171,6 +1176,7 @@ function frame(t){
   const storms=fx.filter(p=>p.kind==='storm'&&ps.some(q=>q.id===p.owner&&!q.dead)).slice(-16);
   fx=advanceParticles([...fx.filter(p=>p.kind!=='storm').slice(-240),...storms],dt,activeMap);
   feed=feed.filter(e=>now-e.t<FEED_TTL).slice(-FEED_CAP);
+  refreshKillNotice();
   hitFlash=Math.max(0,hitFlash-dt);
   const orbitActive=activeFlight&&!!me.stopped&&isStopped()&&!touch&&!completed();
   if(orbitActive!==stoppedCamera){stoppedCamera=orbitActive;if(!orbitActive)resetStoppedOrbit();refreshFlightHelp();}
