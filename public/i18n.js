@@ -7,6 +7,8 @@ const upper={it:new Map(),en:new Map()};
 for(const [it,en] of pairs){upper.it.set(it.toUpperCase(),it.toUpperCase());upper.it.set(en.toUpperCase(),it.toUpperCase());upper.en.set(it.toUpperCase(),en.toUpperCase());upper.en.set(en.toUpperCase(),en.toUpperCase());}
 let language=(navigator.language||'en').toLowerCase().startsWith('it')?'it':'en';
 try{const saved=window.StarfrontPreferences.get(key);if(saved==='it'||saved==='en')language=saved;}catch{}
+// Explicit links from localized discovery pages take precedence without persisting consent-free data.
+const urlLanguage=new URLSearchParams(location.search).get('lang');if(urlLanguage==='it'||urlLanguage==='en')language=urlLanguage;
 function translate(value,lang=language){
  const s=String(value??''), clean=s.trim();
  if(!clean)return s;
@@ -61,13 +63,11 @@ function scan(root){
 const dynamic='#boot-screen,#net,#message,#map-info,#map-sector,#model-status,#ship-profile,#launch-transition,#rotate-screen,#fullscreen-hint,#flighthelp,#control-toggle,#mouse-lock,#your-team,#match-title,#tutorial-guide,#boost-state,#roll-cooldown,#hp-cooldown,#shield-cooldown,#skill-cooldown,#skill-name,#skill-help,#missile,#respawn,#map-status,#overheat-alert,#stop-toggle,#touch-stop,#touch,#threat-alert,.score-mode,.team-count';
 function refresh(){
  document.documentElement.lang=language;
- if(document.querySelector('[data-lang-page]'))document.title=(language==='it'?'Privacy e condizioni':'Privacy & Terms')+' · Starfront Arena';
  document.querySelectorAll('[data-lang-page]').forEach(el=>{el.hidden=el.dataset.langPage!==language;});
  scan(document.body);
  const toggle=document.getElementById('language-toggle');
  if(toggle){toggle.querySelector('[data-language-code]').textContent=language.toUpperCase();toggle.setAttribute('aria-label',language==='it'?'Passa a English':'Switch to Italiano');toggle.title=language==='it'?'English':'Italiano';}
- const desc=document.querySelector('meta[name=description]');
- if(desc)desc.content=language==='it'?'Starfront Arena: dogfight spaziale 3D nel browser. Scegli la tua nave, entra in arena e combatti.':'Starfront Arena: 3D browser space dogfighting. Choose your ship, enter the arena and fight.';
+ // Keep the static page-specific SEO title and description unchanged.
 }
 function setLanguage(next){if(next!=='it'&&next!=='en')return;language=next;try{window.StarfrontPreferences.set(key,next);}catch{}refresh();window.dispatchEvent(new CustomEvent('starfront-languagechange',{detail:next}));}
 window.StarfrontI18n={t:translate,get language(){return language;},setLanguage};
