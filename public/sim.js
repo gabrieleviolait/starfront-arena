@@ -9,7 +9,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=6';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,mapCombatPassages,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=90;
+export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=91;
 // Wing, middle dorsal, and rear dorsal damage follow the muzzle order.
 const LASER_DAMAGE_BY_MUZZLE={
   heavy:[8.75,8.75,8.75,8.75,8,8],
@@ -681,9 +681,14 @@ function botInput(w,p,targetLoads,incoming){
     flight.recoveryUntil=w.time+1.25;flight.escapeRetryAt=w.time+2.6;flight.nextPassageAt=w.time+2;
   }
   const recovering=confined&&w.time<flight.recoveryUntil;
+  // Brief defensive maneuvers should create a new firing opportunity, not an endless retreat.
+  // Reserve the longer, committed escape for a badly damaged pilot under real rear pressure.
+  const severeRear=!!rearThreat&&p.shield<s.shield*.25&&p.hp<s.hp*.72;
+  const rearEscape=!!rearThreat&&(p.shield<s.shield*.30||p.hp<s.hp*.55&&p.shield<s.shield*.55);
+  const criticalDamage=underFire&&pressure&&p.hp<s.hp*.45&&p.shield<s.shield*.35&&visible;
   const missileEscape=missileThreat<115&&!barrier&&!barrierSkill;
-  const evade=!recovering&&(!confined||w.time>=flight.escapeRetryAt||missileThreat<50)&&!p.protect&&
-    (missileEscape||rearThreat&&vulnerable||underFire&&p.hp<s.hp*.45&&visible);
+  const evade=!recovering&&w.time>=flight.escapeRetryAt&&!p.protect&&!barrier&&!barrierSkill&&
+    (missileEscape||rearEscape||criticalDamage);
   if(evade&&w.time>=flight.evadeUntil){
     const threat=rearThreat??(visible?target:null);
     const threatPos=missileEscape?incoming.pos:threat.pos;
@@ -692,7 +697,9 @@ function botInput(w,p,targetLoads,incoming){
     const lean=dot(away,forward)<-.4?side*.65:0;
     flight.escapeCourse=unit(add(add(away,mul(forward,.55)),mul(right,lean)));
     flight.escapeStarted=w.time;flight.escapeSide=side;
-    flight.evadeUntil=w.time+(carrier?3.4:3.2);
+    flight.evadeUntil=w.time+(severeRear?(carrier?3.4:3.2):(carrier?1.65:1.45));
+    // Roll, repair and defensive abilities remain available during this re-engagement window.
+    flight.escapeRetryAt=flight.evadeUntil+(carrier?1.35:1.5);
     flight.breakUntil=0;
     if(flight.passage&&dot(sub(flight.passage.exit,p.pos),away)<0)flight.passage=null;
     flight.nextPassageAt=Math.min(flight.nextPassageAt,w.time);
@@ -700,12 +707,12 @@ function botInput(w,p,targetLoads,incoming){
   const escaping=!recovering&&w.time<flight.evadeUntil;
   if(!recovering&&!escaping&&!flight.passage&&visible&&w.time>=flight.breakUntil){
     const closing=dot(sub(p.vel,target.vel),unit(offset));
-    const breakRange=(carrier?30:54)+clamp(closing,0,p.chaoz?250:100)*(carrier?.25:.35);
+    const breakRange=(carrier?30:48)+clamp(closing,0,p.chaoz?250:100)*(carrier?.25:.32);
     const tooClose=distance<s.radius+SHIPS[target.ship].radius+4;
     if(tooClose||distance<breakRange&&(closing>2||dot(offset,forward)>0)){
       const side=passingSide(p,target,right,offset,distance*.22);
       flight.breakCourse=unit(add(add(forward,mul(right,side)),[0,flight.climb,0]));
-      flight.breakUntil=w.time+(carrier?1.55:2.1);
+      flight.breakUntil=w.time+(carrier?1.55:1.65);
       flight.climb=-flight.climb;
     }
   }
@@ -776,14 +783,18 @@ function botInput(w,p,targetLoads,incoming){
   }
   if(recovering||traversing&&alignment<.9)desiredSpeed=Math.min(desiredSpeed,Math.max(s.minSpeed,s.speed*.48));
   const throttle=coastingClear?(desiredSpeed/s.speed-.32)/.68:-.5;
-  const counterattack=confined&&(recovering||traversing||w.time<flight.escapeRetryAt||escaping)&&visible&&dot(forward,aim)>.998;
-  const onAttack=visible&&aimClear&&target.protect<=0&&(!breaking&&!escaping&&dot(course,aim)>.98||counterattack);
+  // Navigation and weapon decisions are independent: an evasive course must not
+  // silence guns that are still lined up on a valid, unobstructed hostile target.
+  const weaponWindow=visible&&aimClear&&target.protect<=0;
+  const firingAlignment=weaponWindow&&dot(forward,aim)>.998;
+  const counterattack=confined&&(recovering||traversing||w.time<flight.escapeRetryAt||escaping)&&firingAlignment;
+  const onAttack=weaponWindow&&(!breaking&&!escaping&&dot(course,aim)>.98||counterattack);
   // Use boost for safe pursuit and long unobstructed approaches, including
   // carrier halls. Hysteresis preserves energy in standard matches.
   const boostSpeed=s.boost*gravitySpeedFactor(p.map,course[1]);
   const closing=target?Math.max(0,dot(sub(p.vel,target.vel),unit(offset))):0;
   const ahead=visible?distance:target&&flight.waypoint?length(sub(flight.waypoint,p.pos)):0;
-  const pursueRange=Math.max(carrier?145:125,closing*.9+boostSpeed*.38);
+  const pursueRange=Math.max(carrier?145:115,closing*.9+boostSpeed*.38);
   const boostPath=escaping?Math.max(safetySpeed*.65,boostSpeed*(carrier?.62:.76))+margin:boostSpeed*(carrier?1.05:.95)+margin;
   const boostAlignment=escaping?(p.boosting?.89:.93):(p.boosting?.94:.965);
   const boostEnergy=escaping?(p.boosting?6:14):(p.boosting?12:28);
@@ -814,8 +825,8 @@ function botInput(w,p,targetLoads,incoming){
     repairShield:!p.protect&&p.shieldCd<=0&&p.shield<=s.shield*(1-REPAIR_SHIELD)&&(p.damageAgo<5||p.shield<s.shield*.35),
     skill:stealthSkill||barrierSkill||barrageSkill,
     evasiveRoll:!p.protect&&!stealthSkill&&!barrier&&!barrierSkill&&missileThreat<65&&p.rollCd<=0&&(!confined||coastingClear&&!recovering&&!traversing),
-    fire:!holdFire&&onAttack&&distance<ATTACK_RANGES[p.ship].laser*.65&&dot(forward,aim)>.998,
-    missile:!holdFire&&onAttack&&distance<ATTACK_RANGES[p.ship].missile*.95&&p.lockId===target.id,
+    fire:!holdFire&&firingAlignment&&distance<ATTACK_RANGES[p.ship].laser*.85,
+    missile:!holdFire&&weaponWindow&&distance<=ATTACK_RANGES[p.ship].missile&&p.lockId===target.id&&p.lockTime>=1,
   };
 }
 export function findLock(players,p,b=basis(p.yaw,p.pitch,p.roll),time=0,manualSelect=false){
