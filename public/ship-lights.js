@@ -1,5 +1,5 @@
 import {TURTLE_LIGHTS} from './turtle-spec.js?v=2';
-import {TITAN_NAV} from './titan-geometry.js?v=3';
+import {TITAN_NAV} from './titan-geometry.js?v=4';
 
 const titanNav = TITAN_NAV[1];
 const [titanX,titanY,titanZ] = titanNav;
