@@ -29,3 +29,8 @@
   Cache-Control: no-cache
 /sim.js
   Cache-Control: no-cache
+
+/privacy
+  Cache-Control: no-cache
+/cache-controls.js
+  Cache-Control: no-cache
