@@ -2,7 +2,7 @@
 // Quaternius CC0 spacecraft, not a rescaled copy of its vertices.
 import {cockpitGeometry} from './fuselage.js';
 import {cannonSteel} from './ship-materials.js?v=4';
-import {laserCannonFaces,appendLaserCannonVertices} from './laser-cannon-geometry.js?v=1';
+import {laserCannonFaces,appendLaserCannonVertices} from './laser-cannon-geometry.js?v=2';
 import {LASER_MUZZLES} from './laser-mounts.js?v=2';
 export const TITAN_MOUNTS=[[-3.05,.05,-5.27,.64],[3.05,.05,-5.27,.64],[-.79,-.23,-4.73,.40],[.79,-.23,-4.73,.40]];
 export const TITAN_NAV=[[-5.65,.18,-1.15],[5.65,.18,-1.15]];
@@ -12,7 +12,7 @@ export const TITAN_BARRELS = [-1,1].flatMap(side=>[-.21,.21].flatMap(offset=>[
  [side*2.65+offset,-.46,3.8,4.14,.16,.14,cannonSteel(.65)],
  [side*2.65+offset,-.46,4.05,4.15,.095,.095,cannonSteel(.13),true]
 ]));
-export function titanGeometry(detail=true,engineNozzles=true,turtleCut=false){
+export function titanGeometry(detail=true,engineNozzles=true,turtleCut=false,dorsalDetail=true){
  const out=[];
  const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  function tri(a,b,c,col){const n=cross(sub(b,a),sub(c,a)),d=Math.hypot(...n);if(d<1e-8)return;for(const p of [a,b,c])out.push(...p,...n.map(x=>x/d),...col)}
@@ -68,7 +68,17 @@ export function titanGeometry(detail=true,engineNozzles=true,turtleCut=false){
  }
  // Paired compact dorsal weapon pods: visual only, no extra gameplay fire.
  block(side*.92,1.28,-1.48,.30,.19,.40,R);
- tube(side*.92,1.38,-1.62,-.69,.13,.10,cannonSteel(.49));
+ if(dorsalDetail){
+  // The compact receiver sits in a shallow cradle; all front details
+  // stop at the old visual muzzle. These pods never create laser shots.
+  const gx=side*.92;
+  block(gx,1.405,-1.42,.16,.085,.19,D);
+  for(const s of [-1,1]){
+   block(gx+s*.143,1.41,-1.43,.037,.075,.17,S);
+   if(detail)for(let k=0;k<3;k++)block(gx+s*.154,1.475,-1.55+k*.10,.025,.025,.025,D);
+  }
+  appendLaserCannonVertices(out,laserCannonFaces(gx,1.38,-.69,'heavyDorsal',detail));
+ }else tube(side*.92,1.38,-1.62,-.69,.13,.10,cannonSteel(.49));
  }
  for(const [x,y,z] of LASER_MUZZLES.heavy)appendLaserCannonVertices(out,laserCannonFaces(x,y,z,'heavy',detail));
  // Four flanged nozzles, ring within ring, with recessed interior instead of flat exhaust.
