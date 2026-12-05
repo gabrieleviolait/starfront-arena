@@ -3,6 +3,7 @@
 import {loft} from './fuselage.js';
 import {GLASS_COLOR} from './cockpit.js';
 import {faceSource} from './hull-detail.js';
+import {laserCannonFaces,appendLaserCannonVertices} from './laser-cannon-geometry.js?v=1';
 const hull=[.48,.49,.51],panel=[.60,.60,.61],edge=[.79,.79,.80],dark=[.14,.15,.17],seal=[.075,.083,.095],red=[.78,.045,.055],led=[-6,0,0],steel=[-2,.66,0],bore=[-2,.105,0];
 export const RAPTOR_NOZZLES=Object.freeze([[0,.015,-4.36,.62,.95],[-1.28,.24,-4.24,.49,.79],[1.28,.24,-4.24,.49,.79]].map(Object.freeze));
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
@@ -70,14 +71,7 @@ function cannon(out,x){
  block(out,x,y+.14,-.38,.235,.13,.99,panel);
  block(out,x,y, .75,.23,.21,.43,hull);
  for(let j=0;j<3;j++)topRect(out,x,y+.273,-.62+j*.17,.14,.026,steel);
- // Decorative segmented barrel with a recessed open muzzle.
- const sections=[[.98,.16],[1.22,.20],[1.42,.20],[1.48,.135],[2.40,.115],[2.48,.18],[2.73,.17],[2.73,.095],[2.55,.095]];
- const rings=sections.map(([z,r])=>Array.from({length:12},(_,i)=>[x+r*Math.cos(i*Math.PI/6),y+r*Math.sin(i*Math.PI/6),z]));
- for(let i=0;i<rings.length-1;i++)for(let j=0;j<12;j++){
-  const k=(j+1)%12,c=i>=6?bore:i===1||i===5?steel:i===3?dark:panel;
-  face(out,[rings[i][j],rings[i][k],rings[i+1][k],rings[i+1][j]],c);
- }
- face(out,rings.at(-1),bore,[0,0,1]);
+ appendLaserCannonVertices(out,laserCannonFaces(x,y,2.73,'raptor'));
 }
 export function raptorGeometry(){
  const out=[];
