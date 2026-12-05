@@ -533,3 +533,15 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 .graphics-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .graphics-settings-heading label{margin:0}
 .graphics-settings-heading #fps{font-size:11px}
+
+/* Mission preview: the telemetry and future mission entry share one responsive column. */
+.hangar-side{align-self:flex-start;flex:0 1 min(340px,29%);width:min(340px,29%);min-width:0;display:flex;flex-direction:column;gap:14px;margin:0 0 18px}
+#lobby .hangar-side .ship-profile{width:100%;flex:none;align-self:stretch;margin:0}
+.mission-preview{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr) 18px;align-items:center;gap:13px;width:100%;padding:15px 16px;background:linear-gradient(125deg,#102839bf,#07111c88 75%);border:1px solid #6b9db44d;border-left:2px solid #76def6;box-shadow:0 6px 25px #0003;overflow:hidden}
+.mission-preview::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,#76def680,transparent 65%);pointer-events:none}
+.mission-emblem{display:block;width:58px;height:58px;color:#76def6;filter:drop-shadow(0 0 7px #76def633)}
+.mission-copy{min-width:0}.mission-copy .eyebrow{font-size:9px;letter-spacing:1.6px}.mission-copy h2{margin:3px 0 6px;font:800 19px/1.1 system-ui;letter-spacing:1.5px;color:#edfaff}
+.mission-status{display:inline-flex;align-items:center;gap:6px;color:#f4cf80;font:700 10px/1.3 monospace;letter-spacing:1px;white-space:nowrap}.mission-status i{width:6px;height:6px;background:#f4cf80;transform:rotate(45deg);box-shadow:0 0 6px #f4cf8040}
+.mission-lock{width:18px;height:18px;color:#8aa6b8;align-self:start;margin-top:3px}
+@media (max-width:900px), (hover:none) and (pointer:coarse){#lobby .hangar-side{width:min(380px,100%);flex:none;align-self:center;margin:0 auto 15px;gap:12px}}
+@media(max-width:380px){.mission-preview{grid-template-columns:44px minmax(0,1fr) 16px;gap:10px;padding:12px}.mission-emblem{width:44px;height:44px}.mission-copy h2{font-size:17px}}
