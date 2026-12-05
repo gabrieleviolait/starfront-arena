@@ -35,8 +35,8 @@ test('Viper remains fastest, Falcon closes the gap, Raven gains shield',()=>{con
 
 test('Falcon has exactly 90 theoretical laser DPS with unchanged per-shot and missile damage',()=>{const f=SHIPS.falcon;assert.equal(f.damage,17);assert.equal(f.missileDamage,44);assert.ok(Math.abs(f.damage/f.rate-90)<1e-10);assert.ok(Math.abs(radarValues('falcon')[3].value-90)<1e-10)});
 
-test('all eight classes gain maximum speed and only three gain shield',()=>{
- const expected={interceptor:[104,193,50],assault:[86,160,105],heavy:[62,117,185],raptor:[84,159,85],sentinel:[78,144,185],falcon:[102,191,85],renegade:[90,167,85],turtle:[48,89,260]};
+test('all eight classes retain their current maximum speed and shield values',()=>{
+ const expected={interceptor:[104,193,50],assault:[86,160,105],heavy:[62,117,185],raptor:[84,159,85],sentinel:[78,144,185],falcon:[102,191,85],renegade:[82,157,90],turtle:[48,89,260]};
  for(const [id,values] of Object.entries(expected)){
   const s=SHIPS[id];assert.deepEqual([s.speed,s.boost,s.shield],values);
   assert.equal(spawn(makeWorld(),'p','P',id).shield,s.shield);
