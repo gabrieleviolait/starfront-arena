@@ -49,10 +49,10 @@ import {CARGO_SCENES} from './carrier-cargo-scene.js?v=2';
 import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckClearance,barrierActive} from './sim.js?v=renegade77';
 import {laserSightCenter} from './laser-sight.js?v=32';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=3';
-import {mountedMissileRack,hasMountedMissiles} from './missile-racks.js?v=2';
+import {mountedMissileRack,hasMountedMissiles} from './missile-racks.js?v=3';
 
 import {createWreckSmoke,particleVisual} from './ship-destruction.js?v=barrage4';
-import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices,stormCharges,stormChargeArcs,STORM_ARC_PALETTE,BARRIER_KIND,BARRIER_GLSL} from './shield-electric.js?v=6';
+import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices,stormCharges,stormChargeArcs,STORM_ARC_PALETTE,BARRIER_KIND,BARRIER_GLSL} from './shield-electric.js?v=7';
 
 const CARRIER_NEAR = .5;
 const DOME_APPROACH=192;
