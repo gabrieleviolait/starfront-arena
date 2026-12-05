@@ -9,7 +9,7 @@ test('Total Black recolors hull while preserving glass, fixed details and indepe
  assert.equal(canvasMetalColor('#ff2529',normal,m,true,null,true),'#ff2529');
  assert.equal(canvasMetalColor('#101010',normal,m,false,null,true),'#101010');
  assert.match(SHIP_SURFACE_GLSL,/if\(paint.r<-5.5\)return vec3\(1.,.055,.075\)/);
- assert.match(SHIP_SURFACE_GLSL,/blackCoverage=\(uTotalBlack\|\|uSpecialLivery==2\)\?/);
+ assert.match(SHIP_SURFACE_GLSL,/blackCoverage=\(uTotalBlack\|\|uSpecialLivery==2\|\|uSpecialLivery==4\)\?/);
  assert.doesNotMatch(SHIP_SURFACE_GLSL,/if\(uTotalBlack\)c=/);
  const renderer=readFileSync(new URL('../public/render.js',import.meta.url),'utf8');
  assert.doesNotMatch(renderer,/p.dead\|\|p.livery==='total-black'/);
