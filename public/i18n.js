@@ -65,6 +65,8 @@ function refresh(){
  document.documentElement.lang=language;
  const guide=document.getElementById('footer-guide');
  if(guide){guide.href=language==='it'?'/it/guide/':'/guide/';guide.lang=language;guide.hreflang=language;guide.textContent=language==='it'?'Guida':'Guide';}
+ const about=document.getElementById('footer-about');
+ if(about){about.href=language==='it'?'/it/':'/en/';about.lang=language;about.hreflang=language;about.textContent=language==='it'?'Scopri il gioco':'About';}
  document.querySelectorAll('[data-lang-page]').forEach(el=>{el.hidden=el.dataset.langPage!==language;});
  scan(document.body);
  const toggle=document.getElementById('language-toggle');

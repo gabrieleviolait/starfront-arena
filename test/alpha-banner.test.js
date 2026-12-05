@@ -24,8 +24,8 @@ test('localized alpha banners use real local WebP assets and follow selected lan
 test('discovery links are in the footer and alpha banner has extra clearance below OVERDRIVE',()=>{
  const html=read('index.html'),css=read('style.css');
  const footer=html.match(/<footer>[\s\S]*?<\/footer>/)?.[0];assert.ok(footer);
- assert.match(footer,/<a href="\/it\/"[^>]*>About IT<\/a>/);
- assert.match(footer,/<a href="\/en\/"[^>]*>About EN<\/a>/);
+ assert.match(footer,/<a id="footer-about" href="\/it\/"[^>]*>Scopri il gioco<\/a>/);
+ assert.doesNotMatch(footer,/About (?:IT|EN)/);
  assert.doesNotMatch(footer,/Devlog (?:IT|EN)/);
  assert.doesNotMatch(html,/<p class="seo-discover"/);
  assert.match(css,/\.orbit-development\{margin-top:20px;/);
