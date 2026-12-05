@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {guideFleet,guideRules} from '../public/guide/guide.js';
+const origin='https://starfront-arena.pages.dev';
+const read=p=>readFileSync(new URL('../public/'+p,import.meta.url),'utf8');
+const pages={'/':'index.html','/it/':'it/index.html','/en/':'en/index.html','/guide/':'guide/index.html','/it/guide/':'it/guide/index.html','/roadmap/':'roadmap/index.html','/privacy':'privacy.html'};
+test('public sitemap contains each canonical page exactly once and robots advertises it',()=>{
+ const sitemap=read('sitemap.xml'),urls=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
+ assert.deepEqual(new Set(urls),new Set(Object.keys(pages).map(p=>origin+p)));
+ assert.equal(urls.length,Object.keys(pages).length);
+ assert.ok(read('robots.txt').includes('Sitemap: '+origin+'/sitemap.xml'));
+ for(const [path,file] of Object.entries(pages)){
+  const html=read(file);
+  assert.equal((html.match(/rel="canonical"/g)||[]).length,1,file);
+  assert.ok(html.includes('rel="canonical" href="'+origin+path+'"'),file);
+  for(const name of ['og:title','og:description','og:image','og:url'])assert.ok(html.includes('property="'+name+'"'),file+': '+name);
+  assert.match(html,/<meta name="description" content="[^"]+">/);
+ }
+});
+test('localized discovery pages and guides have reciprocal alternates and real static content',()=>{
+ for(const [it,en] of [['/it/','/en/'],['/it/guide/','/guide/']]){
+  for(const [lang,path] of [['it',it],['en',en]]){
+   const html=read(pages[path]);
+   assert.ok(html.includes('<html lang="'+lang+'">'));
+   for(const [code,target] of [['it',it],['en',en],['x-default',en]])assert.ok(html.includes('hreflang="'+code+'" href="'+origin+target+'"'),path);
+   for(const ship of ['Viper','Raven','Raptor','Falcon','Renegade','Sentinel','Titan','Turtle'])assert.ok(html.includes(ship),path+': '+ship);
+  }
+ }
+ for(const path of ['/it/','/en/']){
+  const html=read(pages[path]),schema=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1]);
+  assert.equal(schema.mainEntity['@type'],'VideoGame');
+  assert.equal(schema.mainEntity.isAccessibleForFree,true);
+  assert.doesNotMatch(html,/bootstrap\.js|render\.js|game\.js/);
+ }
+});
+test('Italian guide uses localized ship descriptions without changing telemetry',()=>{
+ const en=guideFleet(),it=guideFleet('it');
+ assert.equal(en.length,8);assert.equal(it.length,8);
+ for(const [i,s] of en.entries()){
+  assert.equal(it[i].id,s.id);assert.equal(it[i].missileReload,s.missileReload);assert.equal(it[i].dps,s.dps);
+  assert.notEqual(it[i].description,s.description);
+ }
+ assert.match(guideRules('it')['repair.hp'],/scafo/);
+ assert.match(guideRules()['repair.hp'],/hull/);
+ const i18n=read('i18n.js');
+ assert.doesNotMatch(i18n,/document\.title\s*=|desc\.content\s*=/);
+ assert.ok(i18n.includes("get('lang')"));
+});
