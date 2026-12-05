@@ -190,6 +190,7 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 .white-swatch{background:#fff}
 .hunger-swatch{background:linear-gradient(140deg,transparent 34%,#e00527 35% 43%,transparent 44% 64%,#a90020 65% 70%,transparent 71%),linear-gradient(42deg,transparent 41%,#ef1234 42% 49%,transparent 50%),#121316}
 .frenzy-swatch{background:linear-gradient(154deg,transparent 32%,#e00527 33% 37%,transparent 38% 70%,#bb0927 71% 75%,transparent 76%),linear-gradient(67deg,transparent 18%,#d8102d 19% 23%,transparent 24% 83%,#f01e38 84% 88%,transparent 89%),linear-gradient(112deg,transparent 54%,#b60821 55% 59%,transparent 60%),#121316}
+.chaoz-swatch{background:linear-gradient(134deg,transparent 19%,#b53aff 20% 27%,transparent 28% 70%,#e0ad33 71% 76%,transparent 77%),linear-gradient(52deg,transparent 30%,#fd273e 31% 37%,transparent 38% 79%,#39afff 80% 85%,transparent 86%),linear-gradient(108deg,transparent 43%,#8c719c 44% 47%,#08070d 48% 54%,#8c719c 55% 57%,transparent 58%),#24222e}
 .beast-swatch{background:repeating-linear-gradient(123deg,transparent 0 3px,#f6f6f6 3.2px 4.5px,transparent 4.8px 7px),#10341b}
 
 #match-clock{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:2px;min-width:135px;padding:5px 12px;background:#07101af0;border:1px solid #426176;border-radius:3px}
