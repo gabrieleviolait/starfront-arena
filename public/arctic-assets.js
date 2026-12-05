@@ -15,7 +15,7 @@ export const ROCK_ASSETS=['color','normal'].map(name=>({name,file:'granite-'+nam
 export async function fetchAsset(file,url,sha=null){
  for(const source of [new URL('./assets/arctic/'+file,import.meta.url).href,url]){
   try{
-   const response=await fetch(source,{cache:'force-cache',signal:AbortSignal.timeout(25000)});
+   const response=await fetch(source,{cache:'force-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(25000)});
    if(!response.ok)throw Error('HTTP '+response.status);
    const data=await response.arrayBuffer(),magic=new Uint8Array(data,0,Math.min(4,data.byteLength));
    if(file.endsWith('.glb')&&String.fromCharCode(...magic)!=='glTF')throw Error('Not GLB');
