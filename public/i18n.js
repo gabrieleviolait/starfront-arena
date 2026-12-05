@@ -63,6 +63,8 @@ function scan(root){
 const dynamic='#boot-screen,#net,#message,#map-info,#map-sector,#model-status,#ship-profile,#launch-transition,#rotate-screen,#fullscreen-hint,#flighthelp,#control-toggle,#mouse-lock,#your-team,#match-title,#tutorial-guide,#boost-state,#roll-cooldown,#hp-cooldown,#shield-cooldown,#skill-cooldown,#skill-name,#skill-help,#missile,#respawn,#map-status,#overheat-alert,#stop-toggle,#touch-stop,#touch,#threat-alert,.score-mode,.team-count';
 function refresh(){
  document.documentElement.lang=language;
+ const guide=document.getElementById('footer-guide');
+ if(guide){guide.href=language==='it'?'/it/guide/':'/guide/';guide.lang=language;guide.hreflang=language;guide.textContent=language==='it'?'Guida':'Guide';}
  document.querySelectorAll('[data-lang-page]').forEach(el=>{el.hidden=el.dataset.langPage!==language;});
  scan(document.body);
  const toggle=document.getElementById('language-toggle');
