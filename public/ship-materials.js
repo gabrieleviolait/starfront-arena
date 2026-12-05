@@ -1,4 +1,4 @@
-import {CAMOUFLAGE_PALETTES,SPECIAL_LIVERY_GLSL,SPECIAL_PAINT,specialColorAt,specialLiveryCode,hungerMask,frenzyMask} from './ship-liveries.js?v=6';
+import {CAMOUFLAGE_PALETTES,SPECIAL_LIVERY_GLSL,SPECIAL_PAINT,specialColorAt,specialLiveryCode,hungerMask,frenzyMask,chaozPaint} from './ship-liveries.js?v=7';
 
 // Each ship shares one lightweight shader, with class-specific alloy and finish.
 // hull RGB; finish = roughness, metallic, reflectivity. No texture fetches.
@@ -98,9 +98,11 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
  base=mix(base,vec3(mix(.025,.105,alloy)),blackCoverage);
  float specialCoverage=(uSpecialLivery!=0)?smoothstep(.07,.22,lum)*(1.-glass):0.;
  float decal=0.;
+ vec4 chaoz=vec4(0.);
  if(uSpecialLivery==1)base=mix(base,vec3(1.),specialCoverage);
  if(uSpecialLivery==2){decal=hungerMask(local);base=mix(base,vec3(.88,.018,.045),decal*specialCoverage);}
  if(uSpecialLivery==4){decal=frenzyMask(local);base=mix(base,vec3(.88,.018,.045),decal*specialCoverage);}
+ if(uSpecialLivery==5){chaoz=chaozPaint(local,uTime);base=mix(base,chaoz.rgb,specialCoverage);}
  if(uSpecialLivery==3){decal=beastMask(local);base=mix(base,mix(vec3(.065,.205,.105),vec3(.98),decal),specialCoverage);}
  markings*=1.-specialCoverage;
  bool blackPaint=blackTrim;
@@ -115,7 +117,7 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
   rough=clamp(rough+(wear-.5)*.13*mask,.12,.85);
  }
  float metallic=mix(mix(blackPaint?.48:camouflage?.13:uFinish.y,.43,blackCoverage),.18,max(glass,markings*.60));
- if(uSpecialLivery==1||uSpecialLivery==3)metallic=mix(metallic,.12,specialCoverage);
+ if(uSpecialLivery==1||uSpecialLivery==3||uSpecialLivery==5)metallic=mix(metallic,.12,specialCoverage);
  if(uSpecialLivery==2||uSpecialLivery==4)metallic=mix(metallic,.17,decal*specialCoverage);
  vec3 key=normalize(vec3(-.48,.76,-.44));
  vec3 fill=normalize(vec3(.63,.37,.66));
@@ -135,7 +137,7 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
  float highlight2=pow(max(dot(N,normalize(fill+V)),0.),power*.55)*nf;
  float ambient=camouflage?.41:.29;
  if(uSpecialLivery==1)ambient=mix(ambient,.69,specialCoverage);
- if(uSpecialLivery==3)ambient=mix(ambient,.54,specialCoverage);
+ if(uSpecialLivery==3||uSpecialLivery==5)ambient=mix(ambient,.54,specialCoverage);
  if(uSpecialLivery==2||uSpecialLivery==4)ambient=mix(ambient,.55,decal*specialCoverage);
  vec3 diffuse=base*(ambient+.48*nl+.20*nf)*(1.-metallic*.39);
  vec3 reflected=env*fresnel*uFinish.z;
@@ -149,6 +151,7 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
   result+=base*.16*(.45+.55*nf)+vec3(.15,.17,.19)*edgeLight*.30;
  }
  if(uSpecialLivery==1)result=mix(result,vec3(dot(result,vec3(.2126,.7152,.0722))),specialCoverage);
+ if(uSpecialLivery==5)result+=chaoz.rgb*chaoz.a*.70*specialCoverage;
  // Soft shoulder avoids clipped highlights.
  return clamp(result/(1.+result*.28),0.,1.);
 }
@@ -189,9 +192,15 @@ export function canvasSpecialPaintable(color){
  const glass=(r<.06&&g<.12&&b>.24&&b<.34)||(b-r>.12&&b-g>.035&&lum<.40);
  return !glass&&lum>=.075;
 }
-export function canvasSpecialColor(color,normal,points,livery){
+export function canvasSpecialColor(color,normal,points,livery,time=0){
  if(!specialLiveryCode(livery)||!canvasSpecialPaintable(color))return null;
- const rgb=canvasSpecialRGB(color),shade=surfaceLight(normal),paint=specialColorAt(points,livery);
+ const rgb=canvasSpecialRGB(color),shade=surfaceLight(normal);
+ if(livery==='chaoz'){
+  const center=points[0].map((_,i)=>points.reduce((sum,p)=>sum+p[i],0)/points.length);
+  const {color:paint,energy}=chaozPaint(center,time);
+  return 'rgb('+paint.map(v=>Math.round(255*Math.min(1,v*(.76+.24*shade+.30*energy)))).join(',')+')';
+ }
+ const paint=specialColorAt(points,livery);
  if(livery==='hunger'||livery==='frenzy'){
   const center=points[0].map((_,i)=>points.reduce((sum,p)=>sum+p[i],0)/points.length);
   const mask=livery==='frenzy'?frenzyMask(center):hungerMask(center),black=(.034+luminance(rgb)*.07+shade*.075);
