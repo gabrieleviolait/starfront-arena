@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../public/'+p,import.meta.url),'utf8');
+
+test('localized alpha banners use real local WebP assets and follow selected language',()=>{
+ const html=read('index.html'),css=read('style.css'),i18n=read('i18n.js');
+ const panel=html.match(/<div class="alpha-banner"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+ assert.ok(panel);assert.ok(html.indexOf('class="alpha-banner"')>html.indexOf('id="lobby"'));
+ assert.ok(html.indexOf('class="alpha-banner"')<html.indexOf('id="pilot"'));
+ for(const [lang,alt] of [['it','Gioco in fase di sviluppo'],['en','Game in development']]){
+  const path='assets/ui/alpha-banner-'+lang+'.webp',bytes=readFileSync(new URL('../public/'+path,import.meta.url));
+  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');
+  assert.ok(panel.includes('src="/'+path+'"'));assert.ok(panel.includes('lang="'+lang+'" alt="Alpha Testing — '+alt+'"'));
+ }
+ assert.match(css,/\.alpha-banner \.alpha-banner-en\{display:none\}/);
+ assert.match(css,/html\[lang="en"\] \.alpha-banner \.alpha-banner-it\{display:none\}/);
+ assert.match(css,/html\[lang="en"\] \.alpha-banner \.alpha-banner-en\{display:block\}/);
+ assert.ok(i18n.includes('document.documentElement.lang=language'));
+});

@@ -624,3 +624,11 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 @media(max-width:700px){.pilot-account-label{display:none}.pilot-account-panel{position:fixed;right:12px;top:54px}.touch-device .pilot-account-panel{top:calc(48px + var(--flight-top));right:var(--flight-right)}.pilot-credit-pill svg{display:none}}
 @media(max-width:540px){.pilot-credit-pill{display:none}.pilot-account summary{min-width:32px;min-height:32px}.pilot-account summary svg{width:18px;height:18px}}
 @media(max-width:380px){.shop-preview{grid-template-columns:44px minmax(0,1fr) 16px}.shop-preview-body{gap:5px}}
+
+/* Alpha notice: the existing language switch updates html[lang] immediately. */
+.alpha-banner{width:min(100%,410px);margin:0 0 12px;aspect-ratio:1000/224;display:grid;align-items:center}
+.alpha-banner img{display:block;width:100%;height:auto;max-height:100%;object-fit:contain}
+.alpha-banner .alpha-banner-en{display:none}
+html[lang="en"] .alpha-banner .alpha-banner-it{display:none}
+html[lang="en"] .alpha-banner .alpha-banner-en{display:block}
+@media(max-width:700px){.alpha-banner{width:min(100%,360px);margin-bottom:10px}}
