@@ -9,9 +9,9 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=6';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,mapCombatPassages,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=79;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=80;
 export const SHIPS={
-  interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:104,boost:193,turn:2.45,damage:12,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
+  interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:104,boost:193,turn:2.45,damage:15,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:105,minSpeed:24,speed:86,boost:160,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
   heavy:{name:'Titan',role:'Heavy',hp:200,shield:185,minSpeed:18,speed:62,boost:117,turn:1.12,damage:35,rate:.32,missileDamage:60,response:2.4,boostResponse:3.4,radius:4.5,color:[.65,.78,.45]},
   raptor:{name:'Raptor',role:'Strike',hp:92,shield:85,minSpeed:21,speed:84,boost:159,turn:1.68,damage:39,rate:.27,missileDamage:84,response:3.2,boostResponse:4.4,radius:3.5,color:[.96,.21,.32]},
