@@ -8,7 +8,9 @@
     "dev": "npx wrangler pages dev public --port 8788",
     "server": "npx wrangler dev --port 8787",
     "deploy:server": "npx wrangler deploy",
-    "deploy:pages": "npx wrangler pages deploy public --project-name starfront-arena",
-    "benchmark:sim": "node --expose-gc scripts/benchmark-sim.mjs"
+    "deploy:pages": "npm run seo:build && npx wrangler pages deploy public --project-name starfront-arena",
+    "benchmark:sim": "node --expose-gc scripts/benchmark-sim.mjs",
+    "seo:build": "node scripts/build-seo.mjs",
+    "seo:check": "node scripts/build-seo.mjs --check"
   }
 }
