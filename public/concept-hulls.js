@@ -335,16 +335,27 @@ export function renegadeReinforcement(data,mode='asset'){
 // Two low swept vertical stabilizers on the central aft deck above the
 // Sentinel's twin boosters. No emissive material, no changes to hardpoints.
 // A shared footprint is fitted to both sides of the actual base hull.
-export function sentinelDorsalCrests(data){
+export function sentinelDorsalCrests(data,modules=[]){
  const s=surfaceSampler(data),out=[];
  const shell=[.38,.46,.54],bevel=[.51,.59,.65],root=[.24,.31,.38];
- // Low rear notch, clipped crown and long tapered forward edge (+Z).
- const profile=[[0,.18,.10],[.17,.47,.105],[.46,.47,.095],[.83,.15,.075],[1,.035,.055]];
+ // Taller clipped crown, short forward edge, confined to the low aft deck.
+ const profile=[[0,.22,.10],[.17,.62,.105],[.46,.62,.095],[.83,.20,.075],[1,.035,.055]];
  let fit=null;
- for(const shift of [0,.16,.32,.48,-.10]){
+ for(const shift of [0,-.10,.12,.24,.36]){
   for(const x of [.64,.76,.53,.88]){
-   for(const length of [1.12,.92,.72]){
+   for(const length of [.78,.62,.48,.36]){
     const z0=s.minZ+.30+shift;
+    if(z0+length>s.minZ+1.20)continue;
+    // Leave a clear gap to the generated upper/LED modules, even where
+    // their base skin is flat. Test projected triangles conservatively.
+    let blocked=false;
+    for(let i=0;i+26<modules.length;i+=27){
+     const xs=[modules[i],modules[i+9],modules[i+18]],zs=[modules[i+2],modules[i+11],modules[i+20]];
+     if(Math.max(...zs)<z0-.05||Math.min(...zs)>z0+length+.10)continue;
+     for(const side of [-1,1])if(Math.max(...xs)>=side*x-.16&&Math.min(...xs)<=side*x+.16)blocked=true;
+     if(blocked)break;
+    }
+    if(blocked)continue;
     const rings=[-1,1].map(side=>profile.map(([t,h,w])=>{
      const z=z0+t*length,cx=side*x;
      const a=s.sample(cx-w,z),b=s.sample(cx+w,z),c=s.sample(cx,z);
@@ -353,7 +364,9 @@ export function sentinelDorsalCrests(data){
     }));
     if(rings.some(r=>r.some(v=>!v)))continue;
     const heights=rings.flat().flatMap(v=>[v.a,v.b,v.c]);
-    if(Math.max(...heights)-Math.min(...heights)>.44)continue;
+    if(Math.max(...heights)-Math.min(...heights)>.27)continue;
+    // Do not climb onto the raised deck: stop before a forward step.
+    if(rings.some(r=>r.some(v=>Math.max(v.a,v.b,v.c)>Math.max(r[0].a,r[0].b,r[0].c)+.16)))continue;
     fit=rings;break;
    }
    if(fit)break;
@@ -365,7 +378,7 @@ export function sentinelDorsalCrests(data){
   const side=sideIndex===0?-1:1;
   const rings=fit[sideIndex].map(({cx,z,h,w,a,b,c})=>{
    const crown=Math.max(a,b,c)+h;
-   const lean=side*.035*(h/.47);
+   const lean=side*.035*(h/.62);
    const upperHalf=w*.40;
    return [[cx-w,a-.07,z],[cx+w,b-.07,z],
     [cx+lean+upperHalf,crown-.025,z],[cx+lean-upperHalf,crown,z]];
@@ -418,7 +431,7 @@ export function conceptModules(data,type,mode='asset'){
    face(out,[[xx,yy-.06,z-l*.45],[xx,yy+.06,z-l*.45],[xx,yy+.06,z+l*.45],[xx,yy-.06,z+l*.45]],light,[side,0,0]);
   }else stripe(out,x,top+.133,z+l*.73,w*.54,.035);
  }
- if(type==='sentinel')out.push(...sentinelDorsalCrests(data));
+ if(type==='sentinel')out.push(...sentinelDorsalCrests(data,out));
  return out;
 }
 
