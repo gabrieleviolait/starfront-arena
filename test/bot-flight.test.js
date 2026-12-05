@@ -33,7 +33,7 @@ test('carrier bots break away from a head-on pass and stay in flight', () => {
     assert.ok(!first.wallContact && !second.wallContact);
   }
   assert.ok(closest > 22);
-  assert.ok(length(sub(first.pos, second.pos)) > 90);
+  assert.ok(length(sub(first.pos, second.pos)) > 90,JSON.stringify({closest,final:length(sub(first.pos,second.pos)),first:first.pos,second:second.pos,velocities:[first.vel,second.vel],vertical:Math.max(Math.abs(first.pos[1]),Math.abs(second.pos[1])),fired:world.events.some(e=>e.type==='fire')}));
   assert.ok(Math.max(Math.abs(first.pos[1]), Math.abs(second.pos[1])) > 8);
   assert.ok(world.events.some(event => event.type === 'fire'));
 });
