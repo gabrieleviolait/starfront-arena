@@ -6,7 +6,7 @@ function active(w,p){return isStealthed(p)||barrierActive(p,w.time)||w.shots.som
 test('all classes need five personal kills in a match, not assists or deaths',()=>{
  assert.equal(SKILL_UNLOCK_KILLS,5);
  for(const ship of Object.keys(SHIP_SKILLS)){
-  const w=makeMatch('space');w.disableHazards=true;
+  const w=makeMatch('space');w.match.phase='playing';w.disableHazards=true;
   const p=spawn(w,'p','P',ship);Object.assign(p,{pos:[0,0,0],anchored:true,protect:0,kills:4,assists:20,deaths:3});
   assert.equal(skillUnlocked(p),false);press(w,p);assert.equal(active(w,p),false);assert.equal(p.skillCd,0);
   p.kills=5;step(w);assert.equal(active(w,p),false,'locked press is not queued');
