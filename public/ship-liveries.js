@@ -10,6 +10,18 @@ export const CAMOUFLAGE_PALETTES = new Map([
     [.171, .171, .171], // Charcoal
     [.468, .468, .468], // Light gray
     [.059, .059, .059] // Black
+  ]],
+  ['naval', [
+    [.19, .30, .40], // Slate blue
+    [.09, .18, .29], // Navy blue
+    [.43, .52, .59], // Sea gray
+    [.035, .075, .13] // Deep ocean
+  ]],
+  ['desert', [
+    [.60, .46, .28], // Sand
+    [.42, .29, .16], // Ochre
+    [.76, .66, .47], // Pale beige
+    [.24, .16, .085] // Rock brown
   ]]
 ]);
 
