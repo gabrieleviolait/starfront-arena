@@ -63,6 +63,21 @@ vec3 cannonSurface(float shade,vec3 N,vec3 V){
  float edge=pow(1.-clamp(dot(N,V),0.,1.),3.);
  return vec3(shade*(.48+.42*light+.16*edge)+.24*spec*light);
 }
+// Brushed gunmetal with tight highlights on machined rings, a cooler edge
+// reflection, and a genuinely dark recessed aperture. Only the new -2 tag
+// with blue channel 1 uses this finish; legacy vents and trim are unchanged.
+vec3 machinedCannonSurface(float shade,vec3 N,vec3 V){
+ vec3 key=normalize(vec3(-.48,.76,-.44));
+ float nl=max(dot(N,key),0.),nv=clamp(dot(N,V),0.,1.);
+ vec3 R=reflect(-V,N);
+ float sky=smoothstep(-.55,.8,R.y);
+ float spec=pow(max(dot(N,normalize(key+V)),0.),36.);
+ float rim=pow(1.-nv,3.);
+ float exposure=smoothstep(.12,.45,shade);
+ vec3 steel=vec3(.86,.91,.98)*shade*(.31+.60*nl+.13*sky);
+ steel+=exposure*(vec3(.72,.80,.91)*spec*.34+vec3(.20,.27,.36)*rim*.30);
+ return clamp(steel,0.,1.);
+}
 vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
  if(paint.r<-6.5)return paint.g<.5?vec3(.94,.07,.22):vec3(.10,.75,.98);
  if(paint.r<-5.5)return vec3(1.,.055,.075);
@@ -73,7 +88,7 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
   if(paint.g<1.5)return vec3(${SHIP_LIGHT_COLORS[1].join(',')});
   return vec3(${SHIP_LIGHT_COLORS[2].join(',')})*uShipLed;
  }
- if(paint.r<-1.5)return cannonSurface(paint.g,N,V);
+ if(paint.r<-1.5)return paint.b>.5?machinedCannonSurface(paint.g,N,V):cannonSurface(paint.g,N,V);
  if(paint.r<.06&&paint.g<.12&&paint.b>.24&&paint.b<.34)return cockpitGlass(N,V);
  // Negative red marks the fixed black cannon trim in the mesh.
  bool blackTrim=paint.r<0.;
@@ -159,7 +174,8 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
 const luminance = ([r,g,b]) => .2126*r+.7152*g+.0722*b;
 const surfaceLight = ([x,y,z]) => Math.max(0,x*-.48+y*.76+z*-.44);
 
-export function canvasCannonColor(shade,normal){
+export function canvasCannonColor(shade,normal,machined=false){
+ if(machined){const light=surfaceLight(normal),v=shade*(.36+.65*light);return 'rgb('+[.86,.91,.98].map(c=>Math.round(Math.min(1,c*v)*255)).join(',')+')';}
  const value=Math.round(shade*(.48+.48*surfaceLight(normal))*255);
  return 'rgb('+[value,value,value].join(',')+')';
 }
