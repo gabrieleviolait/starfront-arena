@@ -11,7 +11,7 @@ import {projectShot} from './projectile-presentation.js?v=1';
 import {createLocalLasers} from './local-lasers.js?v=1';
 const localLasers=createLocalLasers();
 import {mapWallHit} from './maps.js?v=9';
-import {damageFeedback} from './damage-feedback.js?v=2';
+import {damageFeedback,isSecondMissileHit} from './damage-feedback.js?v=3';
 import {drawNavigation} from './navigation.js?v=i18n1';
 import {CONTACT_COLORS,contactState,hudContactState,missileReady,missileLocked} from './contact-colors.js?v=skill78';
 import {arcticZone} from './arctic-map.js?v=2';
@@ -324,7 +324,7 @@ function queueDamage(e){
  damageFloats=damageFloats.filter(item=>time-item.time<(item.incoming?INCOMING_FLOAT_LIFE:DAMAGE_FLOAT_LIFE));
  const last=damageFloats.findLast(item=>item.target===info.target&&item.incoming===info.incoming);
  const lane=last?(last.lane+1)%5:0;
- if(info.incoming||info.pos)damageFloats.push({...info,lane,time});
+ if(info.incoming||info.pos)damageFloats.push({...info,lane,time,secondMissile:isSecondMissileHit(info,damageFloats)});
  damageFloats=damageFloats.slice(-48);
  sound.play(info.sound);
 }
@@ -678,7 +678,7 @@ function drawDamageFloats(v,mapTime){
   const x=clamp(spot.x+laneOffsets[item.lane],20,v.width-20);
   const rise=reducedMotion.matches?0:age*34;
   const markerSize=clamp(3.8*1.38/spot.z*v.height/2,11,45);
-  const y=clamp(spot.y-markerSize-22-rise,70,v.height-24);
+  const y=clamp(spot.y-markerSize-22-rise,70,v.height-24)+(item.secondMissile?16:0);
   ctx.globalAlpha=clamp((1-age)*2.1,0,1);
   ctx.font=item.missile?'bold 20px system-ui':'bold 17px system-ui';
   ctx.strokeStyle='#07101c';ctx.lineWidth=3.5;
