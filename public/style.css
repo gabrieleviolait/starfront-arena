@@ -574,3 +574,9 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 @media(max-width:900px){#kill-notice{top:65px;width:min(350px,calc(100% - 32px));height:60px}#match-clock:has(#team-score:not([hidden]))~#kill-notice{top:88px}#flight-ui:has(#tutorial-guide:not([hidden])) #kill-notice{top:155px}}
 @media(max-width:700px){#kill-notice{height:48px;width:min(270px,calc(100% - 28px));top:55px}#kill-notice .kill-notice-plate{padding:5px 8px;gap:3px}.kill-notice-code{font-size:8px}#kill-notice-title{font-size:clamp(10px,2vw,15px)}#match-clock:has(#team-score:not([hidden]))~#kill-notice{top:84px}}
 @media(prefers-reduced-motion:reduce){#kill-notice,#kill-notice .kill-notice-electric,#kill-notice .kill-notice-line{animation:none}}
+
+/* Separate missile finish controls; compact chips keep the hangar readable. */
+.missile-livery-choice{margin-top:9px;padding-top:7px;border-top:1px solid #35495b66}
+.missile-livery-choice .livery-options{gap:4px;margin-top:5px}
+.missile-livery-choice .livery-option span{padding:4px 6px;gap:4px;font-size:10px}
+.missile-livery-choice .livery-swatch{width:13px;height:9px}
