@@ -9,7 +9,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=6';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,mapCombatPassages,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=80;
+export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=81;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:104,boost:193,turn:2.45,damage:15,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:105,minSpeed:24,speed:86,boost:160,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -1032,12 +1032,27 @@ export function step(w,dt=TICK){
 export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthHidden,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthHidden,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target,side,chaoz,travel,skill})=>({id,owner,pos,vel,missile,target,...(skill?{skill}:{}),...(chaoz?{chaoz:true,travel}:{}),...(missile?{side}:{})}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
 
 const MATCH_MS=10*60*1000, INTERMISSION_MS=10*1000;
-const botNames=['Wraith','Orion','Echo','Nova','Spectre','Astra','Draco','Vega','Nyx','Atlas','Sirius','Lyra'];
+const botNames=['Wraith','Orion','Echo','Nova','Spectre','Astra','Draco','Vega','Nyx','Atlas','Sirius','Lyra','Phoenix','Zenith','Cosmo','Helix'];
 const botShips=Object.keys(SHIPS);
 
-export function makeMatch(map,slots=LIMIT,mode='ffa',chaoz=false){
+// All public game entry points use the same arena capacities. Explicit small
+// slot counts remain available to isolated simulation tests and private fixtures.
+export const ARENA_CAPACITY=Object.freeze({
+ space:Object.freeze({online:16,practice:10}),
+ carrier:Object.freeze({online:12,practice:8}),
+ city:Object.freeze({online:14,practice:10}),
+ arctic:Object.freeze({online:14,practice:10}),
+ jungle:Object.freeze({online:14,practice:10}),
+ egypt:Object.freeze({online:16,practice:12})
+});
+export function arenaCapacity(map,mode='ffa',practice=false){
+ const cap=ARENA_CAPACITY[cleanMap(map)];
+ return practice?(cleanMode(mode)==='tdm'?12:cap.practice):cap.online;
+}
+export function makeMatch(map,slots=arenaCapacity(map),mode='ffa',chaoz=false){
   mode=cleanMode(mode);
-  if(mode==='tdm')slots=Math.max(2,Math.min(LIMIT,Math.ceil(slots/2)*2));
+  slots=Math.max(2,Math.min(arenaCapacity(map),Number.isFinite(slots)?Math.floor(slots):arenaCapacity(map)));
+  if(mode==='tdm')slots=Math.min(arenaCapacity(map),Math.ceil(slots/2)*2);
   return {...makeWorld(map,chaoz),match:{slots,mode,round:0,phase:'waiting',endsAt:0,standings:[],teamKills:{blue:0,red:0},winner:null}};
 }
 export function teamWinner(kills){return kills.blue===kills.red?'draw':kills.blue>kills.red?'blue':'red';}
@@ -1064,9 +1079,27 @@ function spawnPilot(w,slot,id,name,ship,livery,bot=false){
   return pilot;
 }
 
+// Prefer unused classes; tie-break randomly within the least represented
+// classes. Count humans too, but never override their choices.
+const botRole={interceptor:'fast',falcon:'fast',assault:'strike',raptor:'strike',renegade:'strike',sentinel:'heavy',heavy:'heavy',turtle:'heavy'};
+const roleSize={fast:2,strike:3,heavy:3};
+export function chooseBotShip(players,team=null,random=Math.random){
+ const global=Object.fromEntries(botShips.map(id=>[id,0])),local={...global};
+ const roles={fast:0,strike:0,heavy:0};
+ for(const p of players){
+  if(!Object.hasOwn(global,p.ship))continue;
+  global[p.ship]++;
+  if(team===null||p.team===team){local[p.ship]++;roles[botRole[p.ship]]++;}
+ }
+ const score=id=>[local[id],global[id],roles[botRole[id]]/roleSize[botRole[id]]];
+ const compare=(a,b)=>{const x=score(a),y=score(b);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2];};
+ const ordered=[...botShips].sort(compare),best=ordered.filter(id=>compare(id,ordered[0])===0);
+ return best[Math.min(best.length-1,Math.floor(random()*best.length))];
+}
 function spawnBot(w,slot){
-  const index=(slot+w.match.slots-1)%w.match.slots;
-  return spawnPilot(w,slot,'bot-'+slot,botNames[index],botShips[index%botShips.length],'base',true);
+ const index=(slot+w.match.slots-1)%w.match.slots;
+ const team=w.match.mode==='tdm'?teamForSlot(slot):null;
+ return spawnPilot(w,slot,'bot-'+slot,botNames[index],chooseBotShip(w.players.values(),team),'base',true);
 }
 
 function removePilot(w,id){
@@ -1097,8 +1130,12 @@ function advanceMatch(w,now){
     match.phase='playing';
     match.endsAt=now+MATCH_MS;
     match.standings=[];match.teamKills={blue:0,red:0};match.winner=null;
-    for(const {slot,id,name,ship,livery,bot,seq} of players){
-      spawnPilot(w,slot,id,name,ship,livery,bot).seq=seq;
+    // Place real selections first, then rebalance and randomize the bot fleet.
+    for(const {slot,id,name,ship,livery,seq} of players.filter(p=>!p.bot)){
+      spawnPilot(w,slot,id,name,ship,livery).seq=seq;
+    }
+    for(const {slot,seq} of players.filter(p=>p.bot).sort((a,b)=>a.slot-b.slot)){
+      spawnBot(w,slot).seq=seq;
     }
   }
   return true;
