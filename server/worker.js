@@ -99,7 +99,7 @@ export class ArenaRoom extends DurableObject {
         entry.last=now;
         const m=JSON.parse(e.data);
         if(m.type==='join'&&!entry.joined){
-          if(!joinMatch(this.world,id,m.name,m.ship,m.livery,now)){server.close(1013,'Room full');return;}
+          if(!joinMatch(this.world,id,m.name,m.ship,m.livery,now,m.missileLivery)){server.close(1013,'Room full');return;}
           entry.joined=true;
           server.send(JSON.stringify({type:'welcome',id,limit:this.world.match.slots,map:this.world.map,mode:this.world.match.mode,chaoz:this.world.chaoz,room,flightVersion:FLIGHT_VERSION}));
         }else if(m.type==='input'&&entry.joined){
