@@ -149,5 +149,5 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const stats=Object.fromEntries(guideFleet().map(s=>[s.id,s]));
 const files=buildCatalog(content,PROFILES,stats,ARENA_CAPACITY);
 const check=process.argv.includes('--check');
-for(const [path,html] of Object.entries(files)){const target=resolve(root,path);if(check){if(readFileSync(target,'utf8')!==html)throw Error('Stale SEO page: '+path+' (run npm run seo:build)');}else{mkdirSync(dirname(target),{recursive:true});writeFileSync(target,html);}}
+for(const [path,html] of Object.entries(files)){const target=resolve(root,path);if(check){if(readFileSync(target,'utf8').replace(/\r\n/g,'\n')!==html)throw Error('Stale SEO page: '+path+' (run npm run seo:build)');}else{mkdirSync(dirname(target),{recursive:true});writeFileSync(target,html);}}
 console.log((check?'Verified ':'Generated ')+Object.keys(files).length+' SEO files');

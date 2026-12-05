@@ -74,7 +74,7 @@ test('catalog visual elements and historical devlog are present in both language
 
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-test('generated catalog is byte-for-byte current with authoritative game stats and editorial data',()=>{
+test('generated catalog matches authoritative game stats and editorial data independently of checkout line endings',()=>{
  execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/build-seo.mjs',import.meta.url)),'--check'],{stdio:'pipe'});
 });
 
