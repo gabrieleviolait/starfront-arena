@@ -34,7 +34,7 @@ import {raptorGeometry} from './raptor-geometry.js?v=4';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=6';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
 import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,rackPaint,canvasCannonColor,canvasEngineColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,canvasSpecialPaintable,canvasSpecialColor,COCKPIT_TINTS} from './ship-materials.js?v=20';
-import {CAMOUFLAGE_PALETTES,camouflageColorAt,specialLiveryCode} from './ship-liveries.js?v=7';
+import {cleanLivery,CAMOUFLAGE_PALETTES,camouflageColorAt,specialLiveryCode} from './ship-liveries.js?v=7';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleMountainMistGL} from './jungle-waterfall.js?v=jungle-atmosphere3';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=jungle-atmosphere3';
@@ -48,8 +48,8 @@ import {CARGO_ROOT} from './carrier-cargo.js';
 import {CARGO_SCENES} from './carrier-cargo-scene.js?v=2';
 import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckClearance,barrierActive} from './sim.js?v=renegade77';
 import {laserSightCenter} from './laser-sight.js?v=32';
-import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=3';
-import {mountedMissileRack,hasMountedMissiles} from './missile-racks.js?v=3';
+import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis,missileVisualScale,missileFaceColor} from './missile-visual.js?v=4';
+import {mountedMissileRack,hasMountedMissiles} from './missile-racks.js?v=4';
 
 import {createWreckSmoke,particleVisual} from './ship-destruction.js?v=barrage4';
 import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices,stormCharges,stormChargeArcs,STORM_ARC_PALETTE,BARRIER_KIND,BARRIER_GLSL} from './shield-electric.js?v=7';
@@ -370,9 +370,9 @@ if(type==='renegade'){arr.push(...conceptModules(arr,type,'procedural'));for(con
 if(originalType==='interceptor')appendFaces(arr,cannonPairFaces(...VIPER_CANNONS));
 return arr}
 function tube(arr,x,y,z0,z1,r0,r1,col){for(let j=0;j<16;j++){let a=j*Math.PI/8,b=(j+1)*Math.PI/8;const p=(z,r,t)=>[x+r*Math.cos(t),y+r*Math.sin(t),z];quad(p(z0,r0,a),p(z1,r1,a),p(z1,r1,b),p(z0,r0,b),col,arr)}}
-function missileMesh(){
+function missileMesh(faces=MISSILE_FACES,livery='base'){
  const vertices=[];
- for(const {points,color} of MISSILE_FACES){
+ for(const face of faces){const {points}=face,color=missileFaceColor(face,livery);
   for(let i=1;i<points.length-1;i++)tri(points[0],points[i],points[i+1],color,vertices);
  }
  return mesh(vertices);
@@ -426,10 +426,9 @@ const plasmaMesh=mesh(plasmaGeometry(12,20,true)),viperPlasmaMesh=mesh(plasmaGeo
 function shipMesh(vertices,rack){
  const appendRack=faces=>appendFaces(vertices,faces.map(({points,color})=>({points,color:rackPaint(color)})));
  appendRack(rack.pylons);
- const emptyCount=vertices.length/9;
- appendRack(rack.missiles);
  const model=mesh(vertices);
- return {...model,unloaded:{...model,count:emptyCount}};
+ const variants=new Map();
+ return {...model,unloaded:model,missileVariant(livery){const id=cleanLivery(livery);if(!variants.has(id))variants.set(id,missileMesh(rack.missiles,id));return variants.get(id);}};
 }
 const ships=Object.fromEntries(Object.keys(SHIPS).map(ship=>{
  const vertices=shipVertices(ship);
@@ -439,7 +438,7 @@ const ships=Object.fromEntries(Object.keys(SHIPS).map(ship=>{
  if(ship!=='interceptor')for(const v of hullDetailVertices(vertices,ship))vertices.push(v);
  appendShipLamps(vertices,ship,'procedural');
  return [ship,shipMesh(vertices,rack)];
-})),missile=missileMesh(),planet=sphere(40,64),planetLow=sphere(20,32),planetHigh=sphere(64,96),rock=asteroidMesh(1,8,12),rockVariants=[asteroidMesh(2),asteroidMesh(5),asteroidMesh(9)],ball=sphere(5,8),cube=(()=>{let a=[];box(a,[0,0,0],[1,1,1],[1,1,1]);return mesh(a)})();
+})),missileVariants=new Map(),planet=sphere(40,64),planetLow=sphere(20,32),planetHigh=sphere(64,96),rock=asteroidMesh(1,8,12),rockVariants=[asteroidMesh(2),asteroidMesh(5),asteroidMesh(9)],ball=sphere(5,8),cube=(()=>{let a=[];box(a,[0,0,0],[1,1,1],[1,1,1]);return mesh(a)})();
 // Local CC0 models load asynchronously, once per renderer. Failure preserves procedural meshes.
 const specialShips={},cc0Environment={};let assetLoading=null;
 function loadSpecialShips(){if(!assetLoading){const viperLOD=Promise.allSettled(['optimized','low'].map(async lod=>{
@@ -933,13 +932,15 @@ const trail=wreckSmoke.advance(players,dt,map);
  const material=SHIP_MATERIALS[p.ship]||SHIP_MATERIALS.assault;
  const surface=p.dead?18:14;
  const model=imported?.mesh||ships[p.ship]||ships.assault;
- const hull=hasMountedMissiles(p)?model:model.unloaded;
+ const hull=model.unloaded;
+ const mounted=hasMountedMissiles(p)?model.missileVariant(p.missileLivery):null;
  const cloak=stealthAmount(p,mapTime);
  if(cloak>0){
   if(cloak>=1&&p.id!==me.id)continue;
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   gl.uniform2f(u.uStealth,cloak,p.id===me.id?STEALTH_RULES.ownOpacity:0);
   draw(hull,p.pos,b,scale,[1,1,1],surface,material,COCKPIT_TINTS[p.ship],p.livery);
+ if(mounted)draw(mounted,p.pos,b,scale,[1,1,1]);
   if(engines)draw(engines.mesh,p.pos,b,scale,[1,1,1],37);
   gl.uniform2f(u.uStealth,0,0);gl.disable(gl.BLEND);
   continue;
@@ -957,6 +958,7 @@ const trail=wreckSmoke.advance(players,dt,map);
   gl.disable(gl.BLEND);
  }
  draw(hull,p.pos,b,scale,[1,1,1],surface,material,COCKPIT_TINTS[p.ship],p.livery);
+ if(mounted)draw(mounted,p.pos,b,scale,[1,1,1]);
  if(engines){
   if(p.dead)draw(engines.mesh,p.pos,b,scale,[1,1,1],surface,material,null,p.livery);
   else draw(engines.mesh,p.pos,b,scale,[1,1,1],37);
@@ -1011,14 +1013,16 @@ for(const p of exhaustTrail.sort((a,b)=>particleDepth(b,eye,forward)-particleDep
 gl.depthMask(true);gl.disable(gl.BLEND);
 for(const s of shots){if(!visible(s.pos,s.missile?24:16))continue;const b=projectileBasis(s.vel),{f}=b;
  if(s.missile){
-  const nozzle=add(s.pos,mul(f,MISSILE_NOZZLE));
-  draw(missile,s.pos,b,1,[1,1,1]);
-  draw(ball,add(nozzle,mul(f,.04)),b,[.23,.23,.17],[1,.73,.32],1);
+  const size=missileVisualScale(s.ship),id=cleanLivery(s.missileLivery);
+  const nozzle=add(s.pos,mul(f,MISSILE_NOZZLE*size));
+  if(!missileVariants.has(id))missileVariants.set(id,missileMesh(MISSILE_FACES,id));
+  draw(missileVariants.get(id),s.pos,b,size,[1,1,1]);
+  draw(ball,add(nozzle,mul(f,.04)),b,[.23*size,.23*size,.17*size],[1,.73,.32],1);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
   gl.depthMask(false);
   gl.uniform3fv(u.uPlasma,[.72,.8,(t+s.id*.07)%32]);
-  draw(missilePlasmaMesh,nozzle,b,[MISSILE_EXHAUST_RADIUS,MISSILE_EXHAUST_RADIUS,MISSILE_EXHAUST_LENGTH],[1,.49,.19],17);
+  draw(missilePlasmaMesh,nozzle,b,[MISSILE_EXHAUST_RADIUS*size,MISSILE_EXHAUST_RADIUS*size,MISSILE_EXHAUST_LENGTH*size],[1,.49,.19],17);
   gl.depthMask(true);
   gl.disable(gl.BLEND);
  }else if(s.chaoz){const own=s.owner===me.id,len=laserLength(s,own);if(len<.01)continue;const center=add(s.pos,mul(f,-len/2)),tip=Math.min(len,1.3);draw(cube,center,b,[own?.14:.08,own?.14:.08,len/2],[.24,1,.38],1);if(own||quality>=.8)draw(cube,add(s.pos,mul(f,-tip/2)),b,[own?.15:.04,own?.15:.04,tip/2],[.81,1,.87],1)}else if(s.owner===me.id){draw(cube,add(s.pos,mul(f,-7.5)),b,[.14,.14,7.5],[.24,1,.38],1);draw(cube,add(s.pos,mul(f,-.65)),b,[.15,.15,.65],[.81,1,.87],1)}else{draw(cube,s.pos,b,[.08,.08,2.8],[.16,1,.23],1);if(quality>=.8)draw(cube,s.pos,b,[.032,.032,2.7],[.78,1,.82],1)}}drawParticles([...particles,...trail]);return {project,eye,forward,right,up,width,height,stats:{triangles:submittedTriangles,draws:submittedDraws,meshBytes:staticMeshBytes}};}
@@ -1047,15 +1051,15 @@ const rocks=Array.from({length:44},()=>{let a=rnd()*Math.PI*2,d=SPACE_RADIUS+50+
 
 function project(p){const d=sub(p,eye),z=dot(d,forward);return z>.1?{x:width/2+dot(d,right)*focal/z*height/2,y:height/2-dot(d,up)*focal/z*height/2,z}:null}
 function drawMissile(s){
- const {f,r,u}=projectileBasis(s.vel);
- const transform=([x,y,z])=>add(s.pos,add(add(mul(r,x),mul(u,y)),mul(f,z)));
+ const {f,r,u}=projectileBasis(s.vel),size=missileVisualScale(s.ship);
+ const transform=([x,y,z])=>add(s.pos,add(add(mul(r,x*size),mul(u,y*size)),mul(f,z*size)));
  const center=project(s.pos);
  if(!center||center.x<-30||center.x>width+30||center.y<-30||center.y>height+30)return;
  const nozzle=project(transform([0,0,MISSILE_NOZZLE]));
  const tail=project(transform([0,0,MISSILE_NOZZLE-MISSILE_EXHAUST_LENGTH]));
  if(nozzle&&tail){
   const dx=tail.x-nozzle.x,dy=tail.y-nozzle.y,extent=Math.hypot(dx,dy);
-  const radius=Math.max(1.25,MISSILE_EXHAUST_RADIUS*focal/nozzle.z*height/2);
+  const radius=Math.max(1.25,MISSILE_EXHAUST_RADIUS*size*focal/nozzle.z*height/2);
   if(extent>.5){
    const nx=-dy/extent*radius,ny=dx/extent*radius;
    const glow=ctx.createLinearGradient(nozzle.x,nozzle.y,tail.x,tail.y);
@@ -1077,7 +1081,7 @@ function drawMissile(s){
   return;
  }
  const faces=[];
- for(const {points,color,normal} of MISSILE_FACES){
+ for(const face of MISSILE_FACES){const {points,normal}=face,color=missileFaceColor(face,s.missileLivery);
   const polygon=points.map(point=>project(transform(point)));
   if(polygon.some(p=>!p))continue;
   const [x,y,z]=normal;
@@ -1521,7 +1525,7 @@ for(const {points,color} of cpuHullDetails.get(p.ship)??[]){
 for(const {points,color} of cpuCannons[p.ship]??[])face(points,color);
 const rack=cpuMissileRacks.get(p.ship);
 for(const {points,color} of rack.pylons)face(points,color,true);
-if(hasMountedMissiles(p))for(const {points,color} of rack.missiles)face(points,color,true);
+if(hasMountedMissiles(p))for(const missileFace of rack.missiles)face(missileFace.points,missileFaceColor(missileFace,p.missileLivery),true);
 if(engines)for(const {points,color} of engines.faces)face(points,color,true);
 faces.sort((a,b)=>b.z-a.z);
 const hullFaceCount=faces.length;
