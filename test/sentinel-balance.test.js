@@ -10,7 +10,7 @@ test('Sentinel trades some boost and turning agility for stronger laser salvos, 
  assert.equal(s.speed,78);assert.equal(s.boost,144);assert.equal(s.turn,1.50);
  assert.deepEqual(ATTACK_RANGES.sentinel,{laser:477,missile:605});
  assert.equal(SHIP_SKILLS.sentinel,BARRIER_RULES);
- assert.equal(BARRIER_RULES.duration,4);assert.equal(BARRIER_RULES.cooldown,45);
+ assert.equal(BARRIER_RULES.duration,3);assert.equal(BARRIER_RULES.cooldown,45);
 });
 test('Sentinel laser salvo delivers the new total damage in the shared simulation',()=>{
  const w=makeWorld();w.disableHazards=true;
