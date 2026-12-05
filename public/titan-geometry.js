@@ -1,6 +1,6 @@
 // Original Titan geometry inspired by the broad twin-pod silhouette of the optional
 // Quaternius CC0 spacecraft, not a rescaled copy of its vertices.
-import {cockpitGeometry} from './fuselage.js';
+import {cockpitGeometry,loft} from './fuselage.js';
 import {cannonSteel} from './ship-materials.js?v=4';
 import {laserCannonFaces,appendLaserCannonVertices} from './laser-cannon-geometry.js?v=2';
 import {LASER_MUZZLES} from './laser-mounts.js?v=2';
@@ -76,6 +76,11 @@ export function titanGeometry(detail=true,engineNozzles=true,turtleCut=false,dor
   for(const s of [-1,1]){
    block(gx+s*.143,1.41,-1.43,.037,.075,.17,S);
    if(detail)for(let k=0;k<3;k++)block(gx+s*.154,1.475,-1.55+k*.10,.025,.025,.025,D);
+  }
+  // Titan-only raised full-length receiver; Turtle provides its own scaled
+  // armour, and Sentinel's legacy dorsalDetail=false remains untouched.
+  if(!turtleCut){
+   loft(out,[[-1.88,.23,.22,1.33],[-1.72,.34,.32,1.40],[-1.47,.34,.32,1.40],[-1.25,.33,.31,1.40],[-1.08,.30,.29,1.40],[-.91,.24,.25,1.38],[-.84,.215,.23,1.38]],A,{x:gx,sides:detail?20:16,exponent:.45});
   }
   appendLaserCannonVertices(out,laserCannonFaces(gx,1.38,-.69,'heavyDorsal',detail));
  }else tube(side*.92,1.38,-1.62,-.69,.13,.10,cannonSteel(.49));
