@@ -28,7 +28,7 @@ export function setupHangarOrbit(root,reset,isActive){
  const stage=root.querySelector('.orbit-preview-space');
  let orbit={...DEFAULT_ORBIT},drag=null;
  function stop(e){if(!drag||(e&&e.pointerId!==drag.id))return;const id=drag.id;drag=null;root.classList.remove('orbit-dragging');if(root.hasPointerCapture?.(id))root.releasePointerCapture(id)}
- root.addEventListener('pointerdown',e=>{if(!isActive()||drag||e.button!==0||e.target.closest('button,select,input,label,.match-mode-control')||(stage?.offsetHeight&&!stage.contains(e.target)))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};root.setPointerCapture(e.pointerId);root.classList.add('orbit-dragging');e.preventDefault()});
+ root.addEventListener('pointerdown',e=>{if(!isActive()||drag||e.button!==0||e.target.closest('a,button,select,input,label,.match-mode-control,.orbit-development')||(stage?.offsetHeight&&!stage.contains(e.target)))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};root.setPointerCapture(e.pointerId);root.classList.add('orbit-dragging');e.preventDefault()});
  root.addEventListener('pointermove',e=>{if(!isActive()||drag?.id!==e.pointerId)return;orbit=moveOrbit(orbit,e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(type,stop);
  window.addEventListener('blur',()=>stop());

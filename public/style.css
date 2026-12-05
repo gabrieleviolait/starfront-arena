@@ -509,12 +509,20 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 /* Center the hangar footer without changing the in-flight HUD. */
 #game:not(.in-flight)>footer{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(7px,env(safe-area-inset-bottom));text-align:center;line-height:1.55}
 
-/* CHAOZ sits beneath the original controls without changing the anchored desktop stack height. */
-.orbit-interface > .chaoz-option{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(280px,100%);margin:0;padding:6px 9px;pointer-events:auto;touch-action:manipulation;font:600 10px/1.2 monospace;letter-spacing:0}
-.orbit-interface > .chaoz-option small{line-height:1.2;letter-spacing:0;font-weight:400}
-.orbit-interface > .chaoz-option strong{font-size:11px}
-.orbit-interface > .chaoz-option:focus-within{outline:1px solid #e776fa;outline-offset:2px}
-@media (max-width:900px), (hover:none) and (pointer:coarse){#hangar-orbit .orbit-interface > .chaoz-option{position:static;transform:none;width:100%;margin:2px 0 0;padding:8px 10px}}
+/* Keep the original desktop play stack anchored; additional information flows below it. */
+.orbit-interface > .orbit-extra{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(280px,100%);display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
+.orbit-extra > .chaoz-option{width:100%;margin:0;padding:6px 9px;pointer-events:auto;touch-action:manipulation;font:600 10px/1.2 monospace;letter-spacing:0}
+.orbit-extra > .chaoz-option small{line-height:1.2;letter-spacing:0;font-weight:400}
+.orbit-extra > .chaoz-option strong{font-size:11px}
+.orbit-extra > .chaoz-option:focus-within{outline:1px solid #e776fa;outline-offset:2px}
+.orbit-development{display:flex;flex-direction:column;align-items:center;width:100%;gap:7px;pointer-events:auto;cursor:default}
+.orbit-development .seo-discover{margin:0;text-align:center;font:400 12px/1.4 system-ui;color:#c5d6e4}
+.orbit-development .seo-discover a{touch-action:manipulation;cursor:pointer;text-underline-offset:2px}
+.orbit-development .seo-discover a:hover,.orbit-development .seo-discover a:focus-visible{color:var(--cyan)}
+@media (max-width:900px), (hover:none) and (pointer:coarse){#hangar-orbit .orbit-interface > .orbit-extra{position:static;transform:none;width:100%;gap:10px}#hangar-orbit .orbit-extra > .chaoz-option{margin:2px 0 0;padding:8px 10px}}
+
+/* Keep enough scrollable room for the supplementary panel on short desktop layouts without moving the ship. */
+@media(min-width:901px) and (hover:hover) and (pointer:fine){#lobby{padding-bottom:max(40px,calc(155px - 8vh))}}
 
 /* Free exploration. */
 .free-flight-launch{grid-column:1/-1;background:#11232c;border-color:#487583;color:#c7edf5}.free-flight-launch:hover,.free-flight-launch:focus-visible{background:#1b3440}.free-exploration .score,.free-exploration #feed,.free-exploration #match-clock,.free-exploration #live-scoreboard,.free-exploration #match-results{display:none!important}#free-flight-indicator{font:700 11px monospace;letter-spacing:1px;color:#8ce5ff}#free-flight-indicator[hidden]{display:none}
@@ -626,9 +634,9 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 @media(max-width:380px){.shop-preview{grid-template-columns:44px minmax(0,1fr) 16px}.shop-preview-body{gap:5px}}
 
 /* Alpha notice: the existing language switch updates html[lang] immediately. */
-.alpha-banner{width:min(100%,410px);margin:0 0 12px;aspect-ratio:1000/224;display:grid;align-items:center}
+.alpha-banner{width:100%;margin:0;aspect-ratio:1000/224;display:grid;align-items:center}
 .alpha-banner img{display:block;width:100%;height:auto;max-height:100%;object-fit:contain}
 .alpha-banner .alpha-banner-en{display:none}
 html[lang="en"] .alpha-banner .alpha-banner-it{display:none}
 html[lang="en"] .alpha-banner .alpha-banner-en{display:block}
-@media(max-width:700px){.alpha-banner{width:min(100%,360px);margin-bottom:10px}}
+@media(max-width:700px){.alpha-banner{width:min(100%,340px);margin:0}}

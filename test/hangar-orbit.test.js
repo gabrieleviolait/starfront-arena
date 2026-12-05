@@ -32,8 +32,8 @@ import {readFileSync} from 'node:fs';
 test('CHAOZ selector follows orbit controls and does not increase the desktop anchored stack height',()=>{
  const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
  const css=readFileSync(new URL('../public/style.css',import.meta.url),'utf8');
- assert.match(html,/<select id="match-mode">[^]*?<\/select><\/div><div class="orbit-controls">[^]*?<\/div><label class="chaoz-option" for="chaoz-mode">/);
- assert.match(css,/\.orbit-interface > \.chaoz-option\{position:absolute;top:calc\(100% \+ 8px\)/);
- assert.match(css,/#hangar-orbit \.orbit-interface > \.chaoz-option\{position:static;/);
+ assert.match(html,/<select id="match-mode">[^]*?<\/select><\/div><div class="orbit-controls">[^]*?<\/div><div class="orbit-extra"><label class="chaoz-option" for="chaoz-mode">/);
+ assert.match(css,/\.orbit-interface > \.orbit-extra\{position:absolute;top:calc\(100% \+ 8px\)/);
+ assert.match(css,/#hangar-orbit \.orbit-interface > \.orbit-extra\{position:static;/);
  assert.match(html,/<input type="checkbox" id="chaoz-mode" autocomplete="off">/);
 });

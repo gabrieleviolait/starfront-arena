@@ -7,7 +7,9 @@ test('localized alpha banners use real local WebP assets and follow selected lan
  const html=read('index.html'),css=read('style.css'),i18n=read('i18n.js');
  const panel=html.match(/<div class="alpha-banner"[^>]*>([\s\S]*?)<\/div>/)?.[1];
  assert.ok(panel);assert.ok(html.indexOf('class="alpha-banner"')>html.indexOf('id="lobby"'));
- assert.ok(html.indexOf('class="alpha-banner"')<html.indexOf('id="pilot"'));
+ assert.ok(html.indexOf('class="alpha-banner"')>html.indexOf('id="chaoz-mode"'));
+ assert.match(html,/<div class="orbit-extra"><label class="chaoz-option"[^]*?<\/label><div class="orbit-development"><div class="alpha-banner"[^]*?<\/div><p class="seo-discover"/);
+ assert.ok(html.indexOf('class="alpha-banner"')<html.indexOf('class="hangar-side"'));
  for(const [lang,alt] of [['it','Gioco in fase di sviluppo'],['en','Game in development']]){
   const path='assets/ui/alpha-banner-'+lang+'.webp',bytes=readFileSync(new URL('../public/'+path,import.meta.url));
   assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');

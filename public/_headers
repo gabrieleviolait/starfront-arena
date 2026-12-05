@@ -88,3 +88,6 @@
 
 /i18n.js
   Cache-Control: no-cache
+
+/hangar-orbit.js
+  Cache-Control: no-cache

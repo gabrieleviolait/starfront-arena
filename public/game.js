@@ -24,7 +24,7 @@ import {SHIPS,flightStats,makeWorld,makeFreeFlight,spawn,setInput,step,snapshot,
 import {laserSightStatus} from './laser-sight.js?v=32';
 import {setupShipRadar} from './ship-radar.js?v=hotspots93t1';
 import {createTutorial} from './tutorial.js?v=locklesson1';
-import {setupHangarOrbit,hangarSceneYaw,moveOrbit} from './hangar-orbit.js?v=12';
+import {setupHangarOrbit,hangarSceneYaw,moveOrbit} from './hangar-orbit.js?v=13';
 import {createRenderer} from './render.js?v=community-scope1';
 import {resolveServerConnection,guestJoinMessage} from './server-selection.js?v=community-scope1';
 import {cleanLivery} from './ship-liveries.js?v=7';
