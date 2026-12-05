@@ -29,7 +29,7 @@ import {loadAsset} from './asset-loader.js?v=2';
 import {orbitFrame} from './hangar-orbit.js?v=11';
 import {cockpitGeometry} from './fuselage.js';
 import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=9';
-import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=renegade-aft2';
+import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=renegade-aft2-sentinel1';
 import {raptorGeometry} from './raptor-geometry.js?v=4';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=6';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
