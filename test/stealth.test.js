@@ -42,8 +42,8 @@ test('Per-viewer snapshots do not disclose fully cloaked coordinates but retain 
  toggle(w,p);const revealed=snapshotForViewer(snapshot(w),q.id);assert.ok(revealed.players.some(x=>x.id===p.id));assert.equal(findLock(w.players.values(),q),p);
 });
 
-test('Viper stays the fastest class with a slightly reduced cruise and boost speed',()=>{
- assert.equal(SHIPS.interceptor.speed,104);assert.equal(SHIPS.interceptor.boost,193);assert.equal(SHIPS.interceptor.turn,2.45);
+test('Viper stays the fastest class with restored cruise and boost speed',()=>{
+ assert.equal(SHIPS.interceptor.speed,106);assert.equal(SHIPS.interceptor.boost,197);assert.equal(SHIPS.interceptor.turn,2.45);
  for(const [id,s] of Object.entries(SHIPS))if(id!=='interceptor'){assert.ok(SHIPS.interceptor.speed>s.speed);assert.ok(SHIPS.interceptor.boost>s.boost);}
  assert.equal(R.cooldown,40);assert.equal(R.duration,12);
 });

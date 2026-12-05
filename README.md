@@ -1,12 +1,12 @@
 # STARFRONT / ARENA
 
-Browser third-person space dogfight — public alpha, current flight protocol 81. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
+Browser third-person space dogfight — public alpha, current flight protocol 82. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
 
 ## Current state — 5 December 2026
 
 [Play Starfront Arena](https://starfront-arena.pages.dev/) · [Pilot guide](https://starfront-arena.pages.dev/guide/) · [Development roadmap (IT/EN)](https://starfront-arena.pages.dev/roadmap/)
 
-This overview describes protocol 81 in the repository, not a verification of the deployed Worker. The historical development notes below retain the values and features of their original revisions; current gameplay constants in `public/sim.js` and the live-stat pilot guide take precedence.
+This overview describes protocol 82 in the repository, not a verification of the deployed Worker. The historical development notes below retain the values and features of their original revisions; current gameplay constants in `public/sim.js` and the live-stat pilot guide take precedence.
 
 ## Gameplay
 Eight playable starships and six arenas. Standard FFA and Team Deathmatch support online play and offline practice; TDM is the default selection. Online matches fill 12–16 slots depending on the map; practice FFA fills 8–12 and practice TDM is 6v6. Humans replace bots, and bots return when players leave. See the arena population table below. Four predefined rooms (public, alpha, bravo, charlie) plus automatic matchmaking. Combat rounds last 10 minutes, followed by 10 seconds of final standings. Guided tutorial: nine offline lessons, including all three special abilities and a final duel. Free Flight offers local exploration without bots, combat damage, rankings or time limits. OVERDRIVE is an optional FFA/TDM modifier with doubled flight speeds, unlimited boost, adapted projectile speeds and separate matchmaking.
@@ -19,7 +19,7 @@ Base statistics are drawn from the shared simulation; laser damage means total p
 
 | Starship | Hull | Shield | Cruise / boost | Turn (rad/s) | Laser salvo | Interval (s) | Laser DPS | Missile pair |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Viper | 70 | 50 | 104 / 193 | 2.45 | 15 | 0.13 | 115.38 | 40 |
+| Viper | 70 | 50 | 106 / 197 | 2.45 | 15 | 0.13 | 115.38 | 40 |
 | Raven | 115 | 105 | 86 / 160 | 1.82 | 22 | 0.21 | 104.76 | 48 |
 | Titan | 200 | 185 | 62 / 117 | 1.12 | 35 | 0.32 | 109.38 | 60 |
 | Raptor | 92 | 85 | 84 / 159 | 1.68 | 39 | 0.27 | 144.44 | 84 |
@@ -28,7 +28,7 @@ Base statistics are drawn from the shared simulation; laser damage means total p
 | Renegade | 105 | 90 | 82 / 157 | 1.62 | 32 | 0.25 | 128.00 | 56 |
 | Turtle | 280 | 260 | 48 / 89 | 0.68 | 52 | 0.36 | 144.44 | 76 |
 
-Viper laser damage increased from 12 to 15 (+25%), with unchanged cadence, mobility, durability and missiles. Ordinary guided missiles have a 7.5-second lifetime. The shared range multipliers are 90% for lasers and 100% for missile locks; class-specific differences remain.
+Viper laser damage increased from 12 to 15 (+25%), with unchanged cadence, durability and missiles. Protocol 82 restores the earlier Viper cruise and boost speeds (106 / 197, from 104 / 193); all other mobility parameters remain unchanged. Ordinary guided missiles have a 7.5-second lifetime. The shared range multipliers are 90% for lasers and 100% for missile locks; class-specific differences remain.
 
 ### Special abilities and progression
 

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SHIPS} from '../public/sim.js';
-test('Viper standard laser damage is 15 with unchanged interceptor mobility and missile damage',()=>{
+test('Viper standard laser damage is 15 with restored cruise and boost and unchanged missile damage',()=>{
  const s=SHIPS.interceptor;
  assert.equal(s.damage,15);assert.equal(s.rate,.13);
  assert.ok(Math.abs(s.damage/s.rate-15/.13)<1e-9);
  assert.equal(s.hp,70);assert.equal(s.shield,50);assert.equal(s.missileDamage,40);
- assert.equal(s.speed,104);assert.equal(s.boost,193);assert.equal(s.turn,2.45);
+ assert.equal(s.speed,106);assert.equal(s.boost,197);assert.equal(s.turn,2.45);
 });
