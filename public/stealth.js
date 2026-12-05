@@ -1,12 +1,13 @@
 // Authoritative stealth timing is expressed in simulation seconds.
-export const STEALTH_RULES=Object.freeze({id:'stealth',duration:15,cooldown:40,transition:.8,ownOpacity:.28});
+export const STEALTH_RULES=Object.freeze({id:'stealth',duration:12,cooldown:40,transition:1.6,revealTransition:.8,ownOpacity:.28});
 export const isStealthed=p=>p?.stealthActive===true&&!p.dead;
+export const isCloaked=p=>isStealthed(p)&&p.stealthHidden!==false;
 const clamp01=n=>Math.max(0,Math.min(1,n));
 export function stealthAmount(p,time){
  if(!p||p.dead)return 0;
  if(isStealthed(p))return clamp01((time-p.stealthSince)/STEALTH_RULES.transition);
  if(p.stealthRevealAt==null)return 0;
- return clamp01((p.stealthRevealFrom||0)-(time-p.stealthRevealAt)/STEALTH_RULES.transition);
+ return clamp01((p.stealthRevealFrom||0)-(time-p.stealthRevealAt)/STEALTH_RULES.revealTransition);
 }
 // In hull-local space +Z is the nose: retreating the same boundary
 // reverses the wipe, so decloaking begins at the front.
@@ -17,7 +18,7 @@ export function stealthHullOpacity(z,amount,own=false){
  return (own?STEALTH_RULES.ownOpacity:0)+(own?1-STEALTH_RULES.ownOpacity:1)*visible;
 }
 export function snapshotForViewer(state,viewer){
- const hidden=new Set(state.players.filter(p=>p.id!==viewer&&isStealthed(p)&&stealthAmount(p,state.time)>=1).map(p=>p.id));
+ const hidden=new Set(state.players.filter(p=>p.id!==viewer&&isCloaked(p)&&stealthAmount(p,state.time)>=1).map(p=>p.id));
  if(!hidden.size)return state;
  const roster=state.players.map(({id,name,ship,bot,team,kills,assists,deaths})=>({id,name,ship,bot,team,kills,assists,deaths}));
  const events=state.events.flatMap(e=>{
