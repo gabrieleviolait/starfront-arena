@@ -71,3 +71,9 @@ test('catalog visual elements and historical devlog are present in both language
   const historic=read(lang+'/devlog/2026-12-01-alpha-flight/index.html');assert.match(historic,/datetime="2026-12-01"/);assert.match(historic,/"datePublished":"2026-12-05"/);
  }
 });
+
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+test('generated catalog is byte-for-byte current with authoritative game stats and editorial data',()=>{
+ execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/build-seo.mjs',import.meta.url)),'--check'],{stdio:'pipe'});
+});

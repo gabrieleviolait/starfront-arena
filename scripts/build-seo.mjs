@@ -3,7 +3,8 @@ import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {content} from './seo-content.mjs';
 import {PROFILES} from '../public/ship-profiles.js';
-import {SHIPS,ARENA_CAPACITY,missileReload} from '../public/sim.js';
+import {ARENA_CAPACITY} from '../public/sim.js';
+import {guideFleet} from '../public/guide/guide.js';
 function buildCatalog(data,profiles,stats,caps){
  const displayDate=(date,lang)=>new Intl.DateTimeFormat(lang==="it"?"it-IT":"en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(date+"T00:00:00Z"));
  const origin="https://starfront-arena.pages.dev",out={},routes=[],core=["/","/it/","/en/","/guide/","/roadmap/","/privacy","/it/guide/"];
@@ -37,7 +38,7 @@ function buildCatalog(data,profiles,stats,caps){
   return '<div class="catalog-visual signal-visual"><svg viewBox="0 0 360 180" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="180" cy="90" r="70" opacity=".35"/><circle cx="180" cy="90" r="53" stroke-dasharray="4 8" opacity=".48"/><path d="'+d+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M76 25H105M76 25V55M284 25H255M284 25V55M76 155H105M76 155V125M284 155H255M284 155V125" opacity=".6"/></g></svg><span class="visual-caption">'+labels[cat]+' / STARFRONT</span></div>';
  }
  function radar(s,lang){
-  const i=lang==="it"?0:1,fields=[["speed","Velocità","Speed"],["turn","Agilità","Agility"],["shield","Scudo","Shield"],["hp","Scafo","Hull"],["missileDamage","Missili","Missiles"],["boost","Turbo","Boost"]];
+  const i=lang==="it"?0:1,fields=[["speed","Velocità","Speed"],["turn","Agilità","Agility"],["shield","Scudo","Shield"],["hp","Scafo","Hull"],["missileDamage","Missili","Missiles"],["dps","DPS laser","Laser DPS"]];
   const pt=(j,r)=>[150+Math.sin(j*Math.PI/3)*r,120-Math.cos(j*Math.PI/3)*r].map(v=>v.toFixed(2)).join(",");
   const poly=r=>fields.map((_,j)=>pt(j,r)).join(" ");
   const ratios=fields.map(([k])=>s[k]/Math.max(...Object.values(stats).map(x=>x[k])));
@@ -70,8 +71,8 @@ function buildCatalog(data,profiles,stats,caps){
   for(const [slug,id,role,tip,relatedMaps,relatedShips] of data.ships){
    const s=stats[id],profile=i===0?profiles[id]:profiles[id].en,ability=id==="interceptor"?"Stealth":["heavy","sentinel","turtle"].includes(id)?"Energy Barrier":"Missile Storm";
    const abilityText=ability==="Stealth"?["Attiva l'invisibilità graduale prima di un aggancio. Sparare termina l'abilità; missili già in volo possono ancora colpire.","Activate gradual cloaking before a target lock. Firing ends the cloak; missiles already in flight can still hit."]:ability==="Energy Barrier"?["La barriera impedisce temporaneamente i danni e permette di continuare a sparare, senza ripristinare lo scudo ordinario.","The barrier temporarily prevents damage while letting you keep firing, without replenishing ordinary shields."]:["Una raffica di missili non guidati distribuita in file a rombo. Allinea il bersaglio prima di attivarla.","A diamond-shaped barrage of unguided missiles. Line up the target before activation."];
-   const statRows=[["Scafo HP","Hull HP",s.hp],["Scudo SP","Shield SP",s.shield],["Velocità minima","Minimum speed",fmt(s.minSpeed)+" u/s"],["Velocità massima","Maximum speed",fmt(s.speed)+" u/s"],["Turbo","Boost",fmt(s.boost)+" u/s"],["Virata","Turn rate",fmt(s.turn)+" rad/s"],["Danno coppia missili","Missile pair damage",s.missileDamage],["Ricarica missili","Missile reload",fmt(s.missileReload)+" s"]];
-   const table=`<dl class="catalog-stats">${statRows.map(r=>`<div><dt>${r[i]}</dt><dd>${r[2]}</dd></div>`).join("")}</dl><p>${i===0?"Valori base della modalità standard, generati dalla simulazione.":"Standard-mode base values generated from the simulation."} ${anchor(i===0?"/it/guide/":"/guide/",i===0?"Confronta tutte le statistiche":"Compare all statistics")}.</p>`;
+   const statRows=[["Scafo HP","Hull HP",s.hp],["Scudo SP","Shield SP",s.shield],["Velocità minima","Minimum speed",fmt(s.minSpeed)+" u/s"],["Velocità massima","Maximum speed",fmt(s.speed)+" u/s"],["Turbo","Boost",fmt(s.boost)+" u/s"],["Virata","Turn rate",fmt(s.turn)+" rad/s"],["Cannoni laser","Laser cannons",s.laserCannons],["Danno salva laser","Laser salvo damage",s.damage],["Intervallo laser","Laser interval",new Intl.NumberFormat(lang,{maximumFractionDigits:3}).format(s.rate)+" s"],["DPS laser teorico","Theoretical laser DPS",fmt(s.dps)],["Gittata laser","Laser range",fmt(s.laserRange)+" u"],["Distanza aggancio missili","Missile lock range",fmt(s.missileRange)+" u"],["Danno coppia missili","Missile pair damage",s.missileDamage],["Ricarica missili","Missile reload",fmt(s.missileReload)+" s"]];
+   const table=`<dl class="catalog-stats">${statRows.map(r=>`<div><dt>${r[i]}</dt><dd>${r[2]}</dd></div>`).join("")}</dl><p>${i===0?"Valori base della modalità standard, generati dalla simulazione. Il DPS è teorico e presuppone che tutti i colpi vadano a segno; la distanza di aggancio non garantisce l’impatto.":"Standard-mode base values generated from the simulation. DPS is theoretical and assumes all shots hit; lock distance does not guarantee impact."} ${anchor(i===0?"/it/guide/":"/guide/",i===0?"Confronta tutte le statistiche":"Compare all statistics")}.</p>`;
    const desc=i===0?`Scopri ${s.name}, ${role[i].toLowerCase()} di Starfront Arena: statistiche, abilità ${ability}, caratteristiche e consigli di pilotaggio.`:`Discover ${s.name}, Starfront Arena's ${role[i].toLowerCase()}: stats, ${ability} ability, strengths and flight tips.`;
    const body=section(i===0?"Profilo operativo":"Operational profile",p(profile.desc)+`<div class="trait-grid"><article class="trait strength"><h3>${i===0?"Punto di forza":"Strength"}</h3>${p(profile.strength)}</article><article class="trait tradeoff"><h3>${i===0?"Limite tattico":"Trade-off"}</h3>${p(profile.weakness)}</article></div>`)+section(i===0?"Statistiche base":"Base statistics",radar(s,lang)+table)+section(ability,p(abilityText[i])+p(i===0?"Nelle partite competitive e in addestramento l'abilità si sblocca dopo cinque eliminazioni personali.":"In competitive matches and practice, the ability unlocks after five personal eliminations."))+section(i===0?"Come pilotarla":"Flight tactics",p(tip[i]))+section(i===0?"Arene da provare":"Arenas to try",linkCards(lang,"maps",relatedMaps))+section(i===0?"Confronta altre astronavi":"Compare other starships",linkCards(lang,"ships",relatedShips));
    page(lang,"ships",slug,s.name,role[i],desc,body);
@@ -93,7 +94,7 @@ function buildCatalog(data,profiles,stats,caps){
  return out;
 }
 const root=fileURLToPath(new URL('../',import.meta.url));
-const stats=Object.fromEntries(Object.entries(SHIPS).map(([id,s])=>[id,{...s,missileReload:missileReload(id)}]));
+const stats=Object.fromEntries(guideFleet().map(s=>[s.id,s]));
 const files=buildCatalog(content,PROFILES,stats,ARENA_CAPACITY);
 const check=process.argv.includes('--check');
 for(const [path,html] of Object.entries(files)){const target=resolve(root,path);if(check){if(readFileSync(target,'utf8')!==html)throw Error('Stale SEO page: '+path+' (run npm run seo:build)');}else{mkdirSync(dirname(target),{recursive:true});writeFileSync(target,html);}}
