@@ -1,9 +1,47 @@
 # STARFRONT / ARENA
 
-Browser third-person space dogfight — alpha 0.7.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
+Browser third-person space dogfight — public alpha, current flight protocol 81. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
+
+## Current state — 5 December 2026
+
+[Play Starfront Arena](https://starfront-arena.pages.dev/) · [Pilot guide](https://starfront-arena.pages.dev/guide/) · [Development roadmap (IT/EN)](https://starfront-arena.pages.dev/roadmap/)
+
+This overview describes protocol 81 in the repository, not a verification of the deployed Worker. The historical development notes below retain the values and features of their original revisions; current gameplay constants in `public/sim.js` and the live-stat pilot guide take precedence.
 
 ## Gameplay
-Choose from all eight ship classes. Training is a private, offline match with map-specific participant counts. Guided tutorial: six sequential exercises, playable offline. Online matches start with bots filling 12–16 slots depending on the map. Joining pilots replace bots, and bots return when pilots leave. Four predefined rooms (public, alpha, bravo, charlie). Online and training matches last 10 minutes, then show the final kill/death standings for 10 seconds before restarting automatically. Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch flight requires landscape orientation.
+Eight playable starships and six arenas. Standard FFA and Team Deathmatch support online play and offline practice; TDM is the default selection. Online matches fill 12–16 slots depending on the map; practice FFA fills 8–12 and practice TDM is 6v6. Humans replace bots, and bots return when players leave. See the arena population table below. Four predefined rooms (public, alpha, bravo, charlie) plus automatic matchmaking. Combat rounds last 10 minutes, followed by 10 seconds of final standings. Guided tutorial: nine offline lessons, including all three special abilities and a final duel. Free Flight offers local exploration without bots, combat damage, rankings or time limits. OVERDRIVE is an optional FFA/TDM modifier with doubled flight speeds, unlimited boost, adapted projectile speeds and separate matchmaking.
+
+Authoritative 20 Hz simulation, respawns, timed missile lock, radar, kill feed, and weighted scoring (100 per kill, 20 per assist, -25 per death). Hold TAB for SCOREBOARD: pilots, starship names, highlighted bot labels and K/A/D/Score, grouped by team in TDM. Release TAB to close; the combat HUD and final standings omit bot labels. No persistent accounts or rankings. WebGL renderer with simplified Canvas fallback. Touch flight requires landscape orientation.
+
+### Current fleet balance
+
+Base statistics are drawn from the shared simulation; laser damage means total per salvo across all barrels, not per individual projectile, and missile damage means total for the ordinary pair. Theoretical DPS excludes misses and simulation tick quantization.
+
+| Starship | Hull | Shield | Cruise / boost | Turn (rad/s) | Laser salvo | Interval (s) | Laser DPS | Missile pair |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Viper | 70 | 50 | 104 / 193 | 2.45 | 15 | 0.13 | 115.38 | 40 |
+| Raven | 115 | 105 | 86 / 160 | 1.82 | 22 | 0.21 | 104.76 | 48 |
+| Titan | 200 | 185 | 62 / 117 | 1.12 | 35 | 0.32 | 109.38 | 60 |
+| Raptor | 92 | 85 | 84 / 159 | 1.68 | 39 | 0.27 | 144.44 | 84 |
+| Sentinel | 135 | 185 | 78 / 144 | 1.50 | 24 | 0.28 | 85.71 | 50 |
+| Falcon | 98 | 85 | 102 / 191 | 2.08 | 17 | 17/90 | 90.00 | 44 |
+| Renegade | 105 | 90 | 82 / 157 | 1.62 | 32 | 0.25 | 128.00 | 56 |
+| Turtle | 280 | 260 | 48 / 89 | 0.68 | 52 | 0.36 | 144.44 | 76 |
+
+Viper laser damage increased from 12 to 15 (+25%), with unchanged cadence, mobility, durability and missiles. Ordinary guided missiles have a 7.5-second lifetime. The shared range multipliers are 90% for lasers and 100% for missile locks; class-specific differences remain.
+
+### Special abilities and progression
+
+Press 3 (or the skill touch button). In online and practice matches, five personal kills unlock the class ability for the rest of the round, including after respawn; assists do not count. Bots follow the same rule. Tutorial and Free Flight are exempt from the kill requirement.
+
+- **Stealth — Viper:** up to 12 seconds, 1.6-second cloak transition, 40-second cooldown. Completed cloak denies new hostile locks; existing guided missiles may still hit. Firing or manual deactivation ends stealth.
+- **Missile Storm — Raven, Raptor, Falcon, Renegade:** 18 unguided missiles in a diamond rack, 30-second cooldown; direct damage per missile is half the class's ordinary single guided missile damage, rounded. No lock required.
+- **Energy Barrier — Titan, Sentinel, Turtle:** 3 seconds of damage immunity, 45-second cooldown after expiration.
+
+All eight ships are available today. The Missions tile in the hangar is a coming-soon placeholder; persistent accounts, ranks, mission rewards, ship unlocks and Pilot Legacy remain planned.
+
+### AI, environment and performance
+Bots use tactical boost, repairs, class abilities and obstacle-aware navigation. Confined arenas now use committed passage choices, collision-checked escape routes, staggered tactical decisions and corner-recovery handling. Map-specific populations and class-aware bot allocation are documented below. Infinite Horizons adds exterior scenery across all six maps without extending their playable collision volumes. Performance work includes transferable geometry-worker jobs, public-media Cache Storage, static batching, instancing, asset format variants and profiling tools; see [performance validation](docs/performance-validation.md) and [Infinite Horizons](docs/infinite-horizons.md). Live GPU, hosting and balance measurements remain necessary.
 
 | Control | Action |
 |---|---|
@@ -15,6 +53,10 @@ Choose from all eight ship classes. Training is a private, offline match with ma
 | Shift | 360° evasive roll, 5s cooldown |
 | 1 | Repair 25% max hull, 27s cooldown |
 | 2 | Restore 35% max shield, 18s cooldown |
+| 3 | Activate unlocked class ability |
+| Tab (hold) | Full scoreboard; release to close |
+| H | Toggle flight controls |
+| K | Confirm stop / resume flight |
 | Left click | Laser |
 | F | Select the enemy closest to the sight; manual priority while valid |
 | Right click | Missile (requires completed target lock) |
@@ -46,7 +88,7 @@ Open http://localhost:8000 and choose training. For online development, in a sec
 ## Cost and security notes
 The SQLite-backed Durable Object is eligible for Workers Free. A room uses a 20 Hz simulation and 10 Hz snapshots, standard WebSocket API, in-memory state and a timer only while sockets exist. Active connections consume duration; free-tier requests/duration are finite, and other Workers in the account share quotas. Start with the free plan, monitor usage, and do not assume unlimited hosting. See https://developers.cloudflare.com/durable-objects/platform/pricing/.
 
-Input fields are clamped, ship classes validated, movement/damage/kills are server-controlled, room count limited, messages rate-limited per socket, origin allowlist configured. No cookies or analytics in client. Anonymous sessions are not authentication; this is not production-grade anti-cheat, rate limiting or DDoS protection. No chat, persistent rankings, payments or MMORPG progression. Asteroids are decorative and not collision obstacles. Physics are arcade-style, not orbital mechanics. The included privacy page is a draft and should be completed by the operator before publication.
+Input fields are clamped, ship classes validated, movement/damage/kills are server-controlled, room count limited, messages rate-limited per socket, origin allowlist configured. No application advertising cookies, analytics or tracking. Optional persistent preferences require opt-in; a technical cache stores public media only. Anonymous sessions are not authentication; this is not production-grade anti-cheat, rate limiting or DDoS protection. No chat, persistent rankings, payments or MMORPG progression. Decorative exterior scenery is non-collidable; playable map obstacles use authoritative collision geometry. Physics are arcade-style, not orbital mechanics. The bilingual privacy notice and preference controls are implemented; actual hosting settings and legal compliance still require owner verification (see [privacy checklist](docs/privacy-checklist.md)).
 
 ## Validation
 `npm test` covers input validation, projectile hits, respawn, arena bounds, snapshots and simulated two-client room protocol. The room test uses WebSocket/Response adapters; the live Cloudflare runtime must still be tested. Browser smoke test of CPU fallback performed in Chromium (WebGL unavailable in the test environment). WebGL shader compilation/rendering on physical GPU still needs validation.
@@ -58,6 +100,10 @@ Input fields are clamped, ship classes validated, movement/damage/kills are serv
 - WebSocket: wss://starfront-arena-server.spettro.workers.dev/socket?room=public
 
 Worker deployment was confirmed by Wrangler output. Pages deployment and live two-browser gameplay still need verification.
+
+## Historical development notes
+
+The following entries describe earlier revisions, not current balance or feature availability. See the current-state overview above for authoritative documentation.
 
 ## Alpha 0.2 — spacecraft & weapons
 - Procedural metallic hull shading, hull panels, closed wing edges and nozzle geometry; animated exhaust depending on speed.
