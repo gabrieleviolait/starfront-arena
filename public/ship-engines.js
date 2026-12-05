@@ -50,8 +50,8 @@ export function nozzlePlumes(nozzles,ship){
 
 // Layered thermal alloy, carbon seals, ceramic liner and heat-discoloured metal.
 const housing=[.23,.27,.31],steel=[.48,.53,.58],flange=[.64,.69,.74];
-const seal=[.075,.085,.10],liner=[.28,.25,.22],throat=[.065,.105,.14],chamber=[.025,.035,.045];
-const collar=[.34,.40,.45],burnt=[.30,.26,.23],rib=[.42,.47,.51],recess=[.045,.055,.065];
+const seal=[.075,.085,.10],liner=[.34,.265,.19],throat=[.065,.105,.14],chamber=[.025,.035,.045];
+const collar=[.34,.40,.45],burnt=[.24,.19,.28],rib=[.42,.47,.51],recess=[.045,.055,.065];
 const ENGINE_STYLES=Object.freeze({
  interceptor:{armour:.035,panels:4,case:[.25,.32,.38]},
  falcon:{armour:.055,panels:4,case:[.29,.35,.40]},

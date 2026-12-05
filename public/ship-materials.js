@@ -43,18 +43,35 @@ vec3 camouflagePaint(vec3 local){
  return mix(color,dark,smoothstep(.69,.74,mottling));
 }
 vec3 cockpitGlass(vec3 N,vec3 V){
+ vec3 R=reflect(-V,N);
+ float nv=clamp(dot(N,V),0.,1.);
+ float fresnel=.045+.955*pow(1.-nv,5.);
+ float sky=smoothstep(-.40,.75,R.y);
+ float horizon=1.-smoothstep(.012,.13,abs(R.y-.12));
+ float reflection=pow(max(dot(R,normalize(vec3(-.40,.76,.52))),0.),12.);
+ float glint=pow(max(dot(R,normalize(vec3(.58,.68,-.44))),0.),76.);
+ vec3 tint=uGlassTint*(.21+.53*sky);
+ vec3 environment=mix(vec3(.075,.105,.15),vec3(.39,.55,.69),sky);
+ vec3 color=tint+environment*(.08+.91*fresnel);
+ color+=vec3(.57,.74,.87)*reflection*.38;
+ color+=vec3(.94,.97,1.)*glint*.59+vec3(.24,.35,.45)*horizon*.14;
+ return color/(1.+.21*color);
+}
+
+// Exhaust sleeves, ceramic liners and chamber recesses keep their own colors.
+vec3 engineSurface(vec3 metal,vec3 N,vec3 V){
+ vec3 L=normalize(vec3(-.48,.76,-.44));
+ float nl=max(dot(N,L),0.);
  float nv=clamp(dot(N,V),0.,1.);
  vec3 R=reflect(-V,N);
- float fresnel=.05+.95*pow(1.-nv,5.);
- float sky=smoothstep(-.45,.85,R.y);
- float soft=pow(max(dot(R,normalize(vec3(-.32,.82,.46))),0.),14.);
- float sharp=pow(max(dot(R,normalize(vec3(.58,.68,-.44))),0.),68.);
- float horizon=exp(-abs(R.y-.12)*8.);
- vec3 tint=uGlassTint*(.34+.42*sky);
- vec3 reflection=mix(vec3(.08,.14,.21),vec3(.39,.60,.77),sky);
- vec3 c=tint+reflection*(.15+.65*fresnel)+vec3(.59,.79,.92)*soft*.48+vec3(.88,.95,1.)*sharp*.62+vec3(.16,.24,.34)*horizon*.12;
- c+=uShipDetail*(vec3(.64,.77,.87)*sharp*.18+vec3(.11,.17,.22)*horizon*.14);
- return clamp(c/(1.+c*.25),0.,1.);
+ float sky=smoothstep(-.6,.8,R.y);
+ float rim=pow(1.-nv,3.);
+ float exposure=smoothstep(.08,.51,dot(metal,vec3(.2126,.7152,.0722)));
+ float glint=pow(max(dot(R,L),0.),mix(14.,42.,exposure));
+ vec3 reflection=mix(vec3(.09,.10,.12),vec3(.36,.44,.55),sky);
+ vec3 color=metal*(.38+.64*nl)+reflection*exposure*(.13+.38*rim);
+ color+=vec3(1.,.92,.81)*glint*exposure*.24;
+ return color/(1.+.22*color);
 }
 vec3 cannonSurface(float shade,vec3 N,vec3 V){
  vec3 key=normalize(vec3(-.48,.76,-.44));
@@ -99,7 +116,7 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
  float glass=smoothstep(.04,.18,paint.b-paint.r)*smoothstep(.01,.08,paint.b-paint.g)*(1.-smoothstep(.28,.50,lum));
  float markings=smoothstep(.12,.28,sat)*smoothstep(.12,.31,lum)*(1.-glass);
  float alloy=smoothstep(.12,.64,lum);
- vec3 base=mix(uHull*.36,uHull*1.30,alloy);
+ vec3 base=mix(uHull*.25,uHull*1.44,alloy);
  base=mix(base,paint*.45+uAccent*.55,markings*.86);
  bool camouflage=uWoodland||uUrban||uNaval||uDesert;
  if(camouflage){
@@ -123,28 +140,29 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
  bool blackPaint=blackTrim;
  if(blackTrim){base=vec3(.045);glass=0.;markings=0.;}
  float rough=mix(mix(blackPaint?.53:camouflage?.77:uFinish.x,.49,blackCoverage),.14,glass);
- // Non-repeating microfinish: subtle alloy variation and directional wear.
- if(uShipDetail>.5&&!blackTrim){
-  float fine=n(local*vec3(19.,24.,5.5));
-  float wear=n(local*vec3(2.4,3.8,2.1)+vec3(2.3,8.1,4.7));
-  float mask=(1.-glass)*(1.-markings*.8);
-  base*=1.+(fine-.5)*.11*mask+(wear-.5)*.13*mask;
-  rough=clamp(rough+(wear-.5)*.13*mask,.12,.85);
+ // Low-frequency finish variation and subtle shading on aft panels.
+ float skin=(1.-glass)*(1.-smoothstep(.05,.46,specialCoverage))*smoothstep(.12,.27,lum);
+ if(!blackTrim&&skin>.02){
+  float patina=n(local*vec3(3.2,4.0,2.1)+vec3(2.3,8.1,4.7));
+  float grime=smoothstep(.45,.81,patina)*smoothstep(.2,3.6,-local.z);
+  base*=1.+skin*((patina-.5)*.15-grime*.18);
+  rough=clamp(rough+skin*((patina-.5)*.15+grime*.19),.12,.87);
  }
  float metallic=mix(mix(blackPaint?.48:camouflage?.13:uFinish.y,.43,blackCoverage),.18,max(glass,markings*.60));
  if(uSpecialLivery==1||uSpecialLivery==3||uSpecialLivery==5)metallic=mix(metallic,.12,specialCoverage);
  if(uSpecialLivery==2||uSpecialLivery==4)metallic=mix(metallic,.17,decal*specialCoverage);
- vec3 key=normalize(vec3(-.48,.76,-.44));
- vec3 fill=normalize(vec3(.63,.37,.66));
+ vec3 key=normalize(vec3(-.49,.78,-.39));
+ vec3 fill=normalize(vec3(.69,.31,.65));
  vec3 R=reflect(-V,N);
  float nv=max(dot(N,V),0.);
  float nl=max(dot(N,key),0.),nf=max(dot(N,fill),0.);
- // Smooth analytic environment lobes mimic broad studio reflections, not real ray tracing.
  float sky=smoothstep(-.65,.85,R.y);
- float softbox=pow(max(dot(R,normalize(vec3(-.35,.86,.37))),0.),mix(38.,7.,rough));
- float sidebox=pow(max(dot(R,normalize(vec3(.84,.24,-.48))),0.),mix(26.,5.,rough));
- vec3 env=mix(vec3(.055,.075,.105),vec3(.32,.43,.57),sky)
-          +vec3(.60,.66,.72)*softbox*.55+vec3(.32,.44,.63)*sidebox*.42;
+ float softbox=pow(max(dot(R,normalize(vec3(-.33,.84,.42))),0.),mix(42.,7.,rough));
+ float sidebox=pow(max(dot(R,normalize(vec3(.84,.24,-.48))),0.),mix(30.,6.,rough));
+ float horizon=1.-smoothstep(.04,mix(.16,.42,rough),abs(R.y-.08));
+ vec3 env=mix(vec3(.085,.096,.11),vec3(.42,.48,.56),sky)
+          +vec3(.86,.87,.82)*softbox*.64+vec3(.33,.51,.73)*sidebox*.46
+          +vec3(.22,.25,.30)*horizon*.28;
  vec3 f0=mix(vec3(.04),base,metallic);
  vec3 fresnel=f0+(1.-f0)*pow(1.-nv,5.);
  float power=mix(180.,18.,rough);
@@ -154,13 +172,13 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
  if(uSpecialLivery==1)ambient=mix(ambient,.69,specialCoverage);
  if(uSpecialLivery==3||uSpecialLivery==5)ambient=mix(ambient,.54,specialCoverage);
  if(uSpecialLivery==2||uSpecialLivery==4)ambient=mix(ambient,.55,decal*specialCoverage);
- vec3 diffuse=base*(ambient+.48*nl+.20*nf)*(1.-metallic*.39);
- vec3 reflected=env*fresnel*uFinish.z;
- vec3 spec=(vec3(.70,.80,.91)*highlight+vec3(.39,.54,.76)*highlight2)*(.32+.45*metallic);
- vec3 rim=vec3(.13,.21,.30)*pow(1.-nv,3.)*(.25+.75*sky);
+ vec3 diffuse=base*(ambient+.56*nl+.28*nf)*(1.-metallic*.44);
+ vec3 reflected=env*fresnel*uFinish.z*(.67+.33*alloy);
+ vec3 spec=(vec3(.96,.91,.82)*highlight+vec3(.49,.62,.80)*highlight2)*(.30+.43*metallic);
+ vec3 rim=vec3(.13,.21,.30)*pow(1.-nv,3.)*(.25+.75*sky)*(.45+.55*alloy);
  vec3 result=blackPaint?vec3(dot(diffuse+reflected*.52+spec*.65+rim*.40,vec3(.2126,.7152,.0722))):diffuse+reflected+spec+rim;
  if(uUrban)result=mix(vec3(dot(result,vec3(.2126,.7152,.0722))),result,glass);
- // The five refined hulls get broader neutral fill and sharper edge separation.
+ // Broad fill keeps the additional armor geometry readable in shadow.
  if(uShipDetail>.5&&!blackPaint){
   float edgeLight=pow(1.-nv,2.4);
   result+=base*.16*(.45+.55*nf)+vec3(.15,.17,.19)*edgeLight*.30;
@@ -226,6 +244,13 @@ export function canvasSpecialColor(color,normal,points,livery,time=0){
  return 'rgb('+paint.map(v=>Math.round(255*Math.min(1,v*light))).join(',')+')';
 }
 
+export function canvasEngineColor(metal,normal,facing){
+ const light=surfaceLight(normal),rim=(1-Math.max(0,Math.min(1,facing)))**3;
+ const exposure=Math.max(0,Math.min(1,(luminance(metal)-.08)/.43));
+ const reflection=[.15,.20,.27];
+ return metal.map((value,i)=>value*(.38+.64*light)+reflection[i]*exposure*(.13+.38*rim));
+}
+
 export function canvasMetalColor(hex,normal,material,accent=false,camouflageColor=null,totalBlack=false){
  if(!/^#[0-9a-f]{6}$/i.test(hex))return hex;
  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
@@ -241,8 +266,9 @@ export function canvasMetalColor(hex,normal,material,accent=false,camouflageColo
  if(camouflageColor)return canvasCamouflageColor(rgb,normal,camouflageColor);
  const lum=luminance(rgb);
  const light=surfaceLight(normal);
- const value=(.55+lum*.68)*(.64+.55*light);
- return 'rgb('+material.hull.map((v,i)=>Math.round(Math.min(1,v*value+.07+light*.10)*255)).join(',')+')';
+ const value=(.36+lum*.96)*(.62+.71*light);
+ const fill=.04+.09*Math.max(0,normal[1]);
+ return 'rgb('+material.hull.map(v=>Math.round(Math.min(1,v*value+fill)*255)).join(',')+')';
 }
 
 // Opaque tinted canopy shading, not a transparent interior or a new camera mode.

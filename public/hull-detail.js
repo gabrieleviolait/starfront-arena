@@ -5,7 +5,7 @@ import {isGlassColor} from './cockpit.js';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const steel=[.55,.57,.60],rim=[.72,.74,.76],gasket=[.105,.115,.125],vent=[.055,.065,.075],fastener=[-2,.66,0];
+const steel=[.49,.52,.56],rim=[.74,.76,.79],gasket=[.078,.088,.10],vent=[.055,.065,.075],fastener=[-2,.72,1];
 // x = fraction of half-span, z = fraction of fore/aft extent.
 // Distinct layout for each role; mirrored pairs, not a repeating grid.
 const layouts={
@@ -100,7 +100,7 @@ export function hullDetailVertices(data,type,{underside=true,maxTriangles=4400}=
    patch(rect,gasket,.009);
    patch(inset(rect,d*.65),rim,.018);
    const inner=inset(rect,d*1.6);
-   patch(inner,steel.map(v=>v*(idx%2?.91:1.04)),.027);
+   patch(inner,steel.map(v=>v*(idx%2?.85:1.06)),.027);
    const [x0,x1,z0,z1]=inner,s=.023;
    for(const x of [x0+.055,x1-.055])for(const z of [z0+.075,z1-.075])patch([x-s,x+s,z-s,z+s],fastener,.035,1,.012);
   }

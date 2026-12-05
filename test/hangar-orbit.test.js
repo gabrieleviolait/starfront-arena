@@ -21,10 +21,10 @@ test('responsive orbit centers the ship inside its dedicated preview, not over l
   }
  }
 });
-test('desktop region retains its original fit and vertical offset',()=>{
+test('desktop region frames the ship closer while retaining the vertical offset',()=>{
  const a={left:600,top:85,width:360,height:580},c={left:0,top:0,width:1600,height:900};
  const r=orbitRegion(a,c,false);
- assert.equal(r.fit,1.225);assert.equal(r.x,-.025000000000000022);
+ assert.ok(Math.abs(r.fit-.975)<1e-8);assert.equal(r.x,-.025000000000000022);
  assert.ok(Math.abs(r.y-(1-2*(85+290-32)/900))<1e-8);
 });
 

@@ -15,12 +15,12 @@ export function orbitFrame(ship,orbit,width,height,focal){
  const eye=sub(add(ship.pos,offset),add(mul(right,sx),mul(up,sy)));
  return {eye,forward,right,up};
 }
-// Keep the desktop framing formula; the responsive layout supplies its
-// dedicated model-only rectangle instead of the combined controls region.
+// Frame the desktop model closer in its bay. Responsive layouts supply their
+// own model-only rectangle and reserve the existing space for touch controls.
 export function orbitRegion(a,c,separate=false){
  const fit=separate
   ?Math.max(1,.80*c.height/Math.max(1,Math.min(a.width,a.height)))
-  :a.width?clamp(c.height/Math.max(1,a.width)*.49,1,1.65):1;
+  :a.width?clamp(c.height/Math.max(1,a.width)*.39,.82,1.65):1;
  return {fit,x:c.width?2*(a.left+a.width/2-c.left)/c.width-1:0,
  y:c.height?1-2*(a.top+a.height/2-(separate?0:Math.min(32,a.height*.09))-c.top)/c.height:0};
 }

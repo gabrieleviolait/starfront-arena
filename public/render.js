@@ -21,19 +21,19 @@ import {spaceStarField,STAR_COUNT,starTwinkleProfiles,starTwinkle,STAR_TWINKLE_G
 import {turtleGeometry} from './turtle-geometry.js?v=5';
 import {titanGeometry,TITAN_MOUNTS,TITAN_BARRELS} from './titan-geometry.js?v=4';
 import {shipLamps,shipLedIntensity} from './ship-lights.js?v=6';
-import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=13';
+import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=realism1';
 import {SOLAR_RADIUS,SOLAR_HALO_RADIUS,SOLAR_HALO_KIND,SOLAR_HALO_GLSL,drawSolarHalo,drawSolarDisk} from './solar-light.js?v=1';
 import {SUN,CELESTIAL,stationPosition,SATELLITES,satellitePosition} from './space-scene.js?v=2';
 import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js?v=10';
 import {loadAsset} from './asset-loader.js?v=2';
-import {orbitFrame} from './hangar-orbit.js?v=11';
+import {orbitFrame} from './hangar-orbit.js?v=12';
 import {cockpitGeometry} from './fuselage.js';
-import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=9';
+import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=10';
 import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=renegade-tail3-sentinel2';
 import {raptorGeometry} from './raptor-geometry.js?v=4';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=6';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
-import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,canvasSpecialPaintable,canvasSpecialColor,COCKPIT_TINTS} from './ship-materials.js?v=17';
+import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasEngineColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,canvasSpecialPaintable,canvasSpecialColor,COCKPIT_TINTS} from './ship-materials.js?v=19';
 import {CAMOUFLAGE_PALETTES,camouflageColorAt,specialLiveryCode} from './ship-liveries.js?v=7';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleMountainMistGL} from './jungle-waterfall.js?v=jungle-atmosphere3';
@@ -153,6 +153,7 @@ const horizonArt=createHorizonArtGL(gl,program);
 const fragmentPrecision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)?.precision ? 'highp' : 'mediump';
 const vert=`precision highp float;attribute vec3 aPos,aNormal,aColor;attribute vec4 aInstanceCenterScale;attribute vec3 aInstanceR,aInstanceU,aInstanceF;uniform float uInstanced;uniform vec3 uCenter,uR,uU,uF,uScale,uRight,uUp,uForward;uniform ${fragmentPrecision} vec3 uEye;uniform float uAspect,uFocal;uniform vec2 uDepth;varying mediump vec3 vNormal,vColor,vWorld,vLocal;void main(){vec3 center=uCenter,r=uR,u=uU,f=uF,scale=uScale;if(uInstanced>.5){center=aInstanceCenterScale.xyz;scale=vec3(aInstanceCenterScale.w);r=aInstanceR;u=aInstanceU;f=aInstanceF;}vec3 p=aPos*scale;vec3 world=center+r*p.x+u*p.y+f*p.z;vWorld=world;vLocal=aPos;vNormal=normalize(r*aNormal.x+u*aNormal.y+f*aNormal.z);vColor=aColor;vec3 d=world-uEye;float z=dot(d,uForward);gl_Position=vec4(dot(d,uRight)*uFocal/uAspect,dot(d,uUp)*uFocal,dot(vec2(z,1.),uDepth),z);}`;
 const frag=`precision mediump float;varying vec3 vNormal,vColor,vWorld,vLocal;uniform vec3 uTint;uniform ${fragmentPrecision} vec3 uEye;uniform float uKind,uTime;uniform vec2 uFx,uStealth;uniform vec3 uSolarPosition;uniform float uSolarBoost;${SHIP_SURFACE_GLSL}${PLASMA_GLSL}${PLANET_GLSL}float hash(vec3 p){p=fract(p*.3183099+vec3(.11,.37,.69))*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}float fb(vec3 p){return n(p)*.57+n(p*2.03)*.28+n(p*4.11)*.15;}void shadeShip(){vec3 c=vColor*uTint,normal=normalize(vNormal),light=normalize(vec3(-.6,.8,-.4)),view=normalize(uEye-vWorld);if(uKind==17.){gl_FragColor=plasmaSurface(vLocal,vColor.r,uTint,normal,view);return;}if(uKind==14.){vec3 hullColor=shipSurface(c,normal,view,vLocal);if(c.r>=0.&&uSolarBoost>0.){float direct=max(0.,dot(normal,normalize((uSolarPosition-vWorld)*.001)));vec3 bounded=clamp(hullColor,0.,1.);hullColor+=bounded*(1.-bounded)*vec3(.72,.64,.48)*direct*uSolarBoost;}gl_FragColor=vec4(hullColor,1.);return;}
+if(uKind==37.){gl_FragColor=vec4(engineSurface(c,normal,view),1.);return;}
 ${BARRIER_GLSL}
 ${SOLAR_HALO_GLSL}
 ${SPACE_SURFACE_GLSL}
@@ -925,7 +926,7 @@ const trail=wreckSmoke.advance(players,dt,map);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   gl.uniform2f(u.uStealth,cloak,p.id===me.id?STEALTH_RULES.ownOpacity:0);
   draw(imported?.mesh||ships[p.ship]||ships.assault,p.pos,b,scale,[1,1,1],surface,material,COCKPIT_TINTS[p.ship],p.livery);
-  if(engines)draw(engines.mesh,p.pos,b,scale,[1,1,1]);
+  if(engines)draw(engines.mesh,p.pos,b,scale,[1,1,1],37);
   gl.uniform2f(u.uStealth,0,0);gl.disable(gl.BLEND);
   continue;
  }
@@ -944,7 +945,7 @@ const trail=wreckSmoke.advance(players,dt,map);
  draw(imported?.mesh||ships[p.ship]||ships.assault,p.pos,b,scale,[1,1,1],surface,material,COCKPIT_TINTS[p.ship],p.livery);
  if(engines){
   if(p.dead)draw(engines.mesh,p.pos,b,scale,[1,1,1],surface,material,null,p.livery);
-  else draw(engines.mesh,p.pos,b,scale,[1,1,1]);
+  else draw(engines.mesh,p.pos,b,scale,[1,1,1],37);
  }
  if(p.dead){
   wreckSmoke.emit(p,mounts,b,scale,dt,map);
@@ -1456,8 +1457,8 @@ function face(points,color,engine=false,depth=0){
    color=cssColor(color[1]===2?lightColor.map(v=>v*ledIntensity):lightColor);
   }else if(color[0]===-2)color=canvasCannonColor(color[1],normal,color[2]>.5);
   else if(engine){
-   const light=.63+.37*Math.max(0,dot(normal,[-.48,.76,-.44]));
-   color=cssColor(color.map(v=>v*light));
+   const facing=dot(normal,unit(sub(eye,vs[0])));
+   color=cssColor(canvasEngineColor(color,normal,facing));
   }else if(totalBlack){
    const hex='#'+color.map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('');
    color=canvasMetalColor(hex,normal,SHIP_MATERIALS[p.ship]||SHIP_MATERIALS.assault,false,null,true);
