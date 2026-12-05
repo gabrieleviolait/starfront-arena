@@ -33,7 +33,7 @@ import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from
 import {raptorGeometry} from './raptor-geometry.js?v=4';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=6';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
-import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasEngineColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,canvasSpecialPaintable,canvasSpecialColor,COCKPIT_TINTS} from './ship-materials.js?v=19';
+import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,rackPaint,canvasCannonColor,canvasEngineColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,canvasSpecialPaintable,canvasSpecialColor,COCKPIT_TINTS} from './ship-materials.js?v=20';
 import {CAMOUFLAGE_PALETTES,camouflageColorAt,specialLiveryCode} from './ship-liveries.js?v=7';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleMountainMistGL} from './jungle-waterfall.js?v=jungle-atmosphere3';
@@ -49,6 +49,7 @@ import {CARGO_SCENES} from './carrier-cargo-scene.js?v=2';
 import {add,sub,mul,dot,cross,length,unit,basis,shipRoll,SHIPS,MAX_BANK,wreckClearance,barrierActive} from './sim.js?v=renegade77';
 import {laserSightCenter} from './laser-sight.js?v=32';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis} from './missile-visual.js?v=3';
+import {mountedMissileRack,hasMountedMissiles} from './missile-racks.js?v=2';
 
 import {createWreckSmoke,particleVisual} from './ship-destruction.js?v=barrage4';
 import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices,stormCharges,stormChargeArcs,STORM_ARC_PALETTE,BARRIER_KIND,BARRIER_GLSL} from './shield-electric.js?v=6';
@@ -422,24 +423,35 @@ const rearEngines=Object.fromEntries(Object.entries(SHIP_NOZZLES).map(([ship,mod
  ship,{asset:models.asset&&engineModel(models.asset,ship,ship!=='interceptor'),procedural:engineModel(models.procedural,ship,ship!=='interceptor')}
 ]));
 const plasmaMesh=mesh(plasmaGeometry(12,20,true)),viperPlasmaMesh=mesh(plasmaGeometry(6,8,true)),missilePlasmaMesh=mesh(plasmaGeometry()),plasmaFrames=new Map(),shieldFrames=new Map(),electricMesh=mesh([]);
+function shipMesh(vertices,rack){
+ const appendRack=faces=>appendFaces(vertices,faces.map(({points,color})=>({points,color:rackPaint(color)})));
+ appendRack(rack.pylons);
+ const emptyCount=vertices.length/9;
+ appendRack(rack.missiles);
+ const model=mesh(vertices);
+ return {...model,unloaded:{...model,count:emptyCount}};
+}
 const ships=Object.fromEntries(Object.keys(SHIPS).map(ship=>{
  const vertices=shipVertices(ship);
+ const rack=mountedMissileRack(vertices,ship,shipVisualScale(ship));
  if(ship==='heavy'||ship==='turtle')vertices.push(...rearDorsalModules(vertices,ship));
  if(ship!=='raptor')for(const v of conceptModules(vertices,ship))vertices.push(v);
  if(ship!=='interceptor')for(const v of hullDetailVertices(vertices,ship))vertices.push(v);
  appendShipLamps(vertices,ship,'procedural');
- return [ship,mesh(vertices)];
+ return [ship,shipMesh(vertices,rack)];
 })),missile=missileMesh(),planet=sphere(40,64),planetLow=sphere(20,32),planetHigh=sphere(64,96),rock=asteroidMesh(1,8,12),rockVariants=[asteroidMesh(2),asteroidMesh(5),asteroidMesh(9)],ball=sphere(5,8),cube=(()=>{let a=[];box(a,[0,0,0],[1,1,1],[1,1,1]);return mesh(a)})();
 // Local CC0 models load asynchronously, once per renderer. Failure preserves procedural meshes.
 const specialShips={},cc0Environment={};let assetLoading=null;
 function loadSpecialShips(){if(!assetLoading){const viperLOD=Promise.allSettled(['optimized','low'].map(async lod=>{
  const data=await loadAsset('viper-'+lod,9.5,true,'viper');
  const vertices=Array.from(markImportedCockpit(data.vertices,'interceptor').vertices);
+ const rack=mountedMissileRack(vertices,'interceptor',shipVisualScale('interceptor'));
  appendFaces(vertices,cannonPairFaces(...VIPER_CANNONS));
  appendShipLamps(vertices,'interceptor','asset');
- return {mesh:mesh(vertices),engine:data.engine};
+ return {mesh:shipMesh(vertices,rack),engine:data.engine};
 })).then(results=>{const [high,low]=results.map(x=>x.status==='fulfilled'?x.value:null);if(high||low)specialShips.interceptor={...(high||low),low:low||high};return !!(high&&low);});assetLoading=Promise.allSettled([['renegade','raven',9.4],['sentinel','titan',10.2]].map(async ([type,name,size])=>{
  const data=await loadAsset(name,size,true),legacy=type==='renegade',vertices=Array.from(markImportedCockpit(data.vertices,legacy?'raptor':type).vertices);
+ const rack=mountedMissileRack(vertices,type,shipVisualScale(type));
  // Keep contrasting blue canopy surfaces; adapt remaining geometry to each class livery.
  for(let i=0;i<vertices.length;i+=9){const r=vertices[i+6],g=vertices[i+7],b=vertices[i+8],lum=.2126*r+.7152*g+.0722*b;if(isGlassColor(r,g,b))continue;if(b>r*1.3&&b>g*1.15)continue;const accent=Math.max(r,g,b)-Math.min(r,g,b)>.16&&lum>.19;const color=accent?(legacy?[.85,.075,.14]:[.16,.60,.92]):[lum*.69+.08,lum*.72+.08,lum*.78+.10];for(let j=0;j<3;j++)vertices[i+6+j]=color[j];}
  if(legacy){
@@ -453,7 +465,7 @@ function loadSpecialShips(){if(!assetLoading){const viperLOD=Promise.allSettled(
  for(const v of conceptModules(vertices,type))vertices.push(v);
  for(const v of hullDetailVertices(vertices,type))vertices.push(v);
  appendShipLamps(vertices,type,'asset');
- specialShips[type]={mesh:mesh(vertices),engine:data.engine};
+ specialShips[type]={mesh:shipMesh(vertices,rack),engine:data.engine};
  })).then(async()=>{const viperReady=await viperLOD;return !!(specialShips.renegade&&specialShips.sentinel&&viperReady)});}return assetLoading}
 const crystalReady=loadAsset('crystal-rock',1).then(data=>{cc0Environment['crystal-rock']=mesh(data.vertices);return true;}).catch(()=>false);
 function appendSentinelShieldPod(vertices,x){
@@ -920,12 +932,14 @@ const trail=wreckSmoke.advance(players,dt,map);
  const mounts=engines?.mounts??(imported?imported.engine:heavyOriginal?TITAN_MOUNTS:[[-1.35*k,0,-3.83],[1.35*k,0,-3.83]]);
  const material=SHIP_MATERIALS[p.ship]||SHIP_MATERIALS.assault;
  const surface=p.dead?18:14;
+ const model=imported?.mesh||ships[p.ship]||ships.assault;
+ const hull=hasMountedMissiles(p)?model:model.unloaded;
  const cloak=stealthAmount(p,mapTime);
  if(cloak>0){
   if(cloak>=1&&p.id!==me.id)continue;
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   gl.uniform2f(u.uStealth,cloak,p.id===me.id?STEALTH_RULES.ownOpacity:0);
-  draw(imported?.mesh||ships[p.ship]||ships.assault,p.pos,b,scale,[1,1,1],surface,material,COCKPIT_TINTS[p.ship],p.livery);
+  draw(hull,p.pos,b,scale,[1,1,1],surface,material,COCKPIT_TINTS[p.ship],p.livery);
   if(engines)draw(engines.mesh,p.pos,b,scale,[1,1,1],37);
   gl.uniform2f(u.uStealth,0,0);gl.disable(gl.BLEND);
   continue;
@@ -942,7 +956,7 @@ const trail=wreckSmoke.advance(players,dt,map);
   gl.depthMask(true);
   gl.disable(gl.BLEND);
  }
- draw(imported?.mesh||ships[p.ship]||ships.assault,p.pos,b,scale,[1,1,1],surface,material,COCKPIT_TINTS[p.ship],p.livery);
+ draw(hull,p.pos,b,scale,[1,1,1],surface,material,COCKPIT_TINTS[p.ship],p.livery);
  if(engines){
   if(p.dead)draw(engines.mesh,p.pos,b,scale,[1,1,1],surface,material,null,p.livery);
   else draw(engines.mesh,p.pos,b,scale,[1,1,1],37);
@@ -1368,7 +1382,7 @@ function drawCarrier(t) {
   drawLowerDeckArcs(t);
  }
 }
-const cpuPlasmaFrames=new Map(),cpuHullDetails=new Map(),cpuConcepts=new Map(),cpuShieldFrames=new Map();
+const cpuPlasmaFrames=new Map(),cpuHullDetails=new Map(),cpuMissileRacks=new Map(),cpuConcepts=new Map(),cpuShieldFrames=new Map();
 const cpuRearEngines=Object.fromEntries(Object.entries(SHIP_NOZZLES).map(([ship,{canvas}])=>[
  ship,{faces:nozzleFaces(canvas,8,ship!=='interceptor',ship),mounts:nozzlePlumes(canvas,ship)}
 ]));
@@ -1414,7 +1428,7 @@ function drawWreckShadow(p){
  function drawShip(p,t,dt,map,cloak=0,own=false){let b=basis(p.yaw,p.pitch,shipRoll(p)),k=p.ship==='heavy'?1.32:(p.ship==='interceptor'||p.ship==='falcon')?.83:1;
 const scale=shipVisualScale(p.ship),engines=cpuRearEngines[p.ship];
 const accent=SHIPS[p.ship]?.color||[.8,.5,.3],faces=[];
-let source=p.ship!=='interceptor'&&!cpuHullDetails.has(p.ship)?[]:null;
+let source=cpuMissileRacks.has(p.ship)?null:[];
 const totalBlack=p.livery==='total-black',urban=p.livery==='urban',ledIntensity=shipLedIntensity(t);
 const palette=CAMOUFLAGE_PALETTES.get(p.livery),special=specialLiveryCode(p.livery),patterned=special>1;
 const nearPattern=patterned&&length(sub(p.pos,eye))<95;
@@ -1490,10 +1504,13 @@ const nose=[0,0,(p.ship==='interceptor'||p.ship==='falcon')?5:p.ship==='heavy'?3
  face([[x*2.88,-.08,-1.98],[x*3.33,-.16,-2.71],[x*2.76,-.07,-2.61],[x*2.48,-.02,-2.12]],accent);face([[x*.81,.32,-1.9],[x*1.08,1.15,-3],[x*.98,.25,-3.22]],accent);face([[x*.96,-.3,-3.3],[x*1.72,-.3,-3.3],[x*1.72,.35,-3.3],[x*.96,.35,-3.3]],'#243a4b')}
 }
 if(source){
- const mounts=p.ship==='renegade'?raptorWeaponMounts(source):[];
- const modules=p.ship==='raptor'?[]:[...mounts,...conceptModules(p.ship==='renegade'?source:[...source,...mounts],p.ship,'canvas')];
- const details=hullDetailVertices([...source,...modules],p.ship,{underside:false,maxTriangles:1050});
- cpuHullDetails.set(p.ship,detailFaces([...modules,...details]));
+ cpuMissileRacks.set(p.ship,mountedMissileRack(source,p.ship,scale));
+ if(p.ship!=='interceptor'){
+  const mounts=p.ship==='renegade'?raptorWeaponMounts(source):[];
+  const modules=p.ship==='raptor'?[]:[...mounts,...conceptModules(p.ship==='renegade'?source:[...source,...mounts],p.ship,'canvas')];
+  const details=hullDetailVertices([...source,...modules],p.ship,{underside:false,maxTriangles:1050});
+  cpuHullDetails.set(p.ship,detailFaces([...modules,...details]));
+ }
  source=null;
 }
 for(const {points,color} of cpuHullDetails.get(p.ship)??[]){
@@ -1502,6 +1519,9 @@ for(const {points,color} of cpuHullDetails.get(p.ship)??[]){
  face(points,c);
 }
 for(const {points,color} of cpuCannons[p.ship]??[])face(points,color);
+const rack=cpuMissileRacks.get(p.ship);
+for(const {points,color} of rack.pylons)face(points,color,true);
+if(hasMountedMissiles(p))for(const {points,color} of rack.missiles)face(points,color,true);
 if(engines)for(const {points,color} of engines.faces)face(points,color,true);
 faces.sort((a,b)=>b.z-a.z);
 const hullFaceCount=faces.length;

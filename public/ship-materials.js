@@ -14,6 +14,7 @@ export const SHIP_MATERIALS=Object.freeze({
 });
 // Negative red is reserved for fixed finishes and emissive details in the vertex colors.
 export const cannonSteel = shade => [-2,shade,0];
+export const rackPaint = ([r,,b]) => [-8,r,r-b];
 export const SHIP_LIGHT_COLORS = [[1,.13,.09],[.23,1,.48],[.96,.98,1]];
 
 const glslPalette = name => CAMOUFLAGE_PALETTES.get(name).map(rgb => 'vec3(' + rgb.join(',') + ')');
@@ -96,6 +97,7 @@ vec3 machinedCannonSurface(float shade,vec3 N,vec3 V){
  return clamp(steel,0.,1.);
 }
 vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
+ if(paint.r<-7.5)return engineSurface(vec3(paint.g,paint.g-paint.b*.45,paint.g-paint.b),N,V);
  if(paint.r<-6.5)return paint.g<.5?vec3(.94,.07,.22):vec3(.10,.75,.98);
  if(paint.r<-5.5)return vec3(1.,.055,.075);
  if(paint.r<-4.5)return vec3(.80,.83,.86)*(.70+.30*max(N.y,0.));
