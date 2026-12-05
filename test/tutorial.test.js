@@ -19,7 +19,7 @@ test('tutorial movement, weapon restrictions, stationary targets, duel and retry
  for(let j=0;j<90&&tut.phase===5;j++)tick(1,{});
  assert.equal(tut.phase,6);assert.equal(w.players.get('local').ship,'interceptor');
  tick(1,{skill:true});assert.equal(w.players.get('local').stealthActive,true);
- tick(20,{});tick(1,{skill:true});assert.equal(w.players.get('local').stealthActive,false);
+ tick(34,{});tick(1,{skill:true});assert.equal(w.players.get('local').stealthActive,false);
  tick(25,{});assert.equal(tut.phase,7);assert.equal(w.players.get('local').ship,'sentinel');
  const defended=w.players.get('local'),before=[defended.hp,defended.shield];tick(1,{skill:true});
  assert.ok(defended.barrierUntil>w.time);tick(40,{});assert.deepEqual([defended.hp,defended.shield],before);assert.ok(w.events.some(e=>e.type==='barrierBlock'));
