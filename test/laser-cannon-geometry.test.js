@@ -70,17 +70,22 @@ test('other ships use identical physical hardpoints in both renderers and preser
  assert.equal(canvasCannonColor(.65,[0,1,0]),canvasCannonColor(.65,[0,1,0],false));
 });
 
-test('Titan dorsal cosmetic pods and Turtle inherited pods retain open machined mouths at their original coordinates',()=>{
+test('Titan and Turtle rear cosmetic pods have open muzzles at their ship-specific mounts',()=>{
  const targets=[['Titan',titanGeometry(),[-1,1].map(s=>[s*.92,1.38,-.69])],
- ['Turtle inherited',turtleGeometry(),[-1,1].map(s=>[s*.92*TURTLE_SCALE[0]*TURTLE_PLANFORM,1.38*TURTLE_SCALE[1],-.69*TURTLE_SCALE[2]*TURTLE_PLANFORM])]];
+ ['Turtle',turtleGeometry(),[-1,1].map(s=>[s*.77*TURTLE_SCALE[0]*TURTLE_PLANFORM,1.48*TURTLE_SCALE[1],-.69*TURTLE_SCALE[2]*TURTLE_PLANFORM])]];
  for(const [name,mesh,centers] of targets)for(const [x,y,z] of centers){
-  let lip=0,bore=0;
+  const lip=[];
+  let bore=0;
   for(let i=0;i<mesh.length;i+=9){
    if(mesh[i+6]!==-2||mesh[i+8]!==1||Math.hypot(mesh[i]-x,mesh[i+1]-y)>.29)continue;
-   if(Math.abs(mesh[i+2]-z)<1e-5)lip++;
+   if(Math.abs(mesh[i+2]-z)<1e-5)lip.push([mesh[i],mesh[i+1]]);
    if(mesh[i+7]<.13&&mesh[i+2]<z-.04&&mesh[i+2]>z-.35)bore++;
   }
-  assert.ok(lip>=12,name+' dorsal lip');assert.ok(bore>=12,name+' dorsal bore');
+  assert.ok(lip.length>=12,name+' dorsal lip');assert.ok(bore>=12,name+' dorsal bore');
+  for(const [axis,expected] of [x,y].entries()){
+   const values=lip.map(p=>p[axis]);
+   assert.ok(Math.abs((Math.min(...values)+Math.max(...values))/2-expected)<1e-5,name+' dorsal muzzle center');
+  }
  }
  assert.equal(LASER_MUZZLES.heavy.length,4);
  assert.equal(LASER_MUZZLES.turtle.length,6);
@@ -94,7 +99,7 @@ test('Turtle rear and medium gun receiver shells extend above and around the bar
  for(const detail of [false,true]){
   const mesh=turtleGeometry(detail);
   for(const side of [-1,1])for(const [x,y,z,halfWidth,roof] of [
-   [side*.92*TURTLE_SCALE[0],1.38*TURTLE_SCALE[1],-1.85,.43,.42],
+   [side*.77*TURTLE_SCALE[0],1.48*TURTLE_SCALE[1],-1.85,.43,.42],
    [side*TURTLE_DORSAL.x,TURTLE_DORSAL.y,-.67,.46,.42]
   ]){
    const ring=[];
@@ -116,7 +121,7 @@ test('Titan and Turtle retain full mesh detail and enclose the dorsal barrels al
   assert.ok(turtle.length/27>=(detail?13912:6600));
   for(const side of [-1,1])for(const [mesh,x,y,z,width,height] of [
    [titan,side*.92,1.38,-.84,.215,.23],
-   [turtle,side*.92*TURTLE_SCALE[0]*TURTLE_PLANFORM,1.38*TURTLE_SCALE[1],-1.08*TURTLE_PLANFORM,.28*TURTLE_PLANFORM,.30],
+   [turtle,side*.77*TURTLE_SCALE[0]*TURTLE_PLANFORM,1.48*TURTLE_SCALE[1],-1.08*TURTLE_PLANFORM,.28*TURTLE_PLANFORM,.30],
    [turtle,side*TURTLE_DORSAL.x*TURTLE_PLANFORM,TURTLE_DORSAL.y,.84*TURTLE_PLANFORM,.27*TURTLE_PLANFORM,.29]
   ]){
    const ring=[];

@@ -12,7 +12,9 @@ export const TITAN_BARRELS = [-1,1].flatMap(side=>[-.21,.21].flatMap(offset=>[
  [side*2.65+offset,-.46,3.8,4.14,.16,.14,cannonSteel(.65)],
  [side*2.65+offset,-.46,4.05,4.15,.095,.095,cannonSteel(.13),true]
 ]));
-export function titanGeometry(detail=true,engineNozzles=true,turtleCut=false,dorsalDetail=true){
+export function titanGeometry(detail=true,engineNozzles=true,turtleCut=false,dorsalDetail=true,dorsalMount=[.92,1.38]){
+ const [dorsalX,dorsalY]=dorsalMount;
+ const dorsalLift=dorsalY-1.38;
  const out=[];
  const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  function tri(a,b,c,col){const n=cross(sub(b,a),sub(c,a)),d=Math.hypot(...n);if(d<1e-8)return;for(const p of [a,b,c])out.push(...p,...n.map(x=>x/d),...col)}
@@ -67,23 +69,23 @@ export function titanGeometry(detail=true,engineNozzles=true,turtleCut=false,dor
  // The new curved bridge includes protective frame bands.
  }
  // Paired compact dorsal weapon pods: visual only, no extra gameplay fire.
- block(side*.92,1.28,-1.48,.30,.19,.40,R);
+ const gx=side*dorsalX;
+ block(gx,1.28+dorsalLift,-1.48,.30,.19,.40,R);
  if(dorsalDetail){
   // The compact receiver sits in a shallow cradle; all front details
   // stop at the old visual muzzle. These pods never create laser shots.
-  const gx=side*.92;
-  block(gx,1.405,-1.42,.16,.085,.19,D);
+  block(gx,1.405+dorsalLift,-1.42,.16,.085,.19,D);
   for(const s of [-1,1]){
-   block(gx+s*.143,1.41,-1.43,.037,.075,.17,S);
-   if(detail)for(let k=0;k<3;k++)block(gx+s*.154,1.475,-1.55+k*.10,.025,.025,.025,D);
+   block(gx+s*.143,1.41+dorsalLift,-1.43,.037,.075,.17,S);
+   if(detail)for(let k=0;k<3;k++)block(gx+s*.154,1.475+dorsalLift,-1.55+k*.10,.025,.025,.025,D);
   }
   // Titan-only raised full-length receiver; Turtle provides its own scaled
   // armour, and Sentinel's legacy dorsalDetail=false remains untouched.
   if(!turtleCut){
    loft(out,[[-1.88,.23,.22,1.33],[-1.72,.34,.32,1.40],[-1.47,.34,.32,1.40],[-1.25,.33,.31,1.40],[-1.08,.30,.29,1.40],[-.91,.24,.25,1.38],[-.84,.215,.23,1.38]],A,{x:gx,sides:detail?20:16,exponent:.45});
   }
-  appendLaserCannonVertices(out,laserCannonFaces(gx,1.38,-.69,'heavyDorsal',detail));
- }else tube(side*.92,1.38,-1.62,-.69,.13,.10,cannonSteel(.49));
+  appendLaserCannonVertices(out,laserCannonFaces(gx,dorsalY,-.69,'heavyDorsal',detail));
+ }else tube(gx,dorsalY,-1.62,-.69,.13,.10,cannonSteel(.49));
  }
  for(const [x,y,z] of LASER_MUZZLES.heavy)appendLaserCannonVertices(out,laserCannonFaces(x,y,z,'heavy',detail));
  // Four flanged nozzles, ring within ring, with recessed interior instead of flat exhaust.

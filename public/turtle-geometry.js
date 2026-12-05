@@ -1,12 +1,12 @@
 // Original super-heavy hull, combining Titan keel and Sentinel-style shield plates.
-import {titanGeometry} from './titan-geometry.js?v=5';
+import {titanGeometry} from './titan-geometry.js?v=6';
 import {laserCannonFaces,appendLaserCannonVertices} from './laser-cannon-geometry.js?v=2';
 import {loft} from './fuselage.js';
-import {cannonSteel} from './ship-materials.js?v=11';
 import {TURTLE_SCALE,TURTLE_PLANFORM,TURTLE_DORSAL} from './turtle-spec.js?v=2';
 const armor=[.46,.51,.56],rim=[.65,.70,.74],dark=[.17,.23,.28],blue=[.12,.46,.68],emit=[-4,0,0];
+const rearGunMount=[.77,1.48];
 export function turtleGeometry(detail=true){
- const out=Array.from(titanGeometry(detail,false,true));
+ const out=Array.from(titanGeometry(detail,false,true,true,rearGunMount));
  for(let i=0;i<out.length;i+=9){
   for(let k=0;k<3;k++)out[i+k]*=TURTLE_SCALE[k];
   const n=out.slice(i+3,i+6).map((v,k)=>v/TURTLE_SCALE[k]),l=Math.hypot(...n)||1;
@@ -29,10 +29,9 @@ export function turtleGeometry(detail=true){
   // Rounded exhaust shoulder: pull the solid nacelle cap ahead of the
   // open nozzle, then flare smoothly into the side armour.
   loft(out,[[-5.28,.45,.44,.16],[-5.13,.53,.52,.16],[-4.96,.68,.63,.16],[-4.72,.80,.72,.16],[-4.40,.86,.75,.17],[-3.72,.88,.74,.18],[-2.1,.71,.56,.22],[-1.3,.35,.30,.22]],dark,{x:side*5.45,sides:detail?16:10,exponent:.82});
-  // Fully envelop the receivers, not just the underside of the barrels.
-  // Rear pair: inherited Titan cosmetic guns, scaled with the Turtle hull.
-  const rearX=side*.92*TURTLE_SCALE[0];
-  const rearY=1.38*TURTLE_SCALE[1];
+  // The armoured receivers follow the rear guns after the hull is scaled.
+  const rearX=side*rearGunMount[0]*TURTLE_SCALE[0];
+  const rearY=rearGunMount[1]*TURTLE_SCALE[1];
   plate(rearX,rearY-.23,-1.92,.46,.45,.65,dark);
   loft(out,[
    [-2.49,.30,.31,rearY-.06],
