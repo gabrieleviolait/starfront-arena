@@ -49,3 +49,9 @@
 
 /ship-profiles.js
   Cache-Control: no-cache
+
+/combat-feed.js
+  Cache-Control: no-cache
+
+/style.css
+  Cache-Control: no-cache
