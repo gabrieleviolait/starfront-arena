@@ -32,8 +32,8 @@ import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from
 import {raptorGeometry} from './raptor-geometry.js?v=2';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=6';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
-import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,COCKPIT_TINTS} from './ship-materials.js?v=13';
-import {CAMOUFLAGE_PALETTES,camouflageColorAt} from './ship-liveries.js?v=4';
+import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,canvasSpecialPaintable,canvasSpecialColor,COCKPIT_TINTS} from './ship-materials.js?v=14';
+import {CAMOUFLAGE_PALETTES,camouflageColorAt,specialLiveryCode} from './ship-liveries.js?v=5';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleMountainMistGL} from './jungle-waterfall.js?v=jungle-atmosphere3';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=jungle-atmosphere3';
@@ -312,7 +312,7 @@ const sv=`precision highp float;attribute vec3 p;attribute vec2 extra;attribute 
 const sf=`precision mediump float;varying float alpha,spectral;void main(){float a=1.-smoothstep(.07,.5,length(gl_PointCoord-.5));vec3 tint=mix(vec3(.70,.82,1.),vec3(1.,.83,.64),smoothstep(.18,.88,spectral));gl_FragColor=vec4(tint,alpha*a);}`;
 function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 function program(v,f){const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,v));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
-const main=program(vert,cloakFrag),carrierProgram=program(carrierVert,carrierFrag),starsProgram=program(sv,sf);const uniforms=(p,n)=>Object.fromEntries(n.split(' ').map(k=>[k,gl.getUniformLocation(p,k)]));const u=uniforms(main,'uInstanced uCenter uR uU uF uScale uEye uRight uUp uForward uAspect uFocal uDepth uTint uKind uTime uHull uFinish uAccent uGlassTint uShipDetail uWoodland uUrban uNaval uDesert uTotalBlack uShipLed uPlasma uFx uStealth uSolarPosition uSolarBoost '+PLANET_UNIFORMS),su=uniforms(starsProgram,'eye right up forward aspect focal t dpr');const attrs=['aPos','aNormal','aColor'].map(n=>gl.getAttribLocation(main,n)),sa=[gl.getAttribLocation(starsProgram,'p'),gl.getAttribLocation(starsProgram,'extra')],twinkleAttr=gl.getAttribLocation(starsProgram,'twinkle');
+const main=program(vert,cloakFrag),carrierProgram=program(carrierVert,carrierFrag),starsProgram=program(sv,sf);const uniforms=(p,n)=>Object.fromEntries(n.split(' ').map(k=>[k,gl.getUniformLocation(p,k)]));const u=uniforms(main,'uInstanced uCenter uR uU uF uScale uEye uRight uUp uForward uAspect uFocal uDepth uTint uKind uTime uHull uFinish uAccent uGlassTint uShipDetail uWoodland uUrban uNaval uDesert uTotalBlack uSpecialLivery uShipLed uPlasma uFx uStealth uSolarPosition uSolarBoost '+PLANET_UNIFORMS),su=uniforms(starsProgram,'eye right up forward aspect focal t dpr');const attrs=['aPos','aNormal','aColor'].map(n=>gl.getAttribLocation(main,n)),sa=[gl.getAttribLocation(starsProgram,'p'),gl.getAttribLocation(starsProgram,'extra')],twinkleAttr=gl.getAttribLocation(starsProgram,'twinkle');
 const instanceExt=typeof location!=='undefined'&&new URLSearchParams(location.search).get('instancing')==='off'?null:gl.getExtension('ANGLE_instanced_arrays');
 const instanceAttrs=['aInstanceCenterScale','aInstanceR','aInstanceU','aInstanceF'].map(n=>gl.getAttribLocation(main,n));
 const instanceBatch=instanceExt&&instanceAttrs.every(a=>a>=0)?createInstanceBatch(gl,instanceExt,instanceAttrs,44):null;
@@ -581,7 +581,7 @@ const rocks=Array.from({length:44},()=>{let a=random()*Math.PI*2,d=SPACE_RADIUS+
 function size(){width=canvas.clientWidth||1;height=canvas.clientHeight||1;dpr=Math.min(devicePixelRatio||1,quality<.8?.85:1.25,Math.sqrt((quality<.8?900000:1600000)/(width*height)))*autoDpr;aspect=width/height;const w=Math.round(width*dpr),h=Math.round(height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}}
 function project(p){const d=sub(p,eye),z=dot(d,forward);return z>.1?{x:(.5+dot(d,right)*focal/(z*aspect)*.5)*width,y:(.5-dot(d,up)*focal/z*.5)*height,z}:null}
 function visible(p,r){const dx=p[0]-eye[0],dy=p[1]-eye[1],dz=p[2]-eye[2],z=dx*forward[0]+dy*forward[1]+dz*forward[2];if(z+r<.1)return false;const x=dx*right[0]+dy*right[1]+dz*right[2],y=dx*up[0]+dy*up[1]+dz*up[2];return Math.abs(x)<Math.max(0,z)*aspect/focal+r*(1+aspect/focal)&&Math.abs(y)<Math.max(0,z)/focal+r*(1+1/focal)}
-function draw(m,p,b,s,c,kind=0,material=null,glassTint=null,livery='base'){if(material){gl.uniform1i(u.uWoodland,livery==='woodland');gl.uniform1i(u.uUrban,livery==='urban');gl.uniform1i(u.uNaval,livery==='naval');gl.uniform1i(u.uDesert,livery==='desert');gl.uniform1i(u.uTotalBlack,livery==='total-black');gl.uniform3fv(u.uGlassTint,glassTint||COCKPIT_TINTS.assault);gl.uniform1f(u.uShipDetail,material.detail||0);gl.uniform3fv(u.uHull,material.hull);gl.uniform3fv(u.uFinish,material.finish);gl.uniform3fv(u.uAccent,material.accent);}if(boundMesh!==m.b){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)});boundMesh=m.b;}gl.uniform3fv(u.uCenter,p);gl.uniform3fv(u.uR,b.r);gl.uniform3fv(u.uU,b.u);gl.uniform3fv(u.uF,b.f);gl.uniform3fv(u.uScale,typeof s==='number'?[s,s,s]:s);gl.uniform3fv(u.uTint,c);gl.uniform1f(u.uKind,kind);gl.drawArrays(gl.TRIANGLES,m.first??0,m.count);submittedTriangles+=m.count/3;submittedDraws++;}
+function draw(m,p,b,s,c,kind=0,material=null,glassTint=null,livery='base'){if(material){gl.uniform1i(u.uWoodland,livery==='woodland');gl.uniform1i(u.uUrban,livery==='urban');gl.uniform1i(u.uNaval,livery==='naval');gl.uniform1i(u.uDesert,livery==='desert');gl.uniform1i(u.uTotalBlack,livery==='total-black');gl.uniform1i(u.uSpecialLivery,specialLiveryCode(livery));gl.uniform3fv(u.uGlassTint,glassTint||COCKPIT_TINTS.assault);gl.uniform1f(u.uShipDetail,material.detail||0);gl.uniform3fv(u.uHull,material.hull);gl.uniform3fv(u.uFinish,material.finish);gl.uniform3fv(u.uAccent,material.accent);}if(boundMesh!==m.b){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)});boundMesh=m.b;}gl.uniform3fv(u.uCenter,p);gl.uniform3fv(u.uR,b.r);gl.uniform3fv(u.uU,b.u);gl.uniform3fv(u.uF,b.f);gl.uniform3fv(u.uScale,typeof s==='number'?[s,s,s]:s);gl.uniform3fv(u.uTint,c);gl.uniform1f(u.uKind,kind);gl.drawArrays(gl.TRIANGLES,m.first??0,m.count);submittedTriangles+=m.count/3;submittedDraws++;}
 function drawInstances(m,group,kind){
  if(!group.count)return;
  // Same main shader/material and fixed geometry as individual submissions.
@@ -1426,21 +1426,33 @@ const scale=shipVisualScale(p.ship),engines=cpuRearEngines[p.ship];
 const accent=SHIPS[p.ship]?.color||[.8,.5,.3],faces=[];
 let source=p.ship!=='interceptor'&&!cpuHullDetails.has(p.ship)?[]:null;
 const totalBlack=p.livery==='total-black',urban=p.livery==='urban',ledIntensity=shipLedIntensity(t);
-const palette=CAMOUFLAGE_PALETTES.get(p.livery);
+const palette=CAMOUFLAGE_PALETTES.get(p.livery),special=specialLiveryCode(p.livery),patterned=special>1;
+const nearPattern=patterned&&length(sub(p.pos,eye))<95;
 const transform=([x,y,z])=>add(p.pos,add(add(mul(b.r,x*scale),mul(b.u,y*scale)),mul(b.f,z*scale)));
-function face(points,color,engine=false){
- if(source)faceSource(points,color,source);
+function face(points,color,engine=false,depth=0){
+ if(source&&depth===0)faceSource(points,color,source);
  const vs=points.map(transform),pr=vs.map(project);
  if(pr.some(v=>!v))return;
+ // Only subdivide coarse, nearby painted faces for the two patterned skins.
+ // No new WebGL geometry or texture assets; limit Canvas work and keep depth order.
+ if(!p.dead&&!engine&&nearPattern&&depth<3&&canvasSpecialPaintable(color)&&
+    Math.max(...pr.map(v=>v.x))-Math.min(...pr.map(v=>v.x))+Math.max(...pr.map(v=>v.y))-Math.min(...pr.map(v=>v.y))>14&&
+    points.some((v,i)=>length(sub(v,points[(i+1)%points.length]))>.65)){
+  if(points.length>3){for(let i=1;i<points.length-1;i++)face([points[0],points[i],points[i+1]],color,false,depth+1);}
+  else{const [a,b,c]=points,ab=mul(add(a,b),.5),bc=mul(add(b,c),.5),ca=mul(add(c,a),.5);for(const tri of [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]])face(tri,color,false,depth+1);}
+  return;
+ }
  const windingNormal=unit(cross(sub(vs[1],vs[0]),sub(vs[2],vs[0])));
  // Ship space is reflected by the world basis, so nozzle winding reverses.
  const normal=engine?mul(windingNormal,-1):windingNormal;
  if(engine&&dot(normal,sub(eye,vs[0]))<=0)return;
+ const specialColor=!p.dead&&!engine&&special?canvasSpecialColor(color,normal,points,p.livery):null;
  if(p.dead){
   const ash=.5+.5*Math.sin(points[0][0]*2.7+points[0][2]*3.7);
   const light=.48+.52*Math.max(0,dot(normal,[-.48,.76,-.44]));
   const shade=(.12+.15*ash)*light;
   color=cssColor([shade,shade*.9,shade*.82]);
+ }else if(specialColor){color=specialColor;
  }else if(Array.isArray(color)){
   if(color[0]===-7){
     color=color[1]<.5?'#f01238':'#1abffa';
