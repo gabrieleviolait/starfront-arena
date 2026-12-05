@@ -1,5 +1,6 @@
 // Original super-heavy hull, combining Titan keel and Sentinel-style shield plates.
-import {titanGeometry} from './titan-geometry.js?v=2';
+import {titanGeometry} from './titan-geometry.js?v=3';
+import {laserCannonFaces,appendLaserCannonVertices} from './laser-cannon-geometry.js?v=1';
 import {loft} from './fuselage.js';
 import {cannonSteel} from './ship-materials.js?v=11';
 import {TURTLE_SCALE,TURTLE_PLANFORM,TURTLE_DORSAL} from './turtle-spec.js?v=2';
@@ -32,7 +33,7 @@ export function turtleGeometry(detail=true){
   plate(side*1.59,1.77,-1.15,.42,.33,.96,dark);
   plate(side*1.59,2.02,-.88,.34,.19,.70,armor);
   const {x:gunX,y:gunY,z:gunZ}=TURTLE_DORSAL;
-  loft(out,[[-.62,.17,.17,gunY],[.76,.13,.13,gunY],[.87,.17,.17,gunY],[gunZ,.17,.17,gunY]],cannonSteel(.55),{x:side*gunX,sides:12,exponent:1});
+  appendLaserCannonVertices(out,laserCannonFaces(side*gunX,gunY,gunZ,'turtleDorsal',detail));
   if(detail)for(let k=0;k<4;k++){
    plate(x,2.35,-4.02+k*.22,.60,.045,.055,dark);
    plate(side*5.55,1.12,-2.85+k*.35,.46,.05,.07,dark);
