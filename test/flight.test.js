@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SPACE_RADIUS,SPACE_ALTITUDE,altitudeLimits,moveSpace,clearPosition} from '../public/maps.js';
-import {makeWorld,spawn,drive,neutral,SHIPS,basis,cross,sub,dot,length} from '../public/sim.js';
+import {makeWorld,spawn,drive,neutral,SHIPS,basis,cross,sub,dot,length,add,mul,weaponOrigin,laserMuzzleOrigins,laserAim,shipRoll} from '../public/sim.js';
 import {mouseAxes,smoothAxes} from '../public/flight-controls.js';
 import {laserSightCenter,laserSightStatus} from '../public/laser-sight.js';
 test('expanded arena and local altitude limits',()=>{
@@ -58,8 +58,20 @@ test('laser sight marks targets within firing range and keeps the camera focused
   assert.deepEqual(laserSightStatus(p,w.players.values(),straight),{origin:idle.origin,state:'wall'});
 
   p.map='space';
-  const turned=basis(.48,-.22,.13);
+  Object.assign(p,{yaw:.48,pitch:-.22,roll:.13});
+  const turned=basis(p.yaw,p.pitch,shipRoll(p));
   const pastTarget=laserSightStatus(p,w.players.values(),turned);
   assert.equal(pastTarget.state,'clear');
-  assert.ok(length(cross(sub(laserSightCenter(p,turned),pastTarget.origin),turned.f))<1e-8);
+  // The reticle follows the central axis, not an individual offset cannon.
+  assert.ok(length(cross(sub(laserSightCenter(p,turned),weaponOrigin(p,turned)),turned.f))<1e-8);
+  const muzzles=laserMuzzleOrigins(p,turned);
+  assert.ok(muzzles.some(origin=>length(sub(origin,pastTarget.origin))<1e-8));
+  const clear=laserAim(p,w.players.values(),turned);
+  assert.equal(clear.rays.length,muzzles.length);
+  for(const [index,ray] of clear.rays.entries()){
+    assert.deepEqual(ray.origin,muzzles[index]);
+    assert.ok(length(cross(sub(ray.pos,ray.origin),turned.f))<1e-8);
+  }
+  target.pos=add(muzzles[0],mul(turned.f,120));
+  assert.equal(laserSightStatus(p,w.players.values(),turned).state,'target');
 });
