@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {assertCityBudget} from './city-budget.js';
 import {createCityScene,CITY_SURFACE_GLSL} from '../public/city-scene.js';
 import {arcticScene,arcticVertices,ARCTIC_SURFACE_GLSL} from '../public/arctic-scene.js';
 import {buildScene} from '../public/jungle-scene.js';
@@ -9,7 +10,7 @@ test('city has finite oriented metal, painted asphalt and flush detailing',()=>{
  const faces=createCityScene();
  assert.ok(faces.some(f=>f.mode===2.2)&&faces.some(f=>f.mode===2.4));
  assert.ok(faces.some(f=>f.detail&&f.center[1]<-63.9));
- assert.ok(faces.length<18000);
+ assertCityBudget(faces);
  for(const f of faces)assert.ok([...f.points.flat(),...f.normal,...f.color].every(Number.isFinite));
  assert.match(CITY_SURFACE_GLSL,/roadNoise/);
 });
