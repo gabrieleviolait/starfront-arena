@@ -8,8 +8,9 @@ test('Viper cloak is exclusive, drops current and manual locks but preserves exi
  const {w,p,q}=setup();assert.deepEqual(SHIP_SKILLS.interceptor,R);assert.equal(findLock(w.players.values(),q),p);
  q.lockId=p.id;q.manualLockId=p.id;q.lockTime=1;
  setInput(w,q,{missile:true});step(w);setInput(w,q,{});assert.ok(w.shots.some(s=>s.target===p.id));
- toggle(w,p);assert.ok(w.shots.some(s=>s.target===p.id));assert.ok(isStealthed(p));assert.equal(q.lockId,null);assert.equal(q.manualLockId,null);assert.equal(findLock(w.players.values(),q),null);assert.equal(laserAim(q,w.players.values()).target,null);
- const before=p.shield;for(let i=0;i<30;i++)step(w);
+ toggle(w,p);assert.ok(w.shots.some(s=>s.target===p.id));assert.ok(isStealthed(p));assert.equal(q.lockId,p.id);assert.equal(findLock(w.players.values(),q),p);
+ const before=p.shield;for(let i=0;i<Math.ceil(R.transition/TICK)+1;i++)step(w);
+ assert.equal(q.lockId,null);assert.equal(q.manualLockId,null);assert.equal(findLock(w.players.values(),q),null);assert.equal(laserAim(q,w.players.values()).target,null);
  assert.ok(p.shield<before);assert.ok(isStealthed(p));
  assert.ok(w.events.some(e=>e.type==='hit'&&e.id===p.id&&e.missile));
 });
@@ -18,7 +19,7 @@ test('Stealth ends on actual fire, toggling or timeout; cooldown starts only at 
   const {w,p,q}=setup();toggle(w,p);assert.equal(p.skillCd,0);
   if(exit==='fire'){setInput(w,p,{fire:true});step(w);}
   else if(exit==='toggle')toggle(w,p);
-  else if(exit==='timeout'){for(let i=0;i<300;i++)step(w);}
+  else if(exit==='timeout'){for(let i=0;i<Math.round(R.duration/TICK);i++)step(w);}
   else {p.yaw=Math.PI;p.lockId=q.id;p.lockTime=1;setInput(w,p,{missile:true});step(w);}
   assert.equal(isStealthed(p),false,exit);assert.ok(Math.abs(p.skillCd-40)<1e-7,exit);
   toggle(w,p);assert.equal(isStealthed(p),false);assert.ok(p.skillCd>39);
@@ -29,12 +30,12 @@ test('Stealth wipe starts at rear, reverses toward rear and owner retains transl
  const half=stealthAmount(p,w.time+R.transition/2);assert.ok(Math.abs(half-.5)<1e-8);
  assert.equal(stealthHullOpacity(-4,half),0);assert.equal(stealthHullOpacity(4,half),1);
  assert.equal(stealthHullOpacity(0,1,true),R.ownOpacity);assert.equal(stealthHullOpacity(0,1,false),0);
- for(let i=0;i<20;i++)step(w);toggle(w,p);
+ for(let i=0;i<Math.ceil(R.transition/TICK)+1;i++)step(w);toggle(w,p);
  assert.ok(stealthAmount(p,w.time)>.99);
  assert.ok(stealthAmount(p,w.time+.4)<.51);assert.equal(stealthAmount(p,w.time+1),0);
 });
 test('Per-viewer snapshots do not disclose fully cloaked coordinates but retain score roster',()=>{
- const {w,p,q}=setup();toggle(w,p);for(let i=0;i<20;i++)step(w);
+ const {w,p,q}=setup();toggle(w,p);for(let i=0;i<Math.ceil(R.transition/TICK)+1;i++)step(w);
  const state=snapshot(w),owner=snapshotForViewer(state,p.id),enemy=snapshotForViewer(state,q.id);
  assert.ok(owner.players.some(x=>x.id===p.id));assert.ok(!enemy.players.some(x=>x.id===p.id));
  assert.ok(enemy.roster.some(x=>x.id===p.id&&!Object.hasOwn(x,'pos')));
@@ -44,5 +45,5 @@ test('Per-viewer snapshots do not disclose fully cloaked coordinates but retain 
 test('Viper stays the fastest class with a slightly reduced cruise and boost speed',()=>{
  assert.equal(SHIPS.interceptor.speed,104);assert.equal(SHIPS.interceptor.boost,193);assert.equal(SHIPS.interceptor.turn,2.45);
  for(const [id,s] of Object.entries(SHIPS))if(id!=='interceptor'){assert.ok(SHIPS.interceptor.speed>s.speed);assert.ok(SHIPS.interceptor.boost>s.boost);}
- assert.equal(R.cooldown,40);assert.equal(R.duration,15);
+ assert.equal(R.cooldown,40);assert.equal(R.duration,12);
 });
