@@ -227,8 +227,52 @@ export function renegadeAftArmor(data,mode='asset'){
  return out;
  function panelColor(){return [.46,.50,.55];}
 }
+// Twin swept vertical stabilizers, canted outboard like a classic fighter.
+// Roots penetrate the reinforced aft fairing; the exhaust remains clear.
+export function renegadeTailFins(data,mode='asset',aft=renegadeAftArmor(data,mode)){
+ const out=[],surface=surfaceSampler([...data,...aft]);
+ const [,cy,mouth,radius]=SHIP_NOZZLES.renegade[mode][0];
+ const x0=radius*1.12+.10,zRear=mouth+.23,zFront=mouth+1.48;
+ const body=[.39,.44,.49],edgePaint=[.55,.59,.63],rootPaint=[.28,.32,.37];
+ for(const side of [-1,1]){
+  const x=side*x0;
+  const back=surface.sample(x,zRear+.14)??cy+radius*.68;
+  const front=surface.sample(x,zFront-.17)??cy+radius*.82;
+  const root=Math.min(back,front)-.14,top=Math.max(back,front);
+  // Two broad tapered saddles merge the fin into the thick engine fairing.
+  armor(out,x,(root+top)/2+.035,(zRear+zFront)/2,.18,(top-root)/2+.085,(zFront-zRear)*.50,rootPaint);
+  // Six-point swept silhouette, front +Z, tip displaced outboard.
+  const profile=[
+   [x,root,zRear],
+   [x,root,zFront],
+   [side*(x0+.055),front+.17,zFront-.10],
+   [side*(x0+.37),top+1.03,mouth+.56],
+   [side*(x0+.39),top+1.03,mouth+.20],
+   [side*(x0+.13),back+.26,mouth+.14]
+  ];
+  const thickness=[.125,.125,.095,.043,.037,.075];
+  const A=profile.map(([px,y,z],i)=>[px-thickness[i],y,z]);
+  const B=profile.map(([px,y,z],i)=>[px+thickness[i],y,z]);
+  // Use a triangulated side skin and fully closed chamfered perimeter.
+  const sideSkin=(P,normal)=>{for(let j=1;j<P.length-1;j++)face(out,[P[0],P[j],P[j+1]],body,normal);};
+  sideSkin(A,[-1,0,0]);sideSkin(B,[1,0,0]);
+  for(let j=0;j<A.length;j++){
+   const k=(j+1)%A.length,dy=profile[k][1]-profile[j][1],dz=profile[k][2]-profile[j][2];
+   face(out,[A[j],A[k],B[k],B[j]],j===3?edgePaint:j===0?rootPaint:body,[0,dz,-dy]);
+  }
+  // Slim red identification stripe on the upper side of each stabilizer.
+  // Non-emissive accent paint; not an extra lamp or weapon.
+  const p=profile[3],q=profile[4],a=profile[2],d=profile[5];
+  const mix=(u,v,t)=>u.map((n,k)=>n+(v[k]-n)*t);
+  const corners=[mix(a,p,.77),mix(d,q,.77),mix(d,q,.89),mix(a,p,.89)];
+  const stripe=corners.map(v=>[v[0]+side*.073,v[1],v[2]]);
+  face(out,stripe,[.57,.085,.12],[side,0,0]);
+ }
+ return out;
+}
 export function renegadeReinforcement(data,mode='asset'){
  const s=surfaceSampler(data),out=renegadeAftArmor(data,mode);
+ out.push(...renegadeTailFins(data,mode,out));
  const shell=[.39,.44,.49],panel=[.49,.53,.58],seam=[.21,.25,.30];
  const [outerX,outerY,outerZ,scale]=RENEGADE_OUTER_CANNONS;
  function bridge(a,b,w0,h0,w1,h1){
