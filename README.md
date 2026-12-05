@@ -3,7 +3,7 @@
 Browser third-person space dogfight — alpha 0.7.0. Original procedural assets, inspired by arcade space combat. Project by [Gabriele Viola](https://www.gabrieleviola.it/).
 
 ## Gameplay
-Choose Viper, Raven, Titan, Raptor or Sentinel. Training is a private, offline match against six bots. Guided tutorial: six sequential exercises, playable offline. Online free-for-all starts with bots filling the 12 slots in each room. Joining pilots replace bots, and bots return when pilots leave. Four predefined rooms (public, alpha, bravo, charlie). Online and training matches last 10 minutes, then show the final kill/death standings for 10 seconds before restarting automatically. Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch flight requires landscape orientation.
+Choose from all eight ship classes. Training is a private, offline match with map-specific participant counts. Guided tutorial: six sequential exercises, playable offline. Online matches start with bots filling 12–16 slots depending on the map. Joining pilots replace bots, and bots return when pilots leave. Four predefined rooms (public, alpha, bravo, charlie). Online and training matches last 10 minutes, then show the final kill/death standings for 10 seconds before restarting automatically. Real-time authoritative simulation, health, shields, boost, projectile hit detection, server-authoritative timed missile lock, respawn, radar, live score and kill feed. No persistent account or ranking. WebGL renderer with simplified CPU perspective fallback. Touch flight requires landscape orientation.
 
 | Control | Action |
 |---|---|
@@ -264,7 +264,7 @@ Neon Ruins, Fiordo Boreale, Selva del Sole and Sun of Khemet apply a continuous 
 Rank by score = 100 × kills + 20 × assists − 25 × deaths (negative scores permitted). Ties use kills, then assists, fewer deaths and stable pilot ID. The compact HUD shows only the top five with score; hold TAB for the complete live K/A/D/Score table, release to close. Flight continues. Final results use the same authoritative formula and include score in standings; next round resets combat statistics. Overlay closes on blur, input reset and intermission. Deploy Worker and Pages together.
 
 ### Team Deathmatch and quick matchmaking (protocol 43)
-Default UI mode is TDM (6v6 online, 4v4 practice); FFA remains selectable. Team totals count enemy kills across bot replacement and departures; ten-minute round winner is highest team kill total, ties draw. No friendly fire or ally lock/AI targeting; individual score remains 100K+20A−25D. TAB and final standings group teams; side HUD remains global top five. Auto map/channel seeks compatible active rooms with available real-player slots, prioritizing live populated rooms, then creates a random map when none match. Manual selections constrain discovery. Existing Durable Object class provides per-mode serialized quick join with live capacity probes; no new binding/migration. Existing explicit FFA simulation defaults retained for tests/tutorial. Deploy Worker and Pages together.
+Default UI mode is TDM (6v6–8v8 online, 6v6 practice); FFA remains selectable. Team totals count enemy kills across bot replacement and departures; ten-minute round winner is highest team kill total, ties draw. No friendly fire or ally lock/AI targeting; individual score remains 100K+20A−25D. TAB and final standings group teams; side HUD remains global top five. Auto map/channel seeks compatible active rooms with available real-player slots, prioritizing live populated rooms, then creates a random map when none match. Manual selections constrain discovery. Existing Durable Object class provides per-mode serialized quick join with live capacity probes; no new binding/migration. Existing explicit FFA simulation defaults retained for tests/tutorial. Deploy Worker and Pages together.
 
 ### Flight HUD and gravity polish (protocol 44)
 Flight controls start hidden; H or the small toggle shows/hides them. Atmospheric speed factor now uses a time-based exponential filter (4.2/s), reset on spawn, relaxed during STOP, synchronized in snapshots and gently reconciled by the predicted pilot. Horizontal, climb and dive equilibrium speeds unchanged; no atmospheric effect in space/carrier. Live and final scoreboards share a translucent tactical panel, local Orbitron typography, compact blue/red kill summary and existing grouped rankings; no full-screen blur or external font request. Deploy Worker and Pages together.
@@ -309,3 +309,16 @@ Mobile/narrow screens use a dedicated model-only preview area followed by PLAY, 
 ### Experimental skill — missile barrage
 
 Press **3** (or the SKILL touch button) to launch six parallel, unguided missiles. Independent 30-second cooldown; no missile lock required and the ordinary missile reload is unchanged. Initial tuning: 240 units of flight, 330 u/s, 4.5-unit proximity fuse, 13-unit blast radius beyond hull, 24 direct damage or up to 10 splash damage per missile. CHAOZ doubles projectile speed but not range. All classes share this prototype; bots do not activate it. Test locally in training before merging or deploying.
+
+## Arena population and bot roster (protocol 80)
+
+| Arena | Practice FFA (total) | Practice TDM | Online FFA (total) | Online TDM |
+|---|---:|---:|---:|---:|
+| Open Space | 10 | 6v6 | 16 | 8v8 |
+| Leviathan | 8 | 6v6 | 12 | 6v6 |
+| Neon Ruins | 10 | 6v6 | 14 | 7v7 |
+| Fiordo Boreale | 10 | 6v6 | 14 | 7v7 |
+| Selva del Sole | 10 | 6v6 | 14 | 7v7 |
+| Sun of Khemet | 12 | 6v6 | 16 | 8v8 |
+
+Totals include humans and bots. Bots choose randomly among least represented classes, accounting for their own team, the full roster and flight roles; human choices are preserved. Bot assignments refresh between rounds and when a departed player is replaced, not on normal respawn. Deploy Pages and Worker together. Synthetic benchmarks are not live hosting performance guarantees.
