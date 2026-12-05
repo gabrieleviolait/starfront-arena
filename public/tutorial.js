@@ -8,7 +8,7 @@ export function createTutorial(world,playerId,notify=()=>{},{touch=false}={}){
  world.disableHazards=true;
  let phase=0,done=false,revision=0,movement={accelerate:0,turn:0,pitch:0,brake:0},elapsed=0,repairSuccess=0,skillSeen=false,skillHit=false,skillSuccess=0;
  let skillMessage='';
- const initial=world.players.get(playerId),pilotName=initial?.name||'Pilot',pilotLivery=initial?.livery||'base';
+ const initial=world.players.get(playerId),pilotName=initial?.name||'Pilot',pilotLivery=initial?.livery||'base',pilotMissileLivery=initial?.missileLivery||'base';
  const stages=[
  ['Controllo del velivolo',touch?"Cerchio interno: direzione e quota. Spingi lateralmente nella fascia esterna per inclinarti e attraversare varchi stretti. Tieni premuto + o − per la velocità. Mantieni il joystick in alto o in basso per un looping completo.":'Accelera con W, frena con S fino alla velocità minima. Usa la barra spaziatrice per il boost. Sposta il mouse dal centro per virare o cambiare quota, riportalo al centro per volare dritto. Tieni A o D per inclinare le ali e rilascia per livellarti. Mantieni il mouse in alto o in basso per un looping verticale completo.'],
  ['Missile: bersaglio statico',touch?"Tieni il drone nel mirino. Quando MISSILI indica AGGANCIATO, tocca il pulsante.":'Mantieni il drone nel mirino fino a LOCKED. Premi F per dare priorità al bersaglio nel mirino, poi clic destro per lanciare una salva di due missili. Il laser è disabilitato in questa fase.'],
@@ -26,7 +26,7 @@ export function createTutorial(world,playerId,notify=()=>{},{touch=false}={}){
   phase=Math.max(0,Math.min(index,DUEL));done=false;revision++;elapsed=0;repairSuccess=0;skillSeen=false;skillHit=false;skillSuccess=0;skillMessage='';movement={accelerate:0,turn:0,pitch:0,brake:0};
   const ship=lessonShip(phase),name=pilotName;
   world.players.clear();world.shots=[];world.events=[];
-  const p=spawn(world,playerId,name,ship,false,pilotLivery);Object.assign(p,{pos:[0,0,0],vel:[0,0,0],yaw:0,pitch:0,roll:0,protect:phase===DUEL?2:0,cd:0,missileCd:0});
+  const p=spawn(world,playerId,name,ship,false,pilotLivery,world.players.size,pilotMissileLivery);Object.assign(p,{pos:[0,0,0],vel:[0,0,0],yaw:0,pitch:0,roll:0,protect:phase===DUEL?2:0,cd:0,missileCd:0});
   if(phase===1||phase===2){let target=spawn(world,'tutorial-target',phase===1?'Drone missile':'Drone laser','assault');Object.assign(target,{pos:[0,0,-(phase===1?MISSILE_DRONE_DISTANCE:LASER_DRONE_DISTANCE)],vel:[0,0,0],yaw:0,pitch:0,roll:0,anchored:true,hp:phase===1?Math.min(35,SHIPS[ship].missileDamage):48,shield:0,protect:0,damageAgo:0});}
   if(phase===3)p.hp=Math.round(SHIPS[ship].hp*.45);
   if(phase===4){p.shield=Math.round(SHIPS[ship].shield*.35);p.damageAgo=0;}
