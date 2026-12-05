@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {content} from '../scripts/seo-content.mjs';
 import {guideFleet,guideRules} from '../public/guide/guide.js';
 const origin='https://starfront-arena.pages.dev';
 const read=p=>readFileSync(new URL('../public/'+p,import.meta.url),'utf8');
 const pages={'/':'index.html','/it/':'it/index.html','/en/':'en/index.html','/guide/':'guide/index.html','/it/guide/':'it/guide/index.html','/roadmap/':'roadmap/index.html','/privacy':'privacy.html'};
-const catalogRoutes=["/it/ships/","/it/maps/","/it/modes/","/it/devlog/","/it/ships/viper/","/it/ships/raven/","/it/ships/raptor/","/it/ships/falcon/","/it/ships/renegade/","/it/ships/sentinel/","/it/ships/titan/","/it/ships/turtle/","/it/maps/open-space/","/it/maps/leviathan/","/it/maps/neon-ruins/","/it/maps/fiordo-boreale/","/it/maps/selva-del-sole/","/it/maps/sun-of-khemet/","/it/modes/free-for-all/","/it/modes/team-deathmatch/","/it/modes/practice/","/it/modes/tutorial/","/it/modes/free-flight/","/it/modes/overdrive/","/it/devlog/2026-12-05-missile-customization/","/it/devlog/2026-12-05-combat-hud/","/it/devlog/2026-12-05-missile-balance/","/en/ships/","/en/maps/","/en/modes/","/en/devlog/","/en/ships/viper/","/en/ships/raven/","/en/ships/raptor/","/en/ships/falcon/","/en/ships/renegade/","/en/ships/sentinel/","/en/ships/titan/","/en/ships/turtle/","/en/maps/open-space/","/en/maps/leviathan/","/en/maps/neon-ruins/","/en/maps/fiordo-boreale/","/en/maps/selva-del-sole/","/en/maps/sun-of-khemet/","/en/modes/free-for-all/","/en/modes/team-deathmatch/","/en/modes/practice/","/en/modes/tutorial/","/en/modes/free-flight/","/en/modes/overdrive/","/en/devlog/2026-12-05-missile-customization/","/en/devlog/2026-12-05-combat-hud/","/en/devlog/2026-12-05-missile-balance/"];
+const catalogRoutes=['it','en'].flatMap(lang=>Object.entries({ships:content.ships,maps:content.maps,modes:content.modes,devlog:content.posts}).flatMap(([cat,rows])=>['/'+lang+'/'+cat+'/',...rows.map(row=>'/'+lang+'/'+cat+'/'+row[0]+'/')]));
 for(const route of catalogRoutes)pages[route]=route.slice(1)+'index.html';
 test('public sitemap contains each canonical page exactly once and robots advertises it',()=>{
  const sitemap=read('sitemap.xml'),urls=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
@@ -57,6 +58,6 @@ test('catalog pages have reciprocal localization and direct navigation',()=>{
   assert.match(html,/<h1>[^<]+<\/h1>/);
   for(const href of [...html.matchAll(/href="(\/(?:it|en)\/[^"?#]+)"/g)].map(m=>m[1]))assert.ok(pages[href],path+' links to '+href);
  }
- assert.equal(catalogRoutes.length,54);
+ assert.equal(catalogRoutes.length,2*(4+content.ships.length+content.maps.length+content.modes.length+content.posts.length));
  for(const lang of ['it','en'])for(const cat of ['ships','maps','modes','devlog'])assert.ok(read(lang+'/index.html').includes('href="/'+lang+'/'+cat+'/"'));
 });
