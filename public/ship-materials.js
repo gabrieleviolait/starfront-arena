@@ -1,4 +1,4 @@
-import {CAMOUFLAGE_PALETTES} from './ship-liveries.js?v=2';
+import {CAMOUFLAGE_PALETTES} from './ship-liveries.js?v=4';
 
 // Each ship shares one lightweight shader, with class-specific alloy and finish.
 // hull RGB; finish = roughness, metallic, reflectivity. No texture fetches.
@@ -19,10 +19,12 @@ export const SHIP_LIGHT_COLORS = [[1,.13,.09],[.23,1,.48],[.96,.98,1]];
 const glslPalette = name => CAMOUFLAGE_PALETTES.get(name).map(rgb => 'vec3(' + rgb.join(',') + ')');
 const woodlandColors = glslPalette('woodland');
 const urbanColors = glslPalette('urban');
+const navalColors = glslPalette('naval');
+const desertColors = glslPalette('desert');
 
 export const SHIP_SURFACE_GLSL=`
 uniform vec3 uHull,uFinish,uAccent,uGlassTint;
-uniform bool uWoodland,uUrban,uTotalBlack;
+uniform bool uWoodland,uUrban,uNaval,uDesert,uTotalBlack;
 uniform float uShipLed,uShipDetail;
 float n(vec3 p);
 
@@ -30,10 +32,10 @@ vec3 camouflagePaint(vec3 local){
  vec3 p=local*vec3(.69,.94,.58)+vec3(11.9,5.6,17.2);
  float patches=n(p)*.78+n(p*2.15)*.22;
  float mottling=n(p*.82+vec3(4.,2.,8.));
- vec3 oliveOrGray=uUrban?${urbanColors[0]}:${woodlandColors[0]};
- vec3 forestOrCharcoal=uUrban?${urbanColors[1]}:${woodlandColors[1]};
- vec3 earthOrLightGray=uUrban?${urbanColors[2]}:${woodlandColors[2]};
- vec3 dark=uUrban?${urbanColors[3]}:${woodlandColors[3]};
+ vec3 oliveOrGray=uNaval?${navalColors[0]}:uDesert?${desertColors[0]}:uUrban?${urbanColors[0]}:${woodlandColors[0]};
+ vec3 forestOrCharcoal=uNaval?${navalColors[1]}:uDesert?${desertColors[1]}:uUrban?${urbanColors[1]}:${woodlandColors[1]};
+ vec3 earthOrLightGray=uNaval?${navalColors[2]}:uDesert?${desertColors[2]}:uUrban?${urbanColors[2]}:${woodlandColors[2]};
+ vec3 dark=uNaval?${navalColors[3]}:uDesert?${desertColors[3]}:uUrban?${urbanColors[3]}:${woodlandColors[3]};
  vec3 color=mix(oliveOrGray,forestOrCharcoal,smoothstep(.46,.51,patches));
  color=mix(color,earthOrLightGray,smoothstep(.64,.69,patches));
  return mix(color,dark,smoothstep(.69,.74,mottling));
@@ -82,7 +84,7 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
  float alloy=smoothstep(.12,.64,lum);
  vec3 base=mix(uHull*.36,uHull*1.30,alloy);
  base=mix(base,paint*.45+uAccent*.55,markings*.86);
- bool camouflage=uWoodland||uUrban;
+ bool camouflage=uWoodland||uUrban||uNaval||uDesert;
  if(camouflage){
   vec3 camo=camouflagePaint(local)*(.73+.45*alloy);
   base=mix(base,camo,smoothstep(.07,.22,lum)*(1.-glass));
