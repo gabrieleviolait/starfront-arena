@@ -10,8 +10,8 @@ import {TURTLE_DORSAL,TURTLE_SCALE,TURTLE_PLANFORM} from '../public/turtle-spec.
 import {SHIP_SURFACE_GLSL,canvasCannonColor} from '../public/ship-materials.js';
 
 test('each class keeps its individual cannon profile with bounded, truly open muzzles',()=>{
- assert.equal(Object.keys(LASER_CANNON_PROFILES).length,8);
- assert.equal(new Set(Object.values(LASER_CANNON_PROFILES).map(p=>JSON.stringify(p.rings))).size,8);
+ assert.equal(Object.keys(LASER_CANNON_PROFILES).length,9);
+ assert.equal(new Set(Object.values(LASER_CANNON_PROFILES).map(p=>JSON.stringify(p.rings))).size,9);
  for(const [type,profile] of Object.entries(LASER_CANNON_PROFILES)){
   for(const detail of [false,true]){
    const x=1.72,y=.34,z=2.73;
@@ -68,4 +68,24 @@ test('other ships use identical physical hardpoints in both renderers and preser
  assert.match(SHIP_SURFACE_GLSL,/if\(paint.r<-1.5\)return paint.b>.5\?machinedCannonSurface/);
  assert.notEqual(canvasCannonColor(.65,[0,1,0],true),canvasCannonColor(.65,[0,1,0]));
  assert.equal(canvasCannonColor(.65,[0,1,0]),canvasCannonColor(.65,[0,1,0],false));
+});
+
+test('Titan dorsal cosmetic pods and Turtle inherited pods retain open machined mouths at their original coordinates',()=>{
+ const targets=[['Titan',titanGeometry(),[-1,1].map(s=>[s*.92,1.38,-.69])],
+ ['Turtle inherited',turtleGeometry(),[-1,1].map(s=>[s*.92*TURTLE_SCALE[0]*TURTLE_PLANFORM,1.38*TURTLE_SCALE[1],-.69*TURTLE_SCALE[2]*TURTLE_PLANFORM])]];
+ for(const [name,mesh,centers] of targets)for(const [x,y,z] of centers){
+  let lip=0,bore=0;
+  for(let i=0;i<mesh.length;i+=9){
+   if(mesh[i+6]!==-2||mesh[i+8]!==1||Math.hypot(mesh[i]-x,mesh[i+1]-y)>.29)continue;
+   if(Math.abs(mesh[i+2]-z)<1e-5)lip++;
+   if(mesh[i+7]<.13&&mesh[i+2]<z-.04&&mesh[i+2]>z-.35)bore++;
+  }
+  assert.ok(lip>=12,name+' dorsal lip');assert.ok(bore>=12,name+' dorsal bore');
+ }
+ assert.equal(LASER_MUZZLES.heavy.length,4);
+ assert.equal(LASER_MUZZLES.turtle.length,6);
+ assert.ok(LASER_CANNON_PROFILES.heavyDorsal.length<LASER_CANNON_PROFILES.heavy.length);
+ assert.ok(LASER_CANNON_PROFILES.turtleDorsal.depth>.16);
+ const legacy=titanGeometry(true,false,false,false);
+ assert.ok(!Array.from({length:legacy.length/9},(_,i)=>i*9).some(i=>legacy[i+6]===-2&&legacy[i+8]===1&&Math.abs(Math.abs(legacy[i])-.92)<.2&&Math.abs(legacy[i+1]-1.38)<.2&&Math.abs(legacy[i+2]+.69)<1e-5));
 });
