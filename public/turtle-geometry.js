@@ -30,17 +30,24 @@ export function turtleGeometry(detail=true){
   // open nozzle, then flare smoothly into the side armour.
   loft(out,[[-5.28,.45,.44,.16],[-5.13,.53,.52,.16],[-4.96,.68,.63,.16],[-4.72,.80,.72,.16],[-4.40,.86,.75,.17],[-3.72,.88,.74,.18],[-2.1,.71,.56,.22],[-1.3,.35,.30,.22]],dark,{x:side*5.45,sides:detail?16:10,exponent:.82});
   // Each dorsal turret is a single functional cannon (six barrels total).
-  plate(side*1.59,1.77,-1.15,.42,.33,.96,dark);
-  plate(side*1.59,2.02,-.88,.34,.19,.70,armor);
+  // Turtle-only reinforcement of the inherited compact rear pod.
+  // Keep the scaled Titan barrel and its muzzle exposed and unchanged.
+  const rearX=side*.92*TURTLE_SCALE[0];
+  const rearY=1.38*TURTLE_SCALE[1];
+  plate(rearX,rearY-.20,-1.96,.43,.42,.49,dark);
+  loft(out,[[-2.40,.29,.26,rearY-.04],[-2.18,.39,.33,rearY-.02],[-1.88,.38,.32,rearY-.02],[-1.59,.26,.23,rearY-.05]],armor,{x:rearX,sides,exponent:.45});
+  // Thicker and slightly taller armoured receiver for the medium dorsal gun.
+  plate(side*1.59,1.82,-1.15,.46,.39,.96,dark);
+  plate(side*1.59,2.07,-.88,.40,.29,.70,armor);
   const {x:gunX,y:gunY,z:gunZ}=TURTLE_DORSAL;
   // Armoured saddle, split guide rails and cooling ribs on the rear
   // assembly; no surface protrudes into the original emission opening.
   const gx=side*gunX;
-  plate(gx,gunY-.075,-.48,.25,.13,.24,dark);
+  plate(gx,gunY-.075,-.48,.30,.19,.24,dark);
   for(const rail of [-1,1]){
-   plate(gx+rail*.205,gunY-.045,-.43,.057,.105,.25,rim);
+   plate(gx+rail*.245,gunY+.005,-.43,.067,.145,.25,rim);
    if(detail)for(let k=0;k<3;k++)
-    plate(gx+rail*.217,gunY+.07,-.60+k*.12,.039,.037,.029,dark);
+    plate(gx+rail*.257,gunY+.16,-.60+k*.12,.039,.037,.029,dark);
   }
   appendLaserCannonVertices(out,laserCannonFaces(gx,gunY,gunZ,'turtleDorsal',detail));
   if(detail)for(let k=0;k<4;k++){
