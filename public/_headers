@@ -55,3 +55,15 @@
 
 /style.css
   Cache-Control: no-cache
+
+/missile-visual.js
+  Cache-Control: no-cache
+
+/missile-racks.js
+  Cache-Control: no-cache
+
+/render.js
+  Cache-Control: no-cache
+
+/tutorial.js
+  Cache-Control: no-cache
