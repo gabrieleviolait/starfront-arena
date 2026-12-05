@@ -3,6 +3,7 @@
 import {loft} from './fuselage.js';
 import {GLASS_COLOR,isGlassColor} from './cockpit.js';
 import {faceSource} from './hull-detail.js';
+import {RENEGADE_OUTER_CANNONS} from './laser-mounts.js?v=renegade77';
 const alloy=[.56,.59,.63],edge=[.76,.79,.81],dark=[.16,.19,.22],joint=[.24,.27,.30],black=[-2,.12,0],trim=[-2,.58,0],light=[-4,0,0];
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
@@ -155,8 +156,74 @@ export function raptorWeaponMounts(data){
  }
  return out;
 }
+// Reinforced Renegade dorsal shoulders and wingtip weapon receivers.
+// Sample the original skin and bury the fairing roots into it, rather than
+// placing rectangular modules above thin wings. All four laser muzzles stay
+// independent of this purely cosmetic structure.
+export function renegadeReinforcement(data){
+ const s=surfaceSampler(data),out=[];
+ const shell=[.39,.44,.49],panel=[.49,.53,.58],seam=[.21,.25,.30];
+ const [outerX,outerY,outerZ,scale]=RENEGADE_OUTER_CANNONS;
+ function bridge(a,b,w0,h0,w1,h1){
+  const d=sub(b,a),len=Math.hypot(...d);if(len<1e-6)return;
+  const axis=d.map(v=>v/len);
+  let right=cross(axis,[0,1,0]),rl=Math.hypot(...right);
+  right=rl>1e-8?right.map(v=>v/rl):[1,0,0];
+  const up=cross(right,axis);
+  const ring=(p,w,h)=>[[-w,-h],[w,-h],[w,h],[-w,h]].map(([x,y])=>p.map((v,k)=>v+right[k]*x+up[k]*y));
+  const A=ring(a,w0,h0),B=ring(b,w1,h1);
+  for(let k=0;k<4;k++){const j=(k+1)%4;face(out,[A[k],A[j],B[j],B[k]],k===2?panel:shell,sub(A[k],a));}
+  face(out,A,seam,axis.map(v=>-v));face(out,B,shell,axis);
+ }
+ for(const side of [-1,1]){
+  // Continuous, swept triangular dorsal crests along the upper shoulders.
+  // Search for a real root even on the simplified procedural/Canvas hull.
+  const stations=[];
+  for(const [z,rise,w] of [[-3.20,.12,.19],[-2.65,.53,.25],[-1.95,.68,.26],[-1.20,.27,.20],[-.72,.06,.12]]){
+   let root=null;
+   for(const ax of [1.32,1.16,1.48,1.02,1.64,.88]){
+    const y=s.sample(side*ax,z);
+    if(y!==null){root={x:side*ax,y,z,rise,w};break;}
+   }
+   if(root)stations.push(root);
+  }
+  const rings=stations.map(({x,y,z,rise,w})=>[
+   [x-w,y-.13,z],[x+w,y-.13,z],[x+w*.74,y+.09,z],
+   [x+side*w*.17,y+rise,z],[x-w*.74,y+.09,z]
+  ]);
+  for(let j=0;j<rings.length-1;j++)for(let k=0;k<5;k++){
+   const n=(k+1)%5,A=rings[j],B=rings[j+1];
+   face(out,[A[k],A[n],B[n],B[k]],k===2||k===3?panel:shell,k===0?[0,-1,0]:[0,1,0]);
+  }
+  if(rings.length>1){face(out,rings[0],seam,[0,0,-1]);face(out,rings.at(-1),panel,[0,0,1]);}
+  // Fill the rear shoulder gap with a tapered, flush structural spine.
+  let rear=null,front=null;
+  for(const ax of [1.85,1.65,1.45,1.25,1.05]){
+   const y0=s.sample(side*ax,-2.8),y1=s.sample(side*ax,-1.45);
+   if(y0!==null&&y1!==null){rear=[side*ax,y0-.045,-2.8];front=[side*ax,y1-.045,-1.45];break;}
+  }
+  if(rear&&front)bridge(rear,front,.26,.23,.22,.15);
+  // Locate the original wingtip/wing skin; the receiver is a connected
+  // armoured extension, and the barrel begins inside it.
+  let root=null,best=Infinity;
+  for(let z=-3.3;z<=-1.1;z+=.10)for(let ax=Math.max(2.4,s.width-1.4);ax<=s.width;ax+=.10){
+   const y=s.sample(side*ax,z);if(y===null)continue;
+   const cost=Math.hypot((ax-outerX)*1.5,z+2.55)+Math.abs(y-outerY)*.45;
+   if(cost<best){best=cost;root=[side*ax,y-.10,z];}
+  }
+  if(root){
+   const receiver=[side*outerX,outerY,outerZ-1.40*scale+.12];
+   bridge(root,receiver,.27,.18,.27,.19);
+   armor(out,side*outerX,outerY,receiver[2]-.26,.30,.23,.52,shell);
+   // Sleeve terminates behind the forward cannon bore.
+   armor(out,side*outerX,outerY,outerZ-.88,.23,.19,.43,panel);
+  }
+ }
+ return out;
+}
 export function conceptModules(data,type){
- // Renegade retains its original swept hull without bolt-on dorsal vent boxes.
+ // Renegade uses dedicated integrated crests instead of bolt-on vent boxes.
+ if(type==='renegade')return renegadeReinforcement(data);
  if(!['heavy','raptor','sentinel'].includes(type))return [];
  const out=[],s=surfaceSampler(data),depth=s.maxZ-s.minZ;
  const layouts=type==='heavy'?[[.53,.28,.50,.23,.72],[.53,.48,.46,.20,.63],[.78,.41,.38,.16,.54]]:

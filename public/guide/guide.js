@@ -1,5 +1,5 @@
 import {MISSILE_RULES} from '../missile-guidance.js?v=6';
-import {SHIPS,SHIP_SKILLS,ATTACK_RANGES,ATTACK_RANGE_MULTIPLIERS,STEALTH_RULES,BARRAGE_RULES,barrageDamage,BARRIER_RULES,REPAIR_HP,REPAIR_SHIELD,HP_COOLDOWN,SHIELD_COOLDOWN} from '../sim.js?v=sentinel76';
+import {SHIPS,SHIP_SKILLS,ATTACK_RANGES,ATTACK_RANGE_MULTIPLIERS,STEALTH_RULES,BARRAGE_RULES,barrageDamage,BARRIER_RULES,REPAIR_HP,REPAIR_SHIELD,HP_COOLDOWN,SHIELD_COOLDOWN} from '../sim.js?v=renegade77';
 export const ABILITY_NAMES={stealth:'Stealth',barrage:'Missile Storm',barrier:'Energy Barrier'};
 const profiles={
 interceptor:'Fastest and most agile interceptor, with the lightest hull and shield. Strike from unexpected angles and disengage before a prolonged fight.',
@@ -8,7 +8,7 @@ heavy:'Heavy gunship with strong hull and shield. Favor frontal exchanges and av
 raptor:'Offensive strike fighter with exceptionally high laser DPS and the strongest ordinary missile pair. Attack hard, then reposition before taking sustained damage.',
 sentinel:'Shield-focused guardian with better mobility than Titan. Survive heavy attacks and time your barrier. Reinforced laser salvos improve sustained firepower at the cost of some boost speed and turning agility.',
 falcon:'Fast tactical scout with good agility and more protection than Viper. Use speed and positioning to compensate for lighter firepower.',
-renegade:'Mobile raider with balanced offensive tools, useful for rapid attacks and disengagement. Less protected than heavy classes.',
+renegade:'Reinforced raider with four functional laser cannons, three engines and improved shields. Strong concentrated fire; slightly slower and less agile than Raptor.',
 turtle:'Super-heavy dreadnought with six laser cannons, exceptional hull and shields, and the lowest speed and turning rate. Dominate frontal exchanges, but avoid tight spaces.'
 };
 export function guideFleet(){return Object.entries(SHIPS).map(([id,s])=>({...s,id,skill:SHIP_SKILLS[id].id,ability:ABILITY_NAMES[SHIP_SKILLS[id].id],dps:s.damage/s.rate,laserRange:ATTACK_RANGES[id].laser,missileRange:ATTACK_RANGES[id].missile,description:profiles[id]||s.role}));}

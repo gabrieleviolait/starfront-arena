@@ -10,8 +10,8 @@ import {readFileSync} from 'node:fs';
 test('Renegade is a seventh independent selectable and networked class',()=>{
  assert.ok(Number.isInteger(FLIGHT_VERSION)&&FLIGHT_VERSION>=51);assert.equal(Object.keys(SHIPS).length,8);
  const p=spawn(makeWorld(),'r','R','renegade');
- assert.equal(p.ship,'renegade');assert.equal(p.hp,105);assert.equal(p.shield,85);
- assert.ok(SHIPS.renegade.turn>SHIPS.raptor.turn&&SHIPS.renegade.damage<SHIPS.raptor.damage);
+ assert.equal(p.ship,'renegade');assert.equal(p.hp,105);assert.equal(p.shield,90);
+ assert.ok(SHIPS.renegade.turn<SHIPS.raptor.turn&&SHIPS.renegade.damage<SHIPS.raptor.damage);
  for(const lookup of [SHIP_MATERIALS,COCKPIT_TINTS,PROFILES,PLASMA_PROFILES,ATTACK_RANGES])assert.ok(lookup.renegade);
  for(const mode of ['asset','procedural','canvas']){
   assert.equal(SHIP_NOZZLES.renegade[mode].length,3);
@@ -24,4 +24,28 @@ test('Renegade is a seventh independent selectable and networked class',()=>{
  assert.match(renderer,/if\(legacy\)\{/);
 });
 
-test('Raptor and Renegade revised flight balance',()=>{const r=SHIPS.raptor,n=SHIPS.renegade;assert.deepEqual([r.speed,r.boost,r.turn,r.shield,r.hp,r.damage],[84,159,1.68,85,92,39]);assert.deepEqual([n.speed,n.boost,n.turn,n.shield,n.hp,n.damage],[90,167,1.78,85,105,27]);});
+test('Raptor and Renegade revised flight balance',()=>{const r=SHIPS.raptor,n=SHIPS.renegade;assert.deepEqual([r.speed,r.boost,r.turn,r.shield,r.hp,r.damage],[84,159,1.68,85,92,39]);assert.deepEqual([n.speed,n.boost,n.turn,n.shield,n.hp,n.damage],[82,157,1.62,90,105,32]);});
+
+import {LASER_MUZZLES,RENEGADE_OUTER_CANNONS} from '../public/laser-mounts.js';
+import {laserCannonFaces,appendLaserCannonVertices} from '../public/laser-cannon-geometry.js';
+import {renegadeReinforcement} from '../public/concept-hulls.js';
+import {decodeGLB} from '../public/asset-loader.js';
+import {markImportedCockpit} from '../public/cockpit.js';
+test('Renegade has four real shared laser muzzles and integrated dorsal and wingtip structure',()=>{
+ const raw=readFileSync(new URL('../public/assets/cc0/raven.glb',import.meta.url));
+ const source=markImportedCockpit(decodeGLB(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),9.4,true).vertices,'raptor').vertices;
+ const added=renegadeReinforcement(source);
+ assert.ok(added.length>0&&added.length%27===0&&added.every(Number.isFinite));
+ assert.equal(LASER_MUZZLES.renegade.length,4);
+ const [x,y,z,scale]=RENEGADE_OUTER_CANNONS;
+ for(const side of [-1,1]){
+  assert.ok(LASER_MUZZLES.renegade.some(m=>m[0]===side*x&&m[1]===y&&m[2]===z));
+  const barrel=appendLaserCannonVertices([],laserCannonFaces(side*x,y,z,'renegade',true,scale));
+  assert.ok(barrel.length>0&&barrel.every(Number.isFinite));
+  let receiver=false,crest=false;
+  for(let j=0;j<added.length;j+=9){receiver ||= Math.abs(added[j]-side*x)<.4&&added[j+2]<z;crest ||= added[j]*side>0&&Math.abs(added[j])<2&&added[j+1]>.5&&added[j+2]<-1;}
+  assert.ok(receiver&&crest);
+ }
+ assert.equal(SHIPS.renegade.damage/4,8);
+ assert.equal(ATTACK_RANGES.renegade.laser,513);assert.equal(ATTACK_RANGES.renegade.missile,603);
+});

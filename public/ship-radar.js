@@ -16,7 +16,7 @@ export const PROFILES={
  raptor:{tag:'CACCIA D’ATTACCO',desc:'Cannoni potenti e missili ad alto danno. Colpisci e disimpegnati: uno scambio prolungato favorisce i velivoli più resistenti.',strength:'DPS laser al livello della Turtle, cadenza superiore e missili più potenti',weakness:'Scudo inferiore alle classi pesanti e agilità moderata'},
  sentinel:{tag:'GUARDIANO A SCUDI',desc:'Sfrutta il grande scudo per assorbire raffiche e ripararti. Un difensore resistente con potenza di fuoco moderata.',strength:'Scudo elevato e maggiore agilità del Titan · Energy Barrier (4 s)',weakness:'Danno moderato e scafo meno robusto del Titan'},
  falcon:{tag:'RICOGNITORE TATTICO',desc:'Il telaio originale della Viper, più robusto e versatile per incursioni rapide.',strength:'Agilità, velocità e resistenza leggera',weakness:'Meno rapido della Viper e meno potente del Raven'},
- renegade:{tag:'CACCIA DA INCURSIONE',desc:'Tre propulsori e cannoni integrati. Incursioni rapide, attacco e riposizionamento.',strength:'Velocità e scudo da incursione',weakness:'Meno danno del Raptor e scafo meno resistente del Raven'}
+ renegade:{tag:'CACCIA DA INCURSIONE',desc:'Tre propulsori, quattro cannoni laser e creste corazzate. Attacchi concentrati e riposizionamento tattico.',strength:'Quattro laser, scudo rinforzato e Missile Storm',weakness:'Velocità e virata leggermente inferiori al Raptor; scafo meno resistente del Raven'}
 };
 export function radarValues(type){const s=SHIPS[type]||SHIPS.assault;return AXES.map(axis=>{const max=Math.max(...Object.values(SHIPS).map(axis.value));const value=axis.value(s);return {...axis,value,ratio:value/max}})}
 export function radarPoint(index,ratio=1){const a=-Math.PI/2+index*Math.PI/3;return [180+Math.cos(a)*92*ratio,126+Math.sin(a)*92*ratio]}
