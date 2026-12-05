@@ -65,7 +65,7 @@ test('catalog pages have reciprocal localization and direct navigation',()=>{
 test('catalog visual elements and historical devlog are present in both languages',()=>{
  for(const lang of ['it','en']){
   const ship=read(lang+'/ships/viper/index.html');assert.match(ship,/class="catalog-radar"/);assert.match(ship,/class="ship-schematic"/);assert.match(ship,/class="trait-grid"/);
-  const map=read(lang+'/maps/neon-ruins/index.html');assert.match(map,/assets\/infinite-horizons\/city\/far-a\.webp/);assert.match(map,/class="capacity-grid"/);
+  const map=read(lang+'/maps/neon-ruins/index.html');assert.match(map,/assets\/screenshots\/maps\/neon-ruins\.webp/);assert.match(map,/class="capacity-grid"/);
   const index=read(lang+'/devlog/index.html');for(const post of content.posts)assert.ok(index.includes('/'+lang+'/devlog/'+post[0]+'/'));
   const dates=content.posts.map(p=>p[2]);assert.deepEqual(dates,[...dates].sort().reverse());assert.ok(dates.includes('2026-12-01')&&dates.includes('2026-12-02')&&dates.includes('2026-12-03')&&dates.includes('2026-12-04'));
   const historic=read(lang+'/devlog/2026-12-01-alpha-flight/index.html');assert.match(historic,/datetime="2026-12-01"/);assert.match(historic,/"datePublished":"2026-12-05"/);
@@ -76,4 +76,18 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 test('generated catalog is byte-for-byte current with authoritative game stats and editorial data',()=>{
  execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/build-seo.mjs',import.meta.url)),'--check'],{stdio:'pipe'});
+});
+
+test('all six map previews use original local gameplay screenshots and localized descriptions',()=>{
+ for(const [slug] of content.maps){
+  const asset='assets/screenshots/maps/'+slug+'.webp',bytes=readFileSync(new URL('../public/'+asset,import.meta.url));
+  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');
+  for(const lang of ['it','en']){
+   const index=read(lang+'/maps/index.html'),detail=read(lang+'/maps/'+slug+'/index.html');
+   assert.ok(index.includes('src="/'+asset+'"'));assert.ok(detail.includes('src="/'+asset+'"'));
+   assert.ok(detail.includes('property="og:image" content="'+origin+'/'+asset+'"'));
+   assert.match(detail,/fetchpriority="high" decoding="async"/);assert.match(index,/loading="lazy" decoding="async"/);
+   assert.doesNotMatch(index,/--map-art:url|ARTE AMBIENTALE DEL GIOCO|IN-GAME ENVIRONMENT ART/);
+  }
+ }
 });

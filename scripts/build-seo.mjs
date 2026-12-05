@@ -11,13 +11,62 @@ function buildCatalog(data,profiles,stats,caps){
  const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;"), url=(lang,cat,slug="")=>`/${lang}/${cat}/${slug?slug+"/":""}`;
 
  const art={
-  "open-space":"/assets/scenic/space/deep-sky-overlay.webp",
-  "leviathan":"/assets/scenic/space/nebula-shell-overlay.webp",
-  "neon-ruins":"/assets/infinite-horizons/city/far-a.webp",
-  "fiordo-boreale":"/assets/infinite-horizons/arctic/far-a.webp",
-  "selva-del-sole":"/assets/infinite-horizons/jungle/far-a.webp",
-  "sun-of-khemet":"/assets/infinite-horizons/egypt/far-a.webp"
- };
+  "open-space": {
+    "src": "/assets/screenshots/maps/open-space.webp",
+    "w": 1109,
+    "h": 740,
+    "alt": [
+      "Astronave in volo tra Giove, Saturno e asteroidi in Open Space",
+      "Starship flying among Jupiter, Saturn and asteroids in Open Space"
+    ]
+  },
+  "leviathan": {
+    "src": "/assets/screenshots/maps/leviathan.webp",
+    "w": 1935,
+    "h": 1049,
+    "alt": [
+      "Combattimento nella cupola panoramica di Leviathan con vista sulla Terra",
+      "Combat inside Leviathan's observation dome overlooking Earth"
+    ]
+  },
+  "neon-ruins": {
+    "src": "/assets/screenshots/maps/neon-ruins.webp",
+    "w": 1341,
+    "h": 707,
+    "alt": [
+      "Astronave tra i grattacieli notturni di Neon Ruins",
+      "Starship among the nighttime skyscrapers of Neon Ruins"
+    ]
+  },
+  "fiordo-boreale": {
+    "src": "/assets/screenshots/maps/fiordo-boreale.webp",
+    "w": 1261,
+    "h": 673,
+    "alt": [
+      "Astronave sopra il ponte sospeso e le montagne innevate di Fiordo Boreale",
+      "Starship above the suspension bridge and snowy mountains of Fiordo Boreale"
+    ]
+  },
+  "selva-del-sole": {
+    "src": "/assets/screenshots/maps/selva-del-sole.webp",
+    "w": 1249,
+    "h": 670,
+    "alt": [
+      "Astronave sopra il tempio e la foresta tropicale di Selva del Sole",
+      "Starship above the temple and tropical forest of Selva del Sole"
+    ]
+  },
+  "sun-of-khemet": {
+    "src": "/assets/screenshots/maps/sun-of-khemet.webp",
+    "w": 1304,
+    "h": 787,
+    "alt": [
+      "Astronave sopra il Nilo, i templi e le piramidi di Sun of Khemet",
+      "Starship above the Nile, temples and pyramids of Sun of Khemet"
+    ]
+  }
+};
+
  const accents={viper:"#75e9d9",raven:"#f4ad70",raptor:"#ff687f",falcon:"#e8c473",renegade:"#ff7b82",sentinel:"#8dc9ff",titan:"#b7d29a",turtle:"#91e1d5","open-space":"#a5baf5",leviathan:"#8ac9f4","neon-ruins":"#ec8eaa","fiordo-boreale":"#8cddf4","selva-del-sole":"#9dd6ac","sun-of-khemet":"#e6be83"};
  const shapes={
  viper:[24,63,38,95,12,22,10],raven:[33,74,52,84,20,27,15],raptor:[38,67,48,92,18,32,14],falcon:[23,71,34,88,10,26,10],renegade:[37,80,54,93,19,32,15],sentinel:[45,75,63,90,25,34,17],titan:[51,91,74,96,26,38,20],turtle:[65,108,88,103,34,43,26]};
@@ -28,10 +77,10 @@ function buildCatalog(data,profiles,stats,caps){
   const pods=[-1,1].map(s=>{const x=180+s*(engine+5);return '<rect x="'+(x-pod/2)+'" y="106" width="'+pod+'" height="45" rx="3" fill="#192d3e" stroke="'+accent+'" stroke-opacity=".65"/><path d="M'+(x-pod/2+3)+' 143 H'+(x+pod/2-3)+'" stroke="'+accent+'" stroke-width="3"/>';}).join("");
   return '<svg class="ship-schematic" viewBox="0 0 360 190" aria-hidden="true"><g fill="none" stroke="#7198ad" stroke-opacity=".32"><circle cx="180" cy="95" r="77"/><circle cx="180" cy="95" r="55" stroke-dasharray="3 7"/><path d="M180 7V183M55 95H305M180 14h12m-12 162h12M74 95v9m212-9v9"/></g><g stroke="'+accent+'" stroke-width="1.1" stroke-linejoin="round"><path d="'+half+'" fill="#244052"/><path d="'+half+'" transform="translate(360 0) scale(-1 1)" fill="#244052"/><path d="'+wing+'" fill="#142535"/><path d="'+wing+'" transform="translate(360 0) scale(-1 1)" fill="#142535"/>'+pods+'<path d="M180 26 L'+(180+core)+' 67 '+(180+core)+' 135 180 158 '+(180-core)+' 135 '+(180-core)+' 67Z" fill="#42596a"/><path d="M180 46 L'+(180+core*.52)+' 78 180 96 '+(180-core*.52)+' 78Z" fill="#8de5fa" fill-opacity=".72"/><path d="M'+(180-core*.7)+' 112H'+(180+core*.7)+' M180 96V150" fill="none" stroke="#0a1823"/></g><g stroke="'+accent+'" stroke-width="2" fill="none"><path d="M'+(180-engine)+' 155v9M'+(180+engine)+' 155v9"/></g></svg>';
  }
- function visual(cat,slug,lang){
+ function visual(cat,slug,lang,hero=false){
   const i=lang==="it"?0:1,accent=accents[slug]||"#83deed";
   if(cat==="ships"&&shapes[slug])return '<div class="catalog-visual ship-visual" style="--local-accent:'+accent+'">'+schematic(slug)+'<span class="visual-caption">'+(i===0?"SCHEMA ILLUSTRATIVO":"ILLUSTRATIVE SCHEMATIC")+'</span></div>';
-  if(cat==="maps"&&art[slug])return '<div class="catalog-visual map-visual" style="--local-accent:'+accent+';--map-art:url('+art[slug]+')"><span class="visual-caption">'+(i===0?"ARTE AMBIENTALE DEL GIOCO":"IN-GAME ENVIRONMENT ART")+'</span></div>';
+  if(cat==="maps"&&art[slug]){const a=art[slug];return '<div class="catalog-visual map-visual map-screenshot" style="--local-accent:'+accent+'"><img src="'+a.src+'" width="'+a.w+'" height="'+a.h+'" alt="'+esc(a.alt[i])+'" '+(hero?'fetchpriority="high"':'loading="lazy"')+' decoding="async"></div>';}
   const labels={ships:"FLEET",maps:"SECTORS",modes:"OPERATIONS",devlog:"SIGNAL"};
   const motifs={ "free-for-all":"M180 28V152M118 90H242M146 56L214 124M214 56L146 124","team-deathmatch":"M125 48l-24 42 24 42h40l24-42-24-42z M195 48l-24 42 24 42h40l24-42-24-42z","practice":"M120 45H240V135H120Z M140 115L165 86 184 102 220 65","tutorial":"M130 38H230V142H130Z M150 65H210M150 88H210M150 111H190","free-flight":"M110 112Q180 17 250 112M180 44V145M152 117L180 145 208 117","overdrive":"M115 122L164 48 164 93 214 48 214 93 245 48","devlog":"M112 125V55H248V125Z M130 77H230M130 99H205"};
   const d=motifs[slug]||motifs[cat]||"M125 90H235M180 35V145M141 51L219 129M219 51L141 129";
@@ -57,11 +106,14 @@ function buildCatalog(data,profiles,stats,caps){
   const crumbs=[{"@type":"ListItem",position:1,name:"Starfront Arena",item:origin+`/${lang}/`},{"@type":"ListItem",position:2,name:categories[cat][i],item:origin+url(lang,cat)}];if(slug)crumbs.push({"@type":"ListItem",position:3,name,item:canonical});
   const schema={"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":canonical+"#page",url:canonical,name:title,description:desc,inLanguage:lang,isPartOf:{"@id":origin+"/#website"},about:{"@type":"VideoGame","@id":origin+"/#game",name:"Starfront Arena",url:origin+"/"}},{"@type":"BreadcrumbList",itemListElement:crumbs}]};
   if(article)schema["@graph"].push({"@type":"BlogPosting",headline:name,description:desc,datePublished:article[6]??article[2],inLanguage:lang,mainEntityOfPage:canonical,author:{"@type":"Person",name:"Gabriele Viola",url:"https://www.gabrieleviola.it/"},publisher:{"@type":"Person",name:"Gabriele Viola"},image:origin+"/starfront-logo.png"});
+  const mapImage=cat==="maps"&&art[slug]?art[slug]:null;
+  const socialImage=mapImage?origin+mapImage.src:origin+"/starfront-logo.png";
+  const cssVersion=mapImage||body.includes('class="catalog-visual map-visual map-screenshot"')?"catalog3":"catalog2";
   const nav=Object.entries(categories).map(([k,v])=>anchor(url(lang,k),v[i])).join("");
   const html=`<!doctype html>
-<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#060b14"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${canonical}"><link rel="alternate" hreflang="it" href="${origin+url("it",cat,slug)}"><link rel="alternate" hreflang="en" href="${origin+url("en",cat,slug)}"><link rel="alternate" hreflang="x-default" href="${origin+url("en",cat,slug)}"><meta property="og:type" content="${article?"article":"website"}"><meta property="og:site_name" content="Starfront Arena"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canonical}"><meta property="og:locale" content="${i===0?"it_IT":"en_US"}"><meta property="og:image" content="${origin}/starfront-logo.png"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${origin}/starfront-logo.png"><link rel="icon" href="/starfront-logo.png" type="image/png"><link rel="stylesheet" href="/discover.css?v=catalog2"><script type="application/ld+json">${JSON.stringify(schema).replaceAll("<","\\u003c")}</script></head>
+<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#060b14"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${canonical}"><link rel="alternate" hreflang="it" href="${origin+url("it",cat,slug)}"><link rel="alternate" hreflang="en" href="${origin+url("en",cat,slug)}"><link rel="alternate" hreflang="x-default" href="${origin+url("en",cat,slug)}"><meta property="og:type" content="${article?"article":"website"}"><meta property="og:site_name" content="Starfront Arena"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canonical}"><meta property="og:locale" content="${i===0?"it_IT":"en_US"}"><meta property="og:image" content="${socialImage}">${mapImage?`<meta property="og:image:alt" content="${esc(mapImage.alt[i])}"><meta property="og:image:width" content="${mapImage.w}"><meta property="og:image:height" content="${mapImage.h}">`:""}<meta name="twitter:card" content="${mapImage?"summary_large_image":"summary"}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${socialImage}"><link rel="icon" href="/starfront-logo.png" type="image/png"><link rel="stylesheet" href="/discover.css?v=${cssVersion}"><script type="application/ld+json">${JSON.stringify(schema).replaceAll("<","\\u003c")}</script></head>
 <body class="catalog-page catalog-${cat}" style="--page-accent:${accents[slug]||"#83deed"}"><header><a class="brand" href="/${lang}/"><img src="/starfront-logo.png" alt="" width="42" height="42">STARFRONT ARENA</a><nav aria-label="${i===0?"Navigazione":"Navigation"}">${nav}${anchor(guide,i===0?"Guida":"Guide")}<a href="${url(other,cat,slug)}" hreflang="${other}" lang="${other}">${i===0?"English":"Italiano"}</a></nav></header>
-<main><nav class="catalog-crumb" aria-label="${i===0?"Percorso":"Breadcrumb"}">${anchor("/"+lang+"/","Starfront Arena")} / ${slug?anchor(url(lang,cat),categories[cat][i])+" / "+esc(name):esc(categories[cat][i])}</nav><section class="hero catalog-hero"><div class="hero-copy"><p class="eyebrow">STARFRONT / ${esc(cat.toUpperCase())}</p><h1>${esc(name)}</h1><p class="lead">${esc(subtitle)}</p>${article?`<p><time datetime="${article[2]}">${displayDate(article[2],lang)}</time> · ${i===0?"Note di sviluppo":"Development notes"}${article[6]?` · ${i===0?"Pubblicato il":"Published"} ${displayDate(article[6],lang)}`:""}</p>`:`<a class="cta" href="/?lang=${lang}">${i===0?"GIOCA GRATIS":"PLAY FREE"} →</a>`}</div>${visual(cat,slug,lang)}</section>${body}<section><a class="cta" href="/?lang=${lang}">${i===0?"GIOCA GRATIS":"PLAY FREE"} →</a><p>${anchor(guide,i===0?"Guida del pilota":"Pilot guide")} · ${anchor("/roadmap/?lang="+lang,i===0?"Roadmap di sviluppo":"Development roadmap")}</p></section></main>
+<main><nav class="catalog-crumb" aria-label="${i===0?"Percorso":"Breadcrumb"}">${anchor("/"+lang+"/","Starfront Arena")} / ${slug?anchor(url(lang,cat),categories[cat][i])+" / "+esc(name):esc(categories[cat][i])}</nav><section class="hero catalog-hero"><div class="hero-copy"><p class="eyebrow">STARFRONT / ${esc(cat.toUpperCase())}</p><h1>${esc(name)}</h1><p class="lead">${esc(subtitle)}</p>${article?`<p><time datetime="${article[2]}">${displayDate(article[2],lang)}</time> · ${i===0?"Note di sviluppo":"Development notes"}${article[6]?` · ${i===0?"Pubblicato il":"Published"} ${displayDate(article[6],lang)}`:""}</p>`:`<a class="cta" href="/?lang=${lang}">${i===0?"GIOCA GRATIS":"PLAY FREE"} →</a>`}</div>${visual(cat,slug,lang,true)}</section>${body}<section><a class="cta" href="/?lang=${lang}">${i===0?"GIOCA GRATIS":"PLAY FREE"} →</a><p>${anchor(guide,i===0?"Guida del pilota":"Pilot guide")} · ${anchor("/roadmap/?lang="+lang,i===0?"Roadmap di sviluppo":"Development roadmap")}</p></section></main>
 <footer><span>© 2026 <a href="https://www.gabrieleviola.it/">Gabriele Viola</a></span>${anchor("/privacy?lang="+lang,i===0?"Privacy e condizioni":"Privacy & terms")}${anchor(url(lang,"devlog"),"Devlog")}</footer></body></html>\n`;
   out["public"+path+"index.html"]=html;routes.push(path);
  }
