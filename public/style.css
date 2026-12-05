@@ -545,3 +545,7 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 .mission-lock{width:18px;height:18px;color:#8aa6b8;align-self:start;margin-top:3px}
 @media (max-width:900px), (hover:none) and (pointer:coarse){#lobby .hangar-side{width:min(380px,100%);flex:none;align-self:center;margin:0 auto 15px;gap:12px}}
 @media(max-width:380px){.mission-preview{grid-template-columns:44px minmax(0,1fr) 16px;gap:10px;padding:12px}.mission-emblem{width:44px;height:44px}.mission-copy h2{font-size:17px}}
+
+/* Pilot metadata is shown only in the held TAB scoreboard. */
+#live-scoreboard .score-ship-name{color:#9db9ca;font-weight:400}
+#live-scoreboard .score-bot-label{display:inline-block;margin-left:7px;padding:1px 4px;border:1px solid #d5aa6666;color:#ffcf80;font-size:.8em;font-weight:800;line-height:1.05;letter-spacing:.04em;vertical-align:baseline;white-space:nowrap}
