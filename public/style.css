@@ -580,3 +580,5 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 .missile-livery-choice .livery-options{gap:4px;margin-top:5px}
 .missile-livery-choice .livery-option span{padding:4px 6px;gap:4px;font-size:10px}
 .missile-livery-choice .livery-swatch{width:13px;height:9px}
+
+.touch-right [data-touch=changeLock]{--action:#ffad65;border-color:#85634b}.stopped-flight .touch-right [data-touch=changeLock]{opacity:.48}

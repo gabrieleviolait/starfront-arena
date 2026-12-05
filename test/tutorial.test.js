@@ -24,7 +24,15 @@ test('tutorial movement, weapon restrictions, stationary targets, duel and retry
  const defended=w.players.get('local'),before=[defended.hp,defended.shield];tick(1,{skill:true});
  assert.ok(defended.barrierUntil>w.time);tick(40,{});assert.deepEqual([defended.hp,defended.shield],before);assert.ok(w.events.some(e=>e.type==='barrierBlock'));
  for(let j=0;j<120&&tut.phase===7;j++)tick(1,{});
- assert.equal(tut.phase,8);assert.equal(w.players.get('local').ship,'assault');const target=w.players.get('tutorial-target');assert.equal(target.bot,true);
+ assert.equal(tut.phase,8);assert.equal(w.players.get('local').ship,'assault');
+ // The scripted drones demonstrate acquisition, retention and reacquisition, then wait for F.
+ const pilot=w.players.get('local');
+ for(let j=0;j<90;j++)tick(1,{});
+ assert.equal(tut.phase,8);assert.equal(pilot.lockId,'tutorial-target');assert.equal(pilot.lockRetained,true);
+ tick(1,{changeLock:true});tick(10,{});assert.equal(pilot.lockId,'tutorial-target-b');assert.equal(pilot.manualLockId,'tutorial-target-b');
+ tick(1,{changeLock:true});assert.equal(pilot.lockId,null);
+ for(let j=0;j<160&&tut.phase===8;j++)tick(1,{});
+ assert.equal(tut.phase,9);const target=w.players.get('tutorial-target');assert.equal(target.bot,true);
  // Isolate duel completion: the live opponent now repairs and maneuvers autonomously.
  // Freeze only this fixture and put its recovery kits on cooldown; real projectiles must still kill it.
  Object.assign(target,{pos:[0,0,-24],vel:[0,0,0],yaw:Math.PI,hp:1,shield:0,protect:0,anchored:true,hpCd:27,shieldCd:18,damageAgo:0});Object.assign(w.players.get('local'),{pos:[0,0,0],yaw:0,pitch:0,vel:[0,0,0]});
