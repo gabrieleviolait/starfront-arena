@@ -25,12 +25,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Compare exact synthetic state and CPU with pre-optimization baseline
+      - name: Compare historical CPU and verify current seeded simulation determinism
         run: |
           git worktree add --detach /tmp/starfront-baseline 953b09f428bd8554b831afe0ffdc2f099a4413e9
           node --expose-gc scripts/benchmark-sim.mjs --root /tmp/starfront-baseline > benchmark-before.json
           node --expose-gc scripts/benchmark-sim.mjs > benchmark-after.json
-          node scripts/compare-benchmark.mjs benchmark-before.json benchmark-after.json | tee benchmark-comparison.json
+          node scripts/compare-benchmark.mjs benchmark-before.json benchmark-after.json --historical-gameplay-baseline | tee benchmark-comparison.json
+          node --expose-gc scripts/benchmark-sim.mjs > benchmark-repeat.json
+          node scripts/compare-benchmark.mjs benchmark-after.json benchmark-repeat.json | tee benchmark-determinism.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
