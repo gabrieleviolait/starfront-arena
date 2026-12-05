@@ -2,6 +2,8 @@
 // Quaternius CC0 spacecraft, not a rescaled copy of its vertices.
 import {cockpitGeometry} from './fuselage.js';
 import {cannonSteel} from './ship-materials.js?v=4';
+import {laserCannonFaces,appendLaserCannonVertices} from './laser-cannon-geometry.js?v=1';
+import {LASER_MUZZLES} from './laser-mounts.js?v=2';
 export const TITAN_MOUNTS=[[-3.05,.05,-5.27,.64],[3.05,.05,-5.27,.64],[-.79,-.23,-4.73,.40],[.79,-.23,-4.73,.40]];
 export const TITAN_NAV=[[-5.65,.18,-1.15],[5.65,.18,-1.15]];
 const M=[.43,.49,.55],A=[.60,.65,.69],D=[.18,.23,.28],R=[.30,.35,.40],G=[.074,.17,.22],O=[.62,.68,.39],S=[.76,.80,.83];
@@ -68,7 +70,7 @@ export function titanGeometry(detail=true,engineNozzles=true,turtleCut=false){
  block(side*.92,1.28,-1.48,.30,.19,.40,R);
  tube(side*.92,1.38,-1.62,-.69,.13,.10,cannonSteel(.49));
  }
- for(const barrel of TITAN_BARRELS)tube(...barrel);
+ for(const [x,y,z] of LASER_MUZZLES.heavy)appendLaserCannonVertices(out,laserCannonFaces(x,y,z,'heavy',detail));
  // Four flanged nozzles, ring within ring, with recessed interior instead of flat exhaust.
  if(engineNozzles)for(const [x,y,z,rad] of TITAN_MOUNTS){
  tube(x,y,z+.04,z+.65,rad*1.14,rad*1.24,R);
