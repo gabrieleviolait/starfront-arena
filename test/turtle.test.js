@@ -22,7 +22,7 @@ test('Turtle leads durability and laser firepower and is slowest in every handli
  }
  assert.equal(t.missileDamage,76);
  assert.equal(SHIPS.raptor.missileDamage,84);
- assert.deepEqual(ATTACK_RANGES.turtle,{laser:558,missile:630});
+ assert.deepEqual(ATTACK_RANGES.turtle,{laser:584,missile:630});
  assert.equal(t.damage,52);assert.equal(t.rate,.36);
  assert.deepEqual(radarValues('turtle').slice(3).map(v=>v.ratio),[1,1,1]);
  assert.ok(SHIP_MATERIALS.turtle&&COCKPIT_TINTS.turtle);

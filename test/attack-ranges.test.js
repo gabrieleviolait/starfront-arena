@@ -3,16 +3,20 @@ import assert from 'node:assert/strict';
 import {ATTACK_RANGES,ATTACK_RANGE_MULTIPLIERS,BARRAGE_RULES,LASER_SPEED,SHIPS} from '../public/sim.js';
 import {MISSILE_RULES} from '../public/missile-guidance.js';
 import {guideFleet} from '../public/guide/guide.js';
-const baseline={"interceptor":[600,628],"assault":[568,620],"heavy":[549,623],"raptor":[584,657],"sentinel":[530,605],"falcon":[564,615],"renegade":[570,635],"turtle":[590,630]};
-const expected=Object.fromEntries(Object.entries(baseline).map(([id,[laser,missile]])=>[id,{laser:Math.round(laser*.9*(['heavy','turtle'].includes(id)?1.05:1)),missile}]));
-test('only Titan and Turtle gain 5 percent laser range; all missile ranges stay unchanged',()=>{
+const expected={
+ interceptor:{laser:540,missile:628},
+ assault:{laser:511,missile:620},
+ heavy:{laser:544,missile:623},
+ raptor:{laser:526,missile:657},
+ sentinel:{laser:477,missile:605},
+ falcon:{laser:508,missile:615},
+ renegade:{laser:513,missile:635},
+ turtle:{laser:584,missile:630}
+};
+test('Titan and Turtle gain laser range while the rest of the fleet and missile locks stay unchanged',()=>{
  assert.deepEqual(ATTACK_RANGE_MULTIPLIERS,{laser:.9,missile:1});
  assert.deepEqual(ATTACK_RANGES,expected);
  assert.equal(Object.keys(SHIPS).length,Object.keys(expected).length);
- for(const [id,[laser,missile]] of Object.entries(baseline)){
-  assert.equal(ATTACK_RANGES[id].laser,Math.round(laser*.9*(['heavy','turtle'].includes(id)?1.05:1)));
-  assert.equal(ATTACK_RANGES[id].missile,Math.round(missile));
- }
  for(const s of guideFleet()){
   assert.equal(s.laserRange,expected[s.id].laser);
   assert.equal(s.missileRange,expected[s.id].missile);

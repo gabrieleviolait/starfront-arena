@@ -9,7 +9,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=6';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,mapCombatPassages,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=83;
+export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=84;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:106,boost:197,turn:2.45,damage:15,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:105,minSpeed:24,speed:86,boost:160,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -50,7 +50,7 @@ const BASE_ATTACK_RANGES=Object.fromEntries(Object.entries(SHIPS).map(([id,s])=>
 }));
 export const ATTACK_RANGE_MULTIPLIERS=Object.freeze({laser:.90,missile:1});
 export const ATTACK_RANGES=Object.fromEntries(Object.entries(BASE_ATTACK_RANGES).map(([id,r])=>[id,{
-  laser:Math.round(r.laser*ATTACK_RANGE_MULTIPLIERS.laser*(['heavy','turtle'].includes(id)?1.05:1)),
+  laser:Math.round(r.laser*ATTACK_RANGE_MULTIPLIERS.laser*(['heavy','turtle'].includes(id)?1.10:1)),
   missile:Math.round(r.missile*ATTACK_RANGE_MULTIPLIERS.missile)
 }]));
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
