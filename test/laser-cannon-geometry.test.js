@@ -89,3 +89,22 @@ test('Titan dorsal cosmetic pods and Turtle inherited pods retain open machined 
  const legacy=titanGeometry(true,false,false,false);
  assert.ok(!Array.from({length:legacy.length/9},(_,i)=>i*9).some(i=>legacy[i+6]===-2&&legacy[i+8]===1&&Math.abs(Math.abs(legacy[i])-.92)<.2&&Math.abs(legacy[i+1]-1.38)<.2&&Math.abs(legacy[i+2]+.69)<1e-5));
 });
+
+test('Turtle rear and medium gun receiver shells extend above and around the barrel roots',()=>{
+ for(const detail of [false,true]){
+  const mesh=turtleGeometry(detail);
+  for(const side of [-1,1])for(const [x,y,z,halfWidth,roof] of [
+   [side*.92*TURTLE_SCALE[0],1.38*TURTLE_SCALE[1],-1.85,.43,.42],
+   [side*TURTLE_DORSAL.x,TURTLE_DORSAL.y,-.67,.46,.42]
+  ]){
+   const ring=[];
+   for(let i=0;i<mesh.length;i+=9){
+    if(Math.abs(mesh[i+2]-z*TURTLE_PLANFORM)>1e-5||Math.abs(mesh[i+6]-.46)>1e-5||Math.abs(mesh[i+7]-.51)>1e-5||Math.abs(mesh[i+8]-.56)>1e-5)continue;
+    if(Math.abs(mesh[i]/TURTLE_PLANFORM-x)>halfWidth+1e-5)continue;
+    ring.push([mesh[i]/TURTLE_PLANFORM,mesh[i+1]]);
+   }
+   assert.ok(ring.some(([px,py])=>Math.abs(px-x)<1e-5&&py>y+roof-.01),'receiver roof');
+   assert.ok(ring.some(([px])=>px<x-halfWidth+.01)&&ring.some(([px])=>px>x+halfWidth-.01),'receiver sidewalls');
+  }
+ }
+});
