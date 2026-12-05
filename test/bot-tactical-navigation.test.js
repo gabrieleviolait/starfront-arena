@@ -76,7 +76,7 @@ test('a bot fleeing rear laser fire or a rear lock boosts and alternates lateral
   assert.ok(peak>SHIPS.assault.speed*1.35,map+' peak speed '+peak);
   assert.ok(start[2]-bot.pos[2]>200,map+' escape progress');
   if(map==='space'){
-   assert.equal(world.players.get('pursuer').lockId,null);
+   assert.equal(world.players.get('pursuer').lockTime,0); // target memory does not imply firing readiness
    assert.ok(world.events.some(event=>event.type==='hit'&&event.id===bot.id));
   }
  }

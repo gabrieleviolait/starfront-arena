@@ -47,3 +47,12 @@ test('space scenery remains outside the enlarged horizontal arena',()=>{
  }
  for(const s of SATELLITES)assert.ok(Math.hypot(s.center[0],s.center[2])-s.orbit-4*s.scale>SPACE_RADIUS);
 });
+
+test('tracked radar target remains directional beyond the ordinary radar radius',()=>{
+ const labels=[],lines=[];
+ const ctx=new Proxy({fillText(label){labels.push(label)},setLineDash(value){lines.push(value)}},{get(target,key){return target[key]??(()=>{})}});
+ const me={id:'me',pos:[0,0,0],yaw:0,lockId:'target',lockTime:0,lockRetained:true};
+ const target={id:'target',pos:[0,0,550],yaw:0};
+ drawNavigation(ctx,me,[me,target],'space',1440,900,false);
+ assert.ok(labels.includes('550'));assert.ok(lines.some(x=>x.length===2));
+});
