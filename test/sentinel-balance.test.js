@@ -8,7 +8,7 @@ test('Sentinel trades some boost and turning agility for stronger laser salvos, 
  assert.ok(s.damage/s.rate<SHIPS.falcon.damage/SHIPS.falcon.rate);
  assert.equal(s.hp,135);assert.equal(s.shield,185);assert.equal(s.missileDamage,50);
  assert.equal(s.speed,78);assert.equal(s.boost,144);assert.equal(s.turn,1.50);
- assert.deepEqual(ATTACK_RANGES.sentinel,{laser:477,missile:575});
+ assert.deepEqual(ATTACK_RANGES.sentinel,{laser:477,missile:605});
  assert.equal(SHIP_SKILLS.sentinel,BARRIER_RULES);
  assert.equal(BARRIER_RULES.duration,4);assert.equal(BARRIER_RULES.cooldown,45);
 });
