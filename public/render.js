@@ -32,8 +32,8 @@ import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from
 import {raptorGeometry} from './raptor-geometry.js?v=2';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=6';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
-import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,canvasSpecialPaintable,canvasSpecialColor,COCKPIT_TINTS} from './ship-materials.js?v=14';
-import {CAMOUFLAGE_PALETTES,camouflageColorAt,specialLiveryCode} from './ship-liveries.js?v=5';
+import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,canvasSpecialPaintable,canvasSpecialColor,COCKPIT_TINTS} from './ship-materials.js?v=15';
+import {CAMOUFLAGE_PALETTES,camouflageColorAt,specialLiveryCode} from './ship-liveries.js?v=6';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleMountainMistGL} from './jungle-waterfall.js?v=jungle-atmosphere3';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=jungle-atmosphere3';
@@ -1435,9 +1435,9 @@ function face(points,color,engine=false,depth=0){
  if(pr.some(v=>!v))return;
  // Only subdivide coarse, nearby painted faces for the two patterned skins.
  // No new WebGL geometry or texture assets; limit Canvas work and keep depth order.
- if(!p.dead&&!engine&&nearPattern&&depth<3&&canvasSpecialPaintable(color)&&
-    Math.max(...pr.map(v=>v.x))-Math.min(...pr.map(v=>v.x))+Math.max(...pr.map(v=>v.y))-Math.min(...pr.map(v=>v.y))>14&&
-    points.some((v,i)=>length(sub(v,points[(i+1)%points.length]))>.65)){
+ if(!p.dead&&!engine&&nearPattern&&depth<(special===4?4:3)&&canvasSpecialPaintable(color)&&
+    Math.max(...pr.map(v=>v.x))-Math.min(...pr.map(v=>v.x))+Math.max(...pr.map(v=>v.y))-Math.min(...pr.map(v=>v.y))>(special===4?10:14)&&
+    points.some((v,i)=>length(sub(v,points[(i+1)%points.length]))>(special===4?.35:.65))){
   if(points.length>3){for(let i=1;i<points.length-1;i++)face([points[0],points[i],points[i+1]],color,false,depth+1);}
   else{const [a,b,c]=points,ab=mul(add(a,b),.5),bc=mul(add(b,c),.5),ca=mul(add(c,a),.5);for(const tri of [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]])face(tri,color,false,depth+1);}
   return;
