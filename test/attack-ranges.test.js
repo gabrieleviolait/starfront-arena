@@ -29,7 +29,7 @@ test('Titan and Turtle have higher laser salvo damage with the existing flight s
  assert.ok(SHIPS.turtle.turn<SHIPS.heavy.turn&&SHIPS.heavy.turn<SHIPS.sentinel.turn);
 });
 test('guided missile reloads are class-specific and respected by simulation and guide',()=>{
- const reloads={heavy:1.6,turtle:1.6,raptor:2.7,renegade:3.0};
+ const reloads={heavy:1.6,turtle:1.6,raptor:2.7,renegade:2.9,assault:3.0,falcon:3.0};
  for(const ship of Object.keys(SHIPS)){
   const expected=reloads[ship]??3.2;
   const w=makeWorld();w.disableHazards=true;
