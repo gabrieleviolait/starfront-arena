@@ -1,4 +1,4 @@
-import {MISSILE_MOUNTS} from './missile-mounts.js?v=2';
+import {MISSILE_MOUNTS} from './missile-mounts.js?v=3';
 import {MISSILE_FACES} from './missile-visual.js?v=3';
 
 const CORNERS=[[-1,1],[1,1],[1,-1],[-1,-1]];
