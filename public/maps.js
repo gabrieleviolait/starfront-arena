@@ -1,6 +1,6 @@
-import {EGYPT_SPAWN_COUNT,egyptAltitude,egyptClear,egyptSpawn,egyptWallHit,egyptWaypoint,moveEgypt} from './egypt-map.js?v=4';
+import {EGYPT_SPAWN_COUNT,EGYPT_ROUTES,egyptAltitude,egyptClear,egyptSpawn,egyptWallHit,egyptWaypoint,moveEgypt} from './egypt-map.js?v=4';
 import {CITY_FLOOR,CITY_CEILING,CITY_SPAWN_COUNT,cityClear,citySpawn,cityWallHit,cityWaypoint,moveCity} from './city-map.js';
-import {ARCTIC_SPAWN_COUNT,arcticAltitude,arcticClear,arcticSpawn,arcticWallHit,arcticWaypoint,moveArctic} from './arctic-map.js?v=2';
+import {ARCTIC_SPAWN_COUNT,ICE_TUNNELS,arcticAltitude,arcticClear,arcticSpawn,arcticWallHit,arcticWaypoint,moveArctic} from './arctic-map.js?v=2';
 import {JUNGLE_SPAWN_COUNT,jungleAltitude,jungleClear,jungleSpawn,jungleWallHit,jungleWaypoint,moveJungle} from './jungle-map.js?v=2';
 import {slideSpaceObstacles,spaceObstacleHit,spaceObstacleTrace} from './space-obstacles.js?v=2';
 import {DOME_BASE,DOME_HATCH,DOME_ROOM,domeContains,domeWallHit,domeCeiling,hatchClearance} from './carrier-dome.js';
@@ -283,6 +283,29 @@ export function mapFlightClear(map,a,b,r,time=0){
  if(map==='carrier')return carrierFlightClear(a,b,r);
  return Math.hypot(b[0],b[2])<SPACE_RADIUS-r&&Math.abs(b[1])<SPACE_ALTITUDE-r&&spaceObstacleHit(a,b,r)>=1;
 }
+
+ // Traversable pairs are derived from actual collision geometry, not decorative meshes.
+ const carrierCombatPassages=PASSAGES.map(v=>{
+  const span=v.max.map((x,i)=>x-v.min[i]),axis=span.indexOf(Math.max(...span));
+  const a=[...v.center],b=[...v.center];a[axis]=v.min[axis]+8;b[axis]=v.max[axis]-8;
+  return [a,b];
+ });
+ const iceCombatPassages=ICE_TUNNELS.map(t=>[[t.x,t.floor+t.height*.48,t.z0-18],[t.x,t.floor+t.height*.48,t.z1+18]]);
+ const egyptCombatPassages=[];
+ // The first route points are pyramid cross-sections and their open approaches.
+ for(const a of EGYPT_ROUTES.slice(0,20))for(const b of EGYPT_ROUTES.slice(0,20)){
+  const d=Math.hypot(...a.map((x,i)=>x-b[i]));
+  if(d>=80&&d<=420&&Math.abs(a[1]-b[1])<1&&(a[0]===b[0]||a[2]===b[2]))egyptCombatPassages.push([a,b]);
+ }
+ export function mapCombatPassages(map){
+  if(map==='carrier')return carrierCombatPassages;
+  if(map==='arctic')return iceCombatPassages;
+  if(map==='city')return [[[30,107,-525],[30,107,-363]]];
+  if(map==='jungle')return [[[0,-38,-427],[0,-38,-19]],[[-195,-38,-230],[196,-38,-230]]];
+  if(map==='egypt')return egyptCombatPassages;
+  return [];
+ }
+
 export function mapWaypoint(map,a,b,r,time=0){
  if(map==='egypt')return egyptWaypoint(a,b,r);
  if(map==='jungle')return jungleWaypoint(a,b,r);
