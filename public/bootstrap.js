@@ -9,7 +9,7 @@ await nextPaint();
 try{
  status.textContent='Inizializzazione motore di volo…';
  await nextPaint();
- await import('./game.js?v=track92');
+ await import('./game.js?v=hotspots93');
  document.getElementById('game').inert=false;
  screen.hidden=true;
 }catch(error){

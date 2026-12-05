@@ -54,7 +54,10 @@ test('range, death, completed stealth and spawn protection invalidate tracking i
  }
 });
 test('bot also preserves a completed lock and cannot fire at a different centered target',()=>{
- const {w,p,a,b}=setup(true);acquire(w,p);a.pos=[100,0,0];b.pos=[0,-.2,-100];p.missileCd=0;
+ const {w,p,a,b}=setup(true);
+ // Start with an already confirmed lock: this test exercises retention, not the bot approach phase.
+ Object.assign(p,{lockId:a.id,lockTime:1,lockRetained:true,lockLostTime:0});
+ a.pos=[100,0,0];b.pos=[0,-.2,-100];p.missileCd=0;
  ticks(w,10);assert.equal(p.lockId,a.id);assert.equal(p.lockTime,0);
  assert.ok(!w.shots.some(s=>s.owner===p.id&&s.missile));
 });

@@ -9,7 +9,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=6';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,mapCombatPassages,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=92;
+export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=93;
 // Wing, middle dorsal, and rear dorsal damage follow the muzzle order.
 const LASER_DAMAGE_BY_MUZZLE={
   heavy:[8.75,8.75,8.75,8.75,8,8],
@@ -611,6 +611,14 @@ function botEscapeWeave(p,axis,flight,lookahead,margin,time){
   return axis;
 }
 
+// Permit small dogfight clusters, but progressively redirect additional pursuers.
+// The same rule applies to human and AI targets, in FFA and TDM.
+export function botPursuitPenalty(pursuers,carrier=false){
+ const n=Math.max(0,pursuers);
+ const early=Math.min(n,1)*(carrier?25:45)+Math.min(Math.max(0,n-1),1)*(carrier?50:90);
+ const excess=Math.max(0,n-2);
+ return early+(carrier?180:300)*excess+(carrier?120:200)*excess*(excess-1);
+}
 function botInput(w,p,targetLoads,incoming){
   const s=flightStats(p),carrier=p.map==='carrier';
   const {f:forward,r:right}=basis(p.yaw,p.pitch);
@@ -635,7 +643,7 @@ function botInput(w,p,targetLoads,incoming){
     const sameTarget=other.id===flight.target;
     const pursuers=(targetLoads.get(other.id)??0)-Number(sameTarget);
     const retained=other.id===p.lockId&&(p.lockRetained||p.lockTime>=1)&&validTrackedTarget(p,other)&&(p.lockLostTime||0)<LOCK_TRACK_SECONDS;
-    const cost=range+(other.protect>0?35:0)-(sameTarget?30:0)+pursuers*(carrier?85:150)-(retained?10000:0);
+    const cost=range+(other.protect>0?35:0)-(sameTarget?30:0)+botPursuitPenalty(pursuers,carrier)-(retained?10000:0);
     if(cost>=score)continue;
     const clear=mapLineClear(p.map,p.pos,other.pos,w.time);
     const candidateScore=cost+(clear?0:65);
@@ -888,8 +896,11 @@ export function updateTargetLock(w,p,b,dt,manualSelect=false){
   }
   clearTargetLock(p);
  }
+ // New bot missile locks must follow the tactical assignment; incidental contacts
+ // cannot bypass the crowding policy. Existing retained targets are handled above.
+ const assigned=p.bot?botFlights.get(p)?.target:null;
  const current=candidates.find(x=>x.q.id===p.lockId);
- const selected=current&&candidates[0].alignment-current.alignment<=.00035?current.q:best;
+ const selected=p.bot?candidates.find(x=>x.q.id===assigned)?.q??null:current&&candidates[0].alignment-current.alignment<=.00035?current.q:best;
  if(!selected){clearTargetLock(p);return null;}
  if(p.lockId!==selected.id){clearTargetLock(p);p.lockId=selected.id;}
  p.lockTime=Math.min(1,p.lockTime+dt/LOCK_TIME+1e-10);

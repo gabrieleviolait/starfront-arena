@@ -368,3 +368,5 @@ Press **3** (or the SKILL touch button) to launch six parallel, unguided missile
 | Sun of Khemet | 12 | 6v6 | 16 | 8v8 |
 
 Totals include humans and bots. Bots choose randomly among least represented classes, accounting for their own team, the full roster and flight roles; human choices are preserved. Bot assignments refresh between rounds and when a departed player is replaced, not on normal respawn. Deploy Pages and Worker together. Synthetic benchmarks are not live hosting performance guarantees.
+
+Protocol 93: bot target selection now uses a progressive crowding cost. The first two other pursuers carry a reduced penalty (45/90 additional cost in open arenas, 25/50 on Leviathan); the fourth and later attackers face a steeply increasing cost. Human and bot targets use the same policy. New bot missile locks follow their tactical target assignment, while established tracking remains valid under the protocol 92 rules. Ship stats, damage, evasion, skills and weapon ranges remain unchanged. Redeploy Pages and Worker together.
