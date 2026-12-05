@@ -67,3 +67,12 @@
 
 /tutorial.js
   Cache-Control: no-cache
+
+/missile-mounts.js
+  Cache-Control: no-cache
+
+/ship-liveries.js
+  Cache-Control: no-cache
+
+/shield-electric.js
+  Cache-Control: no-cache
