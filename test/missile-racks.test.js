@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mountedMissileRack,hasMountedMissiles} from '../public/missile-racks.js';
+import {conceptFighter} from '../public/concept-hulls.js';
+import {MISSILE_MOUNTS} from '../public/missile-mounts.js';
 import {MISSILE_FACES} from '../public/missile-visual.js';
 import {titanGeometry} from '../public/titan-geometry.js';
 import {turtleGeometry} from '../public/turtle-geometry.js';
@@ -57,5 +59,16 @@ test('Titan and Turtle mount both missiles near the outer wing edges at each det
     for(const {points} of pylon)assert.ok(points.every(([x])=>Math.abs(x)>halfSpan*.88&&Math.abs(x)<halfSpan),ship);
    }
   }
+ }
+});
+
+
+test('Raven and Falcon retain symmetric attached inboard missile racks',()=>{
+ for(const [ship,offset,previous] of [['assault',1.65,2.30],['falcon',1.35,1.88]]){
+  assert.equal(MISSILE_MOUNTS[ship][0],offset);
+  const {pylons,missiles}=mountedMissileRack(conceptFighter(ship),ship,1);
+  assert.equal(pylons.length,10,ship);
+  assert.equal(missiles.length,MISSILE_FACES.length*2,ship);
+  for(const pylon of pylons)assert.ok(pylon.points.every(([x])=>Math.abs(x)<previous),ship);
  }
 });
