@@ -25,7 +25,8 @@ test('tutorial movement, weapon restrictions, stationary targets, duel and retry
  assert.ok(defended.barrierUntil>w.time);tick(40,{});assert.deepEqual([defended.hp,defended.shield],before);assert.ok(w.events.some(e=>e.type==='barrierBlock'));
  for(let j=0;j<120&&tut.phase===7;j++)tick(1,{});
  assert.equal(tut.phase,8);assert.equal(w.players.get('local').ship,'assault');const target=w.players.get('tutorial-target');assert.equal(target.bot,true);
- // Deterministic near-death fixture verifies that a real projectile kill advances the duel.
- Object.assign(target,{pos:[0,0,-24],vel:[0,0,0],yaw:Math.PI,hp:1,shield:0,protect:0});Object.assign(w.players.get('local'),{pos:[0,0,0],yaw:0,pitch:0,vel:[0,0,0]});
- tick(14,{fire:true});assert.equal(tut.done,true);assert.equal(tut.phase,TUTORIAL_LESSONS);tut.retry();assert.equal(tut.phase,0);assert.equal(tut.done,false);assert.equal(w.players.get('local').livery,'woodland');
+ // Isolate duel completion: the live opponent now repairs and maneuvers autonomously.
+ // Freeze only this fixture and put its recovery kits on cooldown; real projectiles must still kill it.
+ Object.assign(target,{pos:[0,0,-24],vel:[0,0,0],yaw:Math.PI,hp:1,shield:0,protect:0,anchored:true,hpCd:27,shieldCd:18,damageAgo:0});Object.assign(w.players.get('local'),{pos:[0,0,0],yaw:0,pitch:0,vel:[0,0,0]});
+ for(let j=0;j<14&&!tut.done;j++)tick(1,{fire:true});assert.ok(w.events.some(e=>e.type==='hit'&&e.owner==='local'&&e.id===target.id));assert.equal(tut.done,true);assert.equal(tut.phase,TUTORIAL_LESSONS);tut.retry();assert.equal(tut.phase,0);assert.equal(tut.done,false);assert.equal(w.players.get('local').livery,'woodland');
 });
