@@ -106,7 +106,7 @@ test('class attack ranges govern the lock threshold and the exact distance a las
   for(const ship of Object.keys(SHIPS)){
     p.ship=ship;
     const range=ATTACK_RANGES[ship];
-    assert.ok(range.laser>400&&range.missile>600&&range.missile>range.laser);
+    assert.ok(range.laser>=477&&range.missile>=575&&range.missile>range.laser);
     const sight=laserAim(p,[p]);
     assert.ok(Math.abs(length(sub(sight.pos,sight.origin))-range.laser)<1e-8);
     target.pos=[0,0,-range.missile];

@@ -9,7 +9,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=6';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=74;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=75;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:104,boost:193,turn:2.45,damage:12,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:105,minSpeed:24,speed:86,boost:160,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -32,14 +32,14 @@ export function laserSpeed(p,forward=basis(p.yaw||0,p.pitch||0).f){
  if(p.chaoz!==true)return LASER_SPEED;
  return LASER_SPEED*CHAOZ_SPEED_MULTIPLIER+Math.max(0,dot(p.vel||[0,0,0],forward));
 }
-// Preserve established attack ranges for the original seven classes.
+// Preserve the established relative attack ranges, then apply common balance multipliers.
 const legacyRangeStats=(id,s)=>id==='raptor'?{...s,damage:38,rate:.30,missileDamage:66}:s;
 const roster=Object.entries(SHIPS).filter(([id])=>id!=='turtle').map(([id,s])=>legacyRangeStats(id,s));
 const maxDps=Math.max(...roster.map(s=>s.damage/s.rate));
 const maxAttack=Math.max(...roster.map(s=>s.missileDamage));
 const maxAgility=Math.max(...roster.map(s=>s.turn));
 
-export const ATTACK_RANGES=Object.fromEntries(Object.entries(SHIPS).map(([id,s])=>{
+const BASE_ATTACK_RANGES=Object.fromEntries(Object.entries(SHIPS).map(([id,s])=>{
   const baseline=legacyRangeStats(id,s);
   const dps=(baseline.damage/baseline.rate)/maxDps, attack=baseline.missileDamage/maxAttack, agility=s.turn/maxAgility;
   if(id==='turtle')return [id,{laser:590,missile:630}];
@@ -48,6 +48,11 @@ export const ATTACK_RANGES=Object.fromEntries(Object.entries(SHIPS).map(([id,s])
     missile:Math.round(440+240*(.50*attack+.20*dps+.30*agility))
   }];
 }));
+export const ATTACK_RANGE_MULTIPLIERS=Object.freeze({laser:.90,missile:.95});
+export const ATTACK_RANGES=Object.fromEntries(Object.entries(BASE_ATTACK_RANGES).map(([id,r])=>[id,{
+  laser:Math.round(r.laser*ATTACK_RANGE_MULTIPLIERS.laser),
+  missile:Math.round(r.missile*ATTACK_RANGE_MULTIPLIERS.missile)
+}]));
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const add=(a,b)=>a.length===3?[a[0]+b[0],a[1]+b[1],a[2]+b[2]]:a.map((v,i)=>v+b[i]),sub=(a,b)=>a.length===3?[a[0]-b[0],a[1]-b[1],a[2]-b[2]]:a.map((v,i)=>v-b[i]),mul=(a,n)=>a.length===3?[a[0]*n,a[1]*n,a[2]*n]:a.map(v=>v*n),dot=(a,b)=>a.length===3?((0+a[0]*b[0])+a[1]*b[1])+a[2]*b[2]:a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],length=a=>a.length===3?Math.hypot(a[0],a[1],a[2]):Math.hypot(...a),unit=a=>mul(a,1/(length(a)||1));
 export const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));

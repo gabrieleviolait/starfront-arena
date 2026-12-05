@@ -9,7 +9,7 @@ await nextPaint();
 try{
  status.textContent='Inizializzazione motore di volo…';
  await nextPaint();
- await import('./game.js?v=missilelife74');
+ await import('./game.js?v=ranges75');
  document.getElementById('game').inert=false;
  screen.hidden=true;
 }catch(error){
