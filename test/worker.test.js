@@ -52,7 +52,7 @@ test('online rooms replace bots with pilots and restart together after the final
     };
     const a=await connect(), b=await connect();
     assert.equal(room.world.match.phase,'waiting');
-    send(a,{type:'join',name:'A',ship:'assault',livery:'woodland',missileLivery:'naval'});
+    send(a,{type:'join',name:'A',ship:'assault',livery:'woodland',missileLivery:'naval',accountId:'forged',balances:{SC:999,NC:999},serverScope:'official'});
     const {id,flightVersion}=a.out[0];
     const end=room.world.match.endsAt;
     assert.equal(flightVersion,FLIGHT_VERSION);
@@ -62,6 +62,10 @@ test('online rooms replace bots with pilots and restart together after the final
     assert.equal(state(a).players.filter(p=>p.bot).length,LIMIT-1);
     const replaced=room.world.players.get('bot-1');
     const local=room.world.players.get(id);
+    const before=JSON.stringify(local);
+    for(const type of ['reward','claimReward','credit','purchase','matchResult','economy','wallet'])send(a,{type,accountId:'forged',serverScope:'official',SC:999,NC:999,kills:100});
+    assert.equal(JSON.stringify(local),before);
+    for(const key of ['accountId','balances','SC','NC','serverScope'])assert.equal(Object.hasOwn(local,key),false,key);
     local.kills=3;
     local.deaths=2;
     local.lockId=replaced.id;

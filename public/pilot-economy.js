@@ -3,6 +3,7 @@
 export const ECONOMY_POLICY=Object.freeze({
  enabled:false,authenticationEnabled:false,purchasesEnabled:false,
  freeToPlay:true,payToWin:false,
+ officialProgressionOnly:true,communityRewards:false,offlineRewards:false,walletAuthority:'official-backend',
  statement:'Free to Play. Never Pay to Win.',
  currencies:Object.freeze({
   SC:Object.freeze({code:'SC',name:'Star Credits',source:'gameplay',cosmeticOnly:true}),

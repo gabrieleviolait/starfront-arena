@@ -73,7 +73,7 @@ npm test
 python -m http.server 8000 --directory public
 ```
 
-Open http://localhost:8000 and choose training. For online development, in a second terminal run `npx wrangler dev --port 8787`. In the client connection settings enter `http://localhost:8787`. Join with two tabs using the same room. The permitted origins are defined in `wrangler.toml` (localhost:8000 and localhost:8788 are included; add 127.0.0.1 if using that address).
+Open http://localhost:8000 and choose training. For online development, in a second terminal run `npx wrangler dev --port 8787`. In Server connection select Community server and enter `http://localhost:8787` (only loopback HTTP is allowed from a local HTTP client). Join with two tabs using the same room. The permitted origins are defined in `wrangler.toml` (localhost:8000 and localhost:8788 are included; add 127.0.0.1 if using that address).
 
 ## Cloudflare deployment — two components, one repository
 
@@ -84,6 +84,27 @@ Open http://localhost:8000 and choose training. For online development, in a sec
 5. Test using two browsers in the same room. Verify damage, disconnect/rejoin, pointer lock and mobile touch. A future link in GV Ecosystem can target the actual Pages URL once deployment is confirmed.
 
 **Important:** use the real endpoint, not a guessed workers.dev subdomain. Pages alone cannot run the authoritative room loop. The production Worker endpoint is configured in `public/config.js`; offline training remains available even if the server is unreachable.
+
+## Community servers and economy isolation
+
+The official server is the default and its address cannot be edited in the public client. Under **Server connection → Community server**, players can explicitly select a compatible independent server. These connections are guest-only and unranked in the official ecosystem: their match scores remain local to the match, with no official account, currency, inventory, mission or rank transfer. Training, tutorial and Free Flight also cannot produce official rewards. Server operators may see a guest callsign and network connection information; join only servers you trust.
+
+### Host an independent server
+
+1. Obtain a copy of the project that you are authorized to use, install Node.js 22+ and run `npm test`. Review the project's and bundled assets' permissions before redistribution.
+2. In your copy of `wrangler.toml`, choose a unique Worker name and set `ALLOWED_ORIGINS` to the exact client origin(s) you intend to support. To accept the public Starfront client, include `https://starfront-arena.pages.dev`. Do not use a shared official database, service bindings, secrets or production credentials.
+3. Sign in to your own Cloudflare account with `npx --yes wrangler login` and deploy your own Worker with `npx --yes wrangler deploy --config wrangler.toml`. Check the actual HTTPS URL printed by Wrangler and its `/health` response. The `flightVersion` must match the client's current version.
+4. In the game's Server connection panel choose Community server, enter your Worker URL, then join a room. To test locally use `npm run server` and `npm run dev`, open `http://localhost:8788`, and enter `http://localhost:8787` as the community endpoint.
+
+An independent server is not automatically access-controlled: the Origin allowlist is not player authentication. Passwords, invitations and private access controls are not implemented. Operators bear their own hosting costs and responsibilities.
+
+### Official Pilot Legacy trust boundary (required before enabling economy)
+
+- SC, NC, inventory, missions, account progression and rankings are disabled today; balances shown in the hangar are immutable zero previews. The current Worker accepts guest join, input and ping messages only, and exposes no wallet, purchase or reward endpoint.
+- Official identity, balances and purchases must be maintained in a dedicated authenticated official backend; only the official authoritative match service may issue eligible match results via a private service binding or authenticated server-to-server channel. Community deployments must never receive that binding, signing credentials or database permissions. Fail closed if server identity, match eligibility or authentication cannot be verified.
+- Never award credits from client-submitted kills, score, claimed server type, URL, Origin header, WebSocket welcome payload, or community match result. Validate eligibility and anti-abuse rules server-side, including bot farming, and persist idempotent match/reward identifiers and atomic ledger transactions. Premium credits require verified payment events, not gameplay or client claims.
+- The official account must use a separate official-origin authenticated transport. Never send its tokens, cookies, account identifiers, wallet or inventory to community URLs. Guest callsign and cosmetic selection are explicitly allowlisted; they are not credentials. A modified browser or fork can bypass UI restrictions, so this UI is not a security boundary.
+- Community operators may implement their own independent progression if authorized; it must remain in a separate identity namespace and data store, with no conversion or import into official balances. All local/community sessions remain ineligible regardless of what they claim to be.
 
 ## Cost and security notes
 The SQLite-backed Durable Object is eligible for Workers Free. A room uses a 20 Hz simulation and 10 Hz snapshots, standard WebSocket API, in-memory state and a timer only while sockets exist. Active connections consume duration; free-tier requests/duration are finite, and other Workers in the account share quotas. Start with the free plan, monitor usage, and do not assume unlimited hosting. See https://developers.cloudflare.com/durable-objects/platform/pricing/.
