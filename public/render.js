@@ -12,15 +12,16 @@ import {CARRIER_SUN,CARRIER_CELESTIAL} from './galactic-sky.js?v=1';
 import {createOpenSpaceGL,createOpenSpaceCanvas} from './open-space-panorama.js?v=6';
 import {OPEN_SPACE_FLEET} from './open-space-fleet.js?v=4';
 import {VIPER_CANNONS,SENTINEL_CANNONS} from './laser-mounts.js?v=2';
+import {laserCannonFaces} from './laser-cannon-geometry.js?v=1';
 import {createMissileTrails} from './missile-trails.js?v=2';
 import {createPlanetTextures,createCanvasPlanets} from './planet-textures.js?v=6';
 import {PLANET_UNIFORMS,PLANET_GLSL,PLANET_SURFACE_GLSL,PLANET_VISUALS,planetAngle} from './planet-materials.js?v=4';
 import {asteroidGeometry,createAsteroidLODCache,createCanvasAsteroidCache} from './asteroid-geometry.js?v=4';
 import {spaceStarField,STAR_COUNT,starTwinkleProfiles,starTwinkle,STAR_TWINKLE_GLSL} from './space-atmosphere.js?v=2';
-import {turtleGeometry} from './turtle-geometry.js?v=3';
-import {titanGeometry,TITAN_MOUNTS,TITAN_BARRELS} from './titan-geometry.js?v=2';
+import {turtleGeometry} from './turtle-geometry.js?v=4';
+import {titanGeometry,TITAN_MOUNTS,TITAN_BARRELS} from './titan-geometry.js?v=3';
 import {shipLamps,shipLedIntensity} from './ship-lights.js?v=6';
-import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=12';
+import {SHIP_NOZZLES,nozzleFaces,nozzlePlumes,shipVisualScale} from './ship-engines.js?v=13';
 import {SOLAR_RADIUS,SOLAR_HALO_RADIUS,SOLAR_HALO_KIND,SOLAR_HALO_GLSL,drawSolarHalo,drawSolarDisk} from './solar-light.js?v=1';
 import {SUN,CELESTIAL,stationPosition,SATELLITES,satellitePosition} from './space-scene.js?v=2';
 import {SPACE_SURFACE_GLSL,createSpaceStructuresGL,createSpaceStructuresCanvas} from './space-structures.js?v=10';
@@ -29,10 +30,10 @@ import {orbitFrame} from './hangar-orbit.js?v=11';
 import {cockpitGeometry} from './fuselage.js';
 import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=9';
 import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=8';
-import {raptorGeometry} from './raptor-geometry.js?v=2';
+import {raptorGeometry} from './raptor-geometry.js?v=3';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=6';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
-import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,canvasSpecialPaintable,canvasSpecialColor,COCKPIT_TINTS} from './ship-materials.js?v=16';
+import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,canvasCannonColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,canvasSpecialPaintable,canvasSpecialColor,COCKPIT_TINTS} from './ship-materials.js?v=17';
 import {CAMOUFLAGE_PALETTES,camouflageColorAt,specialLiveryCode} from './ship-liveries.js?v=7';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleMountainMistGL} from './jungle-waterfall.js?v=jungle-atmosphere3';
@@ -113,32 +114,16 @@ function particleDepth(p,eye,forward){
 }
 
 function reverseQuad([a,b,c,d]){return [a,d,c,b]}
-const blackCannonTrim = [-1,0,0];
-const barrelSteel = cannonSteel(.49), muzzleSteel = cannonSteel(.65);
-const wingBarrels = x => [
- [x,-.12,-.1,.82,.09,.07,barrelSteel],
- [x,-.12,.74,.96,.115,.10,muzzleSteel]
-];
-const strikeBarrel = x => [x,-.10,1.25,2.65,.15,.12,barrelSteel];
-
-function cannonTubeFaces([x,y,z0,z1,r0,r1,color,inside=false]){
- const sides=16,point=(z,r,a)=>[x+r*Math.cos(a),y+r*Math.sin(a),z];
- return Array.from({length:sides},(_,i)=>{
-  const a=i*Math.PI*2/sides,b=(i+1)*Math.PI*2/sides;
-  const points=[point(z0,r0,a),point(z0,r0,b),point(z1,r1,b),point(z1,r1,a)];
-  return {points:inside?reverseQuad(points):points,color};
- });
-}
+const wingCannonFaces=(x,type='assault')=>laserCannonFaces(x,-.12,.96,type);
+const strikeCannonFaces=x=>laserCannonFaces(x,-.10,2.65,'renegade');
 // Forward cannon pair fitted to the mounting points on each hull.
 function cannonPairFaces(offsetX,y,baseZ,scale=1){
  const receiver=[.49,.57,.65],accent=[.17,.66,.94];
- const mount=[.22,.27,.33],bore=cannonSteel(.13);
+ const mount=[.22,.27,.33];
  // Each section gives the fore-aft offset, half-width, half-height and incoming surface color.
  const sections=[
   [0,.33,.23,mount],[.20,.43,.33,receiver],[.68,.43,.33,receiver],
-  [.80,.43,.33,accent],[1.08,.38,.26,receiver],[1.26,.21,.19,mount],
-  [2.41,.19,.17,barrelSteel],[2.49,.27,.24,muzzleSteel],[2.74,.26,.23,muzzleSteel],
-  [2.74,.15,.13,muzzleSteel],[2.56,.15,.13,bore]
+  [.80,.43,.33,accent],[1.08,.38,.26,receiver],[1.26,.21,.19,mount]
  ];
  const angles=Array.from({length:8},(_,i)=>(i+.5)*Math.PI/4);
  const faces=[];
@@ -153,7 +138,7 @@ function cannonPairFaces(offsetX,y,baseZ,scale=1){
     faces.push({points:[back[j],back[next],front[next],front[j]],color});
    }
   }
-  faces.push({points:rings.at(-1),color:bore});
+  faces.push(...laserCannonFaces(x,y,baseZ+2.74*scale,scale<1?'interceptor':'sentinel',true,scale));
  }
  return faces;
 }
@@ -355,7 +340,7 @@ function appendShipLamps(vertices,ship,model){
  for(const {faces} of shipLamps(ship,model))appendFaces(vertices,faces);
 }
 // Bevelled hull panels, recessed thrusters and class-specific silhouette.
-function shipVertices(type){if(type==='turtle')return Array.from(turtleGeometry());if(type==='raptor')return raptorGeometry();const concept=conceptFighter(type);if(concept){const k=type==='falcon'?.83:1;for(const side of [-1,1])for(const barrel of wingBarrels(side*2.28*k))appendFaces(concept,cannonTubeFaces(barrel));return concept;}if(type==='heavy')return Array.from(titanGeometry(true,false));if(type==='sentinel'){const arr=Array.from(titanGeometry(true,false));for(let i=0;i<arr.length;i+=9){arr[i]*=.89;arr[i+2]*=.92;if(arr[i+6]<0||isGlassColor(arr[i+6],arr[i+7],arr[i+8]))continue;const l=(arr[i+6]+arr[i+7]+arr[i+8])/3;arr[i+6]=l*.65;arr[i+7]=l*.95;arr[i+8]=Math.min(1,l*1.25);}appendFaces(arr,cannonPairFaces(...SENTINEL_CANNONS));return arr;}let arr=[],metal=[.57,.64,.74],dark=[.14,.20,.27],bright=[.86,.89,.93],accent=SHIPS[type].color,originalType=type;if(type==='falcon')type='interceptor';let k=type==='heavy'?1.32:type==='interceptor'?.83:1;const sections=type==='interceptor'?[[-3.85,.58,.38],[-1.85,.78,.62],[1.6,.55,.44],[5.0,.04,.04]]:type==='heavy'?[[-3.85,1.38,.79],[-1.85,1.66,1.05],[1.5,1.48,.86],[3.6,.88,.48],[4.1,.48,.28]]:[[-3.85,.76,.52],[-1.85,1.08,.86],[1.25,.86,.66],[4.1,.07,.06]];hull(arr,sections,metal);cockpitGeometry(arr,originalType,type==='interceptor'?.78:1.08,type==='interceptor'?.62:.86);hull(arr,[[-3.72,.38*k,.31],[-3.1,.48*k,.46],[-2.15,.42*k,.42]],dark);for(const sign of [-1,1]){box(arr,[sign*.51*k,.30,-.85],[.10,.10,1.08],bright);box(arr,[sign*.52*k,.24,-.85],[.12,.06,.96],dark);}for(const sign of [-1,1])box(arr,[sign*.36*k,.48,-1.7],[.14,.026,.64],dark);box(arr,[0,.52,-1.42],[.46,.10,.82],accent);tri([0,1.22,-1.82],[-.46,.42,-2.72],[.46,.42,-2.72],accent,arr);
+function shipVertices(type){if(type==='turtle')return Array.from(turtleGeometry());if(type==='raptor')return raptorGeometry();const concept=conceptFighter(type);if(concept){const k=type==='falcon'?.83:1;for(const side of [-1,1])appendFaces(concept,wingCannonFaces(side*2.28*k,type));return concept;}if(type==='heavy')return Array.from(titanGeometry(true,false));if(type==='sentinel'){const arr=Array.from(titanGeometry(true,false));for(let i=0;i<arr.length;i+=9){arr[i]*=.89;arr[i+2]*=.92;if(arr[i+6]<0||isGlassColor(arr[i+6],arr[i+7],arr[i+8]))continue;const l=(arr[i+6]+arr[i+7]+arr[i+8])/3;arr[i+6]=l*.65;arr[i+7]=l*.95;arr[i+8]=Math.min(1,l*1.25);}appendFaces(arr,cannonPairFaces(...SENTINEL_CANNONS));return arr;}let arr=[],metal=[.57,.64,.74],dark=[.14,.20,.27],bright=[.86,.89,.93],accent=SHIPS[type].color,originalType=type;if(type==='falcon')type='interceptor';let k=type==='heavy'?1.32:type==='interceptor'?.83:1;const sections=type==='interceptor'?[[-3.85,.58,.38],[-1.85,.78,.62],[1.6,.55,.44],[5.0,.04,.04]]:type==='heavy'?[[-3.85,1.38,.79],[-1.85,1.66,1.05],[1.5,1.48,.86],[3.6,.88,.48],[4.1,.48,.28]]:[[-3.85,.76,.52],[-1.85,1.08,.86],[1.25,.86,.66],[4.1,.07,.06]];hull(arr,sections,metal);cockpitGeometry(arr,originalType,type==='interceptor'?.78:1.08,type==='interceptor'?.62:.86);hull(arr,[[-3.72,.38*k,.31],[-3.1,.48*k,.46],[-2.15,.42*k,.42]],dark);for(const sign of [-1,1]){box(arr,[sign*.51*k,.30,-.85],[.10,.10,1.08],bright);box(arr,[sign*.52*k,.24,-.85],[.12,.06,.96],dark);}for(const sign of [-1,1])box(arr,[sign*.36*k,.48,-1.7],[.14,.026,.64],dark);box(arr,[0,.52,-1.42],[.46,.10,.82],accent);tri([0,1.22,-1.82],[-.46,.42,-2.72],[.46,.42,-2.72],accent,arr);
 for(let sign of [-1,1]){let x=sign*k;let wing=type==='interceptor'?[[x*.72,.02,1.6],[x*2.35,-.10,-2.1],[x*3.25,-.18,-3.5],[x*1.04,-.06,-2.8]]:type==='heavy'?[[x*.72,.02,1.18],[x*3.0,.04,.45],[x*3.28,-.05,-2.8],[x*1.04,-.06,-2.8]]:[[x*.72,.02,1.18],[x*3.25,-.10,-2.08],[x*3.62,-.18,-2.88],[x*1.04,-.06,-2.66]];
  const falcon=originalType==='falcon',ravenOrFalcon=originalType==='assault'||originalType==='renegade'||falcon;
  // Start at the leading-edge inset so the diagonal stays inside the concave Falcon wing.
@@ -372,10 +357,10 @@ for(let sign of [-1,1]){let x=sign*k;let wing=type==='interceptor'?[[x*.72,.02,1
  // Keep the Falcon stripe corners in perimeter order.
  const stripePerimeter=falcon?[stripe[0],stripe[2],stripe[1],stripe[3]]:stripe;
  quad(...(mirrored?reverseQuad(stripePerimeter):stripePerimeter),accent.map(v=>v*.65),arr);
- box(arr,[x*1.35,-.03,-2.08],[.45,.40,1.25],dark);box(arr,[x*1.35,.10,-1.44],[.32,.29,.65],bright);box(arr,[x*2.43,-.10,-1.46],[.12,.12,.80],dark);box(arr,[x*1.82,.18,-2.58],[.12,.20,.34],[.74,.79,.84]);tri([x*.94,.34,-2.0],[x*1.25,1.22,-3.12],[x*1.06,.28,-3.34],accent,arr);tri([x*.94,.34,-2.0],[x*1.06,.28,-3.34],[x*1.25,1.22,-3.12],accent,arr);for(let j=0;j<3;j++)box(arr,[x*1.35,.39,-2.65+j*.25],[.26,.025,.055],dark);box(arr,[x*2.64,-.20,-2.18],[.12,.16,.34],[.22,.27,.34]);box(arr,[x*1.35,.43,-2.48],[.27,.035,.31],[.40,.46,.51]);box(arr,[x*1.75,.15,-1.62],[.16,.16,.7],dark);box(arr,[x*1.75,.32,-1.62],[.14,.025,.23],metal);box(arr,[x*1.35,.16,-2.62],[.25,.04,.47],accent);if(type!=='renegade'&&originalType!=='interceptor'){box(arr,[x*2.28,-.12,-.75],[.10,.10,.55],dark);for(const barrel of wingBarrels(x*2.28))appendFaces(arr,cannonTubeFaces(barrel));}if(type==='heavy'){box(arr,[x*.87,.38,-.24],[.42,.43,1.0],dark);box(arr,[x*2.1,.13,-.65],[.38,.29,1.27],metal);box(arr,[x*2.1,.42,-.45],[.16,.06,.65],accent);box(arr,[x*2.1,-.04,.85],[.14,.14,.95],dark)}else if(type==='interceptor'){tri([x*.57,.28,.4],[x*1.1,.48,-2.65],[x*.65,.25,-2.85],bright,arr)}}
+ box(arr,[x*1.35,-.03,-2.08],[.45,.40,1.25],dark);box(arr,[x*1.35,.10,-1.44],[.32,.29,.65],bright);box(arr,[x*2.43,-.10,-1.46],[.12,.12,.80],dark);box(arr,[x*1.82,.18,-2.58],[.12,.20,.34],[.74,.79,.84]);tri([x*.94,.34,-2.0],[x*1.25,1.22,-3.12],[x*1.06,.28,-3.34],accent,arr);tri([x*.94,.34,-2.0],[x*1.06,.28,-3.34],[x*1.25,1.22,-3.12],accent,arr);for(let j=0;j<3;j++)box(arr,[x*1.35,.39,-2.65+j*.25],[.26,.025,.055],dark);box(arr,[x*2.64,-.20,-2.18],[.12,.16,.34],[.22,.27,.34]);box(arr,[x*1.35,.43,-2.48],[.27,.035,.31],[.40,.46,.51]);box(arr,[x*1.75,.15,-1.62],[.16,.16,.7],dark);box(arr,[x*1.75,.32,-1.62],[.14,.025,.23],metal);box(arr,[x*1.35,.16,-2.62],[.25,.04,.47],accent);if(type!=='renegade'&&originalType!=='interceptor'){box(arr,[x*2.28,-.12,-.75],[.10,.10,.55],dark);appendFaces(arr,wingCannonFaces(x*2.28));}if(type==='heavy'){box(arr,[x*.87,.38,-.24],[.42,.43,1.0],dark);box(arr,[x*2.1,.13,-.65],[.38,.29,1.27],metal);box(arr,[x*2.1,.42,-.45],[.16,.06,.65],accent);box(arr,[x*2.1,-.04,.85],[.14,.14,.95],dark)}else if(type==='interceptor'){tri([x*.57,.28,.4],[x*1.1,.48,-2.65],[x*.65,.25,-2.85],bright,arr)}}
 // Additional canopy frames, segmented leading edges and shoulder armour on Viper/Raven.
 for(const side of [-1,1]){const x=side*k;box(arr,[x*1.24,.28,-.35],[.27,.12,.55],metal);box(arr,[x*1.24,.42,-.45],[.18,.025,.38],dark);box(arr,[x*1.24,.46,-.48],[.15,.022,.18],[.66,.72,.77]);box(arr,[x*2.08,.07,-2.14],[.22,.075,.46],metal);box(arr,[x*2.08,.15,-2.14],[.18,.025,.31],accent)}
-if(type==='renegade'){for(const v of raptorWeaponMounts(arr))arr.push(v);for(const side of [-1,1])appendFaces(arr,cannonTubeFaces(strikeBarrel(side*1.72)));}if(originalType==='assault')for(const side of [-1,1]){box(arr,[side*1.12,.33,.15],[.19,.10,.46],[.42,.48,.53]);box(arr,[side*1.12,.44,.22],[.12,.02,.22],accent);}if(originalType==='falcon')for(const side of [-1,1]){box(arr,[side*.43,.46,.62],[.055,.028,.48],[.72,.69,.49]);}
+if(type==='renegade'){for(const v of raptorWeaponMounts(arr))arr.push(v);for(const side of [-1,1])appendFaces(arr,strikeCannonFaces(side*1.72));}if(originalType==='assault')for(const side of [-1,1]){box(arr,[side*1.12,.33,.15],[.19,.10,.46],[.42,.48,.53]);box(arr,[side*1.12,.44,.22],[.12,.02,.22],accent);}if(originalType==='falcon')for(const side of [-1,1]){box(arr,[side*.43,.46,.62],[.055,.028,.48],[.72,.69,.49]);}
 if(originalType==='interceptor')appendFaces(arr,cannonPairFaces(...VIPER_CANNONS));
 return arr}
 function tube(arr,x,y,z0,z1,r0,r1,col){for(let j=0;j<16;j++){let a=j*Math.PI/8,b=(j+1)*Math.PI/8;const p=(z,r,t)=>[x+r*Math.cos(t),y+r*Math.sin(t),z];quad(p(z0,r0,a),p(z1,r1,a),p(z1,r1,b),p(z0,r0,b),col,arr)}}
@@ -455,7 +440,7 @@ function loadSpecialShips(){if(!assetLoading){const viperLOD=Promise.allSettled(
  if(legacy){
   hull(vertices,[[-.70,.30,.16],[.60,.31,.19],[2.30,.13,.10],[2.68,.06,.06]],[.30,.34,.39]);
   for(const v of raptorWeaponMounts(vertices))vertices.push(v);
-  for(const side of [-1,1])appendFaces(vertices,cannonTubeFaces(strikeBarrel(side*1.72)));
+  for(const side of [-1,1])appendFaces(vertices,strikeCannonFaces(side*1.72));
  }else{
   for(const side of [-1,1])appendSentinelShieldPod(vertices,side*2.1);
   appendFaces(vertices,cannonPairFaces(...SENTINEL_CANNONS));
@@ -1387,10 +1372,10 @@ const cpuCannons={
  sentinel:cannonPairFaces(...SENTINEL_CANNONS),
  interceptor:cannonPairFaces(...VIPER_CANNONS),
  turtle:[],
- assault:[-1,1].flatMap(side=>wingBarrels(side*2.28).flatMap(cannonTubeFaces)),
+ assault:[-1,1].flatMap(side=>wingCannonFaces(side*2.28,'assault')),
  raptor:[],
- renegade:[-1,1].flatMap(side=>cannonTubeFaces(strikeBarrel(side*1.72))),
- falcon:[-1,1].flatMap(side=>wingBarrels(side*2.28*.83).flatMap(cannonTubeFaces))
+ renegade:[-1,1].flatMap(side=>strikeCannonFaces(side*1.72)),
+ falcon:[-1,1].flatMap(side=>wingCannonFaces(side*2.28*.83,'falcon'))
 };
 // Painter sorting uses whole-face depth. Test the actual depth at each small lamp before painting it.
 function coversLamp(point,polygon){
@@ -1465,7 +1450,7 @@ function face(points,color,engine=false,depth=0){
   }else if(color[0]===-3){
    const lightColor=SHIP_LIGHT_COLORS[color[1]];
    color=cssColor(color[1]===2?lightColor.map(v=>v*ledIntensity):lightColor);
-  }else if(color[0]===-2)color=canvasCannonColor(color[1],normal);
+  }else if(color[0]===-2)color=canvasCannonColor(color[1],normal,color[2]>.5);
   else if(engine){
    const light=.63+.37*Math.max(0,dot(normal,[-.48,.76,-.44]));
    color=cssColor(color.map(v=>v*light));
