@@ -4,14 +4,14 @@ import {ATTACK_RANGES,ATTACK_RANGE_MULTIPLIERS,BARRAGE_RULES,LASER_SPEED,SHIPS} 
 import {MISSILE_RULES} from '../public/missile-guidance.js';
 import {guideFleet} from '../public/guide/guide.js';
 const baseline={"interceptor":[579,620],"assault":[568,620],"heavy":[549,623],"raptor":[584,657],"sentinel":[530,605],"falcon":[564,615],"renegade":[570,635],"turtle":[590,630]};
-const expected={"interceptor":{"laser":521,"missile":589},"assault":{"laser":511,"missile":589},"heavy":{"laser":494,"missile":592},"raptor":{"laser":526,"missile":624},"sentinel":{"laser":477,"missile":575},"falcon":{"laser":508,"missile":584},"renegade":{"laser":513,"missile":603},"turtle":{"laser":531,"missile":599}};
-test('all eight classes preserve previous relative weapon ranges at 90/95 percent',()=>{
- assert.deepEqual(ATTACK_RANGE_MULTIPLIERS,{laser:.9,missile:.95});
+const expected=Object.fromEntries(Object.entries(baseline).map(([id,[laser,missile]])=>[id,{laser:Math.round(laser*.9),missile}]));
+test('all eight classes preserve previous relative weapon ranges at 90/100 percent',()=>{
+ assert.deepEqual(ATTACK_RANGE_MULTIPLIERS,{laser:.9,missile:1});
  assert.deepEqual(ATTACK_RANGES,expected);
  assert.equal(Object.keys(SHIPS).length,Object.keys(expected).length);
  for(const [id,[laser,missile]] of Object.entries(baseline)){
   assert.equal(ATTACK_RANGES[id].laser,Math.round(laser*.9));
-  assert.equal(ATTACK_RANGES[id].missile,Math.round(missile*.95));
+  assert.equal(ATTACK_RANGES[id].missile,Math.round(missile));
  }
  for(const s of guideFleet()){
   assert.equal(s.laserRange,expected[s.id].laser);
