@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {feedPilot,combatFeedEntry,visibleCombatFeed,createFeedRow,FEED_TTL,FEED_ROWS} from '../public/combat-feed.js';
+import {feedPilot,combatFeedEntry,visibleCombatFeed,createFeedRow,FEED_TTL,FEED_ROWS,isEnemyKill,killNoticeText,KILL_NOTICE_SECONDS} from '../public/combat-feed.js';
 const roster=[{id:'me',name:'Pilot',team:'blue'},{id:'a',name:'Echo',team:'blue'},{id:'b',name:'Echo',team:'red'}];
 test('identity uses IDs rather than duplicate names, and colors are relative to the viewer',()=>{
  assert.equal(feedPilot('me','Pilot',roster,'me').relation,'self');
@@ -30,6 +30,19 @@ test('render creates a distinct vector blast and self name class without injecti
  assert.equal(row.children[0].className,'feed-pilot feed-self');
  assert.equal(row.children[0].textContent,'<Pilot>');
  assert.equal(row.children[1].children[0].tag,'svg');
- assert.equal(row.children[1].children[0].children.length,2);
+ assert.equal(row.children[1].children[0].children.length,4);
  assert.equal(row.children[2].className,'feed-pilot feed-enemy');
+});
+
+test('kill confirmation triggers only for a personal hostile elimination and is localized',()=>{
+ const event={type:'kill',owner:'me',id:'b',victim:'Echo'};
+ assert.equal(isEnemyKill(event,roster,'me'),true);
+ assert.equal(isEnemyKill({...event,id:'a'},roster,'me'),false);
+ assert.equal(isEnemyKill({...event,id:'me'},roster,'me'),false);
+ assert.equal(isEnemyKill({...event,owner:'a'},roster,'me'),false);
+ assert.equal(isEnemyKill({...event,owner:null},roster,'me'),false);
+ assert.equal(isEnemyKill({...event,type:'assist'},roster,'me'),false);
+ assert.equal(killNoticeText('it'),'NEMICO DISTRUTTO');
+ assert.equal(killNoticeText('en'),'ENEMY DESTROYED');
+ assert.equal(KILL_NOTICE_SECONDS,2.2);
 });
