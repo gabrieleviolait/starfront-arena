@@ -27,7 +27,7 @@ export const CAMOUFLAGE_PALETTES = new Map([
 
 // Stable wire/storage IDs. New finishes are cosmetic only.
 export const SPECIAL_LIVERIES = Object.freeze({white:1,hunger:2,beast:3});
-export const specialLiveryCode = value => Object.hasOwn(SPECIAL_LIVERIES,value) ? SPECIAL_LIVERIES[value] : 0;
+export const specialLiveryCode = value => typeof value === 'string' && Object.hasOwn(SPECIAL_LIVERIES,value) ? SPECIAL_LIVERIES[value] : 0;
 
 export function cleanLivery(value) {
   return CAMOUFLAGE_PALETTES.has(value) || value === 'total-black' || specialLiveryCode(value) !== 0 ? value : 'base';
