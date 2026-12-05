@@ -1,7 +1,7 @@
 /* Optional preferences only. No tracking, identifiers, network or cookies. */
 (()=>{
  const KEY='starfront.privacy-choice.v1',KEYS=['starfront.language','starfront.soundtrack-mode','starfront-ship-liveries'];
- const TTL=180*24*60*60*1000,session=new Map();
+ const TTL=184*24*60*60*1000,session=new Map();
  let choice=null;
  const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
  const write=(k,v)=>{try{localStorage.setItem(k,v);return true;}catch{return false;}};
@@ -15,7 +15,7 @@
   if(choice&&choice.expires<=Date.now()){choice=null;purge();remove(KEY);}
   return choice?.mode==='remember';
  }
- function get(k){if(!KEYS.includes(k))return null;if(session.has(k))return session.get(k);return active()?read(k):null;}
+ function get(k){if(!KEYS.includes(k))return null;const remember=active();if(session.has(k))return session.get(k);return remember?read(k):null;}
  function set(k,v){if(!KEYS.includes(k))return;session.set(k,String(v));if(active())write(k,String(v));}
  function choose(mode){
   if(!['remember','session'].includes(mode))return;
@@ -42,7 +42,7 @@
  window.StarfrontPreferences=Object.freeze({get,set,choose,get mode(){active();return choice?.mode??null;}});
  window.addEventListener('storage',e=>{
   if(e.key!==KEY&&e.key!==null)return;
-  choice=valid(read(KEY));if(!choice||choice.mode!=='remember')purge();refresh();
+  choice=valid(read(KEY));if(!choice||choice.mode!=='remember')purge();if(!choice)remove(KEY);refresh();
  });
  window.addEventListener('starfront-languagechange',refresh);
  document.addEventListener('DOMContentLoaded',()=>{
