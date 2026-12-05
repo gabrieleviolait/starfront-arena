@@ -9,7 +9,7 @@ await nextPaint();
 try{
  status.textContent='Inizializzazione motore di volo…';
  await nextPaint();
- await import('./game.js?v=sentinel76-cannons1');
+ await import('./game.js?v=sentinel76-cannons2');
  document.getElementById('game').inert=false;
  screen.hidden=true;
 }catch(error){
