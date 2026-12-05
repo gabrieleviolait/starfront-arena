@@ -4,12 +4,12 @@ import {makeWorld,spawn,setInput,step,snapshot,SHIPS,SHIP_SKILLS,BARRIER_RULES,b
 const classes=['sentinel','heavy','turtle'];
 function setup(ship){const w=makeWorld();w.disableHazards=true;const p=spawn(w,'p','P',ship);Object.assign(p,{pos:[0,0,0],yaw:0,pitch:0,anchored:true,protect:0,damageAgo:0});return {w,p};}
 function activate(w,p){setInput(w,p,{skill:true});setInput(w,p,{});step(w);}
-test('Energy Barrier belongs only to Sentinel Titan Turtle and starts cooldown after 4 seconds',()=>{
- assert.equal(BARRIER_RULES.duration,4);assert.equal(BARRIER_RULES.cooldown,45);
+test('Energy Barrier belongs only to Sentinel Titan Turtle and starts cooldown after 3 seconds',()=>{
+ assert.equal(BARRIER_RULES.duration,3);assert.equal(BARRIER_RULES.cooldown,45);
  for(const id of Object.keys(SHIPS))assert.equal(SHIP_SKILLS[id]===BARRIER_RULES,classes.includes(id));
  for(const ship of classes){const {w,p}=setup(ship);activate(w,p);assert.ok(barrierActive(p,w.time));assert.equal(p.skillCd,0);assert.equal(w.shots.length,0);
   assert.equal(snapshot(w).players[0].barrierUntil,p.barrierUntil);
-  const end=p.barrierUntil;assert.ok(Math.abs(end-w.time-4)<1e-8);activate(w,p);assert.equal(p.barrierUntil,end);
+  const end=p.barrierUntil;assert.ok(Math.abs(end-w.time-3)<1e-8);activate(w,p);assert.equal(p.barrierUntil,end);
   while(w.time+TICK<end-1e-8)step(w);
   assert.ok(barrierActive(p,w.time));step(w);assert.equal(barrierActive(p,w.time),false);assert.equal(p.skillCd,45);
   activate(w,p);assert.equal(barrierActive(p,w.time),false);
