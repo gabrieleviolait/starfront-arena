@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {length, makeWorld, spawn, step, sub} from '../public/sim.js';
+import {length, makeWorld, spawn, step, sub, BARRAGE_RULES} from '../public/sim.js';
 import {zoneName} from '../public/maps.js';
 
 test('a carrier bot climbs through the forward shaft to reach the upper deck', () => {
@@ -23,17 +23,20 @@ test('carrier bots break away from a head-on pass and stay in flight', () => {
   const world = makeWorld('carrier');
   const first = spawn(world, 'first', 'First', 'assault', true);
   const second = spawn(world, 'second', 'Second', 'assault', true);
-  Object.assign(first, {pos: [-200, 0, -250], yaw: Math.PI, vel: [0, 0, 45], protect: 0});
-  Object.assign(second, {pos: [-200, 0, -145], yaw: 0, vel: [0, 0, -45], protect: 0});
+  // Isolate normal dogfight steering: a simultaneous point-blank Missile Storm
+  // can kill both pilots before the pass, which is not an avoidance failure.
+  Object.assign(first, {pos: [-200, 0, -250], yaw: Math.PI, vel: [0, 0, 45], protect: 0, skillCd: BARRAGE_RULES.cooldown});
+  Object.assign(second, {pos: [-200, 0, -145], yaw: 0, vel: [0, 0, -45], protect: 0, skillCd: BARRAGE_RULES.cooldown});
 
   let closest = Infinity;
   for (let tick = 0; tick < 60; tick++) {
     step(world);
     closest = Math.min(closest, length(sub(first.pos, second.pos)));
     assert.ok(!first.wallContact && !second.wallContact);
+    assert.ok(!first.dead && !second.dead, 'both pilots must remain alive during the steering trial');
   }
   assert.ok(closest > 22);
-  assert.ok(length(sub(first.pos, second.pos)) > 90,JSON.stringify({closest,final:length(sub(first.pos,second.pos)),first:first.pos,second:second.pos,velocities:[first.vel,second.vel],vertical:Math.max(Math.abs(first.pos[1]),Math.abs(second.pos[1])),fired:world.events.some(e=>e.type==='fire')}));
+  assert.ok(length(sub(first.pos, second.pos)) > 90,JSON.stringify({closest,final:length(sub(first.pos,second.pos)),first:first.pos,second:second.pos,velocities:[first.vel,second.vel],vertical:Math.max(Math.abs(first.pos[1]),Math.abs(second.pos[1])),fired:world.events.some(e=>e.type==='fire'),deaths:[first.deaths,second.deaths]}));
   assert.ok(Math.max(Math.abs(first.pos[1]), Math.abs(second.pos[1])) > 8);
   assert.ok(world.events.some(event => event.type === 'fire'));
 });
