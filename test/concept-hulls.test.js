@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from '../public/concept-hulls.js';
+import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules,sentinelDorsalCrests} from '../public/concept-hulls.js';
 import {titanGeometry} from '../public/titan-geometry.js';
 import {isGlassColor} from '../public/cockpit.js';
 import {hullDetailVertices} from '../public/hull-detail.js';
@@ -95,5 +95,32 @@ test('Renegade receives integrated reinforcement; Sentinel retains base mounted 
   }else assert.ok(modules.length>0&&modules.length%27===0&&modules.every(Number.isFinite));
   assert.deepEqual(Array.from(source),before);
   assert.deepEqual(rearDorsalModules(titanGeometry(false,false),type),[]);
+ }
+});
+
+test('Sentinel has two low clipped non-emissive crests mounted on the aft deck',()=>{
+ const raw=readFileSync(new URL('../public/assets/cc0/titan.glb',import.meta.url));
+ const imported=markImportedCockpit(decodeGLB(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),10.2,true).vertices,'sentinel').vertices;
+ const fallback=Array.from(titanGeometry(true,false,false,false));
+ for(let i=0;i<fallback.length;i+=9){fallback[i]*=.89;fallback[i+2]*=.92;}
+ for(const [name,base] of [['imported',imported],['procedural',fallback]]){
+  const copy=Array.from(base),m=sentinelDorsalCrests(base);
+  assert.ok(m.length>0&&m.length%27===0&&m.length/27<=80,name+' crest mesh');
+  assert.deepEqual(Array.from(base),copy);
+  let minZ=Infinity;
+  for(let i=0;i<base.length;i+=9)minZ=Math.min(minZ,base[i+2]);
+  const count=[0,0],bounds=[{lo:Infinity,hi:-Infinity},{lo:Infinity,hi:-Infinity}];
+  for(let i=0;i<m.length;i+=9){
+   const [x,y,z]=m.slice(i,i+3),side=x<0?0:1;
+   assert.ok(m.slice(i,i+9).every(Number.isFinite));
+   assert.ok(Math.abs(Math.hypot(...m.slice(i+3,i+6))-1)<1e-5);
+   assert.ok(Math.abs(x)>.30&&Math.abs(x)<1.1);
+   assert.ok(z>=minZ+.19&&z<minZ+2.05);
+   assert.ok(m.slice(i+6,i+9).every(v=>v>=0&&v<=1),'no LEDs');
+   count[side]++;bounds[side].lo=Math.min(bounds[side].lo,y);bounds[side].hi=Math.max(bounds[side].hi,y);
+  }
+  assert.equal(count[0],count[1]);
+  assert.ok(count[0]>0);
+  for(const b of bounds)assert.ok(b.hi-b.lo>.35&&b.hi-b.lo<1.05);
  }
 });
