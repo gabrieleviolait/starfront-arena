@@ -10,7 +10,7 @@ test('automatic discovery honors explicit map and channel',()=>{
  assert.deepEqual(roomCandidates('city','bravo'),[{map:'city',room:'bravo'}]);
 });
 test('matchmaker prefers occupied active rooms, excludes full rooms and prefers reserved room over empty',()=>{
- const r=[{map:'city',room:'public',joined:0,connected:0,phase:'waiting'},{map:'arctic',room:'bravo',joined:2,connected:2,phase:'playing'},{map:'space',room:'alpha',joined:11,connected:12,phase:'playing'},{map:'egypt',room:'charlie',joined:5,connected:5,phase:'intermission'}];
+ const r=[{map:'city',room:'public',joined:0,connected:0,phase:'waiting'},{map:'arctic',room:'bravo',joined:2,connected:2,phase:'playing'},{map:'space',room:'alpha',joined:15,connected:16,phase:'playing'},{map:'egypt',room:'charlie',joined:5,connected:5,phase:'intermission'}];
  assert.equal(rankRooms(r,()=>.5)[0].map,'arctic');
  assert.ok(rankRooms(r).every(x=>x.map!=='space'));
  assert.equal(rankRooms([r[0],{...r[1],joined:0,connected:1,phase:'waiting'}])[0].map,'arctic');
