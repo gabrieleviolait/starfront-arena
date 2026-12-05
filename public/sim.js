@@ -1,5 +1,5 @@
-import {STEALTH_RULES,isStealthed,stealthAmount} from './stealth.js?v=2';
-export {STEALTH_RULES,isStealthed,stealthAmount} from './stealth.js?v=2';
+import {STEALTH_RULES,isStealthed,isCloaked,stealthAmount} from './stealth.js?v=3';
+export {STEALTH_RULES,isStealthed,isCloaked,stealthAmount} from './stealth.js?v=3';
 import {selectArenaSpawn} from './arena-spawn.js?v=3';
 import {LASER_MUZZLES} from './laser-mounts.js?v=renegade77';
 import {missileMounts} from './missile-mounts.js?v=2';
@@ -9,7 +9,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=6';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=77;
+export const TICK=1/20, LIMIT=12, ARENA=SPACE_RADIUS, FLIGHT_VERSION=78;
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:104,boost:193,turn:2.45,damage:12,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:105,minSpeed:24,speed:86,boost:160,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
@@ -48,7 +48,7 @@ const BASE_ATTACK_RANGES=Object.fromEntries(Object.entries(SHIPS).map(([id,s])=>
     missile:Math.round(440+240*(.50*attack+.20*dps+.30*agility))
   }];
 }));
-export const ATTACK_RANGE_MULTIPLIERS=Object.freeze({laser:.90,missile:.95});
+export const ATTACK_RANGE_MULTIPLIERS=Object.freeze({laser:.90,missile:1});
 export const ATTACK_RANGES=Object.fromEntries(Object.entries(BASE_ATTACK_RANGES).map(([id,r])=>[id,{
   laser:Math.round(r.laser*ATTACK_RANGE_MULTIPLIERS.laser),
   missile:Math.round(r.missile*ATTACK_RANGE_MULTIPLIERS.missile)
@@ -71,9 +71,11 @@ export function barrageDamage(ship){
  const damage=Math.round(SHIPS[ship].missileDamage/4);
  return {damage,splash:BARRAGE_RULES.splash,total:damage*BARRAGE_RULES.count};
 }
-export const BARRIER_RULES=Object.freeze({id:'barrier',duration:4,cooldown:45});
+export const BARRIER_RULES=Object.freeze({id:'barrier',duration:3,cooldown:45});
 export const hasBarrierSkill=ship=>['sentinel','heavy','turtle'].includes(ship);
 export const barrierActive=(p,time)=>!!p&&!p.dead&&hasBarrierSkill(p.ship)&&(p.barrierUntil||0)>time+1e-8;
+export const SKILL_UNLOCK_KILLS=5;
+export const skillUnlocked=(p,competitive=true)=>!!p&&(!competitive||(p.kills??0)>=SKILL_UNLOCK_KILLS);
 export const SHIP_SKILLS=Object.freeze(Object.fromEntries(Object.keys(SHIPS).map(id=>[id,id==='interceptor'?STEALTH_RULES:hasBarrierSkill(id)?BARRIER_RULES:BARRAGE_RULES])));
 export const neutral=()=>({yaw:0,pitch:0,roll:0,bank:0,throttle:0,strafe:0,lift:0,boost:false,fire:false,missile:false,skill:false,changeLock:false,repairHp:false,repairShield:false,evasiveRoll:false,stopFlight:false,resumeFlight:false});
 export function cleanInput(d){const axis=k=>typeof d?.[k]==='number'&&Number.isFinite(d[k])?clamp(d[k],-1,1):0;return {yaw:axis('yaw'),pitch:axis('pitch'),roll:axis('roll'),bank:axis('bank'),throttle:axis('throttle'),strafe:axis('strafe'),lift:axis('lift'),boost:d?.boost===true,fire:d?.fire===true,missile:d?.missile===true,skill:d?.skill===true,changeLock:d?.changeLock===true,repairHp:d?.repairHp===true,repairShield:d?.repairShield===true,evasiveRoll:d?.evasiveRoll===true,stopFlight:d?.stopFlight===true,resumeFlight:d?.resumeFlight===true}}
@@ -145,7 +147,7 @@ export function spawn(w,id,name,ship='assault',bot=false,livery='base',slot=w.pl
   if(!Object.hasOwn(SHIPS,ship))ship='assault';
   const s=SHIPS[ship];
   const p={id,name:cleanName(name),ship,livery:cleanLivery(livery),bot,map:w.map,chaoz:w.chaoz===true,team:w.match?.mode==='tdm'?teamForSlot(slot):null,roll:0,bank:0,bankRate:0,
-    hp:s.hp,shield:s.shield,energy:100,kills:0,assists:0,deaths:0,dead:0,protect:2,cd:0,missileCd:0,skillCd:0,skillRequested:false,barrierUntil:0,stealthActive:false,stealthSince:0,stealthUntil:0,stealthRevealAt:null,stealthRevealFrom:0,rollCd:0,
+    hp:s.hp,shield:s.shield,energy:100,kills:0,assists:0,deaths:0,dead:0,protect:2,cd:0,missileCd:0,skillCd:0,skillRequested:false,barrierUntil:0,stealthActive:false,stealthHidden:false,stealthSince:0,stealthUntil:0,stealthRevealAt:null,stealthRevealFrom:0,rollCd:0,
     rollRequested:false,lockRequested:false,manualLockId:null,stopped:false,damageAgo:99,input:neutral(),lastInput:w.time,seq:0,lockId:null,lockTime:0,
     wallReleaseTime:0,wallReleaseNormal:null,hpCd:0,shieldCd:0,hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0,gravityFactor:1};
   placePilot(w,p,slot);
@@ -550,7 +552,7 @@ function botInput(w,p,targetLoads,incoming){
 
   let target=null,score=Infinity,visible=false,distance=Infinity,offset,pressure=false,rearPressure=false;
   for(const other of w.players.values()){
-    if(other===p||other.dead||isStealthed(other)||sameTeam(p,other))continue;
+    if(other===p||other.dead||isCloaked(other)||sameTeam(p,other))continue;
     const delta=sub(other.pos,p.pos),range=length(delta);
     if(!p.protect&&!other.protect&&range<430&&other.lockId===p.id&&other.lockTime>.5&&mapLineClear(p.map,p.pos,other.pos,w.time)){
       pressure=true;
@@ -583,7 +585,7 @@ function botInput(w,p,targetLoads,incoming){
   const missileThreat=incoming?.distance??Infinity;
   const underFire=p.damageAgo<1.4;
   const vulnerable=p.shield<s.shield*.55||p.hp<s.hp*.72;
-  const ready=!p.protect&&!p.stopped&&p.skillCd<=1e-8;
+  const ready=skillUnlocked(p,!!w.match)&&!p.protect&&!p.stopped&&p.skillCd<=1e-8;
   const stealth=isStealthed(p),barrier=barrierActive(p,w.time);
   const stealthSkill=ready&&p.ship==='interceptor'&&!stealth&&
     (missileThreat<135||rearPressure||(underFire&&vulnerable)||
@@ -684,14 +686,14 @@ function botInput(w,p,targetLoads,incoming){
     skill:stealthSkill||barrierSkill||barrageSkill,
     evasiveRoll:!p.protect&&!stealthSkill&&!barrier&&!barrierSkill&&missileThreat<65&&p.rollCd<=0,
     fire:!holdFire&&onAttack&&distance<ATTACK_RANGES[p.ship].laser*.65&&dot(forward,aim)>.998,
-    missile:!holdFire&&onAttack&&distance<ATTACK_RANGES[p.ship].missile*.9&&p.lockId===target.id,
+    missile:!holdFire&&onAttack&&distance<ATTACK_RANGES[p.ship].missile*.95&&p.lockId===target.id,
   };
 }
 export function findLock(players,p,b=basis(p.yaw,p.pitch,p.roll),time=0,manualSelect=false){
  const origin=weaponOrigin(p,b),range=ATTACK_RANGES[p.ship].missile,candidates=[];
  if(!mapLineClear(p.map,p.pos,origin,time))return null;
  for(const q of players){
-  if(q.id===p.id||q.dead||q.protect||isStealthed(q)||sameTeam(p,q))continue;
+  if(q.id===p.id||q.dead||q.protect||isCloaked(q)||sameTeam(p,q))continue;
   const distance=length(sub(q.pos,p.pos));
   if(distance>range||distance<1e-8)continue;
   const offset=sub(q.pos,origin),alignment=dot(unit(offset),b.f);
@@ -736,7 +738,7 @@ function shotTarget(players,owner,origin,segment,limit,shot,previous,tickFractio
 }
 
 export function laserAim(p,players,b=basis(p.yaw,p.pitch,shipRoll(p)),time=0){
-  const targets=[...players].filter(q=>!isStealthed(q)),segment=mul(b.f,ATTACK_RANGES[p.ship].laser);
+  const targets=[...players].filter(q=>!isCloaked(q)),segment=mul(b.f,ATTACK_RANGES[p.ship].laser);
   const rays=laserMuzzleOrigins(p,basis(p.yaw,p.pitch,shipRoll(p))).map(origin=>{
    if(!mapLineClear(p.map,p.pos,origin,time)){
     const fraction=mapWallHit(p.map,p.pos,origin,time);
@@ -832,11 +834,14 @@ function applyRepair(w,p,i){const s=SHIPS[p.ship];for(const [field,cd,pressed,ke
 function endStealth(w,p){
  if(!isStealthed(p))return;
  p.stealthRevealFrom=stealthAmount(p,w.time);p.stealthRevealAt=w.time;
- p.stealthActive=false;p.stealthUntil=0;p.skillCd=STEALTH_RULES.cooldown;
+ p.stealthActive=false;p.stealthHidden=false;p.stealthUntil=0;p.skillCd=STEALTH_RULES.cooldown;
 }
 function startStealth(w,p){
- p.stealthActive=true;p.stealthSince=w.time;p.stealthUntil=w.time+STEALTH_RULES.duration;
+ p.stealthActive=true;p.stealthHidden=false;p.stealthSince=w.time;p.stealthUntil=w.time+STEALTH_RULES.duration;
  p.stealthRevealAt=null;p.stealthRevealFrom=0;
+}
+function finishCloak(w,p){
+ p.stealthHidden=true;
  for(const other of w.players.values()){
   if(other.lockId===p.id){other.lockId=null;other.lockTime=0;}
   if(other.manualLockId===p.id)other.manualLockId=null;
@@ -849,6 +854,7 @@ export function step(w,dt=TICK){
   w.time+=dt;
   for(const p of w.players.values()){
     p.skillCd=Math.max(0,(p.skillCd||0)-dt);
+    if(!skillUnlocked(p,!!w.match)){p.skillRequested=false;continue;}
     if(hasBarrierSkill(p.ship)&&!p.dead){
       if(p.barrierUntil>0&&!barrierActive(p,w.time)){p.barrierUntil=0;p.skillCd=BARRIER_RULES.cooldown;}
       if(p.skillRequested){if(!p.stopped&&!barrierActive(p,w.time)&&p.skillCd<=1e-8)p.barrierUntil=w.time+BARRIER_RULES.duration;p.skillRequested=false;}
@@ -856,6 +862,7 @@ export function step(w,dt=TICK){
     }
     if(p.ship!=='interceptor'||p.dead)continue;
     if(isStealthed(p)&&w.time+1e-8>=p.stealthUntil)endStealth(w,p);
+    else if(isStealthed(p)&&!isCloaked(p)&&w.time-p.stealthSince+1e-8>=STEALTH_RULES.transition)finishCloak(w,p);
     if(p.skillRequested){
       if(isStealthed(p))endStealth(w,p);
       else if(!p.stopped&&p.skillCd<=1e-8)startStealth(w,p);
@@ -873,7 +880,7 @@ export function step(w,dt=TICK){
   // Apply defensive skills before any pilot moves or fires, independent of slot order.
   for(const p of bots){
     const i=botInputs.get(p.id);
-    if(i.skill&&p.skillCd<=1e-8&&!p.stopped){
+    if(i.skill&&skillUnlocked(p,!!w.match)&&p.skillCd<=1e-8&&!p.stopped){
       if(p.ship==='interceptor'&&!isStealthed(p))startStealth(w,p);
       else if(hasBarrierSkill(p.ship)&&!barrierActive(p,w.time))p.barrierUntil=w.time+BARRIER_RULES.duration;
     }
@@ -894,7 +901,7 @@ export function step(w,dt=TICK){
       p.cd=s.rate+Math.min(0,cooldown);
       shoot(w,p,b,false);
     }
-    if(SHIP_SKILLS[p.ship]===BARRAGE_RULES&&!p.stopped&&(p.bot?i.skill:p.skillRequested)&&p.skillCd<=1e-8)fireBarrage(w,p,b);
+    if(skillUnlocked(p,!!w.match)&&SHIP_SKILLS[p.ship]===BARRAGE_RULES&&!p.stopped&&(p.bot?i.skill:p.skillRequested)&&p.skillCd<=1e-8)fireBarrage(w,p,b);
     p.skillRequested=false;
     if(!p.stopped&&i.missile&&p.missileCd<=0&&lock&&p.lockTime>=1&&shoot(w,p,b,true,lock)){
       p.missileCd=3.2; // The seeker remains locked while the target remains valid.
@@ -932,7 +939,7 @@ export function step(w,dt=TICK){
   for(const id of evaded)event(w,'evade',{id});
   w.shots=w.shots.filter(s=>s.life>0);
   stepHazards(w,dt,previous,p=>SHIPS[p.ship].radius,(p,h)=>{if(w.freeFlight||barrierActive(p,w.time))return;const shield=p.shield,amount=shield+p.hp;p.shield=0;event(w,'hazardHit',{id:p.id,kind:h.kind,amount,shield,pos:[...p.pos]});kill(w,p,{name:h.kind==='comet'?'Cometa':'Meteorite',kills:0});});}
-export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target,side,chaoz,travel,skill})=>({id,owner,pos,vel,missile,target,...(skill?{skill}:{}),...(chaoz?{chaoz:true,travel}:{}),...(missile?{side}:{})}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
+export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthHidden,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthHidden,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target,side,chaoz,travel,skill})=>({id,owner,pos,vel,missile,target,...(skill?{skill}:{}),...(chaoz?{chaoz:true,travel}:{}),...(missile?{side}:{})}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
 
 const MATCH_MS=10*60*1000, INTERMISSION_MS=10*1000;
 const botNames=['Wraith','Orion','Echo','Nova','Spectre','Astra','Draco','Vega','Nyx','Atlas','Sirius','Lyra'];
