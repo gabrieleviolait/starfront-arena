@@ -37,7 +37,7 @@ test('trail independently persists after missile removal, is bounded and clears 
 
 test('one wing can hit a wall at launch while the other hits the target for half damage',()=>{
  const w=makeWorld('carrier');w.disableHazards=true;const a=spawn(w,'a','A','assault'),b=spawn(w,'b','B','heavy');
- Object.assign(a,{pos:[-300.9,-196.5,215],yaw:Math.PI,pitch:0,roll:0,anchored:true,protect:0,lockId:'b',lockTime:1});
+ Object.assign(a,{pos:[-301.55,-196.5,215],yaw:Math.PI,pitch:0,roll:0,anchored:true,protect:0,lockId:'b',lockTime:1});
  Object.assign(b,{pos:[-292.9,-196.5,265],anchored:true,protect:0});
  assert.deepEqual(missileLaunchOrigins(a,basis(a.yaw,0,0)).map(m=>mapLineClear('carrier',a.pos,m.pos)),[true,false]);
  setInput(w,a,{missile:true});step(w,TICK);assert.equal(w.shots.length,1);
