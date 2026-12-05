@@ -1,4 +1,4 @@
-import {missileMounts} from './missile-mounts.js?v=2';
+import {missileMounts} from './missile-mounts.js?v=3';
 // Branching electrical arcs on the shield envelope. All coordinates are
 // ship-local, so discharges follow roll, pitch and bank without camera jitter.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
