@@ -9,7 +9,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=6';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,mapCombatPassages,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=88;
+export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=89;
 // Wing, middle dorsal, and rear dorsal damage follow the muzzle order.
 const LASER_DAMAGE_BY_MUZZLE={
   heavy:[8.75,8.75,8.75,8.75,8,8],
@@ -112,10 +112,10 @@ export const sameTeam=(a,b)=>!!a?.team&&a.team===b?.team;
 export const teamForSlot=slot=>slot%2===0?'blue':'red';
 export function makeWorld(map='space',chaoz=false){return {map:cleanMap(map),chaoz:chaoz===true,time:0,players:new Map(),shots:[],events:[],nextShot:1,hazards:createHazards(),disableHazards:false}}
 // Local exploration deliberately has no match state, bots or lethal damage.
-export function makeFreeFlight(map,id,name,ship,livery){
+export function makeFreeFlight(map,id,name,ship,livery,missileLivery='base'){
  const world=makeWorld(map);
  world.freeFlight=true;
- spawn(world,id,name,ship,false,livery);
+ spawn(world,id,name,ship,false,livery,world.players.size,missileLivery);
  return world;
 }
 function placePilot(w,p,slot,respawn=false){
@@ -151,10 +151,10 @@ function placePilot(w,p,slot,respawn=false){
   Object.assign(p,{pos,yaw,pitch,vel:mul(basis(yaw,pitch).f,ship.minSpeed)});
 }
 
-export function spawn(w,id,name,ship='assault',bot=false,livery='base',slot=w.players.size){
+export function spawn(w,id,name,ship='assault',bot=false,livery='base',slot=w.players.size,missileLivery='base'){
   if(!Object.hasOwn(SHIPS,ship))ship='assault';
   const s=SHIPS[ship];
-  const p={id,name:cleanName(name),ship,livery:cleanLivery(livery),bot,map:w.map,chaoz:w.chaoz===true,team:w.match?.mode==='tdm'?teamForSlot(slot):null,roll:0,bank:0,bankRate:0,
+  const p={id,name:cleanName(name),ship,livery:cleanLivery(livery),missileLivery:cleanLivery(missileLivery),bot,map:w.map,chaoz:w.chaoz===true,team:w.match?.mode==='tdm'?teamForSlot(slot):null,roll:0,bank:0,bankRate:0,
     hp:s.hp,shield:s.shield,energy:100,kills:0,assists:0,deaths:0,dead:0,protect:2,cd:0,missileCd:0,skillCd:0,skillRequested:false,barrierUntil:0,stealthActive:false,stealthHidden:false,stealthSince:0,stealthUntil:0,stealthRevealAt:null,stealthRevealFrom:0,rollCd:0,
     rollRequested:false,lockRequested:false,manualLockId:null,stopped:false,damageAgo:99,input:neutral(),lastInput:w.time,seq:0,lockId:null,lockTime:0,
     wallReleaseTime:0,wallReleaseNormal:null,hpCd:0,shieldCd:0,hpPressed:false,shieldPressed:false,boosting:false,boostLocked:false,boostOverheat:0,boostBlend:0,gravityFactor:1};
@@ -907,7 +907,7 @@ function shoot(w,p,b,missile,target=null){
     }
     const dir=missile?unit(add(b.f,add(mul(b.r,side*.075),mul(b.u,-.025)))):gunBasis.f;
     const launchSpeed=missile&&p.chaoz?Math.min(rules.maxSpeed,Math.max(speed,dot(p.vel,dir)+65)):speed;
-    w.shots.push({id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(dir,launchSpeed),life,damage:damages[i],missile,target:target?.id||null,speed:launchSpeed,...(p.chaoz?{chaoz:true,bornAt:w.time,travel:0}:{}),...(missile?{side,launchRemaining:.05,lost:0}:{})});
+    w.shots.push({id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(dir,launchSpeed),life,damage:damages[i],missile,target:target?.id||null,speed:launchSpeed,...(p.chaoz?{chaoz:true,bornAt:w.time,travel:0}:{}),...(missile?{side,launchRemaining:.05,lost:0,ship:p.ship,missileLivery:p.missileLivery}:{})});
   });
   const excess=w.shots.length-900;
   if(excess>0)w.shots.splice(0,excess);
@@ -937,7 +937,7 @@ function explodeBarrage(w,s,pos,direct=null,previous=null,fraction=1,time=w.time
 function fireBarrage(w,p,b){
  const rules=SHIP_SKILLS[p.ship],{damage,splash}=barrageDamage(p.ship),speed=rules.speed*(p.chaoz?2:1);
  for(const pos of barrageOrigins(p,b)){
-  const s={id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(b.f,speed),speed,life:rules.range/speed,damage,splash,missile:true,target:null,side:dot(sub(pos,p.pos),b.r)<0?-1:1,skill:rules.id,bornAt:w.time};
+  const s={id:w.nextShot++,owner:p.id,team:p.team??null,pos,vel:mul(b.f,speed),speed,life:rules.range/speed,damage,splash,missile:true,ship:p.ship,missileLivery:p.missileLivery,target:null,side:dot(sub(pos,p.pos),b.r)<0?-1:1,skill:rules.id,bornAt:w.time};
   if(hasCover(w.map)&&!mapLineClear(w.map,p.pos,pos,w.time)){
    const f=mapWallHit(w.map,p.pos,pos,w.time),delta=sub(pos,p.pos);
    explodeBarrage(w,s,add(p.pos,mul(delta,Math.max(0,f-.15/Math.max(.15,length(delta))))));
@@ -1069,7 +1069,7 @@ export function step(w,dt=TICK){
   for(const id of evaded)event(w,'evade',{id});
   w.shots=w.shots.filter(s=>s.life>0);
   stepHazards(w,dt,previous,p=>SHIPS[p.ship].radius,(p,h)=>{if(w.freeFlight||barrierActive(p,w.time))return;const shield=p.shield,amount=shield+p.hp;p.shield=0;event(w,'hazardHit',{id:p.id,kind:h.kind,amount,shield,pos:[...p.pos]});kill(w,p,{name:h.kind==='comet'?'Cometa':'Meteorite',kills:0});});}
-export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthHidden,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthHidden,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target,side,chaoz,travel,skill})=>({id,owner,pos,vel,missile,target,...(skill?{skill}:{}),...(chaoz?{chaoz:true,travel}:{}),...(missile?{side}:{})}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
+export function snapshot(w){const players=[...w.players.values()].map(({id,name,ship,livery,missileLivery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthHidden,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped})=>({id,name,ship,livery,missileLivery,bot,team,pos,yaw,pitch,roll,bank,bankRate,vel,hp,shield,energy,kills,assists,deaths,dead,wreckGrounded,protect,missileCd,skillCd,barrierUntil,stealthActive,stealthHidden,stealthSince,stealthUntil,stealthRevealAt,stealthRevealFrom,rollCd,seq,lockId,lockTime,manualLockId,hpCd,shieldCd,boosting,boostLocked,boostOverheat,boostBlend,gravityFactor,map,chaoz,wallContact,wallReleaseTime,wallReleaseNormal,hpFx,shieldFx,stopped}));const shots=w.shots.map(({id,owner,pos,vel,missile,target,side,chaoz,travel,skill,ship,missileLivery})=>({id,owner,pos,vel,missile,target,...(skill?{skill}:{}),...(chaoz?{chaoz:true,travel}:{}),...(missile?{side,ship,missileLivery}:{})}));const events=w.events.splice(0);return {type:'state',map:w.map,time:w.time,players,shots,events,hazards:hazardSnapshot(w)}}
 
 const MATCH_MS=10*60*1000, INTERMISSION_MS=10*1000;
 const botNames=['Wraith','Orion','Echo','Nova','Spectre','Astra','Draco','Vega','Nyx','Atlas','Sirius','Lyra','Phoenix','Zenith','Cosmo','Helix'];
@@ -1112,8 +1112,8 @@ export function rankPilots(players){
  return [...players].sort((a,b)=>pilotScore(b)-pilotScore(a)||(b.kills??0)-(a.kills??0)||(b.assists??0)-(a.assists??0)||(a.deaths??0)-(b.deaths??0)||String(a.id).localeCompare(String(b.id)));
 }
 
-function spawnPilot(w,slot,id,name,ship,livery,bot=false){
-  const pilot=spawn(w,id,name,ship,bot,livery,slot);
+function spawnPilot(w,slot,id,name,ship,livery,bot=false,missileLivery='base'){
+  const pilot=spawn(w,id,name,ship,bot,livery,slot,missileLivery);
   pilot.slot=slot;
   pilot.team=w.match.mode==='tdm'?teamForSlot(slot):null;
   return pilot;
@@ -1171,8 +1171,8 @@ function advanceMatch(w,now){
     match.endsAt=now+MATCH_MS;
     match.standings=[];match.teamKills={blue:0,red:0};match.winner=null;
     // Place real selections first, then rebalance and randomize the bot fleet.
-    for(const {slot,id,name,ship,livery,seq} of players.filter(p=>!p.bot)){
-      spawnPilot(w,slot,id,name,ship,livery).seq=seq;
+    for(const {slot,id,name,ship,livery,missileLivery,seq} of players.filter(p=>!p.bot)){
+      spawnPilot(w,slot,id,name,ship,livery,false,missileLivery).seq=seq;
     }
     for(const {slot,seq} of players.filter(p=>p.bot).sort((a,b)=>a.slot-b.slot)){
       spawnBot(w,slot).seq=seq;
@@ -1181,21 +1181,21 @@ function advanceMatch(w,now){
   return true;
 }
 
-export function joinMatch(w,id,name,ship,livery,now){
+export function joinMatch(w,id,name,ship,livery,now,missileLivery='base'){
   const match=w.match;
   advanceMatch(w,now);
   if(match.phase==='waiting'){
     match.round=1;
     match.phase='playing';
     match.endsAt=now+MATCH_MS;
-    const player=spawnPilot(w,0,id,name,ship,livery);
+    const player=spawnPilot(w,0,id,name,ship,livery,false,missileLivery);
     for(let slot=1;slot<match.slots;slot++)spawnBot(w,slot);
     return player;
   }
   const bot=chooseReplacement([...w.players.values()],match.mode);
   if(!bot)return null;
   removePilot(w,bot.id);
-  return spawnPilot(w,bot.slot,id,name,ship,livery);
+  return spawnPilot(w,bot.slot,id,name,ship,livery,false,missileLivery);
 }
 
 export function leaveMatch(w,id,now){
