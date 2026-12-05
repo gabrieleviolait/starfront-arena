@@ -28,7 +28,7 @@ test('Raptor and Renegade revised flight balance',()=>{const r=SHIPS.raptor,n=SH
 
 import {LASER_MUZZLES,RENEGADE_OUTER_CANNONS} from '../public/laser-mounts.js';
 import {laserCannonFaces,appendLaserCannonVertices} from '../public/laser-cannon-geometry.js';
-import {renegadeReinforcement} from '../public/concept-hulls.js';
+import {renegadeReinforcement,renegadeAftArmor} from '../public/concept-hulls.js';
 import {decodeGLB} from '../public/asset-loader.js';
 import {markImportedCockpit} from '../public/cockpit.js';
 test('Renegade has four real shared laser muzzles and integrated dorsal and wingtip structure',()=>{
@@ -48,4 +48,21 @@ test('Renegade has four real shared laser muzzles and integrated dorsal and wing
  }
  assert.equal(SHIPS.renegade.damage/4,8);
  assert.equal(ATTACK_RANGES.renegade.laser,513);assert.equal(ATTACK_RANGES.renegade.missile,603);
+});
+
+test('Renegade aft armor is thick, connected on both sides and leaves the exhaust open',()=>{
+ const raw=readFileSync(new URL('../public/assets/cc0/raven.glb',import.meta.url));
+ const source=decodeGLB(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),9.4,true).vertices;
+ for(const mode of ['asset','procedural','canvas']){
+  const v=renegadeAftArmor(source,mode),[cx,cy,z,r]=SHIP_NOZZLES.renegade[mode][0];
+  assert.ok(v.length>0&&v.length%27===0&&v.every(Number.isFinite));
+  const pts=[];for(let i=0;i<v.length;i+=9)pts.push(v.slice(i,i+3));
+  const lip=pts.filter(p=>Math.abs(p[2]-z-.035)<1e-6);
+  assert.ok(lip.length>0&&lip.every(p=>Math.hypot(p[0]-cx,p[1]-cy)>=r));
+  assert.ok(pts.some(p=>Math.hypot(p[0]-cx,p[1]-cy)>r*1.25&&p[2]<z+.5));
+  for(const side of [-1,1]){
+   assert.ok(pts.some(p=>Math.abs(p[0]-side*.50)<.01&&p[2]>-3&&p[2]<-1));
+   assert.ok(pts.some(p=>Math.abs(p[0]-side*1.46)<.01&&p[2]>-3&&p[2]<-1));
+  }
+ }
 });

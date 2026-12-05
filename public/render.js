@@ -29,7 +29,7 @@ import {loadAsset} from './asset-loader.js?v=2';
 import {orbitFrame} from './hangar-orbit.js?v=11';
 import {cockpitGeometry} from './fuselage.js';
 import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=9';
-import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=renegade77';
+import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=renegade-aft2';
 import {raptorGeometry} from './raptor-geometry.js?v=4';
 import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=6';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
@@ -364,7 +364,7 @@ for(let sign of [-1,1]){let x=sign*k;let wing=type==='interceptor'?[[x*.72,.02,1
  box(arr,[x*1.35,-.03,-2.08],[.45,.40,1.25],dark);box(arr,[x*1.35,.10,-1.44],[.32,.29,.65],bright);box(arr,[x*2.43,-.10,-1.46],[.12,.12,.80],dark);box(arr,[x*1.82,.18,-2.58],[.12,.20,.34],[.74,.79,.84]);tri([x*.94,.34,-2.0],[x*1.25,1.22,-3.12],[x*1.06,.28,-3.34],accent,arr);tri([x*.94,.34,-2.0],[x*1.06,.28,-3.34],[x*1.25,1.22,-3.12],accent,arr);for(let j=0;j<3;j++)box(arr,[x*1.35,.39,-2.65+j*.25],[.26,.025,.055],dark);box(arr,[x*2.64,-.20,-2.18],[.12,.16,.34],[.22,.27,.34]);box(arr,[x*1.35,.43,-2.48],[.27,.035,.31],[.40,.46,.51]);box(arr,[x*1.75,.15,-1.62],[.16,.16,.7],dark);box(arr,[x*1.75,.32,-1.62],[.14,.025,.23],metal);box(arr,[x*1.35,.16,-2.62],[.25,.04,.47],accent);if(type!=='renegade'&&originalType!=='interceptor'){box(arr,[x*2.28,-.12,-.75],[.10,.10,.55],dark);appendFaces(arr,wingCannonFaces(x*2.28));}if(type==='heavy'){box(arr,[x*.87,.38,-.24],[.42,.43,1.0],dark);box(arr,[x*2.1,.13,-.65],[.38,.29,1.27],metal);box(arr,[x*2.1,.42,-.45],[.16,.06,.65],accent);box(arr,[x*2.1,-.04,.85],[.14,.14,.95],dark)}else if(type==='interceptor'){tri([x*.57,.28,.4],[x*1.1,.48,-2.65],[x*.65,.25,-2.85],bright,arr)}}
 // Additional canopy frames, segmented leading edges and shoulder armour on Viper/Raven.
 for(const side of [-1,1]){const x=side*k;box(arr,[x*1.24,.28,-.35],[.27,.12,.55],metal);box(arr,[x*1.24,.42,-.45],[.18,.025,.38],dark);box(arr,[x*1.24,.46,-.48],[.15,.022,.18],[.66,.72,.77]);box(arr,[x*2.08,.07,-2.14],[.22,.075,.46],metal);box(arr,[x*2.08,.15,-2.14],[.18,.025,.31],accent)}
-if(type==='renegade'){arr.push(...conceptModules(arr,type));for(const v of raptorWeaponMounts(arr))arr.push(v);appendFaces(arr,renegadeCannonFaces());}if(originalType==='assault')for(const side of [-1,1]){box(arr,[side*1.12,.33,.15],[.19,.10,.46],[.42,.48,.53]);box(arr,[side*1.12,.44,.22],[.12,.02,.22],accent);}if(originalType==='falcon')for(const side of [-1,1]){box(arr,[side*.43,.46,.62],[.055,.028,.48],[.72,.69,.49]);}
+if(type==='renegade'){arr.push(...conceptModules(arr,type,'procedural'));for(const v of raptorWeaponMounts(arr))arr.push(v);appendFaces(arr,renegadeCannonFaces());}if(originalType==='assault')for(const side of [-1,1]){box(arr,[side*1.12,.33,.15],[.19,.10,.46],[.42,.48,.53]);box(arr,[side*1.12,.44,.22],[.12,.02,.22],accent);}if(originalType==='falcon')for(const side of [-1,1]){box(arr,[side*.43,.46,.62],[.055,.028,.48],[.72,.69,.49]);}
 if(originalType==='interceptor')appendFaces(arr,cannonPairFaces(...VIPER_CANNONS));
 return arr}
 function tube(arr,x,y,z0,z1,r0,r1,col){for(let j=0;j<16;j++){let a=j*Math.PI/8,b=(j+1)*Math.PI/8;const p=(z,r,t)=>[x+r*Math.cos(t),y+r*Math.sin(t),z];quad(p(z0,r0,a),p(z1,r1,a),p(z1,r1,b),p(z0,r0,b),col,arr)}}
@@ -1490,7 +1490,7 @@ const nose=[0,0,(p.ship==='interceptor'||p.ship==='falcon')?5:p.ship==='heavy'?3
 }
 if(source){
  const mounts=p.ship==='renegade'?raptorWeaponMounts(source):[];
- const modules=p.ship==='raptor'?[]:[...mounts,...conceptModules(p.ship==='renegade'?source:[...source,...mounts],p.ship)];
+ const modules=p.ship==='raptor'?[]:[...mounts,...conceptModules(p.ship==='renegade'?source:[...source,...mounts],p.ship,'canvas')];
  const details=hullDetailVertices([...source,...modules],p.ship,{underside:false,maxTriangles:1050});
  cpuHullDetails.set(p.ship,detailFaces([...modules,...details]));
  source=null;

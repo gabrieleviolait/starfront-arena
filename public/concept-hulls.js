@@ -4,6 +4,7 @@ import {loft} from './fuselage.js';
 import {GLASS_COLOR,isGlassColor} from './cockpit.js';
 import {faceSource} from './hull-detail.js';
 import {RENEGADE_OUTER_CANNONS} from './laser-mounts.js?v=renegade77';
+import {SHIP_NOZZLES} from './ship-engines.js?v=13';
 const alloy=[.56,.59,.63],edge=[.76,.79,.81],dark=[.16,.19,.22],joint=[.24,.27,.30],black=[-2,.12,0],trim=[-2,.58,0],light=[-4,0,0];
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
@@ -160,8 +161,74 @@ export function raptorWeaponMounts(data){
 // Sample the original skin and bury the fairing roots into it, rather than
 // placing rectangular modules above thin wings. All four laser muzzles stay
 // independent of this purely cosmetic structure.
-export function renegadeReinforcement(data){
+// Armoured aft collar, open at both ends, and solid load-bearing shoulder
+// fairings. The nozzle coordinates are shared with the actual plasma renderer.
+export function renegadeAftArmor(data,mode='asset'){
  const s=surfaceSampler(data),out=[];
+ const shell=[.36,.40,.45],rim=[.51,.55,.59],edgePaint=[.43,.47,.52],inner=[.19,.23,.27];
+ const [cx,cy,mouth,radius,depth]=SHIP_NOZZLES.renegade[mode][0];
+ // Thick faceted mantle around the central afterburner; no disk is ever
+ // placed across the exhaust. Start slightly forward of the flame plane.
+ const sections=[[mouth+.035,1.10],[mouth+.12,1.26],[mouth+.36,1.34],[mouth+.68,1.32],[mouth+Math.max(1.0,depth+.20),1.16],[mouth+Math.max(1.34,depth+.43),.93]];
+ const sides=16;
+ const ring=(z,r)=>Array.from({length:sides},(_,i)=>{
+  const a=i*2*Math.PI/sides;
+  return [cx+Math.cos(a)*radius*r,cy+Math.sin(a)*radius*r,z];
+ });
+ const outer=sections.map(([z,r])=>ring(z,r));
+ for(let k=0;k<outer.length-1;k++)for(let j=0;j<sides;j++){
+  const n=(j+1)%sides,A=outer[k],B=outer[k+1],a=(j+.5)*2*Math.PI/sides;
+  face(out,[A[j],A[n],B[n],B[j]],k===0?rim:j%4===0?edgePaint:shell,[Math.cos(a),Math.sin(a),0]);
+ }
+ const lip=ring(sections[0][0],1.025),back=ring(sections[1][0],1.045);
+ for(let j=0;j<sides;j++){
+  const n=(j+1)%sides;
+  face(out,[outer[0][j],lip[j],lip[n],outer[0][n]],rim,[0,0,-1]);
+  const a=(j+.5)*2*Math.PI/sides;
+  face(out,[lip[j],back[j],back[n],lip[n]],inner,[-Math.cos(a),-Math.sin(a),0]);
+ }
+ // Upper and lower skins of the cross-fuselage fairings, sampled from the
+ // actual hull. They fill the lateral gaps instead of floating above them.
+ for(const side of [-1,1]){
+  const engine=SHIP_NOZZLES.renegade[mode].find(n=>n[0]*side>0);
+  const endX=Math.abs(engine[0]);
+  const z0=mouth+.84;
+  const rootY=s.sample(side*.45,z0)??cy+.40;
+  const endZ=engine[2]+Math.max(.60,engine[4]);
+  const endY=s.sample(side*endX,endZ)??engine[1]+engine[3]*.70;
+  const stations=[[.28,z0+.20,.42,.55,rootY],[.72,z0+.12,.37,.69,rootY],[1.10,z0+.22,.31,.76,null],[Math.max(1.20,endX*.78),endZ+.04,.28,.64,null],[endX,endZ,.22,.48,endY]];
+  const rings=[];
+  for(const [x,z,h,l,known] of stations){
+   const f=Math.min(1,x/endX),fallback=rootY+(endY-rootY)*f;
+   const top=known??s.sample(side*x,z)??fallback;
+   const y=top-.09,lower=Math.min(y-h,cy+.05);
+   // Solid chamfered section in YZ, with buried roots and a tapered crown.
+   rings.push([[side*x,lower,z-l*.70],[side*x,lower,z+l*.70],[side*x,y+h*.54,z+l],[side*x,y+h,z+l*.46],[side*x,y+h,z-l*.50],[side*x,y+h*.40,z-l]]);
+  }
+  for(let k=0;k<rings.length-1;k++)for(let j=0;j<6;j++){
+   const n=(j+1)%6,A=rings[k],B=rings[k+1];
+   const ay=A[j][1]+A[n][1],az=A[j][2]+A[n][2];
+   const my=A.reduce((sum,p)=>sum+p[1],0)/3,mz=A.reduce((sum,p)=>sum+p[2],0)/3;
+   face(out,[A[j],A[n],B[n],B[j]],j===3?edgePaint:shell,[0,ay-my,az-mz]);
+  }
+  face(out,rings[0],inner,[-side,0,0]);face(out,rings.at(-1),shell,[side,0,0]);
+  // Tie the dorsal side element to the central fuselage at two longitudinal
+  // positions. Broad overlapping armor wedges leave no visible daylight.
+  for(const [z,l] of [[-2.45,.42],[-1.78,.44]]){
+   const x0=side*.50,x1=side*1.46;
+   const y0=s.sample(x0,z)??rootY,y1=s.sample(x1,z)??endY;
+   const mid=(y0+y1)/2;
+   const P=[[x0,y0-.18,z-l],[x1,y1-.19,z-l*.76],[x1,y1-.19,z+l*.76],[x0,y0-.18,z+l]];
+   const Q=[[x0,y0+.11,z-l*.85],[x1,y1+.22,z-l*.60],[x1,y1+.22,z+l*.60],[x0,y0+.11,z+l*.85]];
+   face(out,Q,panelColor(),[0,1,0]);face(out,P,inner,[0,-1,0]);
+   for(let j=0;j<4;j++){const n=(j+1)%4;face(out,[P[j],P[n],Q[n],Q[j]],shell,j===0?[0,0,-1]:j===2?[0,0,1]:[j===1?side:-side,0,0]);}
+  }
+ }
+ return out;
+ function panelColor(){return [.46,.50,.55];}
+}
+export function renegadeReinforcement(data,mode='asset'){
+ const s=surfaceSampler(data),out=renegadeAftArmor(data,mode);
  const shell=[.39,.44,.49],panel=[.49,.53,.58],seam=[.21,.25,.30];
  const [outerX,outerY,outerZ,scale]=RENEGADE_OUTER_CANNONS;
  function bridge(a,b,w0,h0,w1,h1){
@@ -221,9 +288,9 @@ export function renegadeReinforcement(data){
  }
  return out;
 }
-export function conceptModules(data,type){
+export function conceptModules(data,type,mode='asset'){
  // Renegade uses dedicated integrated crests instead of bolt-on vent boxes.
- if(type==='renegade')return renegadeReinforcement(data);
+ if(type==='renegade')return renegadeReinforcement(data,mode);
  if(!['heavy','raptor','sentinel'].includes(type))return [];
  const out=[],s=surfaceSampler(data),depth=s.maxZ-s.minZ;
  const layouts=type==='heavy'?[[.53,.28,.50,.23,.72],[.53,.48,.46,.20,.63],[.78,.41,.38,.16,.54]]:
