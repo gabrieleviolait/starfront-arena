@@ -6,7 +6,7 @@ const read=name=>readFileSync(new URL('../public/'+name,import.meta.url),'utf8')
 
 test('mission preview is a noninteractive bilingual entry immediately below hangar telemetry',()=>{
  const html=read('index.html'),css=read('style.css'),i18n=read('i18n.js');
- const panel=html.match(/<div class="hangar-side">\s*<aside id="ship-profile"[\s\S]*?<\/aside>\s*<section id="mission-preview"[^>]*>([\s\S]*?)<\/section>\s*<\/div>/);
+ const panel=html.match(/<div class="hangar-side">\s*<aside id="ship-profile"[\s\S]*?<\/aside>\s*<section id="mission-preview"[^>]*>([\s\S]*?)<\/section>\s*<section id="shop-preview"/);
  assert.ok(panel,'telemetry and mission preview share the right column');
  assert.match(panel[1],/id="mission-heading">MISSIONI<\/h2>/);
  assert.match(panel[1],/COMING SOON/);

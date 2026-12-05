@@ -76,3 +76,6 @@
 
 /shield-electric.js
   Cache-Control: no-cache
+
+/pilot-economy.js
+  Cache-Control: no-cache
