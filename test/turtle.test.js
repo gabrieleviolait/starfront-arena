@@ -23,7 +23,7 @@ test('Turtle leads durability and laser firepower and is slowest in every handli
  assert.equal(t.missileDamage,76);
  assert.equal(SHIPS.raptor.missileDamage,84);
  assert.deepEqual(ATTACK_RANGES.turtle,{laser:584,missile:630});
- assert.equal(t.damage,52);assert.equal(t.rate,.36);
+ assert.equal(t.damage,68);assert.equal(t.rate,.36);
  assert.deepEqual(radarValues('turtle').slice(3).map(v=>v.ratio),[1,1,1]);
  assert.ok(SHIP_MATERIALS.turtle&&COCKPIT_TINTS.turtle);
 });
@@ -33,22 +33,23 @@ test('Turtle mesh is bigger in all axes and uses six matching nozzles, lights an
  const panels=hullDetailVertices(mesh,'turtle');assert.ok(panels.length>0&&panels.every(Number.isFinite));
  for(let k=0;k<3;k++)assert.ok(dim[k]>old[k]*1.18);
  for(let i=0;i<mesh.length;i+=9)assert.ok(Math.hypot(...mesh.slice(i,i+3))<=TURTLE_RADIUS+.01);
- assert.equal(TURTLE_MUZZLES.length,6);assert.equal(TURTLE_NOZZLES.length,6);
+ assert.equal(TURTLE_MUZZLES.length,8);assert.equal(TURTLE_NOZZLES.length,6);
  assert.equal(SHIP_NOZZLES.turtle.procedural.length,6);
  assert.equal(shipLamps('turtle','procedural').length,4);assert.equal(shipLamps('turtle','canvas').length,4);
  assert.ok(shieldEnvelope('turtle').every((v,k)=>v>shieldEnvelope('heavy')[k]));
 });
-test('six parallel authoritative laser bolts share damage and hit a centered heavy target',()=>{
+test('eight parallel authoritative laser bolts share damage and hit a centered heavy target',()=>{
  const w=makeWorld();w.disableHazards=true;const a=spawn(w,'a','A','turtle'),b=spawn(w,'b','B','heavy');
  Object.assign(a,{pos:[0,0,0],yaw:0,pitch:0,roll:0,anchored:true,protect:0});
  Object.assign(b,{pos:[0,-.759,-150],anchored:true,protect:0});
  const origins=turtleMuzzleOrigins(a,basis(0,0,0));
  setInput(w,a,{fire:true});step(w,TICK);
- assert.equal(w.shots.length,6);assert.equal(w.shots.reduce((n,s)=>n+s.damage,0),52);
+ assert.deepEqual(w.shots.map(s=>s.damage),[9,9,9,9,8,8,8,8]);
+ assert.equal(w.shots.reduce((n,s)=>n+s.damage,0),68);
  assert.ok(origins.slice(0,4).every(p=>Math.abs(p[0])>3));assert.ok(origins.slice(4).every(p=>p[1]>1.8));
  setInput(w,a,{});
  for(let i=0;i<12;i++)step(w,TICK);
- assert.equal(b.shield,SHIPS.heavy.shield-52);
+ assert.equal(b.shield,SHIPS.heavy.shield-68);
  assert.equal(snapshot(w).players.find(p=>p.id==='a').ship,'turtle');
 });
 test('super-heavy spawn is safe across all six maps and all twelve slots',()=>{

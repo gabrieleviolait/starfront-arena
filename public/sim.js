@@ -1,24 +1,30 @@
 import {STEALTH_RULES,isStealthed,isCloaked,stealthAmount} from './stealth.js?v=3';
 export {STEALTH_RULES,isStealthed,isCloaked,stealthAmount} from './stealth.js?v=3';
 import {selectArenaSpawn} from './arena-spawn.js?v=3';
-import {LASER_MUZZLES} from './laser-mounts.js?v=renegade77';
+import {LASER_MUZZLES} from './laser-mounts.js?v=heavy85';
 import {missileMounts} from './missile-mounts.js?v=2';
-import {TURTLE_RADIUS} from './turtle-spec.js?v=2';
+import {TURTLE_RADIUS} from './turtle-spec.js?v=3';
 import {cleanLivery} from './ship-liveries.js?v=7';
 import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js?v=2';
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=6';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,mapCombatPassages,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=84;
+export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=85;
+// Wing, middle dorsal, and rear dorsal damage follow the muzzle order.
+const LASER_DAMAGE_BY_MUZZLE={
+  heavy:[8.75,8.75,8.75,8.75,8,8],
+  turtle:[9,9,9,9,8,8,8,8]
+};
+const laserSalvoDamage=ship=>LASER_DAMAGE_BY_MUZZLE[ship].reduce((total,damage)=>total+damage,0);
 export const SHIPS={
   interceptor:{name:'Viper',role:'Interceptor',hp:70,shield:50,minSpeed:30,speed:106,boost:197,turn:2.45,damage:15,rate:.13,missileDamage:40,response:4.7,boostResponse:5.9,radius:2.9,color:[.28,.8,1]},
   assault:{name:'Raven',role:'Assault',hp:115,shield:105,minSpeed:24,speed:86,boost:160,turn:1.82,damage:22,rate:.21,missileDamage:48,response:3.6,boostResponse:4.9,radius:3.3,color:[.95,.49,.20]},
-  heavy:{name:'Titan',role:'Heavy',hp:200,shield:185,minSpeed:18,speed:62,boost:117,turn:1.24,damage:35,rate:.32,missileDamage:60,response:2.4,boostResponse:3.4,radius:4.5,color:[.65,.78,.45]},
+  heavy:{name:'Titan',role:'Heavy',hp:200,shield:185,minSpeed:18,speed:62,boost:117,turn:1.24,damage:laserSalvoDamage('heavy'),rate:.32,missileDamage:60,response:2.4,boostResponse:3.4,radius:4.5,color:[.65,.78,.45]},
   raptor:{name:'Raptor',role:'Strike',hp:92,shield:85,minSpeed:21,speed:84,boost:159,turn:1.68,damage:39,rate:.27,missileDamage:84,response:3.2,boostResponse:4.4,radius:3.5,color:[.96,.21,.32]},
   sentinel:{name:'Sentinel',role:'Guardian',hp:135,shield:185,minSpeed:20,speed:78,boost:144,turn:1.50,damage:24,rate:.28,missileDamage:50,response:3.3,boostResponse:4.4,radius:4.2,color:[.34,.72,.95]},
   falcon:{name:'Falcon',role:'Scout',hp:98,shield:85,minSpeed:27,speed:102,boost:191,turn:2.08,damage:17,rate:17/90,missileDamage:44,response:4.1,boostResponse:5.3,radius:2.9,color:[.76,.63,.24]},
   renegade:{name:'Renegade',role:'Raider',hp:105,shield:90,minSpeed:25,speed:82,boost:157,turn:1.62,damage:32,rate:.25,missileDamage:56,response:3.85,boostResponse:5.0,radius:3.5,color:[.90,.22,.29]},
-  turtle:{name:'Turtle',role:'Dreadnought',hp:280,shield:260,minSpeed:12,speed:48,boost:89,turn:.76,damage:52,rate:.36,missileDamage:76,response:1.75,boostResponse:2.55,radius:TURTLE_RADIUS,color:[.35,.76,.70]}
+  turtle:{name:'Turtle',role:'Dreadnought',hp:280,shield:260,minSpeed:12,speed:48,boost:89,turn:.76,damage:laserSalvoDamage('turtle'),rate:.36,missileDamage:76,response:1.75,boostResponse:2.55,radius:TURTLE_RADIUS,color:[.35,.76,.70]}
 };
 export const CHAOZ_SPEED_MULTIPLIER=2;
 const CHAOZ_SHIPS=Object.fromEntries(Object.entries(SHIPS).map(([id,s])=>[id,Object.freeze({...s,minSpeed:s.minSpeed*CHAOZ_SPEED_MULTIPLIER,speed:s.speed*CHAOZ_SPEED_MULTIPLIER,boost:s.boost*CHAOZ_SPEED_MULTIPLIER})]));
@@ -27,13 +33,14 @@ export const BOOST_OVERHEAT=3, BOOST_DRAIN=10, BOOST_RECHARGE=20;
 export const REPAIR_HP=.25, REPAIR_SHIELD=.35, HP_COOLDOWN=27, SHIELD_COOLDOWN=18;
 export const ROLL_COOLDOWN=5, ROLL_DURATION=.6;
 export const LOCK_DOT=.96, LOCK_TIME=.35, LASER_SPEED=500;
+export const missileReload=ship=>ship==='heavy'||ship==='turtle'?1.6:3.2;
 // OVERDRIVE bolts have constant forward separation speed from their firing ship.
 export function laserSpeed(p,forward=basis(p.yaw||0,p.pitch||0).f){
  if(p.chaoz!==true)return LASER_SPEED;
  return LASER_SPEED*CHAOZ_SPEED_MULTIPLIER+Math.max(0,dot(p.vel||[0,0,0],forward));
 }
 // Preserve the established relative attack ranges, then apply common balance multipliers.
-const legacyRangeStats=(id,s)=>id==='heavy'?{...s,turn:1.12}:id==='raptor'?{...s,damage:38,rate:.30,missileDamage:66}:id==='sentinel'?{...s,damage:20,turn:1.60}:id==='renegade'?{...s,damage:27,turn:1.78}:s;
+const legacyRangeStats=(id,s)=>id==='heavy'?{...s,damage:35,turn:1.12}:id==='raptor'?{...s,damage:38,rate:.30,missileDamage:66}:id==='sentinel'?{...s,damage:20,turn:1.60}:id==='renegade'?{...s,damage:27,turn:1.78}:s;
 const roster=Object.entries(SHIPS).filter(([id])=>id!=='turtle').map(([id,s])=>legacyRangeStats(id,s));
 const maxDps=Math.max(...roster.map(s=>s.damage/s.rate));
 const maxAttack=Math.max(...roster.map(s=>s.missileDamage));
@@ -857,7 +864,8 @@ function shoot(w,p,b,missile,target=null){
 
   const rules=missileRules(p),speed=missile?rules.launchSpeed:laserSpeed(p,gunBasis.f);
   const life=missile?rules.life:ATTACK_RANGES[p.ship].laser/speed;
-  const damages=missile?[Math.ceil(ship.missileDamage/2),Math.floor(ship.missileDamage/2)]:p.ship==='turtle'?[9,9,9,9,8,8]:origins.map(()=>ship.damage/origins.length);
+  const damages=missile?[Math.ceil(ship.missileDamage/2),Math.floor(ship.missileDamage/2)]
+    :LASER_DAMAGE_BY_MUZZLE[p.ship]??origins.map(()=>ship.damage/origins.length);
   origins.forEach((pos,i)=>{
     const side=launches?.[i].side;
     if(!clear[i]){
@@ -994,7 +1002,7 @@ export function step(w,dt=TICK){
     if(skillUnlocked(p,!!w.match)&&SHIP_SKILLS[p.ship]===BARRAGE_RULES&&!p.stopped&&(p.bot?i.skill:p.skillRequested)&&p.skillCd<=1e-8)fireBarrage(w,p,b);
     p.skillRequested=false;
     if(!p.stopped&&i.missile&&p.missileCd<=0&&lock&&p.lockTime>=1&&shoot(w,p,b,true,lock)){
-      p.missileCd=3.2; // The seeker remains locked while the target remains valid.
+      p.missileCd=missileReload(p.ship); // The seeker remains locked while the target remains valid.
     }
   }
   const evaded=new Set();

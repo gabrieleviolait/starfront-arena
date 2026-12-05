@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ATTACK_RANGES,ATTACK_RANGE_MULTIPLIERS,BARRAGE_RULES,LASER_SPEED,SHIPS} from '../public/sim.js';
+import {ATTACK_RANGES,ATTACK_RANGE_MULTIPLIERS,BARRAGE_RULES,LASER_SPEED,SHIPS,makeWorld,setInput,spawn,step,TICK} from '../public/sim.js';
 import {MISSILE_RULES} from '../public/missile-guidance.js';
 import {guideFleet} from '../public/guide/guide.js';
 const expected={
@@ -13,7 +13,7 @@ const expected={
  renegade:{laser:513,missile:635},
  turtle:{laser:584,missile:630}
 };
-test('Titan and Turtle gain laser range while the rest of the fleet and missile locks stay unchanged',()=>{
+test('the new salvos retain the established laser and missile lock ranges',()=>{
  assert.deepEqual(ATTACK_RANGE_MULTIPLIERS,{laser:.9,missile:1});
  assert.deepEqual(ATTACK_RANGES,expected);
  assert.equal(Object.keys(SHIPS).length,Object.keys(expected).length);
@@ -22,11 +22,32 @@ test('Titan and Turtle gain laser range while the rest of the fleet and missile 
   assert.equal(s.missileRange,expected[s.id].missile);
  }
 });
-test('heavy ships turn faster without changing their speed, boost or weapon damage',()=>{
+test('Titan and Turtle have higher laser salvo damage with the existing flight stats and missile damage',()=>{
  assert.deepEqual([SHIPS.heavy.turn,SHIPS.turtle.turn],[1.24,.76]);
- assert.deepEqual([SHIPS.heavy.speed,SHIPS.heavy.boost,SHIPS.heavy.damage,SHIPS.heavy.missileDamage],[62,117,35,60]);
- assert.deepEqual([SHIPS.turtle.speed,SHIPS.turtle.boost,SHIPS.turtle.damage,SHIPS.turtle.missileDamage],[48,89,52,76]);
+ assert.deepEqual([SHIPS.heavy.speed,SHIPS.heavy.boost,SHIPS.heavy.damage,SHIPS.heavy.missileDamage],[62,117,51,60]);
+ assert.deepEqual([SHIPS.turtle.speed,SHIPS.turtle.boost,SHIPS.turtle.damage,SHIPS.turtle.missileDamage],[48,89,68,76]);
  assert.ok(SHIPS.turtle.turn<SHIPS.heavy.turn&&SHIPS.heavy.turn<SHIPS.sentinel.turn);
+});
+test('only Titan and Turtle have a 1.6-second guided missile reload',()=>{
+ const reloads={heavy:1.6,turtle:1.6};
+ for(const ship of Object.keys(SHIPS)){
+  const expected=reloads[ship]??3.2;
+  const w=makeWorld();w.disableHazards=true;
+  const attacker=spawn(w,'a','A',ship),target=spawn(w,'b','B','turtle');
+  Object.assign(attacker,{pos:[0,0,0],yaw:0,pitch:0,roll:0,anchored:true,protect:0,lockId:target.id,lockTime:1});
+  Object.assign(target,{pos:[0,0,-250],anchored:true,protect:0});
+  const fire=()=>{setInput(w,attacker,{missile:true});step(w,TICK);};
+  const launches=()=>w.events.filter(event=>event.type==='fire'&&event.missile&&event.id===attacker.id).length;
+  fire();
+  assert.equal(attacker.missileCd,expected,ship);
+  assert.equal(launches(),1,ship);
+  for(let tick=1;tick<Math.round(expected/TICK);tick++)fire();
+  assert.equal(launches(),1,ship);
+  fire();
+  if(launches()===1)fire();
+  assert.equal(launches(),2,ship);
+  assert.equal(guideFleet().find(entry=>entry.id===ship).missileReload,expected,ship);
+ }
 });
 test('range tuning leaves missile storm and projectile motion unchanged',()=>{
  assert.equal(BARRAGE_RULES.range,240);

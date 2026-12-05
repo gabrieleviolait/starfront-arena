@@ -3,7 +3,7 @@
 import {cockpitGeometry,loft} from './fuselage.js';
 import {cannonSteel} from './ship-materials.js?v=4';
 import {laserCannonFaces,appendLaserCannonVertices} from './laser-cannon-geometry.js?v=2';
-import {LASER_MUZZLES} from './laser-mounts.js?v=2';
+import {TITAN_WING_MUZZLES,TITAN_REAR_MUZZLE} from './laser-mounts.js?v=heavy85';
 export const TITAN_MOUNTS=[[-3.05,.05,-5.27,.64],[3.05,.05,-5.27,.64],[-.79,-.23,-4.73,.40],[.79,-.23,-4.73,.40]];
 export const TITAN_NAV=[[-5.65,.18,-1.15],[5.65,.18,-1.15]];
 const M=[.43,.49,.55],A=[.60,.65,.69],D=[.18,.23,.28],R=[.30,.35,.40],G=[.074,.17,.22],O=[.62,.68,.39],S=[.76,.80,.83];
@@ -12,9 +12,9 @@ export const TITAN_BARRELS = [-1,1].flatMap(side=>[-.21,.21].flatMap(offset=>[
  [side*2.65+offset,-.46,3.8,4.14,.16,.14,cannonSteel(.65)],
  [side*2.65+offset,-.46,4.05,4.15,.095,.095,cannonSteel(.13),true]
 ]));
-export function titanGeometry(detail=true,engineNozzles=true,turtleCut=false,dorsalDetail=true,dorsalMount=[.92,1.38]){
- const [dorsalX,dorsalY]=dorsalMount;
- const dorsalLift=dorsalY-1.38;
+export function titanGeometry(detail=true,engineNozzles=true,turtleCut=false,dorsalDetail=true,dorsalMount=TITAN_REAR_MUZZLE){
+ const [dorsalX,dorsalY,dorsalZ]=dorsalMount;
+ const dorsalLift=dorsalY-TITAN_REAR_MUZZLE[1];
  const out=[];
  const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  function tri(a,b,c,col){const n=cross(sub(b,a),sub(c,a)),d=Math.hypot(...n);if(d<1e-8)return;for(const p of [a,b,c])out.push(...p,...n.map(x=>x/d),...col)}
@@ -68,12 +68,11 @@ export function titanGeometry(detail=true,engineNozzles=true,turtleCut=false,dor
  // Small protected bridge windows, separated by structural mullions.
  // The new curved bridge includes protective frame bands.
  }
- // Paired compact dorsal weapon pods: visual only, no extra gameplay fire.
+ // Paired dorsal pods share their muzzle positions with the laser battery.
  const gx=side*dorsalX;
  block(gx,1.28+dorsalLift,-1.48,.30,.19,.40,R);
  if(dorsalDetail){
-  // The compact receiver sits in a shallow cradle; all front details
-  // stop at the old visual muzzle. These pods never create laser shots.
+  // The compact receiver sits in a shallow cradle behind the muzzle.
   block(gx,1.405+dorsalLift,-1.42,.16,.085,.19,D);
   for(const s of [-1,1]){
    block(gx+s*.143,1.41+dorsalLift,-1.43,.037,.075,.17,S);
@@ -84,10 +83,10 @@ export function titanGeometry(detail=true,engineNozzles=true,turtleCut=false,dor
   if(!turtleCut){
    loft(out,[[-1.88,.23,.22,1.33],[-1.72,.34,.32,1.40],[-1.47,.34,.32,1.40],[-1.25,.33,.31,1.40],[-1.08,.30,.29,1.40],[-.91,.24,.25,1.38],[-.84,.215,.23,1.38]],A,{x:gx,sides:detail?20:16,exponent:.45});
   }
-  appendLaserCannonVertices(out,laserCannonFaces(gx,dorsalY,-.69,'heavyDorsal',detail));
- }else tube(gx,dorsalY,-1.62,-.69,.13,.10,cannonSteel(.49));
+  appendLaserCannonVertices(out,laserCannonFaces(gx,dorsalY,dorsalZ,'heavyDorsal',detail));
+ }else tube(gx,dorsalY,-1.62,dorsalZ,.13,.10,cannonSteel(.49));
  }
- for(const [x,y,z] of LASER_MUZZLES.heavy)appendLaserCannonVertices(out,laserCannonFaces(x,y,z,'heavy',detail));
+ for(const [x,y,z] of TITAN_WING_MUZZLES)appendLaserCannonVertices(out,laserCannonFaces(x,y,z,'heavy',detail));
  // Four flanged nozzles, ring within ring, with recessed interior instead of flat exhaust.
  if(engineNozzles)for(const [x,y,z,rad] of TITAN_MOUNTS){
  tube(x,y,z+.04,z+.65,rad*1.14,rad*1.24,R);

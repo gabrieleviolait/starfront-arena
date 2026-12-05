@@ -19,12 +19,12 @@ import {jungleZone} from './jungle-map.js?v=2';
 import {egyptZone} from './egypt-map.js?v=4';
 import {mouseAxes,smoothAxes,blendSteering,touchFlightAxes} from './flight-controls.js?v=2';
 import {MAPS,cleanMap,zoneName,hasCover,mapLineClear,moveOnMap,altitudeLimits,SPACE_ALTITUDE} from './maps.js?v=9';
-import {SHIPS,flightStats,makeWorld,makeFreeFlight,spawn,setInput,step,snapshot,makeMatch,arenaCapacity,joinMatch,stepMatch,matchSnapshot,rankPilots,pilotScore,cleanMode,drive,moveShipOnMap,wrapAngle,angleDelta,basis,add,sub,mul,dot,length,unit,clamp,neutral,TICK,ARENA,findLock,FLIGHT_VERSION,isRolling,predictWreck,hasAtmosphericFlight,DIVE_GAIN,hasBarrierSkill,barrierActive,SKILL_UNLOCK_KILLS,skillUnlocked} from './sim.js?v=heavy84';
+import {SHIPS,flightStats,makeWorld,makeFreeFlight,spawn,setInput,step,snapshot,makeMatch,arenaCapacity,joinMatch,stepMatch,matchSnapshot,rankPilots,pilotScore,cleanMode,drive,moveShipOnMap,wrapAngle,angleDelta,basis,add,sub,mul,dot,length,unit,clamp,neutral,TICK,ARENA,findLock,FLIGHT_VERSION,isRolling,predictWreck,hasAtmosphericFlight,DIVE_GAIN,hasBarrierSkill,barrierActive,SKILL_UNLOCK_KILLS,skillUnlocked} from './sim.js?v=heavy85';
 import {laserSightStatus} from './laser-sight.js?v=32';
-import {setupShipRadar} from './ship-radar.js?v=skill78';
+import {setupShipRadar} from './ship-radar.js?v=heavy85';
 import {createTutorial} from './tutorial.js?v=skill78';
 import {setupHangarOrbit,hangarSceneYaw,moveOrbit} from './hangar-orbit.js?v=12';
-import {createRenderer} from './render.js?v=turtle-rear-guns1';import {SERVER_URL} from './config.js';
+import {createRenderer} from './render.js?v=heavy85';import {SERVER_URL} from './config.js';
 import {cleanLivery} from './ship-liveries.js?v=7';
 import {advanceParticles,deckBurst,destructionBurst,sparks,barrageBurst,missileStorm} from './ship-destruction.js?v=barrage4';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}

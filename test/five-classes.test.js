@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SHIPS,makeWorld,spawn,snapshot,setInput,step,TICK} from '../public/sim.js';
 import {PROFILES,radarValues} from '../public/ship-radar.js';
-test('eight distinct classes with strike and shield specialties',()=>{assert.equal(Object.keys(SHIPS).length,8);const r=SHIPS.raptor,s=SHIPS.sentinel;for(const [k,v] of Object.entries(SHIPS)){assert.ok(PROFILES[k]);assert.equal(radarValues(k).length,6);if(k==='turtle')continue;if(k!=='raptor'){assert.ok(r.damage>v.damage);assert.ok(r.damage/r.rate>v.damage/v.rate);assert.ok(r.missileDamage>v.missileDamage)}if(k==='heavy')assert.equal(s.shield,v.shield);else if(k!=='sentinel')assert.ok(s.shield>v.shield)}assert.ok(s.hp<SHIPS.heavy.hp);assert.ok(r.hp+r.shield<SHIPS.assault.hp+SHIPS.assault.shield);const w=makeWorld();for(const k of Object.keys(SHIPS)){const p=spawn(w,k,k,k);assert.equal(p.ship,k);assert.equal(p.hp,SHIPS[k].hp);assert.equal(p.shield,SHIPS[k].shield)}assert.equal(snapshot(w).players.length,8)});
-test('all original six classes gain a modest amount of sustained laser fire at 20 Hz',()=>{
+import {LASER_MUZZLES} from '../public/laser-mounts.js';
+test('eight distinct classes with strike and shield specialties',()=>{assert.equal(Object.keys(SHIPS).length,8);const r=SHIPS.raptor,s=SHIPS.sentinel;for(const [k,v] of Object.entries(SHIPS)){assert.ok(PROFILES[k]);assert.equal(radarValues(k).length,6);if(k!=='raptor')assert.ok(r.missileDamage>v.missileDamage);if(k==='turtle')continue;if(k!=='raptor'&&k!=='heavy'){assert.ok(r.damage>v.damage);assert.ok(r.damage/r.rate>v.damage/v.rate)}if(k==='heavy')assert.equal(s.shield,v.shield);else if(k!=='sentinel')assert.ok(s.shield>v.shield)}assert.ok(s.hp<SHIPS.heavy.hp);assert.ok(r.hp+r.shield<SHIPS.assault.hp+SHIPS.assault.shield);const w=makeWorld();for(const k of Object.keys(SHIPS)){const p=spawn(w,k,k,k);assert.equal(p.ship,k);assert.equal(p.hp,SHIPS[k].hp);assert.equal(p.shield,SHIPS[k].shield)}assert.equal(snapshot(w).players.length,8)});
+test('the tuned laser cadence holds under sustained fire at 20 Hz',()=>{
   const oldInterval={interceptor:.14,assault:.23,heavy:.35,sentinel:.30,falcon:.22};
   for(const [ship,interval] of Object.entries(oldInterval)){
     const w=makeWorld(),p=spawn(w,'a','A',ship);
@@ -14,16 +15,16 @@ test('all original six classes gain a modest amount of sustained laser fire at 2
       setInput(w,p,{fire:true});
       step(w,TICK);
     }
-    const shotsPerSecond=(w.nextShot-1)/(ship==='heavy'?4:2)/duration;
-    const gain=shotsPerSecond*interval-1;
+    const salvosPerSecond=(w.nextShot-1)/LASER_MUZZLES[ship].length/duration;
+    const gain=salvosPerSecond*interval-1;
     assert.ok(gain>.04&&gain<(ship==='falcon'?.18:.12),ship+' gain '+gain);
-    assert.ok(Math.abs(shotsPerSecond-1/SHIPS[ship].rate)<=2/duration,ship);
+    assert.ok(Math.abs(salvosPerSecond-1/SHIPS[ship].rate)<=2/duration,ship);
   }
 });
 
 test('Raptor authoritative laser uses class damage',()=>{const w=makeWorld(),p=spawn(w,'a','A','raptor');Object.assign(p,{pos:[0,0,0],yaw:0,pitch:0,protect:0});setInput(w,p,{fire:true,throttle:-1});step(w,TICK);assert.equal(w.shots.length,2);assert.ok(w.shots.every(s=>s.damage===19.5));assert.equal(w.shots.reduce((sum,s)=>sum+s.damage,0),SHIPS.raptor.damage)});
 
-test('Raptor matches Turtle laser firepower and leads guided missile damage',()=>{const {interceptor:v,assault:a,heavy:h,raptor:r,sentinel:s}=SHIPS;const dps=x=>x.damage/x.rate;assert.equal(r.damage,39);assert.equal(r.rate,.27);assert.ok(r.damage<SHIPS.turtle.damage&&r.rate<SHIPS.turtle.rate);assert.ok(Math.abs(dps(r)-dps(SHIPS.turtle))<1e-9);assert.ok(r.missileDamage>SHIPS.turtle.missileDamage);assert.ok(v.speed>a.speed&&v.turn>a.turn);assert.ok(h.hp>Math.max(v.hp,a.hp,r.hp,s.hp));assert.equal(s.shield,h.shield);assert.ok(r.hp+r.shield<a.hp+a.shield)});
+test('Raptor shoots faster than Turtle and leads guided missile damage',()=>{const {interceptor:v,assault:a,heavy:h,raptor:r,sentinel:s}=SHIPS;const dps=x=>x.damage/x.rate;assert.equal(r.damage,39);assert.equal(r.rate,.27);assert.ok(r.damage<SHIPS.turtle.damage&&r.rate<SHIPS.turtle.rate);assert.ok(dps(r)<dps(SHIPS.turtle));assert.ok(r.missileDamage>SHIPS.turtle.missileDamage);assert.ok(v.speed>a.speed&&v.turn>a.turn);assert.ok(h.hp>Math.max(v.hp,a.hp,r.hp,s.hp));assert.equal(s.shield,h.shield);assert.ok(r.hp+r.shield<a.hp+a.shield)});
 
 test('Falcon and Sentinel retain distinct roles',()=>{const {interceptor:v,assault:a,heavy:h,sentinel:s,falcon:f}=SHIPS;assert.ok(v.speed>f.speed&&f.speed>a.speed);assert.ok(v.turn>f.turn&&f.turn>a.turn);assert.ok(f.hp>v.hp&&f.hp<a.hp);assert.ok(s.speed>h.speed&&s.boost>h.boost&&s.turn>h.turn);assert.equal(s.shield,h.shield);assert.ok(s.speed>=68&&s.boost>=135&&s.turn>=1.5)});
 

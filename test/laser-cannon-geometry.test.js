@@ -33,7 +33,7 @@ test('each class keeps its individual cannon profile with bounded, truly open mu
  }
 });
 
-test('machined gunmetal reaches unchanged real muzzle positions on Raptor, Titan and Turtle',()=>{
+test('machined gunmetal reaches all the real muzzle positions on Raptor, Titan and Turtle',()=>{
  for(const [type,vertices] of [['raptor',raptorGeometry()],['heavy',titanGeometry()],['turtle',turtleGeometry()]]){
   for(const [x,y,z] of LASER_MUZZLES[type]){
    let lip=0,bore=0;
@@ -46,8 +46,8 @@ test('machined gunmetal reaches unchanged real muzzle positions on Raptor, Titan
    assert.ok(bore>=12,type+' missing recessed bore');
   }
  }
- assert.equal(LASER_MUZZLES.heavy.length,4);
- assert.equal(LASER_MUZZLES.turtle.length,6);
+ assert.equal(LASER_MUZZLES.heavy.length,6);
+ assert.equal(LASER_MUZZLES.turtle.length,8);
 });
 
 test('other ships use identical physical hardpoints in both renderers and preserve protected finishes',()=>{
@@ -70,7 +70,7 @@ test('other ships use identical physical hardpoints in both renderers and preser
  assert.equal(canvasCannonColor(.65,[0,1,0]),canvasCannonColor(.65,[0,1,0],false));
 });
 
-test('Titan and Turtle rear cosmetic pods have open muzzles at their ship-specific mounts',()=>{
+test('Titan and Turtle rear cannon pods have open muzzles at their ship-specific mounts',()=>{
  const targets=[['Titan',titanGeometry(),[-1,1].map(s=>[s*.92,1.38,-.69])],
  ['Turtle',turtleGeometry(),[-1,1].map(s=>[s*.77*TURTLE_SCALE[0]*TURTLE_PLANFORM,1.48*TURTLE_SCALE[1],-.69*TURTLE_SCALE[2]*TURTLE_PLANFORM])]];
  for(const [name,mesh,centers] of targets)for(const [x,y,z] of centers){
@@ -87,8 +87,8 @@ test('Titan and Turtle rear cosmetic pods have open muzzles at their ship-specif
    assert.ok(Math.abs((Math.min(...values)+Math.max(...values))/2-expected)<1e-5,name+' dorsal muzzle center');
   }
  }
- assert.equal(LASER_MUZZLES.heavy.length,4);
- assert.equal(LASER_MUZZLES.turtle.length,6);
+ assert.equal(LASER_MUZZLES.heavy.length,6);
+ assert.equal(LASER_MUZZLES.turtle.length,8);
  assert.ok(LASER_CANNON_PROFILES.heavyDorsal.length<LASER_CANNON_PROFILES.heavy.length);
  assert.ok(LASER_CANNON_PROFILES.turtleDorsal.depth>.16);
  const legacy=titanGeometry(true,false,false,false);
