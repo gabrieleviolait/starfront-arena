@@ -515,7 +515,7 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 .orbit-extra > .chaoz-option small{line-height:1.2;letter-spacing:0;font-weight:400}
 .orbit-extra > .chaoz-option strong{font-size:11px}
 .orbit-extra > .chaoz-option:focus-within{outline:1px solid #e776fa;outline-offset:2px}
-.orbit-development{display:flex;flex-direction:column;align-items:center;width:100%;gap:7px;pointer-events:auto;cursor:default}
+.orbit-development{margin-top:8px;display:flex;flex-direction:column;align-items:center;width:100%;gap:7px;pointer-events:auto;cursor:default}
 .orbit-development .seo-discover{margin:0;text-align:center;font:400 12px/1.4 system-ui;color:#c5d6e4}
 .orbit-development .seo-discover a{touch-action:manipulation;cursor:pointer;text-underline-offset:2px}
 .orbit-development .seo-discover a:hover,.orbit-development .seo-discover a:focus-visible{color:var(--cyan)}
