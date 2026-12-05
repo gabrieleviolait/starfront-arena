@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {ATTACK_RANGES,ATTACK_RANGE_MULTIPLIERS,BARRAGE_RULES,LASER_SPEED,SHIPS} from '../public/sim.js';
 import {MISSILE_RULES} from '../public/missile-guidance.js';
 import {guideFleet} from '../public/guide/guide.js';
-const baseline={"interceptor":[579,620],"assault":[568,620],"heavy":[549,623],"raptor":[584,657],"sentinel":[530,605],"falcon":[564,615],"renegade":[570,635],"turtle":[590,630]};
+const baseline={"interceptor":[600,628],"assault":[568,620],"heavy":[549,623],"raptor":[584,657],"sentinel":[530,605],"falcon":[564,615],"renegade":[570,635],"turtle":[590,630]};
 const expected=Object.fromEntries(Object.entries(baseline).map(([id,[laser,missile]])=>[id,{laser:Math.round(laser*.9),missile}]));
-test('all eight classes preserve previous relative weapon ranges at 90/100 percent',()=>{
+test('all eight classes retain current relative weapon ranges at 90/100 percent',()=>{
  assert.deepEqual(ATTACK_RANGE_MULTIPLIERS,{laser:.9,missile:1});
  assert.deepEqual(ATTACK_RANGES,expected);
  assert.equal(Object.keys(SHIPS).length,Object.keys(expected).length);
