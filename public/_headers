@@ -34,3 +34,18 @@
   Cache-Control: no-cache
 /cache-controls.js
   Cache-Control: no-cache
+
+/
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/game.js
+  Cache-Control: no-cache
+
+/ship-radar.js
+  Cache-Control: no-cache
+
+/ship-profiles.js
+  Cache-Control: no-cache
