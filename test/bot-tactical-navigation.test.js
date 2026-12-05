@@ -33,3 +33,65 @@ test('a cornered combat bot moves away from its starting corner rather than main
  for(let i=0;i<100&&!p.dead;i++){step(w);best=Math.max(best,length(sub(p.pos,start)));}
  assert.ok(best>35,JSON.stringify({best,pos:p.pos,zone:zoneName(p.pos),dead:p.dead}));
 });
+
+function pursuitTrial(map,start,pursuerPosition){
+ const world=makeWorld(map);world.disableHazards=true;
+ const bot=spawn(world,'escape-bot','Bot','assault',true);
+ const pursuer=spawn(world,'pursuer','Enemy','heavy');
+ Object.assign(bot,{pos:start,yaw:0,pitch:0,roll:0,vel:[0,0,-38],protect:0,hp:SHIPS.assault.hp*.6,
+  shield:18,damageAgo:0,shieldCd:100,hpCd:100,skillCd:100});
+ Object.assign(pursuer,{pos:pursuerPosition,yaw:0,pitch:0,roll:0,vel:[0,0,0],
+  anchored:true,protect:0,lockId:bot.id,lockTime:1});
+ return {world,bot};
+}
+
+test('a bot fleeing rear laser fire or a rear lock boosts and alternates lateral steering',()=>{
+ for(const [map,start,pursuer] of [
+  ['space',[0,0,20],[0,0,108]],
+  ['carrier',[-200,-154,75],[-200,-154,145]]
+ ]){
+  const {world,bot}=pursuitTrial(map,start,pursuer);
+  if(map==='space'){
+   const attacker=world.players.get('pursuer');
+   Object.assign(attacker,{yaw:Math.PI,lockId:null,lockTime:0});
+   world.shots.push({id:world.nextShot++,owner:attacker.id,pos:[start[0],start[1],start[2]+10],
+    vel:[0,0,-500],damage:2,life:.5,missile:false});
+  }
+  let boosts=0,reversals=0,previousSide=0;
+  let peak=0;
+  for(let tick=0;tick<60;tick++){
+   step(world);
+   assert.ok(!bot.wallContact&&!bot.dead,map);
+   if(bot.boosting)boosts++;
+   peak=Math.max(peak,length(bot.vel));
+   const lateral=Math.sin(bot.yaw);
+   if(Math.abs(lateral)>.075){
+    const side=Math.sign(lateral);
+    if(previousSide&&previousSide!==side)reversals++;
+    previousSide=side;
+   }
+  }
+  assert.ok(boosts>=30,map+' boost ticks '+boosts);
+  assert.ok(reversals>=2,map+' lateral reversals '+reversals);
+  assert.ok(peak>SHIPS.assault.speed*1.35,map+' peak speed '+peak);
+  assert.ok(start[2]-bot.pos[2]>200,map+' escape progress');
+  if(map==='space'){
+   assert.equal(world.players.get('pursuer').lockId,null);
+   assert.ok(world.events.some(event=>event.type==='hit'&&event.id===bot.id));
+  }
+ }
+});
+
+test('a fleeing bot boosts through an open Leviathan corridor and releases before turning',()=>{
+ const {world,bot}=pursuitTrial('carrier',[-200,0,70],[-200,0,150]);
+ let boosted=false,slowedForTurn=false,arrived=false;
+ for(let tick=0;tick<100&&!arrived;tick++){
+  step(world);
+  assert.ok(!bot.wallContact&&!bot.dead);
+  const zone=zoneName(bot.pos);
+  if(zone==='Tunnel babordo'&&bot.boosting)boosted=true;
+  if(boosted&&zone==='Hangar Alpha'&&!bot.boosting&&Math.sin(bot.yaw)>.5)slowedForTurn=true;
+  arrived=zone==='Tunnel trasversale';
+ }
+ assert.ok(boosted&&slowedForTurn&&arrived);
+});

@@ -9,7 +9,7 @@ import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=6';
 import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,mapCombatPassages,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=9';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=85;
+export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=86;
 // Wing, middle dorsal, and rear dorsal damage follow the muzzle order.
 const LASER_DAMAGE_BY_MUZZLE={
   heavy:[8.75,8.75,8.75,8.75,8,8],
@@ -24,7 +24,7 @@ export const SHIPS={
   sentinel:{name:'Sentinel',role:'Guardian',hp:135,shield:185,minSpeed:20,speed:78,boost:144,turn:1.50,damage:24,rate:.28,missileDamage:50,response:3.3,boostResponse:4.4,radius:4.2,color:[.34,.72,.95]},
   falcon:{name:'Falcon',role:'Scout',hp:98,shield:85,minSpeed:27,speed:102,boost:191,turn:2.08,damage:17,rate:17/90,missileDamage:44,response:4.1,boostResponse:5.3,radius:2.9,color:[.76,.63,.24]},
   renegade:{name:'Renegade',role:'Raider',hp:105,shield:90,minSpeed:25,speed:82,boost:157,turn:1.62,damage:32,rate:.25,missileDamage:56,response:3.85,boostResponse:5.0,radius:3.5,color:[.90,.22,.29]},
-  turtle:{name:'Turtle',role:'Dreadnought',hp:280,shield:260,minSpeed:12,speed:48,boost:89,turn:.76,damage:laserSalvoDamage('turtle'),rate:.36,missileDamage:76,response:1.75,boostResponse:2.55,radius:TURTLE_RADIUS,color:[.35,.76,.70]}
+  turtle:{name:'Turtle',role:'Dreadnought',hp:320,shield:260,minSpeed:12,speed:48,boost:89,turn:.76,damage:laserSalvoDamage('turtle'),rate:.29,missileDamage:76,response:1.75,boostResponse:2.55,radius:TURTLE_RADIUS,color:[.35,.76,.70]}
 };
 export const CHAOZ_SPEED_MULTIPLIER=2;
 const CHAOZ_SHIPS=Object.fromEntries(Object.entries(SHIPS).map(([id,s])=>[id,Object.freeze({...s,minSpeed:s.minSpeed*CHAOZ_SPEED_MULTIPLIER,speed:s.speed*CHAOZ_SPEED_MULTIPLIER,boost:s.boost*CHAOZ_SPEED_MULTIPLIER})]));
@@ -56,8 +56,9 @@ const BASE_ATTACK_RANGES=Object.fromEntries(Object.entries(SHIPS).map(([id,s])=>
   }];
 }));
 export const ATTACK_RANGE_MULTIPLIERS=Object.freeze({laser:.90,missile:1});
+const CLASS_LASER_RANGE_MULTIPLIERS={heavy:1.10,turtle:1.18};
 export const ATTACK_RANGES=Object.fromEntries(Object.entries(BASE_ATTACK_RANGES).map(([id,r])=>[id,{
-  laser:Math.round(r.laser*ATTACK_RANGE_MULTIPLIERS.laser*(['heavy','turtle'].includes(id)?1.10:1)),
+  laser:Math.round(r.laser*ATTACK_RANGE_MULTIPLIERS.laser*(CLASS_LASER_RANGE_MULTIPLIERS[id]??1)),
   missile:Math.round(r.missile*ATTACK_RANGE_MULTIPLIERS.missile)
 }]));
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -591,10 +592,24 @@ function botIncomingMissiles(w){
     const distance=length(sub(shot.pos,p.pos));
     if(distance>170)continue;
     const old=incoming.get(p.id);
-    if(!old||distance<old.distance)incoming.set(p.id,{distance});
+    if(!old||distance<old.distance)incoming.set(p.id,{distance,pos:shot.pos});
   }
   return incoming;
 }
+function botEscapeWeave(p,axis,flight,lookahead,margin,time){
+  // Lateral reversals follow the escape axis, so steering never compounds into a loop.
+  if(Math.abs(axis[1])>.72)return axis;
+  const halfPeriod=Math.max(.72,.82/SHIPS[p.ship].turn);
+  const phase=(time-flight.escapeStarted)*Math.PI/halfPeriod;
+  const lateral=basis(yawOf(axis),0).r;
+  const displacement=flight.escapeSide*Math.cos(phase)*(p.map==='carrier'?.30:.52);
+  for(const scale of [1,.5]){
+    const course=unit(add(axis,mul(lateral,displacement*scale)));
+    if(flightClear(p,add(p.pos,mul(course,lookahead)),margin,time))return course;
+  }
+  return axis;
+}
+
 function botInput(w,p,targetLoads,incoming){
   const s=flightStats(p),carrier=p.map==='carrier';
   const {f:forward,r:right}=basis(p.yaw,p.pitch);
@@ -605,13 +620,16 @@ function botInput(w,p,targetLoads,incoming){
     botFlights.set(p,flight);
   }
 
-  let target=null,score=Infinity,visible=false,distance=Infinity,offset,pressure=false,rearPressure=false;
+  const underFire=p.damageAgo<1.4,attackers=underFire?recentDamage.get(p):null;
+  let target=null,score=Infinity,visible=false,distance=Infinity,offset,pressure=false,rearThreat=null,rearRange=Infinity;
   for(const other of w.players.values()){
     if(other===p||other.dead||isCloaked(other)||sameTeam(p,other))continue;
     const delta=sub(other.pos,p.pos),range=length(delta);
-    if(!p.protect&&!other.protect&&range<430&&other.lockId===p.id&&other.lockTime>.5&&mapLineClear(p.map,p.pos,other.pos,w.time)){
+    const locking=range<430&&other.lockId===p.id&&other.lockTime>.5;
+    const hitting=w.time-(attackers?.get(other.id)??-Infinity)<1.4;
+    if(!p.protect&&!other.protect&&(locking||hitting)&&mapLineClear(p.map,p.pos,other.pos,w.time)){
       pressure=true;
-      if(dot(forward,unit(delta))<-.2)rearPressure=true;
+      if(range<rearRange&&dot(forward,delta)<-.2*range){rearThreat=other;rearRange=range;}
     }
     const sameTarget=other.id===flight.target;
     const pursuers=(targetLoads.get(other.id)??0)-Number(sameTarget);
@@ -635,16 +653,16 @@ function botInput(w,p,targetLoads,incoming){
     if(!flight.passage||flight.passage.stage===0)flight.passage=null;
   }
   const speed=s.speed*(carrier?.64:.91);
-  const safetySpeed=hasAtmosphericFlight(p.map)||p.boosting||p.chaoz?Math.max(speed*gravitySpeedFactor(p.map,forward[1]),length(p.vel)):speed;
+  const currentSpeed=length(p.vel);
+  const safetySpeed=Math.max(speed*gravitySpeedFactor(p.map,forward[1]),currentSpeed);
   const margin=s.radius+4;
   const lookahead=safetySpeed*(carrier?.75:1)+10;
   const missileThreat=incoming?.distance??Infinity;
-  const underFire=p.damageAgo<1.4;
   const vulnerable=p.shield<s.shield*.55||p.hp<s.hp*.72;
   const ready=skillUnlocked(p,!!w.match)&&!p.protect&&!p.stopped&&p.skillCd<=1e-8;
   const stealth=isStealthed(p),barrier=barrierActive(p,w.time);
   const stealthSkill=ready&&p.ship==='interceptor'&&!stealth&&
-    (missileThreat<135||rearPressure||(underFire&&vulnerable)||
+    (missileThreat<135||rearThreat||(underFire&&vulnerable)||
      (visible&&!target.protect&&distance>210&&distance<390&&dot(forward,unit(offset))>.75&&dot(basis(target.yaw,target.pitch).f,unit(offset))>.4));
   const barrierSkill=ready&&hasBarrierSkill(p.ship)&&!barrier&&
     (missileThreat<105||(pressure&&vulnerable)||(underFire&&vulnerable));
@@ -656,24 +674,31 @@ function botInput(w,p,targetLoads,incoming){
     flight.progressAt=w.time;flight.progressPos=[...p.pos];
   }
   flight.wallTicks=p.wallContact?Math.min(20,flight.wallTicks+2):Math.max(0,flight.wallTicks-1);
-  const trapped=confined&&!p.protect&&(flight.stalled>=2||flight.wallTicks>=8||p.wallContact&&length(p.vel)<s.minSpeed*.65);
+  const trapped=confined&&!p.protect&&(flight.stalled>=2||flight.wallTicks>=8||p.wallContact&&currentSpeed<s.minSpeed*.65);
   if(trapped&&w.time>=flight.recoveryUntil){
     flight.breakUntil=flight.evadeUntil=0;flight.passage=null;flight.waypoint=null;
     flight.recoveryCourse=botRecoveryCourse(p,visible?unit(offset):forward,forward,target,margin,w.time);
     flight.recoveryUntil=w.time+1.25;flight.escapeRetryAt=w.time+2.6;flight.nextPassageAt=w.time+2;
   }
   const recovering=confined&&w.time<flight.recoveryUntil;
-  const evade=!recovering&&(!confined||w.time>=flight.escapeRetryAt||missileThreat<50)&&!p.protect&&!barrier&&!barrierSkill&&
-    (missileThreat<100||(rearPressure&&vulnerable)||(underFire&&p.hp<s.hp*.45&&p.ship==='interceptor'));
-  if(evade&&w.time>=flight.breakUntil){
-    const threatOffset=target&&visible?offset:forward;
-    const side=target&&visible?passingSide(p,target,right,threatOffset,20):Math.sign(flight.climb);
-    flight.breakCourse=unit(add(add(forward,mul(right,side*.95)),[0,flight.climb*.95,0]));
-    flight.breakUntil=w.time+(carrier?1.25:1.75);
-    flight.evadeUntil=flight.breakUntil;
-    flight.climb=-flight.climb;
+  const missileEscape=missileThreat<115&&!barrier&&!barrierSkill;
+  const evade=!recovering&&(!confined||w.time>=flight.escapeRetryAt||missileThreat<50)&&!p.protect&&
+    (missileEscape||rearThreat&&vulnerable||underFire&&p.hp<s.hp*.45&&visible);
+  if(evade&&w.time>=flight.evadeUntil){
+    const threat=rearThreat??(visible?target:null);
+    const threatPos=missileEscape?incoming.pos:threat.pos;
+    const away=unit(sub(p.pos,threatPos));
+    const side=threat?passingSide(p,threat,right,sub(threat.pos,p.pos),20):Math.sign(flight.climb);
+    const lean=dot(away,forward)<-.4?side*.65:0;
+    flight.escapeCourse=unit(add(add(away,mul(forward,.55)),mul(right,lean)));
+    flight.escapeStarted=w.time;flight.escapeSide=side;
+    flight.evadeUntil=w.time+(carrier?3.4:3.2);
+    flight.breakUntil=0;
+    if(flight.passage&&dot(sub(flight.passage.exit,p.pos),away)<0)flight.passage=null;
+    flight.nextPassageAt=Math.min(flight.nextPassageAt,w.time);
   }
-  if(!recovering&&!flight.passage&&visible&&w.time>=flight.breakUntil){
+  const escaping=!recovering&&w.time<flight.evadeUntil;
+  if(!recovering&&!escaping&&!flight.passage&&visible&&w.time>=flight.breakUntil){
     const closing=dot(sub(p.vel,target.vel),unit(offset));
     const breakRange=(carrier?30:54)+clamp(closing,0,p.chaoz?250:100)*(carrier?.25:.35);
     const tooClose=distance<s.radius+SHIPS[target.ship].radius+4;
@@ -692,9 +717,11 @@ function botInput(w,p,targetLoads,incoming){
     aim=unit(sub(aimClear?aimPoint:target.pos,p.pos));
   }
   if(confined&&!p.protect&&!recovering&&!flight.passage&&w.time>=flight.nextPassageAt){
-    flight.nextPassageAt=w.time+5+Math.abs(flight.climb)*3;
-    if(target&&(evade||!visible||distance>180)){
-      flight.passage=botPassageRoute(p,target,w.time,evade);
+    flight.nextPassageAt=w.time+(escaping?.55:5+Math.abs(flight.climb)*3);
+    // Keep an open escape lane. Search for a passage when a wall blocks it.
+    const escapeNeedsPassage=escaping&&!flightClear(p,add(p.pos,mul(flight.escapeCourse,s.boost*.85+margin)),margin,w.time);
+    if(escapeNeedsPassage||!escaping&&target&&(!visible||distance>180)){
+      flight.passage=botPassageRoute(p,escaping?rearThreat??target:target,w.time,escaping);
       if(flight.passage){flight.passage.until=w.time+Math.min(16,3+(length(sub(flight.passage.entry,p.pos))+length(sub(flight.passage.exit,flight.passage.entry)))/Math.max(18,s.minSpeed));flight.breakUntil=0;}
     }
   }
@@ -705,17 +732,19 @@ function botInput(w,p,targetLoads,incoming){
     if(w.time>=route.until||route.stage===1&&length(sub(goal,p.pos))<Math.max(14,s.radius*3)||!mapFlightClear(p.map,p.pos,goal,s.radius+2,w.time))flight.passage=null;
   }
   const traversing=!!flight.passage;
-  let breaking=w.time<flight.breakUntil&&!recovering&&!traversing;
+  const passageGoal=traversing?(flight.passage.stage===0?flight.passage.entry:flight.passage.exit):null;
+  const routeDistance=passageGoal?length(sub(passageGoal,p.pos)):lookahead;
+  const breaking=w.time<flight.breakUntil&&!recovering&&!traversing;
   if(recovering){
     preferred=flight.recoveryCourse||aim;
   }else if(traversing){
-    preferred=unit(sub(flight.passage.stage===0?flight.passage.entry:flight.passage.exit,p.pos));
+    preferred=unit(sub(passageGoal,p.pos));
+  }else if(escaping){
+    flight.escapeCourse=clearCourse(p,flight.escapeCourse,forward,lookahead,margin,w.time);
+    preferred=flight.escapeCourse;
   }else if(breaking){
-    const corrected=clearCourse(p,flight.breakCourse,forward,lookahead,margin,w.time);
-    // Don't renew a failed escape by rotating it against the same wall.
-    if(confined&&dot(corrected,flight.breakCourse)<.15&&!p.protect&&visible&&w.time<flight.evadeUntil){
-      flight.breakUntil=flight.evadeUntil=0;flight.escapeRetryAt=w.time+2;breaking=false;preferred=aim;
-    }else{flight.breakCourse=corrected;preferred=corrected;}
+    flight.breakCourse=clearCourse(p,flight.breakCourse,forward,lookahead,margin,w.time);
+    preferred=flight.breakCourse;
   }else if(visible){
     if(length(aim)>0)preferred=aim;
   }else if(target){
@@ -726,10 +755,10 @@ function botInput(w,p,targetLoads,incoming){
     const route=sub(flight.waypoint,p.pos);
     if(length(route)>0)preferred=unit(route);
   }
-  const passing=botTraffic(w,p,forward,preferred,safetySpeed);
-  const routeDistance=traversing?length(sub(flight.passage.stage===0?flight.passage.entry:flight.passage.exit,p.pos)):lookahead;
   const courseLookahead=traversing?Math.min(lookahead,Math.max(12,routeDistance)):recovering?Math.min(lookahead,28):lookahead;
-  const course=breaking&&passing===preferred?preferred:clearCourse(p,passing,forward,courseLookahead,margin,w.time);
+  if(escaping)preferred=botEscapeWeave(p,preferred,flight,courseLookahead,margin,w.time);
+  const passing=botTraffic(w,p,forward,preferred,safetySpeed);
+  const course=(breaking||escaping)&&!traversing&&passing===preferred?preferred:clearCourse(p,passing,forward,courseLookahead,margin,w.time);
 
   // Choose the equivalent Euler branch closest to the bot's current
   // attitude, including inverted flight; never chase a 360° angle error.
@@ -741,25 +770,28 @@ function botInput(w,p,targetLoads,incoming){
   const coastingClear=flightClear(p,add(p.pos,mul(p.vel,carrier?.65:.45)),s.radius+1,w.time);
   const alignment=dot(forward,course);
   // Match a slower target's pace on an aligned pursuit instead of constantly overshooting.
-  let desiredSpeed=speed*(.45+.55*clamp(alignment,0,1));
-  if(!carrier&&!breaking&&visible&&distance<175&&alignment>.9&&dot(unit(offset),unit(target.vel))>.65){
+  let desiredSpeed=(escaping?s.speed:speed)*(.45+.55*clamp(alignment,0,1));
+  if(!carrier&&!breaking&&!escaping&&visible&&distance<175&&alignment>.9&&dot(unit(offset),unit(target.vel))>.65){
     desiredSpeed=Math.min(desiredSpeed,Math.max(s.minSpeed, length(target.vel)+(distance-75)*.45));
   }
   if(recovering||traversing&&alignment<.9)desiredSpeed=Math.min(desiredSpeed,Math.max(s.minSpeed,s.speed*.48));
   const throttle=coastingClear?(desiredSpeed/s.speed-.32)/.68:-.5;
-  const counterattack=confined&&(recovering||traversing||w.time<flight.escapeRetryAt||breaking&&w.time<flight.evadeUntil)&&visible&&dot(forward,aim)>.998;
-  const onAttack=visible&&aimClear&&target.protect<=0&&(!breaking&&dot(course,aim)>.98||counterattack);
+  const counterattack=confined&&(recovering||traversing||w.time<flight.escapeRetryAt||escaping)&&visible&&dot(forward,aim)>.998;
+  const onAttack=visible&&aimClear&&target.protect<=0&&(!breaking&&!escaping&&dot(course,aim)>.98||counterattack);
   // Use boost for safe pursuit and long unobstructed approaches, including
   // carrier halls. Hysteresis preserves energy in standard matches.
   const boostSpeed=s.boost*gravitySpeedFactor(p.map,course[1]);
   const closing=target?Math.max(0,dot(sub(p.vel,target.vel),unit(offset))):0;
   const ahead=visible?distance:target&&flight.waypoint?length(sub(flight.waypoint,p.pos)):0;
   const pursueRange=Math.max(carrier?145:125,closing*.9+boostSpeed*.38);
-  const boostPath=boostSpeed*(carrier?1.05:.95)+margin;
-  const escaping=w.time<flight.evadeUntil;
-  const boost=!recovering&&!traversing&&coastingClear&&((!!target&&!breaking&&ahead>pursueRange)||escaping)&&alignment>(p.boosting?.94:.965)&&
-    (p.chaoz||(!p.boostLocked&&(p.boostOverheat||0)<=0&&p.energy>(p.boosting?12:28)))&&
+  const boostPath=escaping?Math.max(safetySpeed*.65,boostSpeed*(carrier?.62:.76))+margin:boostSpeed*(carrier?1.05:.95)+margin;
+  const boostAlignment=escaping?(p.boosting?.89:.93):(p.boosting?.94:.965);
+  const boostEnergy=escaping?(p.boosting?6:14):(p.boosting?12:28);
+  const wantsBoost=escaping?(!traversing||routeDistance>boostPath):!!target&&!breaking&&!traversing&&ahead>pursueRange;
+  const boost=!recovering&&coastingClear&&wantsBoost&&alignment>boostAlignment&&
+    (p.chaoz||(!p.boostLocked&&(p.boostOverheat||0)<=0&&p.energy>boostEnergy))&&
     flightClear(p,add(p.pos,mul(course,boostPath)),margin+2,w.time)&&
+    (!escaping||flightClear(p,add(p.pos,mul(unit(add(forward,course)),boostPath)),margin+2,w.time))&&
     dot(botTraffic(w,p,forward,course,boostSpeed),course)>.995;
   // Missile Storm is unguided: require a clear predicted intercept within range.
   let barrageSkill=false;

@@ -11,9 +11,9 @@ const expected={
  sentinel:{laser:477,missile:605},
  falcon:{laser:508,missile:615},
  renegade:{laser:513,missile:635},
- turtle:{laser:584,missile:630}
+ turtle:{laser:627,missile:630}
 };
-test('the new salvos retain the established laser and missile lock ranges',()=>{
+test('Turtle gains laser range with the established missile lock ranges',()=>{
  assert.deepEqual(ATTACK_RANGE_MULTIPLIERS,{laser:.9,missile:1});
  assert.deepEqual(ATTACK_RANGES,expected);
  assert.equal(Object.keys(SHIPS).length,Object.keys(expected).length);

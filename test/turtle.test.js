@@ -15,6 +15,8 @@ import {mapFlightClear,MAPS} from '../public/maps.js';
 function bounds(mesh){const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<mesh.length;i+=9)for(let k=0;k<3;k++){min[k]=Math.min(min[k],mesh[i+k]);max[k]=Math.max(max[k],mesh[i+k]);}return max.map((v,k)=>v-min[k]);}
 test('Turtle leads durability and laser firepower and is slowest in every handling metric',()=>{
  const t=SHIPS.turtle;
+ assert.equal(t.hp,320);
+ assert.equal(t.shield,260);
  for(const [id,p] of Object.entries(SHIPS))if(id!=='turtle'){
   for(const k of ['hp','shield','radius'])assert.ok(t[k]>p[k],k);
   for(const k of ['speed','boost','turn','minSpeed','response','boostResponse'])assert.ok(t[k]<p[k],k);
@@ -22,8 +24,8 @@ test('Turtle leads durability and laser firepower and is slowest in every handli
  }
  assert.equal(t.missileDamage,76);
  assert.equal(SHIPS.raptor.missileDamage,84);
- assert.deepEqual(ATTACK_RANGES.turtle,{laser:584,missile:630});
- assert.equal(t.damage,68);assert.equal(t.rate,.36);
+ assert.deepEqual(ATTACK_RANGES.turtle,{laser:627,missile:630});
+ assert.equal(t.damage,68);assert.equal(t.rate,.29);
  assert.deepEqual(radarValues('turtle').slice(3).map(v=>v.ratio),[1,1,1]);
  assert.ok(SHIP_MATERIALS.turtle&&COCKPIT_TINTS.turtle);
 });
@@ -38,20 +40,31 @@ test('Turtle mesh is bigger in all axes and uses six matching nozzles, lights an
  assert.equal(shipLamps('turtle','procedural').length,4);assert.equal(shipLamps('turtle','canvas').length,4);
  assert.ok(shieldEnvelope('turtle').every((v,k)=>v>shieldEnvelope('heavy')[k]));
 });
-test('eight parallel authoritative laser bolts share damage and hit a centered heavy target',()=>{
+test('eight parallel Turtle lasers can hit a centered heavy target beyond the previous range',()=>{
  const w=makeWorld();w.disableHazards=true;const a=spawn(w,'a','A','turtle'),b=spawn(w,'b','B','heavy');
  Object.assign(a,{pos:[0,0,0],yaw:0,pitch:0,roll:0,anchored:true,protect:0});
- Object.assign(b,{pos:[0,-.759,-150],anchored:true,protect:0});
+ Object.assign(b,{pos:[0,-.759,-610],anchored:true,protect:0});
  const origins=turtleMuzzleOrigins(a,basis(0,0,0));
  setInput(w,a,{fire:true});step(w,TICK);
  assert.deepEqual(w.shots.map(s=>s.damage),[9,9,9,9,8,8,8,8]);
  assert.equal(w.shots.reduce((n,s)=>n+s.damage,0),68);
  assert.ok(origins.slice(0,4).every(p=>Math.abs(p[0])>3));assert.ok(origins.slice(4).every(p=>p[1]>1.8));
  setInput(w,a,{});
- for(let i=0;i<12;i++)step(w,TICK);
+ for(let i=0;i<27;i++)step(w,TICK);
  assert.equal(b.shield,SHIPS.heavy.shield-68);
  assert.equal(snapshot(w).players.find(p=>p.id==='a').ship,'turtle');
 });
+test('Turtle fires 100 eight-bolt salvos in 29 seconds of sustained fire',()=>{
+ const w=makeWorld();w.disableHazards=true;
+ const pilot=spawn(w,'a','A','turtle');
+ Object.assign(pilot,{pos:[0,0,0],yaw:0,pitch:0,roll:0,anchored:true});
+ for(let tick=0;tick<29/TICK;tick++){
+  setInput(w,pilot,{fire:true});
+  step(w,TICK);
+ }
+ assert.equal(w.nextShot-1,100*8);
+});
+
 test('super-heavy spawn is safe across all six maps and all twelve slots',()=>{
  for(const map of Object.keys(MAPS)){
   const w=makeWorld(map);
