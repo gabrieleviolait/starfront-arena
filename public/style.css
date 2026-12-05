@@ -551,3 +551,26 @@ footer .roadmap-link{color:#9ee5f5;font-weight:700;text-decoration:underline;tex
 /* Pilot metadata is shown only in the held TAB scoreboard. */
 #live-scoreboard .score-ship-name{color:#9db9ca;font-weight:400}
 #live-scoreboard .score-bot-label{display:inline-block;margin-left:7px;padding:1px 4px;border:1px solid #d5aa6666;color:#ffcf80;font-size:.8em;font-weight:800;line-height:1.05;letter-spacing:.04em;vertical-align:baseline;white-space:nowrap}
+
+/* Confirmed elimination: compact upper HUD, never blocks the flight controls. */
+#feed .blast-outer{fill:#b9482b;stroke:#ff9b48;stroke-width:.85;stroke-linejoin:round}
+#feed .blast-core{fill:#fff0bd;stroke:#ffb75e;stroke-width:.65}
+#feed .blast-debris{fill:#ff9c54;stroke:none}
+#feed .blast-sparks{fill:none;stroke:#ffdc94;stroke-width:1.15;stroke-linecap:round}
+#kill-notice{position:absolute;z-index:3;top:82px;left:50%;width:min(440px,calc(100% - 32px));height:76px;transform:translateX(-50%);display:grid;place-items:center;pointer-events:none;isolation:isolate;animation:kill-notice-life 2.2s ease both}
+#kill-notice[hidden]{display:none!important}
+#match-clock:has(#team-score:not([hidden]))~#kill-notice{top:116px}
+#flight-ui:has(#tutorial-guide:not([hidden])) #kill-notice{top:205px}
+#kill-notice .kill-notice-plate{position:relative;display:grid;justify-items:center;gap:4px;width:82%;padding:8px 13px 10px;clip-path:polygon(5% 0,95% 0,100% 24%,100% 75%,95% 100%,5% 100%,0 75%,0 24%);background:linear-gradient(100deg,#6b1425b3,#170b13e8 20%,#230d17ec 80%,#6b1425b3);border-top:1px solid #ff4058;border-bottom:1px solid #ff4058;box-shadow:inset 0 0 24px #ff204533}
+#kill-notice-title{font:800 clamp(12px,2.1vw,22px)/1.2 Orbitron,monospace;letter-spacing:.085em;color:#ffe9e8;text-shadow:0 0 7px #ff344d,0 0 18px #ff263e;white-space:nowrap}
+.kill-notice-code{font:600 10px/1 Orbitron,monospace;letter-spacing:.24em;color:#ff8792}
+.kill-notice-line{width:62%;height:2px;background:linear-gradient(90deg,transparent,#ff4056,transparent);transform-origin:center;animation:kill-line 2.2s linear both}
+.kill-notice-electric{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-linejoin:miter;pointer-events:none;animation:kill-electric 2.2s ease-out both}
+.kill-electric-glow{stroke:#f50032;stroke-width:5;opacity:.65;filter:blur(3px)}
+.kill-electric-core{stroke:#ff6680;stroke-width:1.4;filter:drop-shadow(0 0 3px #ff163c)}
+@keyframes kill-notice-life{0%{opacity:0;transform:translateX(-50%) scale(.91)}12%{opacity:1;transform:translateX(-50%) scale(1)}77%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-7px)}}
+@keyframes kill-electric{0%{opacity:.15}14%{opacity:.95}45%{opacity:.55}72%{opacity:.72}100%{opacity:0}}
+@keyframes kill-line{0%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+@media(max-width:900px){#kill-notice{top:65px;width:min(350px,calc(100% - 32px));height:60px}#match-clock:has(#team-score:not([hidden]))~#kill-notice{top:88px}#flight-ui:has(#tutorial-guide:not([hidden])) #kill-notice{top:155px}}
+@media(max-width:700px){#kill-notice{height:48px;width:min(270px,calc(100% - 28px));top:55px}#kill-notice .kill-notice-plate{padding:5px 8px;gap:3px}.kill-notice-code{font-size:8px}#kill-notice-title{font-size:clamp(10px,2vw,15px)}#match-clock:has(#team-score:not([hidden]))~#kill-notice{top:84px}}
+@media(prefers-reduced-motion:reduce){#kill-notice,#kill-notice .kill-notice-electric,#kill-notice .kill-notice-line{animation:none}}
