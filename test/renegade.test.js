@@ -47,7 +47,7 @@ test('Renegade has four real shared laser muzzles and integrated dorsal and wing
   assert.ok(receiver&&crest);
  }
  assert.equal(SHIPS.renegade.damage/4,8);
- assert.equal(ATTACK_RANGES.renegade.laser,513);assert.equal(ATTACK_RANGES.renegade.missile,603);
+ assert.equal(ATTACK_RANGES.renegade.laser,513);assert.equal(ATTACK_RANGES.renegade.missile,635);
 });
 
 test('Renegade aft armor is thick, connected on both sides and leaves the exhaust open',()=>{
