@@ -1,4 +1,4 @@
-import {SHIPS,ATTACK_RANGES,missileReload} from './sim.js?v=mounts88';
+import {SHIPS,ATTACK_RANGES,missileReload} from './sim.js?v=missilepaint89';
 import {LASER_MUZZLES} from './laser-mounts.js?v=heavy85';
 import {PROFILES} from './ship-profiles.js?v=2';
 export {PROFILES};
