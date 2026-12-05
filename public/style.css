@@ -187,6 +187,9 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 .naval-swatch{background:radial-gradient(ellipse at 18% 25%,#172e4a 30%,transparent 35%),radial-gradient(ellipse at 80% 80%,#091321 29%,transparent 35%),radial-gradient(ellipse at 63% 12%,#6e8596 30%,transparent 36%),#304d66}
 .desert-swatch{background:radial-gradient(ellipse at 18% 25%,#6b4a29 30%,transparent 35%),radial-gradient(ellipse at 80% 80%,#3d2916 29%,transparent 35%),radial-gradient(ellipse at 63% 12%,#c2a878 30%,transparent 36%),#997547}
 .total-black-swatch{background:#121316}
+.white-swatch{background:#fff}
+.hunger-swatch{background:linear-gradient(140deg,transparent 34%,#e00527 35% 43%,transparent 44% 64%,#a90020 65% 70%,transparent 71%),linear-gradient(42deg,transparent 41%,#ef1234 42% 49%,transparent 50%),#121316}
+.beast-swatch{background:repeating-linear-gradient(123deg,transparent 0 3px,#f6f6f6 3.2px 4.5px,transparent 4.8px 7px),#10341b}
 
 #match-clock{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:2px;min-width:135px;padding:5px 12px;background:#07101af0;border:1px solid #426176;border-radius:3px}
 #match-clock[hidden],#match-results[hidden]{display:none}
