@@ -4,7 +4,7 @@ import {SHIPS,makeWorld,spawn,setInput,step,TICK,basis,missileLaunchOrigins,snap
 import {guideMissile} from '../public/missile-guidance.js';
 import {mapLineClear, mapWallHit} from '../public/maps.js';
 import {createMissileTrails,TRAIL_LIMIT} from '../public/missile-trails.js';
-import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH} from '../public/missile-visual.js';
+import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,missileVisualScale,missileFaceColor} from '../public/missile-visual.js';
 test('every ship launches two distinct wing missiles with the original total damage',()=>{
  for(const ship of Object.keys(SHIPS)){
   const w=makeWorld();w.disableHazards=true;const a=spawn(w,'a','A',ship),b=spawn(w,'b','B','heavy');
@@ -59,4 +59,26 @@ test('separate flight paths permit one mid-flight wall impact and one enemy hit'
  const e=snapshot(w).events;assert.equal(e.filter(x=>x.type==='hit'&&x.shotId===1).length,1);
  assert.equal(e.filter(x=>x.type==='wallhit'&&x.shotId===2).length,1);
  assert.equal(b.shield,SHIPS.heavy.shield-24);
+});
+
+
+test('missile skins paint only shell and fins, and Viper is visually smaller',()=>{
+ const finishes=['base','woodland','urban','naval','desert','total-black','white','hunger','frenzy','chaoz','beast'];
+ for(const id of finishes){
+  const paint=MISSILE_FACES.map(f=>missileFaceColor(f,id));
+  assert.ok(paint.every(rgb=>rgb.every(v=>Number.isFinite(v)&&v>=0&&v<=1)));
+  for(const [i,f] of MISSILE_FACES.entries())if(f.part==='hardware')assert.deepEqual(paint[i],f.color);
+  if(id!=='base')assert.ok(paint.some((rgb,i)=>rgb.some((v,j)=>v!==MISSILE_FACES[i].color[j])),id);
+ }
+ assert.equal(missileVisualScale('interceptor'),.72);
+ assert.equal(missileVisualScale('assault'),1);
+});
+test('guided missiles carry independent validated cosmetic loadout through snapshots',()=>{
+ const w=makeWorld();w.disableHazards=true;
+ const a=spawn(w,'a','A','interceptor',false,'woodland',0,'naval'),b=spawn(w,'b','B','heavy');
+ Object.assign(a,{pos:[0,0,0],yaw:0,pitch:0,roll:0,anchored:true,lockId:'b',lockTime:1,protect:0});
+ Object.assign(b,{pos:[0,0,-200],anchored:true,protect:0});
+ setInput(w,a,{missile:true});step(w,TICK);
+ const s=snapshot(w);assert.equal(s.players.find(p=>p.id==='a').livery,'woodland');assert.equal(s.players.find(p=>p.id==='a').missileLivery,'naval');
+ assert.equal(s.shots.length,2);assert.ok(s.shots.every(x=>x.ship==='interceptor'&&x.missileLivery==='naval'));
 });
