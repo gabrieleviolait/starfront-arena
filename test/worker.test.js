@@ -52,7 +52,7 @@ test('online rooms replace bots with pilots and restart together after the final
     };
     const a=await connect(), b=await connect();
     assert.equal(room.world.match.phase,'waiting');
-    send(a,{type:'join',name:'A',ship:'assault',livery:'woodland'});
+    send(a,{type:'join',name:'A',ship:'assault',livery:'woodland',missileLivery:'naval'});
     const {id,flightVersion}=a.out[0];
     const end=room.world.match.endsAt;
     assert.equal(flightVersion,FLIGHT_VERSION);
@@ -68,7 +68,7 @@ test('online rooms replace bots with pilots and restart together after the final
     local.lockTime=1;
     room.world.shots.push({owner:replaced.id});
 
-    send(b,{type:'join',name:'B',ship:'heavy',livery:'constructor'});
+    send(b,{type:'join',name:'B',ship:'heavy',livery:'constructor',missileLivery:'__proto__'});
     const otherId=b.out[0].id;
     assert.equal(room.world.players.get(otherId).slot,replaced.slot);
     assert.equal(room.world.shots.length,0);
@@ -83,7 +83,9 @@ test('online rooms replace bots with pilots and restart together after the final
       assert.equal(current.players.length,LIMIT);
       assert.equal(current.players.filter(p=>p.bot).length,LIMIT-2);
       assert.equal(current.players.find(p=>p.id===id).livery,'woodland');
+      assert.equal(current.players.find(p=>p.id===id).missileLivery,'naval');
       assert.equal(current.players.find(p=>p.id===otherId).livery,'base');
+      assert.equal(current.players.find(p=>p.id===otherId).missileLivery,'base');
       assert.equal(current.players.find(p=>p.id===id).seq,7);
       assert.equal(current.players.find(p=>p.id===id).rollCd,4.95);
       assert.ok(current.shots.some(s=>s.owner===id));
@@ -114,6 +116,7 @@ test('online rooms replace bots with pilots and restart together after the final
     assert.deepEqual(next.match,{round:2,phase:'playing',mode:'ffa',chaoz:false,remainingMs:600000,standings:[]});
     assert.ok(next.players.every(p=>p.kills===0&&p.deaths===0&&p.dead===0));
     assert.equal(next.players.find(p=>p.id===id).livery,'woodland');
+    assert.equal(next.players.find(p=>p.id===id).missileLivery,'naval');
     assert.equal(next.shots.length,0);
     a.peer.close();
     assert.equal(room.clients.size,0);
