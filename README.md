@@ -21,7 +21,7 @@ Choose Viper, Raven, Titan, Raptor or Sentinel. Training is a private, offline m
 | Esc | Center the flight control and release the pointer |
 | Hangar | Leave session |
 
-The hangar offers Standard, CAMO, Urban, Naval, Desert, Black, White, Hunger and Beast liveries for each ship. The browser remembers each ship’s selection when the player consents to persistent preferences. Camouflage is cosmetic, generated in object space without additional textures. Deploy the updated Worker to share liveries with other online pilots.
+The hangar offers Standard, CAMO, Urban, Naval, Desert, Black, White, Hunger, Frenzy and Beast liveries for each ship. The browser remembers each ship’s selection when the player consents to persistent preferences. Camouflage is cosmetic, generated in object space without additional textures. Deploy the updated Worker to share liveries with other online pilots.
 
 ## Run locally
 Requires Node 22+ for tests and Wrangler for Cloudflare. No npm dependencies needed for the browser client.
