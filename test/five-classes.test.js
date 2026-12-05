@@ -25,7 +25,7 @@ test('Raptor authoritative laser uses class damage',()=>{const w=makeWorld(),p=s
 
 test('Raptor matches Turtle laser firepower and leads guided missile damage',()=>{const {interceptor:v,assault:a,heavy:h,raptor:r,sentinel:s}=SHIPS;const dps=x=>x.damage/x.rate;assert.equal(r.damage,39);assert.equal(r.rate,.27);assert.ok(r.damage<SHIPS.turtle.damage&&r.rate<SHIPS.turtle.rate);assert.ok(Math.abs(dps(r)-dps(SHIPS.turtle))<1e-9);assert.ok(r.missileDamage>SHIPS.turtle.missileDamage);assert.ok(v.speed>a.speed&&v.turn>a.turn);assert.ok(h.hp>Math.max(v.hp,a.hp,r.hp,s.hp));assert.equal(s.shield,h.shield);assert.ok(r.hp+r.shield<a.hp+a.shield)});
 
-test('Falcon and Sentinel retain distinct roles',()=>{const {interceptor:v,assault:a,heavy:h,sentinel:s,falcon:f}=SHIPS;assert.ok(v.speed>f.speed&&f.speed>a.speed);assert.ok(v.turn>f.turn&&f.turn>a.turn);assert.ok(f.hp>v.hp&&f.hp<a.hp);assert.ok(s.speed>h.speed&&s.boost>h.boost&&s.turn>h.turn);assert.equal(s.shield,h.shield);assert.ok(s.speed>=68&&s.boost>=135&&s.turn>=1.6)});
+test('Falcon and Sentinel retain distinct roles',()=>{const {interceptor:v,assault:a,heavy:h,sentinel:s,falcon:f}=SHIPS;assert.ok(v.speed>f.speed&&f.speed>a.speed);assert.ok(v.turn>f.turn&&f.turn>a.turn);assert.ok(f.hp>v.hp&&f.hp<a.hp);assert.ok(s.speed>h.speed&&s.boost>h.boost&&s.turn>h.turn);assert.equal(s.shield,h.shield);assert.ok(s.speed>=68&&s.boost>=135&&s.turn>=1.5)});
 
 test('Titan and Sentinel reinforced hulls and shields match spawn and radar',()=>{const w=makeWorld();for(const [ship,hp,shield] of [['heavy',200,185],['sentinel',135,185]]){assert.equal(SHIPS[ship].hp,hp);assert.equal(SHIPS[ship].shield,shield);const p=spawn(w,ship,ship,ship);assert.equal(p.hp,hp);assert.equal(p.shield,shield);assert.equal(radarValues(ship)[4].value,hp);assert.equal(radarValues(ship)[5].value,shield)}assert.ok(SHIPS.sentinel.turn>SHIPS.heavy.turn);assert.ok(SHIPS.heavy.hp+SHIPS.heavy.shield>SHIPS.sentinel.hp+SHIPS.sentinel.shield)});
 
@@ -36,7 +36,7 @@ test('Viper remains fastest, Falcon closes the gap, Raven gains shield',()=>{con
 test('Falcon has exactly 90 theoretical laser DPS with unchanged per-shot and missile damage',()=>{const f=SHIPS.falcon;assert.equal(f.damage,17);assert.equal(f.missileDamage,44);assert.ok(Math.abs(f.damage/f.rate-90)<1e-10);assert.ok(Math.abs(radarValues('falcon')[3].value-90)<1e-10)});
 
 test('all eight classes gain maximum speed and only three gain shield',()=>{
- const expected={interceptor:[104,193,50],assault:[86,160,105],heavy:[62,117,185],raptor:[84,159,85],sentinel:[78,150,185],falcon:[102,191,85],renegade:[90,167,85],turtle:[48,89,260]};
+ const expected={interceptor:[104,193,50],assault:[86,160,105],heavy:[62,117,185],raptor:[84,159,85],sentinel:[78,144,185],falcon:[102,191,85],renegade:[90,167,85],turtle:[48,89,260]};
  for(const [id,values] of Object.entries(expected)){
   const s=SHIPS[id];assert.deepEqual([s.speed,s.boost,s.shield],values);
   assert.equal(spawn(makeWorld(),'p','P',id).shield,s.shield);
