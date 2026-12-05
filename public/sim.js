@@ -594,7 +594,7 @@ function botInput(w,p,targetLoads,incoming){
   let flight=botFlights.get(p);
   if(!flight){
     const climb=[...String(p.id)].reduce((sum,c)=>sum+c.charCodeAt(0),0)%2===0?.34:-.34;
-    flight={target:null,breakUntil:0,breakCourse:forward,climb,evadeUntil:0,progressAt:w.time,progressPos:[...p.pos],stalled:0,recoveryUntil:0,nextPassageAt:w.time+2,passage:null};
+    flight={target:null,breakUntil:0,breakCourse:forward,climb,evadeUntil:0,progressAt:w.time,progressPos:[...p.pos],stalled:0,wallTicks:0,recoveryUntil:0,escapeRetryAt:0,nextPassageAt:w.time+2+Math.abs([...String(p.id)].reduce((sum,c)=>sum+c.charCodeAt(0),0)%17)*.13,passage:null};
     botFlights.set(p,flight);
   }
 
@@ -648,14 +648,15 @@ function botInput(w,p,targetLoads,incoming){
     flight.stalled=moved<Math.max(3,s.minSpeed*.65*.32)?flight.stalled+1:0;
     flight.progressAt=w.time;flight.progressPos=[...p.pos];
   }
-  const trapped=confined&&!p.protect&&(flight.stalled>=2||p.wallContact&&length(p.vel)<s.minSpeed*.65);
+  flight.wallTicks=p.wallContact?Math.min(20,flight.wallTicks+2):Math.max(0,flight.wallTicks-1);
+  const trapped=confined&&!p.protect&&(flight.stalled>=2||flight.wallTicks>=8||p.wallContact&&length(p.vel)<s.minSpeed*.65);
   if(trapped&&w.time>=flight.recoveryUntil){
     flight.breakUntil=flight.evadeUntil=0;flight.passage=null;flight.waypoint=null;
     flight.recoveryCourse=botRecoveryCourse(p,visible?unit(offset):forward,forward,target,margin,w.time);
-    flight.recoveryUntil=w.time+1.25;flight.nextPassageAt=w.time+2;
+    flight.recoveryUntil=w.time+1.25;flight.escapeRetryAt=w.time+2.6;flight.nextPassageAt=w.time+2;
   }
   const recovering=confined&&w.time<flight.recoveryUntil;
-  const evade=!recovering&&!p.protect&&!barrier&&!barrierSkill&&
+  const evade=!recovering&&(!confined||w.time>=flight.escapeRetryAt||missileThreat<50)&&!p.protect&&!barrier&&!barrierSkill&&
     (missileThreat<100||(rearPressure&&vulnerable)||(underFire&&p.hp<s.hp*.45&&p.ship==='interceptor'));
   if(evade&&w.time>=flight.breakUntil){
     const threatOffset=target&&visible?offset:forward;
@@ -706,7 +707,7 @@ function botInput(w,p,targetLoads,incoming){
     const corrected=clearCourse(p,flight.breakCourse,forward,lookahead,margin,w.time);
     // Don't renew a failed escape by rotating it against the same wall.
     if(confined&&dot(corrected,flight.breakCourse)<.15&&!p.protect&&visible&&w.time<flight.evadeUntil){
-      flight.breakUntil=flight.evadeUntil=0;breaking=false;preferred=aim;
+      flight.breakUntil=flight.evadeUntil=0;flight.escapeRetryAt=w.time+2;breaking=false;preferred=aim;
     }else{flight.breakCourse=corrected;preferred=corrected;}
   }else if(visible){
     if(length(aim)>0)preferred=aim;
@@ -739,7 +740,7 @@ function botInput(w,p,targetLoads,incoming){
   }
   if(recovering||traversing&&alignment<.9)desiredSpeed=Math.min(desiredSpeed,Math.max(s.minSpeed,s.speed*.48));
   const throttle=coastingClear?(desiredSpeed/s.speed-.32)/.68:-.5;
-  const counterattack=confined&&(recovering||traversing||breaking&&w.time<flight.evadeUntil)&&visible&&dot(forward,aim)>.998;
+  const counterattack=confined&&(recovering||traversing||w.time<flight.escapeRetryAt||breaking&&w.time<flight.evadeUntil)&&visible&&dot(forward,aim)>.998;
   const onAttack=visible&&aimClear&&target.protect<=0&&(!breaking&&dot(course,aim)>.98||counterattack);
   // Use boost for safe pursuit and long unobstructed approaches, including
   // carrier halls. Hysteresis preserves energy in standard matches.
