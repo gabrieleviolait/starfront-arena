@@ -31,3 +31,12 @@ test('CHAOZ uses isolated room identities for both match types',()=>{
  }
  assert.notEqual(roomKey('ffa','space','public',true),roomKey('tdm','space','public',true));
 });
+
+test('matchmaker rejects full arenas at each map-specific capacity',()=>{
+ const caps={space:16,carrier:12,city:14,arctic:14,jungle:14,egypt:16};
+ for(const [map,capacity] of Object.entries(caps)){
+  const room={map,room:'public',joined:capacity,connected:capacity,phase:'playing'};
+  assert.equal(rankRooms([room]).length,0);
+  assert.equal(rankRooms([{...room,connected:capacity-1,joined:capacity-1}]).length,1);
+ }
+});
