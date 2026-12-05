@@ -184,6 +184,8 @@ header img.mark{display:block;width:28px;height:28px;flex:none;margin:0;object-f
 .livery-swatch{display:block;width:17px;height:12px;border:1px solid #ffffff3d;border-radius:2px;background:#8795a3}
 .woodland-swatch{background:radial-gradient(ellipse at 18% 25%,#213c1b 30%,transparent 35%),radial-gradient(ellipse at 80% 80%,#131b0b 29%,transparent 35%),radial-gradient(ellipse at 63% 12%,#5d4526 30%,transparent 36%),#4a592b}
 .urban-swatch{background:radial-gradient(ellipse at 18% 25%,#303030 30%,transparent 35%),radial-gradient(ellipse at 80% 80%,#111 29%,transparent 35%),radial-gradient(ellipse at 63% 12%,#858585 30%,transparent 36%),#636363}
+.naval-swatch{background:radial-gradient(ellipse at 18% 25%,#172e4a 30%,transparent 35%),radial-gradient(ellipse at 80% 80%,#091321 29%,transparent 35%),radial-gradient(ellipse at 63% 12%,#6e8596 30%,transparent 36%),#304d66}
+.desert-swatch{background:radial-gradient(ellipse at 18% 25%,#6b4a29 30%,transparent 35%),radial-gradient(ellipse at 80% 80%,#3d2916 29%,transparent 35%),radial-gradient(ellipse at 63% 12%,#c2a878 30%,transparent 36%),#997547}
 .total-black-swatch{background:#121316}
 
 #match-clock{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:2px;min-width:135px;padding:5px 12px;background:#07101af0;border:1px solid #426176;border-radius:3px}
