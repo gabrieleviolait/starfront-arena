@@ -21,14 +21,14 @@ Base statistics are drawn from the shared simulation; laser damage means total p
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Viper | 70 | 50 | 106 / 197 | 2.45 | 15 | 0.13 | 115.38 | 40 |
 | Raven | 115 | 105 | 86 / 160 | 1.82 | 22 | 0.21 | 104.76 | 48 |
-| Titan | 200 | 185 | 62 / 117 | 1.12 | 35 | 0.32 | 109.38 | 60 |
+| Titan | 200 | 185 | 62 / 117 | 1.24 | 35 | 0.32 | 109.38 | 60 |
 | Raptor | 92 | 85 | 84 / 159 | 1.68 | 39 | 0.27 | 144.44 | 84 |
 | Sentinel | 135 | 185 | 78 / 144 | 1.50 | 24 | 0.28 | 85.71 | 50 |
 | Falcon | 98 | 85 | 102 / 191 | 2.08 | 17 | 17/90 | 90.00 | 44 |
 | Renegade | 105 | 90 | 82 / 157 | 1.62 | 32 | 0.25 | 128.00 | 56 |
-| Turtle | 280 | 260 | 48 / 89 | 0.68 | 52 | 0.36 | 144.44 | 76 |
+| Turtle | 280 | 260 | 48 / 89 | 0.76 | 52 | 0.36 | 144.44 | 76 |
 
-Viper laser damage increased from 12 to 15 (+25%), with unchanged cadence, durability and missiles. Protocol 82 restores the earlier Viper cruise and boost speeds (106 / 197, from 104 / 193); all other mobility parameters remain unchanged. Ordinary guided missiles have a 7.5-second lifetime. The shared range multipliers are 90% for lasers and 100% for missile locks; class-specific differences remain.
+Viper laser damage increased from 12 to 15 (+25%), with unchanged cadence, durability and missiles. Protocol 82 restores the earlier Viper cruise and boost speeds (106 / 197, from 104 / 193); all other mobility parameters remain unchanged. Ordinary guided missiles have a 7.5-second lifetime. The shared range multipliers are 90% for lasers and 100% for missile locks; class-specific differences remain. Protocol 83 raises Titan turn from 1.12 to 1.24 rad/s and Turtle turn from 0.68 to 0.76 rad/s, and grants only these two ships a further 5% laser range (494 to 519 and 531 to 558 units). Missile locks and other flight/combat stats remain unchanged. Combat HUD contact distance labels show numbers only; other units are retained. Redeploy Pages and Worker together.
 
 ### Special abilities and progression
 
