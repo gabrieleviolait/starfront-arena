@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {assertCityBudget} from './city-budget.js';
 import {CITY_LED_RATE,cityLedIntensity,createCityScene,CITY_SURFACE_GLSL} from '../public/city-scene.js';
 import {CITY_FACADES,createFacadePattern} from '../public/city-facades.js';
 
@@ -31,5 +32,5 @@ test('city has finite static and phased white architectural details',()=>{
   assert.ok(lights.length>20);
   assert.ok(lights.every(f=>f.color.every(v=>v===1)&&f.points.flat().every(Number.isFinite)));
  }
- assert.ok(faces.length<18000);
+ assertCityBudget(faces);
 });
