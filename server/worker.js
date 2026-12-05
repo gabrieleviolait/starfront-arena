@@ -1,13 +1,13 @@
 import {snapshotForViewer} from '../public/stealth.js';
 import {cleanMap,MAPS} from '../public/maps.js';
 import {DurableObject} from 'cloudflare:workers';
-import {makeMatch,joinMatch,leaveMatch,setInput,stepMatch,matchSnapshot,LIMIT,TICK,FLIGHT_VERSION,cleanMode} from '../public/sim.js';
+import {makeMatch,joinMatch,leaveMatch,setInput,stepMatch,matchSnapshot,arenaCapacity,TICK,FLIGHT_VERSION,cleanMode} from '../public/sim.js';
 export const CHANNELS=['public','alpha','bravo','charlie'];
 export function roomCandidates(map,room){
  return (map==='auto'?Object.keys(MAPS):[map]).flatMap(map=>(room==='auto'?CHANNELS:[room]).map(room=>({map,room})));
 }
 export function rankRooms(rooms,random=Math.random){
- return rooms.filter(r=>r.connected<LIMIT).map(r=>({...r,random:random()})).sort((a,b)=>
+ return rooms.filter(r=>r.connected<arenaCapacity(r.map)).map(r=>({...r,random:random()})).sort((a,b)=>
   Number(b.joined>0)-Number(a.joined>0)||Number(b.phase==='playing')-Number(a.phase==='playing')||
   b.joined-a.joined||Number(b.connected>0)-Number(a.connected>0)||
   (a.joined===0&&b.joined===0?Number(b.room==='public')-Number(a.room==='public'):0)||a.random-b.random);
@@ -75,9 +75,9 @@ export class ArenaRoom extends DurableObject {
       return task;
     }
     const map=u?cleanMap(u.searchParams.get('map')):'space',mode=u?cleanMode(u.searchParams.get('mode')):'ffa',room=u?.searchParams.get('room')||'public',chaoz=u?.searchParams.get('chaoz')==='1';
-    if(!this.clients.size)this.world=makeMatch(map,LIMIT,mode,chaoz);
+    if(!this.clients.size)this.world=makeMatch(map,arenaCapacity(map,mode),mode,chaoz);
     if(this.world.map!==map||this.world.match.mode!==mode||this.world.chaoz!==chaoz)return new Response('Arena mismatch',{status:409});
-    if(this.clients.size>=LIMIT)return new Response('Room full',{status:503});
+    if(this.clients.size>=this.world.match.slots)return new Response('Room full',{status:503});
 
     const [client,server]=Object.values(new WebSocketPair());
     server.accept();
@@ -101,7 +101,7 @@ export class ArenaRoom extends DurableObject {
         if(m.type==='join'&&!entry.joined){
           if(!joinMatch(this.world,id,m.name,m.ship,m.livery,now)){server.close(1013,'Room full');return;}
           entry.joined=true;
-          server.send(JSON.stringify({type:'welcome',id,limit:LIMIT,map:this.world.map,mode:this.world.match.mode,chaoz:this.world.chaoz,room,flightVersion:FLIGHT_VERSION}));
+          server.send(JSON.stringify({type:'welcome',id,limit:this.world.match.slots,map:this.world.map,mode:this.world.match.mode,chaoz:this.world.chaoz,room,flightVersion:FLIGHT_VERSION}));
         }else if(m.type==='input'&&entry.joined){
           const p=this.world.players.get(id);
           if(p)setInput(this.world,p,m.input,m.seq);
