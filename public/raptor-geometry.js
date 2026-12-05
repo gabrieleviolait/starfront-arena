@@ -3,7 +3,7 @@
 import {loft} from './fuselage.js';
 import {GLASS_COLOR} from './cockpit.js';
 import {faceSource} from './hull-detail.js';
-import {laserCannonFaces,appendLaserCannonVertices} from './laser-cannon-geometry.js?v=1';
+import {laserCannonFaces,appendLaserCannonVertices} from './laser-cannon-geometry.js?v=2';
 const hull=[.48,.49,.51],panel=[.60,.60,.61],edge=[.79,.79,.80],dark=[.14,.15,.17],seal=[.075,.083,.095],red=[.78,.045,.055],led=[-6,0,0],steel=[-2,.66,0],bore=[-2,.105,0];
 export const RAPTOR_NOZZLES=Object.freeze([[0,.015,-4.36,.62,.95],[-1.28,.24,-4.24,.49,.79],[1.28,.24,-4.24,.49,.79]].map(Object.freeze));
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
