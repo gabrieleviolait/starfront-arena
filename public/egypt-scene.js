@@ -1,3 +1,4 @@
+import {createHorizonTexture} from './horizon-materials.js?v=1';
 import {egyptFeatureRelief} from './horizon-art.js?v=khemet96';
 import {egyptOasisClear,egyptOasisGround} from './egypt-oases.js?v=1';
 import {egyptExterior} from './scenic-terrain.js?v=egypt-oases1';
@@ -15,7 +16,7 @@ const palette={
 // the sand instead of sitting a fraction of a unit above it.
 export function egyptFloorTiles(){
  const F=EGYPT_FLOOR,G=GREAT_PYRAMID,edges=[-312,-88,-36,36,88,312];
- const xs=[-6200,...edges.map(v=>G.x+v),6200],zs=[-6200,...edges.map(v=>G.z+v),6200],tiles=[];
+ const xs=[-12000,...edges.map(v=>G.x+v),12000],zs=[-12000,...edges.map(v=>G.z+v),12000],tiles=[];
  for(let i=0;i<xs.length-1;i++)for(let j=0;j<zs.length-1;j++){
   const x0=xs[i],x1=xs[i+1],z0=zs[j],z1=zs[j+1];
   const x=Math.abs((x0+x1)/2-G.x),z=Math.abs((z0+z1)/2-G.z);
@@ -195,7 +196,8 @@ export function createEgyptGL(gl,program,precision){
   return {shader,uniforms:Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(shader,n)]))};
  };
  const drawPalms=createEgyptPalmRenderer(gl,program,precision,egyptPalmInstances());
- const sky=load(skyVert,egyptSkyFrag,common),ground=load(sceneVert,egyptSceneFrag,[...common,'uDepth']);
+ const sky=load(skyVert,egyptSkyFrag,[...common,'uCloudDetail']),ground=load(sceneVert,egyptSceneFrag,[...common,'uDepth','uWaterDetail']);
+ const waterDetail=createHorizonTexture(gl,'water'),cloudDetail=createHorizonTexture(gl,'cloud');
  const attrs=['aPoint','aNormal','aColor','aMaterial'].map(n=>gl.getAttribLocation(ground.shader,n)),skyAttr=gl.getAttribLocation(sky.shader,'aCorner');
  const backdrop=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,backdrop);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
  const batches=buildEgyptScene(true).map(b=>{
@@ -210,6 +212,8 @@ export function createEgyptGL(gl,program,precision){
    gl.uniform1f(u.uFocal,camera.focal);gl.uniform1f(u.uAspect,camera.aspect);gl.uniform1f(u.uTime,time);gl.uniform1i(u.uLow,quality<.8);
   };
   gl.enable(gl.DEPTH_TEST);const imported=drawPalms(depth,camera,quality,visible);bind(ground);gl.uniform2fv(ground.uniforms.uDepth,depth);
+  const active=gl.getParameter(gl.ACTIVE_TEXTURE);gl.activeTexture(gl.TEXTURE0);const previous=gl.getParameter(gl.TEXTURE_BINDING_2D);
+  gl.bindTexture(gl.TEXTURE_2D,waterDetail);gl.uniform1i(ground.uniforms.uWaterDetail,0);
   for(const a of attrs)gl.enableVertexAttribArray(a);
   for(const b of batches){
    if(imported.has(b.palmIndex))continue;
@@ -219,7 +223,9 @@ export function createEgyptGL(gl,program,precision){
   }
   for(const a of attrs)gl.disableVertexAttribArray(a);
   gl.depthMask(false);gl.depthFunc(gl.LEQUAL);bind(sky);
+  gl.bindTexture(gl.TEXTURE_2D,cloudDetail);gl.uniform1i(sky.uniforms.uCloudDetail,0);
   gl.bindBuffer(gl.ARRAY_BUFFER,backdrop);gl.enableVertexAttribArray(skyAttr);gl.vertexAttribPointer(skyAttr,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disableVertexAttribArray(skyAttr);
+  gl.bindTexture(gl.TEXTURE_2D,previous);gl.activeTexture(active);
   gl.depthFunc(gl.LESS);gl.depthMask(true);
  };
 }
@@ -233,7 +239,7 @@ export function createEgyptCanvas(ctx,project,projectWall,fillWall){
   drawHorizon?.();
   // Identical non-overlapping terrain partition in the Canvas fallback.
   for(const tile of tiles){const q=projectWall(tile.points);if(q)fillWall(q,tile.material===10?'#a99a78':'#cdb78d');}
-  for(let z=-5000;z<5000;z+=78){
+  for(let z=-12000;z<12000;z+=156){
    const a=nile(z),b=nile(z+78),w=nileHalf(z),w2=nileHalf(z+78),q=projectWall([[a-w,F+.01,z],[b-w2,F+.01,z+78],[b+w2,F+.01,z+78],[a+w,F+.01,z]]);
    if(q){
     fillWall(q,'#315d56');
