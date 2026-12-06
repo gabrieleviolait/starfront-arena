@@ -95,3 +95,15 @@ test('a fleeing bot boosts through an open Leviathan corridor and releases befor
  }
  assert.ok(boosted&&slowedForTurn&&arrived);
 });
+
+test('critically damaged Leviathan bot spends remaining booster reserve instead of cruising under rear pressure',()=>{
+ const {world,bot}=pursuitTrial('carrier',[-200,-154,75],[-200,-154,145]);
+ bot.hp=SHIPS.assault.hp*.35;bot.energy=11;
+ let boosted=false;
+ for(let tick=0;tick<18&&!bot.dead;tick++){
+  step(world);boosted||=bot.boosting;
+  assert.ok(!bot.wallContact);
+ }
+ assert.ok(boosted,'emergency reserve should be usable on a safe corridor');
+ assert.ok(!bot.dead);
+});
