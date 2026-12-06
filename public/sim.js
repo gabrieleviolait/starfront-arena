@@ -7,9 +7,9 @@ import {TURTLE_RADIUS} from './turtle-spec.js?v=3';
 import {cleanLivery} from './ship-liveries.js?v=7';
 import {createHazards,stepHazards,hazardSnapshot,sweptImpact} from './hazards.js?v=2';
 import {guideMissile,turnTowards,MISSILE_RULES,missileRules} from './missile-guidance.js?v=6';
-import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,mapCombatPassages,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=egypt94';
+import {cleanMap,clearPosition,altitudeLimits,moveInside,hasCover,mapSpawn,mapSpawnCandidates,moveOnMap,mapFlightClear,mapLineClear,mapWallHit,mapWaypoint,mapCombatPassages,SPACE_RADIUS,SPACE_ALTITUDE} from './maps.js?v=egypt95';
 // Shared deterministic-enough server simulation. World units are arbitrary.
-export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=94;
+export const TICK=1/20, LIMIT=16, ARENA=SPACE_RADIUS, FLIGHT_VERSION=95;
 // Wing, middle dorsal, and rear dorsal damage follow the muzzle order.
 const LASER_DAMAGE_BY_MUZZLE={
   heavy:[8.75,8.75,8.75,8.75,8,8],

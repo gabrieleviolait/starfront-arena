@@ -38,7 +38,7 @@ import {cleanLivery,CAMOUFLAGE_PALETTES,camouflageColorAt,specialLiveryCode} fro
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleMountainMistGL} from './jungle-waterfall.js?v=jungle-water5';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=jungle-water5';
-import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=egypt-oases1';
+import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=egypt-palms95';
 import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=city-skyline2';
 import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=fjord-woods6';
 import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED,COMMAND_VIEW_Z} from './carrier-interior.js?v=2';

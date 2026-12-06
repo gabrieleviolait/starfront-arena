@@ -21,5 +21,5 @@ test('remote palms populate both Nile banks and all oases without invisible obst
  const faces=egyptRemoteVegetation(EGYPT_FLOOR,nile,nileHalf);assert.ok(faces.length<16000);
  assert.ok(faces.every(f=>f.points.every(p=>p.every(Number.isFinite)&&Math.max(Math.abs(p[0]),Math.abs(p[2]))>EGYPT_EXTENT)));
  assert.equal(EGYPT_SOLIDS.filter(s=>s.style==='palm').length,EGYPT_PALMS.length);
- assert.ok(EGYPT_PALMS.length>=10&&EGYPT_PALMS.length<=13);
+ assert.ok(EGYPT_PALMS.length===71);
 });

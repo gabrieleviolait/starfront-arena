@@ -1,7 +1,7 @@
 import {egyptOasisClear,egyptOasisGround} from './egypt-oases.js?v=1';
 import {egyptExterior} from './scenic-terrain.js?v=egypt-oases1';
 import {egyptDryX} from './egypt-dry-banks.js?v=2';
-import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom,NILE_BRIDGE_RAMP_LENGTH,nileBridgeRampHeight} from './egypt-map.js?v=5';
+import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom,NILE_BRIDGE_RAMP_LENGTH,nileBridgeRampHeight} from './egypt-map.js?v=6';
 import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=8';
 import {createEgyptPalmRenderer} from './egypt-palm.js?v=2';
 const sun=[-.48,.76,-.438],tau=Math.PI*2;
