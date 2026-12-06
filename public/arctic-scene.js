@@ -883,7 +883,7 @@ export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,qu
   }
   const waterOutline=projectWall(water[0].points);
   if(waterOutline){
-    fillWall(waterOutline,'#203f53');
+    fillWall(waterOutline,'#245269');
     // Cheap directional glints and shore foam on the Canvas fallback.
     for(let z=-1100;z<1100;z+=44){
      for(const side of [-1,1]){
@@ -892,8 +892,10 @@ export function drawArcticCanvas(ctx,{eye,right,up,forward,focal,width,height,qu
       if(line)fillWall(line,'rgba(188,214,220,'+alpha.toFixed(3)+')');
      }
      const x=Math.sin(z*.019+time*.37)*220;
-     const glint=projectWall([[x-25,.015,z],[x+25,.015,z+3],[x+25,.015,z+5],[x-25,.015,z+2]]);
-     if(glint)fillWall(glint,'rgba(153,185,203,.16)');
+     const span=15+17*(.5+.5*Math.sin(z*.071-time*.9));
+     const shine=.12+.19*(.5+.5*Math.sin(z*.033+time*1.4));
+     const glint=projectWall([[x-span,.015,z],[x+span,.015,z+3],[x+span,.015,z+5],[x-span,.015,z+2]]);
+     if(glint)fillWall(glint,'rgba(178,209,221,'+shine.toFixed(3)+')');
     }
   }
   // Paint distant ice above water, then nearer opaque terrain over it.
