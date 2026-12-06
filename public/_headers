@@ -163,3 +163,6 @@
 
 /inferno-scene.js
   Cache-Control: no-cache
+
+/inferno-lava.js
+  Cache-Control: no-cache
