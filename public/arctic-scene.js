@@ -1,3 +1,4 @@
+import {createHorizonTexture,HORIZON_WATER_GLSL,HORIZON_CLOUD_GLSL} from './horizon-materials.js?v=1';
 import {arcticExterior} from './scenic-terrain.js?v=8';
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js?v=2';
@@ -525,6 +526,7 @@ export function arcticVertices(faces,smoothNormals=false){
 
 // Separate surfaces keep water and ice lighting independent of ship materials.
 export const ARCTIC_SURFACE_GLSL=`
+${HORIZON_WATER_GLSL}
 vec3 fjordHaze(vec3 direction) {
  float sun=max(0.,dot(direction,normalize(vec3(-.66,.20,-.73))));
  return mix(vec3(.54,.67,.76),vec3(.85,.76,.70),pow(sun,5.)*.72);
@@ -544,6 +546,11 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
   float micro=1.-smoothstep(.10,.62,dist);
   float wind=sin(dot(p.xz,vec2(.87,.64))+t*3.1+sin(a)*.8);
   vec3 wave=normalize(vec3(cos(a)*.092-cos(b)*.061+(cos(d)*.046+cos(e)*.023)*fade+wind*.018*micro,1.,cos(a)*.076+sin(b)*.081+(cos(d)*.039-sin(e)*.025)*fade+wind*.024*micro));
+  // Original mipmapped normal detail and two independently moving DuDv layers.
+  if(micro>0.){
+   vec2 slope=horizonWaterSlope(p.xz,t,micro);
+   wave=normalize(wave+vec3(slope.x,0.,slope.y));
+  }
   float reflectance=.035+.90*pow(1.-clamp(dot(view,wave),0.,1.),5.);
   vec3 reflected=reflect(-view,wave);
   float highlight=max(0.,dot(reflect(-sun,wave),view));
@@ -692,7 +699,9 @@ export function arcticSkyFragment(precision){
 precision ${precision} float;
 varying mediump vec2 vScreen;
 uniform vec3 uRight,uUp,uForward;
-uniform float uAspect,uFocal,uTime;
+uniform ${precision} vec3 uEye;
+uniform float uAspect,uFocal,uTime,uCloudTime;
+${HORIZON_CLOUD_GLSL}
 float hashSky(vec2 p){
  vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));
  q+=dot(q,q.yzx+19.19);
@@ -724,6 +733,7 @@ void main(){
  float cloudEdge=noiseSky(cloud+vec2(.16,.09),50.);
  vec3 cloudColor=mix(vec3(.29,.40,.53),vec3(.85,.76,.70),smoothstep(.34,.76,cloudEdge+pow(solar,6.)*.23));
  color=mix(color,cloudColor,clouds*.68);
+ color=horizonLayeredClouds(color,uEye,d,uCloudTime,vec3(.39,.49,.59),vec3(.90,.86,.81),.60);
  float latitude=.37+.068*sin(angle*4.+uTime*.07)+.053*sin(angle*10.-uTime*.08);
  float curtain=d.y-latitude;
  float ribbon=exp(-abs(curtain)*31.)*.51+exp(-abs(curtain-.083)*20.)*.23;
@@ -733,6 +743,8 @@ void main(){
  // Aurora stays subtle in twilight; clouds partially obscure the curtain.
  color+=aurora*ribbon*folds*north*(1.-clouds*.78)*.43;
  float halo=pow(solar,42.);
+ // Atmospheric solar corona only where sky is visible, not over solid terrain.
+ color+=vec3(.12,.085,.045)*pow(solar,320.)*(1.-clouds*.75);
  color+=vec3(.26,.17,.10)*halo+vec3(.8,.60,.38)*smoothstep(.99945,.99980,solar);
  gl_FragColor=vec4(color,1.);
 }`;
@@ -740,6 +752,7 @@ void main(){
 
 export function createArcticGL(gl,program,precision){
   const scene=arcticScene(),drawForest=createArcticForest(gl,program,precision,scene.treeInstances);
+  const waterDetail=createHorizonTexture(gl,'water'),cloudDetail=createHorizonTexture(gl,'cloud');
   let pendingRock=null,rockTextures=null;
   readRock().then(r=>pendingRock=r).catch(e=>console.warn('Arctic rock material',e));
   const shadow=gl.createTexture(),savedActive=gl.getParameter(gl.ACTIVE_TEXTURE);gl.activeTexture(gl.TEXTURE0);const savedTex=gl.getParameter(gl.TEXTURE_BINDING_2D);
@@ -790,7 +803,7 @@ void main(){
   const quad=upload([-1,-1,3,-1,-1,3]);
   const lookup=(p,names)=>Object.fromEntries(names.map(name=>[name,gl.getUniformLocation(p,name)]));
   const camera=['uEye','uRight','uUp','uForward','uAspect','uFocal','uDepth','uTime'];
-  const skyLoc=lookup(sky,camera),terrainLoc=lookup(terrain,[...camera,'uKind','uOffset','uDetail','uRockReady','uRock','uRockNormal','uTreeShadow']);
+  const skyLoc=lookup(sky,[...camera,'uCloudDetail','uCloudTime']),terrainLoc=lookup(terrain,[...camera,'uKind','uOffset','uDetail','uRockReady','uRock','uRockNormal','uTreeShadow','uWaterDetail']);
   const skyAttr=gl.getAttribLocation(sky,'aPos');
   const attrs=['aPos','aNormal','aColor'].map(name=>gl.getAttribLocation(terrain,name));
   const batch=(faces,kind)=>{
@@ -807,15 +820,17 @@ void main(){
   return ({t,time,quality,eye,setCamera,visible})=>{
     const realForest=drawForest({t,quality,eye,setCamera,visible});
     const previousActive=gl.getParameter(gl.ACTIVE_TEXTURE),previousTextures=[];
-    for(let i=0;i<3;i++){gl.activeTexture(gl.TEXTURE0+i);previousTextures.push(gl.getParameter(gl.TEXTURE_BINDING_2D));}
+    for(let i=0;i<4;i++){gl.activeTexture(gl.TEXTURE0+i);previousTextures.push(gl.getParameter(gl.TEXTURE_BINDING_2D));}
     gl.activeTexture(gl.TEXTURE0);
     if(pendingRock){try{rockTextures=pendingRock.map(t=>uploadRGBA(gl,t,1024,true));}catch(e){console.warn('Arctic texture upload',e);}pendingRock=null;}
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadow);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,rockTextures?.[0]||shadow);
     gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,rockTextures?.[1]||shadow);
+    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,waterDetail);
     gl.enable(gl.DEPTH_TEST);
     gl.useProgram(terrain);
     setCamera(terrainLoc);
+    gl.uniform1i(terrainLoc.uWaterDetail,3);
     gl.uniform1i(terrainLoc.uTreeShadow,0);gl.uniform1i(terrainLoc.uRock,1);gl.uniform1i(terrainLoc.uRockNormal,2);gl.uniform1f(terrainLoc.uRockReady,+!!rockTextures);
     gl.uniform1f(terrainLoc.uTime,t);
     gl.uniform1f(terrainLoc.uDetail,1);
@@ -845,18 +860,21 @@ void main(){
     draw(horizon);
     draw(remoteForest);
     attrs.forEach(a=>gl.disableVertexAttribArray(a));
-    for(let i=0;i<3;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,previousTextures[i]);}gl.activeTexture(previousActive);
+    for(let i=0;i<4;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,previousTextures[i]);}gl.activeTexture(previousActive);
     // At far depth the sky shader only runs where no opaque surface was drawn.
     gl.useProgram(sky);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(false);
     setCamera(skyLoc);
     gl.uniform1f(skyLoc.uTime,t%240);
+    gl.uniform1f(skyLoc.uCloudTime,t);gl.uniform1i(skyLoc.uCloudDetail,3);
+    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,cloudDetail);
     gl.bindBuffer(gl.ARRAY_BUFFER,quad);
     gl.enableVertexAttribArray(skyAttr);
     gl.vertexAttribPointer(skyAttr,2,gl.FLOAT,false,0,0);
     gl.drawArrays(gl.TRIANGLES,0,3);
     gl.disableVertexAttribArray(skyAttr);
+    gl.bindTexture(gl.TEXTURE_2D,previousTextures[3]);gl.activeTexture(previousActive);
     gl.depthMask(true);
     gl.depthFunc(gl.LESS);
   };
