@@ -11,7 +11,7 @@ export const SPAWN_SECTORS=Object.freeze({
  arctic:{axis:2,edge:400,x:470,z:720,alt:[150,240,330]},
  jungle:{axis:2,edge:400,x:470,z:720,alt:[185,285,370]},
  egypt:{axis:2,edge:760,x:720,z:1300,alt:[160,260,430]},
- inferno:{axis:2,edge:650,x:720,z:1200,alt:[380,460,540]}
+ inferno:{axis:2,edge:780,x:850,z:1450,alt:[415,490,565]}
 });
 export function spawnZone(map,pos,team){
  const {axis,edge}=SPAWN_SECTORS[map];
