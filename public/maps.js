@@ -15,7 +15,7 @@ export const MAPS={
  arctic:{name:'Fiordo Boreale',description:'FIORDO BOREALE · Ponte sospeso, gallerie glaciali e iceberg alla deriva nel Mare del Nord. Perimetro ampliato: 2.464 × 2.464 u, passaggi esterni attorno ai rilievi.'},
  jungle:{name:'Selva del Sole',description:'SELVA DEL SOLE · Sorvola la chioma, passa sotto i ponti e attraversa le gallerie del Tempio del Sole.'},
  egypt:{name:'Sun of Khemet',description:'SUN OF KHEMET · 3.600 × 3.600 u. Piramidi attraversabili, Nilo, tempio monumentale, gallerie e Guardiano del deserto.'},
- inferno:{name:'Primal Inferno',description:'PRIMAL INFERNO · 3.000 × 3.000 u. Una caldera primordiale, canyon basaltici, fiumi di lava e archi naturali sotto vulcani in eruzione.'}
+ inferno:{name:'Primal Inferno',description:'PRIMAL INFERNO · 3.600 × 3.600 u. Una caldera primordiale, canyon basaltici, fiumi di lava e archi naturali sotto vulcani in eruzione.'}
 };
 // Rectangular flight volumes overlap at every tunnel or shaft opening.
 const volume=(id,name,min,max)=>({id,name,min,max,center:min.map((x,i)=>(x+max[i])/2)});
