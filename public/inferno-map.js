@@ -77,7 +77,7 @@ export function getInfernoRocks(){
  if(cachedRocks)return cachedRocks;
  const rocks=[];
 const rock=(...args)=>{const s=basaltRock(...args);rocks.push(s);return s;};
-const bridge=(...args)=>{const s=bridgeBasalt(...args);rocks.push(s);return s;};
+const bridge=(...args)=>{const s=bridgeBasalt(...args);s.bridge=true;rocks.push(s);return s;};
 
 // Broken caldera rim: four generous gateways, with clear central airspace.
 for(const [x,z,w,d,h,angle] of [[-325,-225,125,94,105,.24],[-320,225,120,105,128,.5],[325,-225,125,90,118,.2],[310,220,110,95,98,.7],[-150,-340,100,75,82,.31],[165,340,104,75,100,.42]])rock(x,z,w,d,F,h,angle,9,.70);
@@ -86,6 +86,9 @@ for(let i=0;i<5;i++){const z=-840+i*240;rock(-950+36*Math.sin(i),z,135,151,F,135
 // Natural rock bridge over the lava rift, pillars and elevated span use the same physical faces.
 bridge(335,680,68,76,F,158,.2,8,.85);bridge(745,680,68,76,F,158,.4,8,.85);
 bridge(540,680,272,74,136,188,Math.PI/8,8,.92);
+// Eroded outer abutments and layered crown conceal the rectangular gate profile.
+rock(295,685,93,97,F,128,.71,10,.73);rock(786,674,90,90,F,119,1.42,10,.74);
+rock(442,680,106,65,161,205,.36,9,.78);rock(599,680,130,63,161,214,1.19,10,.74);
 
 for(const [x,z,w,d,h] of [[-1030,750,95,100,260],[-755,830,76,80,330],[-950,1060,85,80,190],[930,-620,94,90,245],[1120,-350,78,100,315],[880,30,82,75,210],[1050,760,110,95,200],[160,-980,130,100,155]])rock(x,z,w,d,F,h,.33+x*.001,7,.49);
 // Buttresses and overlapping eroded ridges: add real physical volumes, not ghost scenery.
