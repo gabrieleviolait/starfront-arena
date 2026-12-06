@@ -210,12 +210,17 @@ for(const [x,z] of [[-280,-790],[-280,-50],[80,760],[260,205],[600,950],[600,-95
 }
 // Palms and riverbank ruins. Trunks are actual obstacle geometry; fronds are
 // decorative and sufficiently soft-looking not to obstruct narrow flight.
+let palmCandidate=0;
 for(let i=0;i<78;i++){
  const z=-1620+random()*3240,s=i%2?1:-1,x=nile(z)+s*(nileHalf(z)+28+random()*84);
  if(Math.abs(z+850)<85||Math.abs(z-830)<85)continue;
  const height=29+random()*32,r=2.2+random()*1.8,bend=(random()-.5)*9;
- taper(x,z,F,F+height,r,r,.70,'palm',10,bend,0);
- EGYPT_PALMS.push({x:x+bend,y:F+height,z,size:height*.43,seed:random()});
+ // Keep only one in six of the original near palms. Consume the original
+ // solid and crown random draws even for removed trunks: other solids do not move.
+ if(palmCandidate++%6===0){
+  taper(x,z,F,F+height,r,r,.70,'palm',10,bend,0);
+  EGYPT_PALMS.push({x:x+bend,y:F+height,z,size:height*.43,seed:random()});
+ }else{random();random();}
 }
 for(let i=0;i<25;i++){
  const x=-1630+random()*650,z=-1570+random()*3100;

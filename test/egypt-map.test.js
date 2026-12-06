@@ -9,7 +9,7 @@ const {x,z}=GREAT_PYRAMID,F=EGYPT_FLOOR;
 test('sixth map is registered with consistent simulation and render geometry',()=>{
  assert.equal(Object.keys(MAPS).length,6);assert.equal(cleanMap('egypt'),'egypt');
  assert.ok(EGYPT_EXTENT*2>=3600&&EGYPT_CEILING>600);
- assert.ok(EGYPT_SOLIDS.length>150&&EGYPT_PALMS.length>40);
+ assert.ok(EGYPT_SOLIDS.length>150&&EGYPT_PALMS.length>=10&&EGYPT_PALMS.length<=13);
  for(const s of EGYPT_SOLIDS)for(const {points,normal} of s.faces){
   assert.ok(points.flat().every(Number.isFinite));
   assert.ok(Math.abs(Math.hypot(...normal)-1)<1e-8);

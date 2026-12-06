@@ -1,7 +1,8 @@
-import {egyptExterior} from './scenic-terrain.js?v=egypt-drybanks3';
+import {egyptOasisClear,egyptOasisGround} from './egypt-oases.js?v=1';
+import {egyptExterior} from './scenic-terrain.js?v=egypt-oases1';
 import {egyptDryX} from './egypt-dry-banks.js?v=2';
-import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom,NILE_BRIDGE_RAMP_LENGTH,nileBridgeRampHeight} from './egypt-map.js?v=4';
-import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=7';
+import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom,NILE_BRIDGE_RAMP_LENGTH,nileBridgeRampHeight} from './egypt-map.js?v=5';
+import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=8';
 import {createEgyptPalmRenderer} from './egypt-palm.js?v=2';
 const sun=[-.48,.76,-.438],tau=Math.PI*2;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -108,16 +109,10 @@ export function buildEgyptScene(detailed=true){
   face([[xx-2,y-4,zz],[xx+2,y-4,zz],[xx+2,y+4,zz],[xx-2,y+4,zz]],[1,.60,.21],7,[0,0,-s],true);
  }
  // Palm crowns with curved frond spines and individual tapered leaflets.
- const distantPalms=[];
- for(const side of [-1,1])for(let i=0;i<11;i++){
-  const z=side*(1960+i*137),x=nile(z)+(i%2?1:-1)*(nileHalf(z)+32+rand()*65),height=28+rand()*31;
-  distantPalms.push({x,y:F+height,z,size:height*.43,seed:rand()});
-  const r=2.4,lo=Array.from({length:6},(_,j)=>[x+Math.cos(j*tau/6)*r,F,z+Math.sin(j*tau/6)*r]),hi=lo.map(p=>[x+(p[0]-x)*.6,F+height,z+(p[2]-z)*.6]);
-  for(let j=0;j<6;j++)face([lo[j],lo[(j+1)%6],hi[(j+1)%6],hi[j]],[.33,.24,.14],4);
- }
- for(const [index,{x,y,z,size,seed}] of [...EGYPT_PALMS,...distantPalms].entries()){
-  activePalm=index<EGYPT_PALMS.length?index:null;
-  const low=index>=EGYPT_PALMS.length||!detailed,fronds=low?6:9,segments=low?3:5,leaflets=low?5:8;
+ // The simple off-map palms now live in egyptRemoteVegetation.
+ for(const [index,{x,y,z,size,seed}] of EGYPT_PALMS.entries()){
+  activePalm=index;
+  const fronds=detailed?10:8,segments=detailed?5:4,leaflets=detailed?8:6;
   for(let j=0;j<fronds;j++){
    const a=j*tau/fronds+seed*3,dx=Math.cos(a),dz=Math.sin(a),l=size*(.81+.28*rand());
    const spine=t=>[x+dx*l*t,y+l*(.44*Math.sin(t*Math.PI)-.17*t),z+dz*l*t];
@@ -179,6 +174,7 @@ export function buildEgyptScene(detailed=true){
    const a=j*tau/sides,r=scale*(.86+.11*Math.sin(a*3+seed*17)+.06*Math.cos(a*7));
    return [x+Math.cos(a)*w*r+(peak[0]-x)*(1-scale),F+y*(.9+.1*Math.sin(a*4+seed)),z+Math.sin(a)*w*.7*r+(peak[2]-z)*(1-scale)];
   });
+  if(!egyptOasisClear(x,z,w*1.5,w*1.5))continue;
   const foot=ring(1,0),middle=ring(.56,h*.46),crest=ring(.20,h*.79);
   for(let j=0;j<sides;j++){
    const k=(j+1)%sides,col=[.69,.53,.33].map(v=>v*(.90+.13*Math.sin(j*2.4+seed)));
@@ -226,7 +222,7 @@ export function createEgyptGL(gl,program,precision){
  };
 }
 export function createEgyptCanvas(ctx,project,projectWall,fillWall){
- const faces=buildEgyptScene(false),F=EGYPT_FLOOR,tiles=egyptFloorTiles();
+ const faces=buildEgyptScene(false),F=EGYPT_FLOOR,tiles=egyptFloorTiles(),oases=egyptOasisGround(F);
  return ({eye,forward,width,height,time,drawHorizon})=>{
   const horizon=Math.max(1,Math.min(height,height*.5+forward[1]*height*.69)),sky=ctx.createLinearGradient(0,0,0,horizon);
   sky.addColorStop(0,'#386da5');sky.addColorStop(1,'#e2c99a');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
@@ -247,6 +243,14 @@ export function createEgyptCanvas(ctx,project,projectWall,fillWall){
     const center=strip(1,.08+.08*Math.sin(z*.017-time*.7),.12+.08*Math.sin(z*.017-time*.7));
     if(center)fillWall(center,'#416c65');
    }
+  }
+  // Paint water and damp shore on the same ground plane before tall vegetation.
+  for(const f of oases){const q=projectWall(f.points);if(!q)continue;
+   const cx=f.points.reduce((s,p)=>s+p[0],0)/3,cz=f.points.reduce((s,p)=>s+p[2],0)/3;
+   const wave=f.material===13?1+.07*Math.sin(cx*.035+cz*.045-time*.8):1;
+   const haze=Math.min(.65,Math.hypot(cx-eye[0],cz-eye[2])/8500);
+   const rgb=f.color.map((v,k)=>Math.round(255*Math.max(0,Math.min(1,v*wave*(1-haze)+[.86,.77,.59][k]*haze))));
+   fillWall(q,'rgb('+rgb.join(',')+')');
   }
   const visible=[];
   for(const f of faces){

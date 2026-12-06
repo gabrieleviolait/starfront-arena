@@ -1,3 +1,4 @@
+import {egyptOasisClear,egyptRemoteVegetation} from './egypt-oases.js?v=1';
 // Permanent exterior geometry. Shared by the native WebGL and Canvas scenes.
 // Independent RNG streams ensure existing playable assets never move.
 import {scenicRing,SCENIC_PROFILES} from './scenic-world.js?v=1';
@@ -269,6 +270,7 @@ export function egyptExterior(floor,nile,nileHalf){
   // A rotated dune extends in X by both local axes, not just its centre.
   const height=35+r()*78,angle=item.yaw,cs=Math.cos(angle),sn=Math.sin(angle),rows=10,cols=12;
   const x=egyptDryX(originalX,w*(Math.abs(cs)+.68*Math.abs(sn)));
+  if(!egyptOasisClear(x,z,w*1.25,w*1.25))continue;
   const sample=(i,j)=>{
    const u=2*i/cols-1,v=2*j/rows-1,crest=.18+.16*Math.sin(u*2.6+angle);
    const env=Math.max(0,1-u*u)**1.5*Math.max(0,1-v*v)**1.5;
@@ -281,5 +283,6 @@ export function egyptExterior(floor,nile,nileHalf){
    for(const points of [[a,d,b],[b,d,c]])out.push({points,color:[.86,.68,.44],material:8});
   }
  }
+ out.push(...egyptRemoteVegetation(floor,nile,nileHalf));
  return out;
 }

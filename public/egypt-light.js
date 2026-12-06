@@ -1,3 +1,4 @@
+import {egyptOasisGLSL} from './egypt-oases.js?v=1';
 import {skyVert,sceneVert} from './jungle-light.js?v=4';
 export {skyVert,sceneVert};
 const noiseSource=`
@@ -33,6 +34,10 @@ varying mediump float vMaterial;
 ${noiseSource}
 float river(float z){return 900.+78.*sin(z*.0028)+39.*sin(z*.0061);}
 float riverWidth(float z){return 145.+19.*sin(z*.004);}
+float oasisRadius(vec2 p,vec2 c,vec2 radii,float phase){
+ vec2 q=(p-c)/radii;float a=atan(q.y,q.x);
+ return length(q)/(1.+.105*sin(a*3.+phase)+.055*cos(a*5.-phase));
+}
 float rectShade(vec2 p,vec2 c,vec2 halfsize){vec2 q=abs(p-c)-halfsize;return 1.-smoothstep(-2.,30.,max(q.x,q.y));}
 void main(){
  vec3 p=vPoint,n=normalize(vNormal),color=vColor;
@@ -93,8 +98,21 @@ void main(){
   waterColor*=1.-bridgeShade*.36;
   float shoreline=(1.-smoothstep(.2,4.2,abs(bank-width+1.6)))*(.35+.65*noise(vec2(p.z*.045,uTime*.12)));
   waterColor+=vec3(.17,.18,.12)*shoreline*.28;
-  color=mix(sand,waterColor,water);
-  light=mix(light,1.,water);
+  // Irregular spring-fed pools are shaded on the actual terrain, with
+  // no raised planes, depth conflicts or collision changes.
+  float oasis=100.;
+  ${egyptOasisGLSL}
+  float oasisWater=(1.-smoothstep(.985,1.015,oasis))*step(material,.5);
+  float oasisBank=(1.-smoothstep(1.05,1.48,oasis))*step(material,.5);
+  float oasisWet=(1.-smoothstep(1.01,1.16,oasis))*step(material,.5);
+  sand=mix(sand,mix(vec3(.48,.43,.26),vec3(.27,.39,.19),vegetation),oasisBank*.84);
+  sand=mix(sand,vec3(.32,.33,.23),oasisWet*.65);
+  float oasisShallow=smoothstep(.72,1.02,oasis);
+  vec3 oasisColor=mix(vec3(.035,.23,.22),vec3(.31,.43,.28),oasisShallow*.79);
+  oasisColor=mix(oasisColor,reflectedSky,fresnel*.87);
+  oasisColor+=vec3(.10,.12,.08)*pow(.5+.5*sin(w1*.8+w2*.3),5.)*.17;
+  color=mix(mix(sand,waterColor,water),oasisColor,oasisWater);
+  light=mix(light,1.,max(water,oasisWater));
  }else if(material>11.5){
   // Actual segmented arch blocks: light weathered sandstone, without a
   // painted rectangular brick pattern across the curved arch profiles.

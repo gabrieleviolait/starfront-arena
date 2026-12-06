@@ -1,4 +1,4 @@
-import {EGYPT_SPAWN_COUNT,EGYPT_ROUTES,egyptAltitude,egyptClear,egyptSpawn,egyptWallHit,egyptWaypoint,moveEgypt} from './egypt-map.js?v=4';
+import {EGYPT_SPAWN_COUNT,EGYPT_ROUTES,egyptAltitude,egyptClear,egyptSpawn,egyptWallHit,egyptWaypoint,moveEgypt} from './egypt-map.js?v=5';
 import {CITY_FLOOR,CITY_CEILING,CITY_SPAWN_COUNT,cityClear,citySpawn,cityWallHit,cityWaypoint,moveCity} from './city-map.js';
 import {ARCTIC_SPAWN_COUNT,ICE_TUNNELS,arcticAltitude,arcticClear,arcticSpawn,arcticWallHit,arcticWaypoint,moveArctic} from './arctic-map.js?v=2';
 import {JUNGLE_SPAWN_COUNT,jungleAltitude,jungleClear,jungleSpawn,jungleWallHit,jungleWaypoint,moveJungle} from './jungle-map.js?v=2';

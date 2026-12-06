@@ -112,3 +112,18 @@
 
 /stealth.js
   Cache-Control: no-cache
+
+/egypt-oases.js
+  Cache-Control: no-cache
+
+/egypt-scene.js
+  Cache-Control: no-cache
+
+/egypt-light.js
+  Cache-Control: no-cache
+
+/egypt-map.js
+  Cache-Control: no-cache
+
+/maps.js
+  Cache-Control: no-cache
