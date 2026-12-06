@@ -29,3 +29,13 @@ test('render integration retains geometry, visibility and non-instanced fallback
  assert.match(r,/finally\{gl.uniform1f\(u.uInstanced,0\);boundMesh=null;/);
  assert.match(r,/get\('instancing'\)==='off'/);
 });
+
+test('indexed instancing preserves instance count, range and triangle count',()=>{
+ const calls=[],gl={ARRAY_BUFFER:1,ELEMENT_ARRAY_BUFFER:2,DYNAMIC_DRAW:3,FLOAT:4,TRIANGLES:5,UNSIGNED_SHORT:6,createBuffer:()=>({}),bindBuffer(...a){calls.push(['bind',...a]);},bufferData(){},bufferSubData(){},enableVertexAttribArray(){},vertexAttribPointer(){},disableVertexAttribArray(){}};
+ const ext={vertexAttribDivisorANGLE(){},drawElementsInstancedANGLE(...a){calls.push(['draw',...a]);}};
+ const batch=createInstanceBatch(gl,ext,[3,4,5,6],44),[g]=createInstanceGroups(1,44);
+ for(let i=0;i<3;i++)appendInstance(g,[i,0,0],{r:[1,0,0],u:[0,1,0],f:[0,0,1]},1);
+ batch.draw(g,18,12,'element');
+ assert.deepEqual(calls.filter(a=>a[0]==='draw'),[['draw',5,18,6,24,3]]);
+ assert.deepEqual(calls.filter(a=>a[0]==='bind'&&a[1]===2),[['bind',2,'element'],['bind',2,null]]);
+});

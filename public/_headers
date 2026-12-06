@@ -136,3 +136,9 @@
 
 /ship-presentation.js
   Cache-Control: no-cache
+
+/indexed-mesh.js
+  Cache-Control: no-cache
+
+/instance-batch.js
+  Cache-Control: no-cache

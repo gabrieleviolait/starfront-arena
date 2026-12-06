@@ -1,6 +1,6 @@
 import {setupPilotEconomy} from './pilot-economy.js?v=community-scope1';
 import {isStealthed,isCloaked} from './stealth.js?v=3';
-import {attachLocalBenchmark} from './performance-benchmark.js?v=performance8a';
+import {attachLocalBenchmark} from './performance-benchmark.js?v=performance8c';
 import {createFrameLimiter} from './frame-limiter.js?v=performance8a';
 const localizeHUD=value=>globalThis.StarfrontI18n?.t(value)??value;
 import {FEED_TTL,FEED_CAP,combatFeedEntry,visibleCombatFeed,createFeedRow,isEnemyKill,killNoticeText,KILL_NOTICE_SECONDS} from './combat-feed.js?v=2';
@@ -26,7 +26,7 @@ import {laserSightStatus} from './laser-sight.js?v=32';
 import {setupShipRadar} from './ship-radar.js?v=egypt95';
 import {createTutorial} from './tutorial.js?v=locklesson1';
 import {setupHangarOrbit,hangarSceneYaw,moveOrbit} from './hangar-orbit.js?v=13';
-import {createRenderer} from './render.js?v=egypt95';
+import {createRenderer} from './render.js?v=performance8c';
 import {resolveServerConnection,guestJoinMessage} from './server-selection.js?v=community-scope1';
 import {cleanLivery} from './ship-liveries.js?v=7';
 import {advanceParticles,deckBurst,destructionBurst,sparks,barrageBurst,missileStorm} from './ship-destruction.js?v=performance8b';
@@ -1228,7 +1228,7 @@ function frame(t){
    if(activeFlight&&!launchSequence&&!document.hidden){
     benchmarkCpu+=performance.now()-benchmarkStart;
     if(v){
-     localBenchmark.record(t,{map:activeMap,mode,chaoz:activeChaoz,quality:qualityMode,fpsLimit:frameLimiter.limit,renderer:renderer.fallback?'canvas':'webgl',cpuMs:benchmarkCpu,draws:v.stats?.draws,triangles:v.stats?.triangles,meshBytes:v.stats?.meshBytes,heapBytes:performance.memory?.usedJSHeapSize,renderScale});
+     localBenchmark.record(t,{map:activeMap,mode,chaoz:activeChaoz,quality:qualityMode,fpsLimit:frameLimiter.limit,renderer:renderer.fallback?'canvas':'webgl',cpuMs:benchmarkCpu,draws:v.stats?.draws,triangles:v.stats?.triangles,meshBytes:v.stats?.meshBytes,originalMeshBytes:v.stats?.originalMeshBytes,indexedMeshCount:v.stats?.indexedMeshCount,heapBytes:performance.memory?.usedJSHeapSize,renderScale});
      benchmarkCpu=0;
     }
    }else{benchmarkCpu=0;localBenchmark.pause();}

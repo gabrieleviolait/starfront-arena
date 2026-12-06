@@ -2,9 +2,10 @@ import {stealthAmount,stealthHullOpacity,STEALTH_RULES} from './stealth.js?v=1';
 import {createCityFireGL} from './city-fire.js?v=city-skyline2';
 import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=egypt-drybanks3';
 import {packStaticBatches} from './static-batch.js?v=1';
+import {indexExactMesh,drawMesh} from './indexed-mesh.js?v=performance8c';
 import {geometryJob} from './geometry-client.js?v=2';
 import {laserLength} from './projectile-presentation.js?v=1';
-import {createInstanceGroups,resetInstanceGroups,appendInstance,createInstanceBatch} from './instance-batch.js?v=2';
+import {createInstanceGroups,resetInstanceGroups,appendInstance,createInstanceBatch} from './instance-batch.js?v=performance8c';
 import {CARRIER_FLEET,fleetPose,fleetGeometry,fleetWorldPoint} from './scenic-fleet.js?v=1';
 import {SCENIC_GEOMETRY} from './scenic-world.js?v=1';
 import {sampleSkyStreaks,drawSkyStreakCanvas} from './sky-streaks.js?v=2';
@@ -329,10 +330,25 @@ let drawJungle,drawEgypt,drawMountainMist;
 // The clipped indoor camera stays inside the hull.
 const far = CARRIER_FAR, near = CARRIER_NEAR;
 const carrierDepth = [(far + near) / (far - near), -2 * far * near / (far - near)];
-let staticMeshBytes=0;
-function mesh(data){staticMeshBytes+=data.length*4;const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);return {b,count:data.length/9}}
+let staticMeshBytes=0,originalMeshBytes=0,indexedMeshCount=0;
+const exactIndexing=typeof location==='undefined'||new URLSearchParams(location.search).get('indexedmesh')!=='off';
+function mesh(data){
+ const source=data instanceof Float32Array?data:new Float32Array(data),count=source.length/9;
+ const packed=exactIndexing?indexExactMesh(source):null;
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+ gl.bufferData(gl.ARRAY_BUFFER,packed?packed.vertices:source,gl.STATIC_DRAW);
+ originalMeshBytes+=source.byteLength;
+ if(packed){
+  const index=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,packed.indices,gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null);
+  staticMeshBytes+=packed.vertices.byteLength+packed.indices.byteLength;indexedMeshCount++;
+  return {b,index,count};
+ }
+ staticMeshBytes+=source.byteLength;return {b,count};
+}
 const staticBatch=typeof location==='undefined'||new URLSearchParams(location.search).get('staticbatch')!=='off';
-if(staticBatch)mesh.pack=group=>{const packed=packStaticBatches(group),buffer=mesh(packed.vertices);return packed.ranges.map(({kind,first,count})=>({kind,model:{b:buffer.b,first,count}}));};
+if(staticBatch)mesh.pack=group=>{const packed=packStaticBatches(group),buffer=mesh(packed.vertices);return packed.ranges.map(({kind,first,count})=>({kind,model:{b:buffer.b,index:buffer.index,first,count}}));};
 const orbitalGroup=instanceBatch&&staticBatch?createInstanceGroups(1,44)[0]:null;
 function tri(a,b,c,col,data){let n=unit(cross(sub(b,a),sub(c,a)));for(const p of [a,b,c])data.push(...p,...n,...col)}
 function quad(a,b,c,d,col,arr){tri(a,b,c,col,arr);tri(a,c,d,col,arr)}
@@ -583,14 +599,14 @@ const rocks=Array.from({length:44},()=>{let a=random()*Math.PI*2,d=SPACE_RADIUS+
 function size(){width=canvas.clientWidth||1;height=canvas.clientHeight||1;dpr=Math.min(devicePixelRatio||1,quality<.8?.85:1.25,Math.sqrt((quality<.8?900000:1600000)/(width*height)))*autoDpr;aspect=width/height;const w=Math.round(width*dpr),h=Math.round(height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}}
 function project(p){const d=sub(p,eye),z=dot(d,forward);return z>.1?{x:(.5+dot(d,right)*focal/(z*aspect)*.5)*width,y:(.5-dot(d,up)*focal/z*.5)*height,z}:null}
 function visible(p,r){const dx=p[0]-eye[0],dy=p[1]-eye[1],dz=p[2]-eye[2],z=dx*forward[0]+dy*forward[1]+dz*forward[2];if(z+r<.1)return false;const x=dx*right[0]+dy*right[1]+dz*right[2],y=dx*up[0]+dy*up[1]+dz*up[2];return Math.abs(x)<Math.max(0,z)*aspect/focal+r*(1+aspect/focal)&&Math.abs(y)<Math.max(0,z)/focal+r*(1+1/focal)}
-function draw(m,p,b,s,c,kind=0,material=null,glassTint=null,livery='base'){if(material){gl.uniform1i(u.uWoodland,livery==='woodland');gl.uniform1i(u.uUrban,livery==='urban');gl.uniform1i(u.uNaval,livery==='naval');gl.uniform1i(u.uDesert,livery==='desert');gl.uniform1i(u.uTotalBlack,livery==='total-black');gl.uniform1i(u.uSpecialLivery,specialLiveryCode(livery));gl.uniform3fv(u.uGlassTint,glassTint||COCKPIT_TINTS.assault);gl.uniform1f(u.uShipDetail,material.detail||0);gl.uniform3fv(u.uHull,material.hull);gl.uniform3fv(u.uFinish,material.finish);gl.uniform3fv(u.uAccent,material.accent);}if(boundMesh!==m.b){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)});boundMesh=m.b;}gl.uniform3fv(u.uCenter,p);gl.uniform3fv(u.uR,b.r);gl.uniform3fv(u.uU,b.u);gl.uniform3fv(u.uF,b.f);if(typeof s==='number')gl.uniform3f(u.uScale,s,s,s);else gl.uniform3fv(u.uScale,s);gl.uniform3fv(u.uTint,c);gl.uniform1f(u.uKind,kind);gl.drawArrays(gl.TRIANGLES,m.first??0,m.count);submittedTriangles+=m.count/3;submittedDraws++;}
+function draw(m,p,b,s,c,kind=0,material=null,glassTint=null,livery='base'){if(material){gl.uniform1i(u.uWoodland,livery==='woodland');gl.uniform1i(u.uUrban,livery==='urban');gl.uniform1i(u.uNaval,livery==='naval');gl.uniform1i(u.uDesert,livery==='desert');gl.uniform1i(u.uTotalBlack,livery==='total-black');gl.uniform1i(u.uSpecialLivery,specialLiveryCode(livery));gl.uniform3fv(u.uGlassTint,glassTint||COCKPIT_TINTS.assault);gl.uniform1f(u.uShipDetail,material.detail||0);gl.uniform3fv(u.uHull,material.hull);gl.uniform3fv(u.uFinish,material.finish);gl.uniform3fv(u.uAccent,material.accent);}if(boundMesh!==m.b){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)});boundMesh=m.b;}gl.uniform3fv(u.uCenter,p);gl.uniform3fv(u.uR,b.r);gl.uniform3fv(u.uU,b.u);gl.uniform3fv(u.uF,b.f);if(typeof s==='number')gl.uniform3f(u.uScale,s,s,s);else gl.uniform3fv(u.uScale,s);gl.uniform3fv(u.uTint,c);gl.uniform1f(u.uKind,kind);drawMesh(gl,m);submittedTriangles+=m.count/3;submittedDraws++;}
 function drawInstances(m,group,kind){
  if(!group.count)return;
  // Same main shader/material and fixed geometry as individual submissions.
  gl.bindBuffer(gl.ARRAY_BUFFER,m.b);
  attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)});
  gl.uniform3fv(u.uTint,[1,1,1]);gl.uniform1f(u.uKind,kind);gl.uniform1f(u.uInstanced,1);
- try{instanceBatch.draw(group,m.count,m.first??0);submittedTriangles+=m.count/3*group.count;submittedDraws++;}
+ try{if(m.index)instanceBatch.draw(group,m.count,m.first??0,m.index);else instanceBatch.draw(group,m.count,m.first??0);submittedTriangles+=m.count/3*group.count;submittedDraws++;}
  finally{gl.uniform1f(u.uInstanced,0);boundMesh=null;}
 }
 function drawOrbitalInstances(model,kind,shapes,visibleShapes){
@@ -1026,7 +1042,7 @@ for(const s of shots){if(!visible(s.pos,s.missile?24:16))continue;const b=projec
   draw(missilePlasmaMesh,nozzle,b,[MISSILE_EXHAUST_RADIUS*size,MISSILE_EXHAUST_RADIUS*size,MISSILE_EXHAUST_LENGTH*size],[1,.49,.19],17);
   gl.depthMask(true);
   gl.disable(gl.BLEND);
- }else if(s.chaoz){const own=s.owner===me.id,len=laserLength(s,own);if(len<.01)continue;const center=add(s.pos,mul(f,-len/2)),tip=Math.min(len,1.3);draw(cube,center,b,[own?.14:.08,own?.14:.08,len/2],[.24,1,.38],1);if(own||quality>=.8)draw(cube,add(s.pos,mul(f,-tip/2)),b,[own?.15:.04,own?.15:.04,tip/2],[.81,1,.87],1)}else if(s.owner===me.id){draw(cube,add(s.pos,mul(f,-7.5)),b,[.14,.14,7.5],[.24,1,.38],1);draw(cube,add(s.pos,mul(f,-.65)),b,[.15,.15,.65],[.81,1,.87],1)}else{draw(cube,s.pos,b,[.08,.08,2.8],[.16,1,.23],1);if(quality>=.8)draw(cube,s.pos,b,[.032,.032,2.7],[.78,1,.82],1)}}drawParticles([...particles,...trail]);return {project,eye,forward,right,up,width,height,stats:{triangles:submittedTriangles,draws:submittedDraws,meshBytes:staticMeshBytes}};}
+ }else if(s.chaoz){const own=s.owner===me.id,len=laserLength(s,own);if(len<.01)continue;const center=add(s.pos,mul(f,-len/2)),tip=Math.min(len,1.3);draw(cube,center,b,[own?.14:.08,own?.14:.08,len/2],[.24,1,.38],1);if(own||quality>=.8)draw(cube,add(s.pos,mul(f,-tip/2)),b,[own?.15:.04,own?.15:.04,tip/2],[.81,1,.87],1)}else if(s.owner===me.id){draw(cube,add(s.pos,mul(f,-7.5)),b,[.14,.14,7.5],[.24,1,.38],1);draw(cube,add(s.pos,mul(f,-.65)),b,[.15,.15,.65],[.81,1,.87],1)}else{draw(cube,s.pos,b,[.08,.08,2.8],[.16,1,.23],1);if(quality>=.8)draw(cube,s.pos,b,[.032,.032,2.7],[.78,1,.82],1)}}drawParticles([...particles,...trail]);return {project,eye,forward,right,up,width,height,stats:{triangles:submittedTriangles,draws:submittedDraws,meshBytes:staticMeshBytes,originalMeshBytes,indexedMeshCount}};}
 function preparationTasks(map){
  const common=[{id:'ships',label:'Modelli delle astronavi',optional:true,run:loadSpecialShips},{id:'crystal',label:'Modelli ambientali',optional:true,run:()=>crystalReady}];
  const sky=[{id:'planets',label:'Texture planetarie e upload GPU',optional:true,run:()=>planetTextures.preload()},{id:'panorama',label:'Via Lattea, nebulose e galassie',optional:true,run:()=>{openSpaceGL??=createOpenSpaceGL(gl,program);return openSpaceGL.prepare();}}];

@@ -24,3 +24,9 @@ test('benchmark separates FPS caps and counts work from non-rendered callbacks',
  assert.equal(b.report().context.fpsLimit,60);assert.equal(b.report().mainThreadMsPerSecond,180);
  b.record(30,{...info,fpsLimit:120});assert.equal(b.report().samples,0);
 });
+
+test('benchmark exposes actual and equivalent unindexed geometry bytes',()=>{
+ const b=createLocalBenchmark(),info={map:'space',mode:'online',renderer:'webgl',quality:'high',meshBytes:120,originalMeshBytes:200,indexedMeshCount:2};
+ b.record(0,info);b.record(10,info);const report=b.report();
+ assert.equal(report.meshBufferBytes,120);assert.equal(report.unindexedMeshBufferBytes,200);assert.equal(report.indexedMeshCount,2);
+});
