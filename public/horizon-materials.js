@@ -90,3 +90,19 @@ vec3 horizonLayeredClouds(vec3 color,vec3 eye,vec3 ray,float t,vec3 dark,vec3 li
  return mix(color,mix(dark,light,low.g),low.a*strength*.46);
 }
 `;
+
+// Named atmosphere configuration is deliberately presentation-only.
+// The current arenas always select their existing default atmosphere.
+export const ATMOSPHERE_PRESETS=Object.freeze({
+ default:Object.freeze({cloudScale:1,hazeScale:1,lightScale:1,tint:[1,1,1]}),
+ sunset:Object.freeze({cloudScale:1.04,hazeScale:1.12,lightScale:.82,tint:[1,.79,.60]}),
+ night:Object.freeze({cloudScale:.82,hazeScale:.86,lightScale:.48,tint:[.60,.73,1]}),
+ sandstorm:Object.freeze({cloudScale:.38,hazeScale:1.42,lightScale:.71,tint:[1,.76,.46]}),
+ storm:Object.freeze({cloudScale:1.35,hazeScale:1.23,lightScale:.67,tint:[.75,.85,1]}),
+ fog:Object.freeze({cloudScale:.90,hazeScale:1.5,lightScale:.84,tint:[.86,.94,1]})
+});
+const CLOUD_STRENGTH=Object.freeze({arctic:.60,jungle:.74,egypt:.31});
+export function atmospherePreset(map,variant='default'){
+ const p=ATMOSPHERE_PRESETS[variant]??ATMOSPHERE_PRESETS.default;
+ return {...p,cloudStrength:Math.min(1,(CLOUD_STRENGTH[map]??0)*p.cloudScale)};
+}
