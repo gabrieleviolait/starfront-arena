@@ -1,10 +1,10 @@
 import {createHorizonTexture} from './horizon-materials.js?v=1';
-import {egyptFeatureRelief} from './horizon-art.js?v=khemet96';
+import {egyptFeatureRelief} from './horizon-art.js?v=egypt-distant1';
 import {egyptOasisClear,egyptOasisGround} from './egypt-oases.js?v=1';
 import {egyptExterior} from './scenic-terrain.js?v=egypt-oases1';
 import {egyptDryX} from './egypt-dry-banks.js?v=2';
 import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom,NILE_BRIDGE_RAMP_LENGTH,nileBridgeRampHeight} from './egypt-map.js?v=7';
-import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=khemet96';
+import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=egypt-distant1';
 import {createEgyptPalmRenderer} from './egypt-palm.js?v=2';
 const sun=[-.48,.76,-.438],tau=Math.PI*2;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -239,11 +239,12 @@ export function createEgyptCanvas(ctx,project,projectWall,fillWall){
   drawHorizon?.();
   // Identical non-overlapping terrain partition in the Canvas fallback.
   for(const tile of tiles){const q=projectWall(tile.points);if(q)fillWall(q,tile.material===10?'#a99a78':'#cdb78d');}
-  for(let z=-12000;z<12000;z+=156){
-   const a=nile(z),b=nile(z+78),w=nileHalf(z),w2=nileHalf(z+78),q=projectWall([[a-w,F+.01,z],[b-w2,F+.01,z+78],[b+w2,F+.01,z+78],[a+w,F+.01,z]]);
+  for(let z=-12000;z<12000;){
+   const end=Math.min(12000,z+(Math.abs(z)<5100?78:234));
+   const a=nile(z),b=nile(end),w=nileHalf(z),w2=nileHalf(end),q=projectWall([[a-w,F+.01,z],[b-w2,F+.01,end],[b+w2,F+.01,end],[a+w,F+.01,z]]);
    if(q){
     fillWall(q,'#315d56');
-    const strip=(side,t0,t1)=>projectWall([[a+side*w*t0,F,z],[b+side*w2*t0,F,z+78],[b+side*w2*t1,F,z+78],[a+side*w*t1,F,z]]);
+    const strip=(side,t0,t1)=>projectWall([[a+side*w*t0,F,z],[b+side*w2*t0,F,end],[b+side*w2*t1,F,end],[a+side*w*t1,F,z]]);
     for(const side of [-1,1]){
      const edge=strip(side,.86,1);if(edge)fillWall(edge,'#526e4e');
      const shallows=strip(side,.96,1);if(shallows)fillWall(shallows,'#7a8a63');
@@ -251,6 +252,7 @@ export function createEgyptCanvas(ctx,project,projectWall,fillWall){
     const center=strip(1,.08+.08*Math.sin(z*.017-time*.7),.12+.08*Math.sin(z*.017-time*.7));
     if(center)fillWall(center,'#416c65');
    }
+   z=end;
   }
   // Paint water and damp shore on the same ground plane before tall vegetation.
   for(const f of oases){const q=projectWall(f.points);if(!q)continue;
