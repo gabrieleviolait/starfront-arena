@@ -1,4 +1,4 @@
-import {lightSource,lightRayEnd,raySphereBlocks,flareElements,OPTICAL_FLARE_KIND,OPTICAL_FLARE_GLSL,paintOpticalFlare} from './optical-flare.js?v=1';
+import {lightSource,lightRayEnd,raySphereBlocks,flareElements,createFlareResponse,OPTICAL_FLARE_KIND,OPTICAL_FLARE_GLSL,paintOpticalFlare} from './optical-flare.js?v=2';
 import {combatGlowVisual,engineGlowProfile,COMBAT_GLOW_GLSL,GLOW_KIND,RIPPLE_KIND,SHIELD_IMPACT_KIND,shieldImpactRings,BLAST_GLOW_KIND,LASER_GLOW_KIND} from './combat-vfx.js?v=3';
 import {stealthAmount,stealthHullOpacity,STEALTH_RULES} from './stealth.js?v=1';
 import {createCityFireGL} from './city-fire.js?v=city-skyline2';
@@ -54,20 +54,23 @@ import {laserSightCenter} from './laser-sight.js?v=32';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis,missileVisualScale,missileFaceColor} from './missile-visual.js?v=4';
 import {mountedMissileRack,hasMountedMissiles} from './missile-racks.js?v=4';
 
-import {createWreckSmoke,createDamageSmoke,particleVisual} from './ship-destruction.js?v=damage1';
+import {createWreckSmoke,createDamageSmoke,damageSeverity,particleVisual} from './ship-destruction.js?v=damage1';
 import {createFloatStaging} from './effect-workspace.js?v=performance8b';
-import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices,stormCharges,stormChargeArcs,STORM_ARC_PALETTE,BARRIER_KIND,BARRIER_GLSL} from './shield-electric.js?v=7';
+import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices,stormCharges,stormChargeArcs,STORM_ARC_PALETTE,DAMAGE_ARC_PALETTE,damageFaultArcs,BARRIER_KIND,BARRIER_GLSL} from './shield-electric.js?v=8';
 
 // Test the emitter ray, not the position of individual optical ghosts.
-function visibleFlare(map,eye,players,time,project,width,height){
+function visibleFlare(map,eye,players,time,project,width,height,response,dt,cloudTime){
  const source=lightSource(map,eye,SUN,CARRIER_SUN),screen=source&&project(source);
- const elements=flareElements(map,screen,width,height);if(!elements.length)return elements;
+ const elements=flareElements(map,screen,width,height);
+ const hidden=()=>{response(map,dt,false,eye,source,cloudTime);return [];};
+ if(!elements.length)return hidden();
  const endpoint=lightRayEnd(map,eye,source);
- if(!mapLineClear(map,eye,endpoint,time))return [];
- if(players.some(p=>stealthAmount(p,time)<1&&raySphereBlocks(eye,source,p.pos,SHIPS[p.ship]?.radius||2)))return [];
- if(map==='space'&&CELESTIAL.some(p=>raySphereBlocks(eye,source,p.pos,p.radius)))return [];
- if(map==='carrier'&&CARRIER_CELESTIAL.some(p=>raySphereBlocks(eye,source,p.pos,p.radius)))return [];
- return elements;
+ if(!mapLineClear(map,eye,endpoint,time))return hidden();
+ if(players.some(p=>stealthAmount(p,time)<=0&&raySphereBlocks(eye,source,p.pos,SHIPS[p.ship]?.radius||2)))return hidden();
+ if(map==='space'&&CELESTIAL.some(p=>raySphereBlocks(eye,source,p.pos,p.radius)))return hidden();
+ if(map==='carrier'&&CARRIER_CELESTIAL.some(p=>raySphereBlocks(eye,source,p.pos,p.radius)))return hidden();
+ const amount=response(map,dt,true,eye,source,cloudTime);
+ return elements.map(e=>({...e,opacity:e.opacity*amount})).filter(e=>e.opacity>.002);
 }
 const CARRIER_NEAR = .5;
 const DOME_APPROACH=192;
@@ -803,7 +806,7 @@ function drawStars(t) {
  gl.enable(gl.DEPTH_TEST);
  gl.disable(gl.BLEND);
 }
-const wreckSmoke=createWreckSmoke(),damageSmoke=createDamageSmoke(),missileTrails=createMissileTrails();
+const wreckSmoke=createWreckSmoke(),damageSmoke=createDamageSmoke(),missileTrails=createMissileTrails(),flareResponse=createFlareResponse();
  function drawParticles(particles){
   const clouds=[], lights=[];
   for(const p of particles){
@@ -1012,8 +1015,8 @@ const trail=wreckSmoke.advance(players,dt,map),damageTrail=damageSmoke.advance(p
   continue;
  }
  if(near)damageSmoke.emit(p,mounts,b,scale,dt,map);
- const charge=shieldCharges.get(p.id),overload=overloads.get(p.id);
- if(overload||near&&(p.hpFx>0||charge)){
+ const charge=shieldCharges.get(p.id),overload=overloads.get(p.id),faults=near?damageFaultArcs(mounts,t,p.id,damageSeverity(p)):[];
+ if(overload||faults.length||near&&(p.hpFx>0||charge)){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
   if(near&&p.hpFx>0)draw(ball,p.pos,b,p.ship==='turtle'?[8.64,3.5,8.316]:heavyOriginal?[5.9,2.0,5.7]:[3.0*k*scale,1.4*scale,4.7*scale],[.95,.09,.13].map(x=>x*Math.min(1,p.hpFx/.45)),8);
   if(near&&charge){
@@ -1023,6 +1026,12 @@ const trail=wreckSmoke.advance(players,dt,map),damageTrail=damageSmoke.advance(p
    const vertices=shieldArcVertices(shieldArcs(p.ship,t,p.id,strength,manual,quality));
    gl.bindBuffer(gl.ARRAY_BUFFER,electricMesh.b);
    gl.bufferData(gl.ARRAY_BUFFER,electricStaging.copy(vertices),gl.DYNAMIC_DRAW);
+   electricMesh.count=vertices.length/9;boundMesh=null;
+   if(electricMesh.count)draw(electricMesh,p.pos,b,scale,[1,1,1],1);
+  }
+  if(faults.length){
+   const vertices=shieldArcVertices(faults,DAMAGE_ARC_PALETTE);
+   gl.bindBuffer(gl.ARRAY_BUFFER,electricMesh.b);gl.bufferData(gl.ARRAY_BUFFER,electricStaging.copy(vertices),gl.DYNAMIC_DRAW);
    electricMesh.count=vertices.length/9;boundMesh=null;
    if(electricMesh.count)draw(electricMesh,p.pos,b,scale,[1,1,1],1);
   }
@@ -1097,7 +1106,7 @@ if(glowingShots.length){
 drawParticles([...particles,...trail,...damageTrail]);
  // Low-intensity lens ghosts are projected at a fixed near-camera depth.
  if(me.id!=='preview'){
-  const elements=visibleFlare(map,eye,players,mapTime,project,width,height);
+  const elements=visibleFlare(map,eye,players,mapTime,project,width,height,flareResponse,dt,t);
   if(elements.length){
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);gl.disable(gl.DEPTH_TEST);
    const z=4,scale=2*z/(focal*height),billboard={r:right,u:up,f:forward};
@@ -1126,7 +1135,7 @@ return {render,project,loadSpecialShips,preparationTasks,setQuality(v){quality=v
 // CPU perspective fallback: same flight physics and 3D world, simplified meshes.
 function createFallback(canvas){
 const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas non disponibile');const horizonArt=createHorizonArtCanvas(ctx);let quality=1,autoDpr=1,neb=null,nebW=0,nebH=0;let width=1,height=1,dpr=1,eye=[0,0,0],right=[1,0,0],up=[0,1,0],forward=[0,0,-1],focal=1.38,cam=null,id=null,camDead=false,camRearView=false;
- const wreckSmoke=createWreckSmoke(),damageSmoke=createDamageSmoke(),missileTrails=createMissileTrails();
+ const wreckSmoke=createWreckSmoke(),damageSmoke=createDamageSmoke(),missileTrails=createMissileTrails(),flareResponse=createFlareResponse();
  let drawCity,drawJungle,drawEgypt,drawSpaceStructures,drawOrbitalFleet;const canvasPlanets=createCanvasPlanets(),canvasRocks=createCanvasAsteroidCache();
 const starData=spaceStarField(),twinkles=starTwinkleProfiles(starData),stars=Array.from({length:STAR_COUNT},(_,i)=>({p:starData.slice(i*5,i*5+3),alpha:starData[i*5+3],spectral:starData[i*5+4],r:.62+starData[i*5+3]*1.9,twinkle:twinkles.subarray(i*4,i*4+4)}));
 let seed=341;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -1627,7 +1636,23 @@ ctx.restore();
 if(cloak>0)return;
 const mounts=engines?.mounts??(p.ship==='heavy'?TITAN_MOUNTS:[[-k*1.35,0,-3.83],[k*1.35,0,-3.83]]);
  if(p.dead){wreckSmoke.emit(p,mounts,b,scale,dt,map);return}
- if(cloak<=0&&length(sub(p.pos,eye))<95)damageSmoke.emit(p,mounts,b,scale,dt,map);
+ if(cloak<=0&&length(sub(p.pos,eye))<95){
+  damageSmoke.emit(p,mounts,b,scale,dt,map);
+  const arcs=damageFaultArcs(mounts,t,p.id,damageSeverity(p));
+  if(arcs.length){
+   ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+   for(const arc of arcs){
+    const points=arc.points.map(q=>project(transform(q)));
+    for(const core of [false,true]){
+     ctx.globalAlpha=arc.intensity*(core?.85:.30);ctx.strokeStyle=core?'#ffe6b4':'#e29447';
+     ctx.lineWidth=core?1:3;ctx.beginPath();let started=false;
+     for(const q of points){if(!q){started=false;continue;}if(started)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y);started=true;}
+     ctx.stroke();
+    }
+   }
+   ctx.restore();
+  }
+ }
  const state=plasmaState(cpuPlasmaFrames,p,dt),rearFacing=Math.max(0,-dot(unit(sub(eye,p.pos)),b.f)),rearGlow=Math.min(1,Math.max(0,(rearFacing-.12)/.60));for(const [x,y,z,nozzle=.30] of mounts){const d=plasmaDimensions(p.ship,state,nozzle),a=project(transform([x,y,z-.045])),b=project(transform([x,y,z-.045-d.length]));if(!a||!b)continue;const r=Math.max(.65,d.radius*scale*focal/a.z*height/2),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),color=d.color.map(v=>Math.round(v*255)).join(',');ctx.save();ctx.globalCompositeOperation='lighter';const luminous=engineGlowProfile(d.boost,d.speed,rearFacing),halo=r*Math.max(engines?1.8:2.7,luminous.radius),glow=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,halo);glow.addColorStop(0,engines?'rgba(226,250,255,.62)':'rgba(226,250,255,.82)');glow.addColorStop(.38,'rgba('+color+','+(.32+luminous.opacity*.34)+')');glow.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(a.x,a.y,halo,0,Math.PI*2);ctx.fill();if(rearGlow>0){const disk=r*.90,hot=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,disk);hot.addColorStop(0,'rgba(235,250,255,'+(.96*rearGlow)+')');hot.addColorStop(.38,'rgba(214,243,255,'+(.90*rearGlow)+')');hot.addColorStop(.70,'rgba('+color+','+(.55*rearGlow)+')');hot.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=hot;ctx.beginPath();ctx.arc(a.x,a.y,disk,0,Math.PI*2);ctx.fill();}if(len>.5){const nx=-dy/len,ny=dx/len,pulse=.94+.06*Math.sin(t*7.85);for(const core of [false,true]){const w=r*(core?.39:1.0)*pulse,g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,core?'rgba(234,252,255,.92)':'rgba('+color+',.35)');g.addColorStop(.34,core?'rgba('+color+',.67)':'rgba('+color+',.23)');g.addColorStop(1,'rgba(35,75,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a.x+nx*w,a.y+ny*w);ctx.quadraticCurveTo(a.x+dx*.42+nx*w*.7,a.y+dy*.42+ny*w*.7,b.x,b.y);ctx.quadraticCurveTo(a.x+dx*.42-nx*w*.7,a.y+dy*.42-ny*w*.7,a.x-nx*w,a.y-ny*w);ctx.closePath();ctx.fill()}}ctx.restore()}}
 function drawParticles(particles,map,mapTime){
   const visible=particles.filter(p=>p.kind!=='storm').map(p=>({p,center:project(p.pos)})).filter(({center})=>
@@ -1832,7 +1857,7 @@ function drawParticles(particles,map,mapTime){
  ctx.shadowBlur=0;
  if(own){ctx.strokeStyle='#d8ffe1';ctx.lineWidth=1.5;ctx.stroke()}
  }drawParticles([...particles,...trail,...damageTrail],map,mapTime);
- if(me.id!=='preview')paintOpticalFlare(ctx,visibleFlare(map,eye,players,mapTime,project,width,height));
+ if(me.id!=='preview')paintOpticalFlare(ctx,visibleFlare(map,eye,players,mapTime,project,width,height,flareResponse,dt,t));
  return {project,eye,forward,right,up,width,height};}function preparationTasks(map){
  const sky=[{id:'planets',label:'Texture planetarie',optional:true,run:()=>canvasPlanets.preload()},{id:'panorama',label:'Via Lattea, nebulose e galassie',optional:true,run:()=>openSpaceCanvas.prepare()}];
  if(map==='space')return [...sky,...Array.from({length:12},(_,i)=>({id:'rock-'+i,label:'Geometria asteroidi '+(i+1)+'/12',run:()=>{canvasRocks(i,SCENIC_GEOMETRY.canvasRockMesh);}})),{id:'orbital-fleet',label:'Flotte orbitali',run:()=>{drawOrbitalFleet??=createSpaceStructuresCanvas(projectWall,fillWall,OPEN_SPACE_FLEET);}},{id:'space-structures',label:'Asteroidi attraversabili e collisioni',run:()=>{drawSpaceStructures??=createSpaceStructuresCanvas(projectWall,fillWall);}}];
