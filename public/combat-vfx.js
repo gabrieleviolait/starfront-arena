@@ -52,7 +52,8 @@ const profiles={
  shield:{life:.36,radius:1.0,growth:2.0,color:[.17,.65,1]},
  barrier:{life:.40,radius:1.0,growth:2.2,color:[.22,.75,1]},
  muzzle:{life:.09,radius:.35,growth:.15,color:[.35,1,.48]},
- blast:{life:.48,radius:2.4,growth:8.0,color:[1,.49,.15]}
+ hull:{life:.18,radius:.52,growth:1.55,color:[1,.43,.13]},
+ blast:{life:.62,radius:2.4,growth:8.0,color:[1,.49,.15]}
 };
 export function combatVisualEvent(e,players,muzzleOrigins,shipRadius,shots=[]){
  if(!finitePoint(e.pos)&&e.type!=='kill')return [];
@@ -62,6 +63,12 @@ export function combatVisualEvent(e,players,muzzleOrigins,shipRadius,shots=[]){
  if(!p||p.dead||p.id==='preview'||!finitePoint(p.pos))return [];
  if(e.type==='fire'&&!e.missile){
   return muzzleOrigins(p).filter(finitePoint).map((pos,mount)=>make('muzzle',pos,1,{owner:p.id,mount}));
+ }
+ if(e.type==='hit'&&e.shield<=0&&e.amount>0){
+  const source=players.find(q=>q.id===e.owner),direction=shieldImpactDirection(e,p,source,shots);
+  if(Math.hypot(...direction)<.5)return [];
+  const radius=shipRadius(p.ship)||3.3,offset=times(direction,radius*.92);
+  return [make('hull',plus(p.pos,offset),radius/3.3*(e.missile?1.35:1),{owner:p.id,offset})];
  }
  if((e.type==='hit'&&e.shield>0)||e.type==='barrierBlock'){
   const source=players.find(q=>q.id===e.owner),radius=shipRadius(p.ship)||3.3;
@@ -107,7 +114,25 @@ export function engineGlowProfile(boost,speed,facing){
  const b=clamp(boost,0,1),s=clamp(speed,0,1.3),f=clamp((facing-.12)/.65,0,1);
  return {radius:2.15+.95*b+.15*s,opacity:f*(.26+.32*b)};
 }
+export const BLAST_GLOW_KIND=42,LASER_GLOW_KIND=43;
 export const COMBAT_GLOW_GLSL=`
+if(uKind==42.){
+ float r=length(vLocal.xy),phase=clamp(uFx.y,0.,1.);
+ float front=.55+.23*phase;
+ float ring=exp(-pow(abs(r-front)/.055,2.));
+ float ripple=exp(-pow(abs(r-front*.63)/.11,2.));
+ float hot=exp(-r*r*16.)*(1.-smoothstep(.0,.32,phase));
+ float residual=exp(-r*r*3.5)*(.17+.16*(1.-phase));
+ float fade=1.-smoothstep(.84,1.,r);
+ gl_FragColor=vec4(mix(c,vec3(1.,.94,.76),clamp(hot+ring*.45,0.,1.)),(ring*.70+ripple*.32+hot*.85+residual)*fade*uFx.x);return;
+}
+if(uKind==43.){
+ float along=clamp((vLocal.y+1.)*.5,0.,1.);
+ float across=abs(vLocal.x)/( .44+.56*along );
+ float halo=exp(-across*across*5.)*(1.-smoothstep(.78,1.,abs(vLocal.x)));
+ float fade=smoothstep(0.,.24,along)*(1.-smoothstep(.88,1.,along));
+ gl_FragColor=vec4(mix(c,vec3(.75,1.,.84),exp(-across*across*20.)*.45),halo*fade*uFx.x);return;
+}
 if(uKind==38.){
  float r=length(vLocal.xy);
  float halo=exp(-r*r*5.5)*(1.-smoothstep(.72,1.,r));
