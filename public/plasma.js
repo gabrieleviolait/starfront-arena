@@ -72,7 +72,11 @@ vec4 plasmaSurface(vec3 p,float layer,vec3 tint,vec3 N,vec3 V){
  vec3 electric=mix(tint,vec3(.10,.29,.96),smoothstep(.15,.95,t));
  vec3 col=mix(electric,white,core*(1.-smoothstep(.02,.58,t)));
  float alpha=fade*pulse*mix(.15+.12*edge,.52+.24*edge,core)*( .88+.14*cruise+.28*boost );
- alpha*=mix(shear,1.,core);
+ // Turbulent ion filaments wrap the existing cone without changing its mesh.
+ float spiral=sin(atan(p.y,p.x+.00001)*3.+t*22.-phase*11.);
+ float filament=pow(.5+.5*spiral,5.)*sin(3.14159265*t);
+ col=mix(col,tint*.55+white*.45,filament*.19*(1.-core));
+ alpha*=mix(shear*(.93+.18*filament),1.,core);
  return vec4(clamp(col,0.,1.),clamp(alpha,0.,.92));
 }
 `;
