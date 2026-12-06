@@ -29,3 +29,11 @@ export function snapshotForViewer(state,viewer){
  });
  return {...state,roster,players:state.players.filter(p=>!hidden.has(p.id)),events};
 }
+
+// One serialization per broadcast when no full cloak needs a private view.
+// When cloaked, preserve the existing per-viewer filtering and event redaction.
+export function createSnapshotSerializer(state,encode=JSON.stringify){
+ const privateViews=state.players.some(p=>isCloaked(p)&&stealthAmount(p,state.time)>=1);
+ let shared;
+ return viewer=>privateViews?encode(snapshotForViewer(state,viewer)):(shared??=encode(state));
+}

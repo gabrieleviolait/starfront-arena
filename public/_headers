@@ -103,3 +103,12 @@
 
 /scenic-terrain.js
   Cache-Control: no-cache
+
+/frame-limiter.js
+  Cache-Control: no-cache
+
+/performance-benchmark.js
+  Cache-Control: no-cache
+
+/stealth.js
+  Cache-Control: no-cache

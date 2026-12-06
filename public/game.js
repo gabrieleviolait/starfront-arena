@@ -1,6 +1,7 @@
 import {setupPilotEconomy} from './pilot-economy.js?v=community-scope1';
 import {isStealthed,isCloaked} from './stealth.js?v=3';
-import {attachLocalBenchmark} from './performance-benchmark.js?v=1';
+import {attachLocalBenchmark} from './performance-benchmark.js?v=performance8a';
+import {createFrameLimiter} from './frame-limiter.js?v=performance8a';
 const localizeHUD=value=>globalThis.StarfrontI18n?.t(value)??value;
 import {FEED_TTL,FEED_CAP,combatFeedEntry,visibleCombatFeed,createFeedRow,isEnemyKill,killNoticeText,KILL_NOTICE_SECONDS} from './combat-feed.js?v=2';
 import {launchDurations,launchVisual,launchOrbit} from './launch-transition.js?v=2';
@@ -25,7 +26,7 @@ import {laserSightStatus} from './laser-sight.js?v=32';
 import {setupShipRadar} from './ship-radar.js?v=hotspots93t1';
 import {createTutorial} from './tutorial.js?v=locklesson1';
 import {setupHangarOrbit,hangarSceneYaw,moveOrbit} from './hangar-orbit.js?v=13';
-import {createRenderer} from './render.js?v=jungle-water5';
+import {createRenderer} from './render.js?v=performance8a';
 import {resolveServerConnection,guestJoinMessage} from './server-selection.js?v=community-scope1';
 import {cleanLivery} from './ship-liveries.js?v=7';
 import {advanceParticles,deckBurst,destructionBurst,sparks,barrageBurst,missileStorm} from './ship-destruction.js?v=barrage4';
@@ -811,7 +812,7 @@ function drawThreats(me,players,shots,hazards,v,active,mapTime){
   if(titleEl.textContent!==title)titleEl.textContent=title;
   if(detailEl.textContent!==detail)detailEl.textContent=detail;
   if(el.hidden)el.hidden=false;
-  if(threat!=='missile'){
+  if(v&&threat!=='missile'){
    const {width:w,height:h}=v;
    ctx.save();
    ctx.strokeStyle=threat==='hazard'?'rgba(255,172,78,.30)':'rgba(255,66,79,.32)';
@@ -822,6 +823,7 @@ function drawThreats(me,players,shots,hazards,v,active,mapTime){
  }else el.hidden=true;
  if(threat!=='hazard')hazardWarningAt=-Infinity;
  else if(now-hazardWarningAt>=2){sound.play('hazard');hazardWarningAt=now}
+ if(!v)return; // audio and threat state run independently of rendering
  const contacts=[];
  for(const p of players){
   if(p.id===me.id||p.dead||contactProjection(v,p.pos)||!mapLineClear(activeMap,v.eye,p.pos,mapTime))continue;
@@ -1029,9 +1031,13 @@ $('complete-hangar').onclick=()=>leave();
 $('complete-retry').onclick=()=>{resetStopUI();$('tutorial-retry').click();};
 function quality(v){qualityMode=v;renderScale=1;slowWindows=fastWindows=0;renderer.setScale?.(1);renderer.setQuality?.(v==='low'||(v==='auto'&&renderer.fallback)?.7:1)}
 $('quality').onchange=()=>quality($('quality').value);quality('auto');
-function performanceTick(t){if(!frameWindow)frameWindow=t;frameCount++;const elapsed=t-frameWindow;if(elapsed<1200)return;const fps=Math.round(frameCount*1000/elapsed);$('fps').textContent=fps+' FPS';frameCount=0;frameWindow=t;if(qualityMode!=='auto')return;if(fps<42){slowWindows++;fastWindows=0}else if(fps>=56){fastWindows++;slowWindows=0}else{slowWindows=fastWindows=0}if(slowWindows>=2){renderScale=Math.max(.55,renderScale*.85);renderer.setScale?.(renderScale);slowWindows=0}else if(fastWindows>=4&&renderScale<1){renderScale=Math.min(1,renderScale+.1);renderer.setScale?.(renderScale);fastWindows=0}}
+const frameLimiter=createFrameLimiter();
+const fpsLimit=$('fps-limit');fpsLimit.value='0';
+let benchmarkCpu=0;
+fpsLimit.onchange=()=>{frameLimiter.setLimit(fpsLimit.value);frameWindow=frameCount=slowWindows=fastWindows=0;benchmarkCpu=0;localBenchmark?.reset();};
+function performanceTick(t,adapt){if(!frameWindow)frameWindow=t;frameCount++;const elapsed=t-frameWindow;if(elapsed<1200)return;const fps=Math.round(frameCount*1000/elapsed);$('fps').textContent=fps+' FPS';frameCount=0;frameWindow=t;if(qualityMode!=='auto'||!adapt)return;if(fps<42){slowWindows++;fastWindows=0}else if(fps>=56){fastWindows++;slowWindows=0}else{slowWindows=fastWindows=0}if(slowWindows>=2){renderScale=Math.max(.55,renderScale*.85);renderer.setScale?.(renderScale);slowWindows=0}else if(fastWindows>=4&&renderScale<1){renderScale=Math.min(1,renderScale+.1);renderer.setScale?.(renderScale);fastWindows=0}}
 document.addEventListener('visibilitychange',()=>{
- last=0;frameWindow=0;frameCount=0;acc=0;shipPresentation.reset();localLasers.reset();clearFlightInput();
+ last=0;frameWindow=0;frameCount=0;frameLimiter.reset();benchmarkCpu=0;acc=0;shipPresentation.reset();localLasers.reset();clearFlightInput();
  if(document.hidden){
   sound.updateEngine(false);
   sound.updateMissiles();
@@ -1046,15 +1052,14 @@ function frame(t){
   const dt=last?Math.min((t-last)/1000,.15):.016;
   last=t;
   advanceLaunch(t);
-  if(launchSequence?.phase==='prepare'){localBenchmark?.pause();requestAnimationFrame(frame);return;}
+  if(launchSequence?.phase==='prepare'){frameLimiter.reset();benchmarkCpu=0;localBenchmark?.pause();requestAnimationFrame(frame);return;}
   const rotationBlocked=!rotateScreen.hidden;
   if(rotationBlocked&&mode!=='online'){
-    localBenchmark?.pause();requestAnimationFrame(frame);
+    frameLimiter.reset();benchmarkCpu=0;localBenchmark?.pause();requestAnimationFrame(frame);
     return;
   }
   let me=preview,ps=[preview],shots=[],hazards=[],match,mapTime=0;
   if(flying()){
-    performanceTick(t);
     const frozen=(mode==='online'?remote?.match:world.match)?.phase==='intermission';
     localInput=frozen||rotationBlocked||launchSequence?neutral():readInput(dt);
     if(mode==='practice'||mode==='tutorial'||mode==='free'){
@@ -1196,14 +1201,21 @@ function frame(t){
   const rearView=activeFlight&&!stoppedCamera&&(keys.has('KeyR')||touchPresses.has('rearView'));
   const orbit=mode==='lobby'?hangarOrbit.frame(canvas):null;
   const approach=launchSequence?.phase==='approach'?launchVisual('approach',t-launchSequence.at,launchSequence.reduced).orbit:0;
-  if(launchSequence?.preparing){localBenchmark?.pause();requestAnimationFrame(frame);return;}
-  const v=renderer.render(me,ps,shots,now,dt,fx,activeMap,hazards,orbit?launchOrbit(orbit,approach):null,mapTime,rearView,stoppedCamera?stoppedOrbit:null);
-  if(launchSequence?.phase==='wait'&&flying()&&me.id===myId&&!rotationBlocked)advanceLaunch(t,true);
+  if(launchSequence?.preparing){frameLimiter.reset();benchmarkCpu=0;localBenchmark?.pause();requestAnimationFrame(frame);return;}
+  // Cap presentation only: all physics, input, network, audio and effects above
+  // still run on every original animation callback. Never feed render dt into physics.
+  const renderDt=frameLimiter.sample(t,dt);
+  let v=null;
+  if(renderDt!==null){
+   performanceTick(t,flying());
+   v=renderer.render(me,ps,shots,now,renderDt,fx,activeMap,hazards,orbit?launchOrbit(orbit,approach):null,mapTime,rearView,stoppedCamera?stoppedOrbit:null);
+   if(launchSequence?.phase==='wait'&&flying()&&me.id===myId&&!rotationBlocked)advanceLaunch(t,true);
+  }
   const contacts=ps.filter(p=>p.id===me.id||!isCloaked(p));
-  drawHud(me,contacts,v,mapTime,rearView);
+  if(v)drawHud(me,contacts,v,mapTime,rearView);
   drawThreats(me,contacts,shots,hazards,v,activeFlight,mapTime);
   if(flying()&&me.id===myId){
-    drawDamageFloats(v,mapTime);
+    if(v)drawDamageFloats(v,mapTime);
     if(now-uiAt>.10){
       uiAt=now;
       updateUI(me,ps,mapTime);
@@ -1211,8 +1223,13 @@ function frame(t){
     }
   }
   if(localBenchmark?.enabled){
-   if(activeFlight&&!launchSequence&&!document.hidden)localBenchmark.record(t,{map:activeMap,mode,chaoz:activeChaoz,quality:qualityMode,renderer:renderer.fallback?'canvas':'webgl',cpuMs:performance.now()-benchmarkStart,draws:v.stats?.draws,triangles:v.stats?.triangles,meshBytes:v.stats?.meshBytes,heapBytes:performance.memory?.usedJSHeapSize,renderScale});
-   else localBenchmark.pause();
+   if(activeFlight&&!launchSequence&&!document.hidden){
+    benchmarkCpu+=performance.now()-benchmarkStart;
+    if(v){
+     localBenchmark.record(t,{map:activeMap,mode,chaoz:activeChaoz,quality:qualityMode,fpsLimit:frameLimiter.limit,renderer:renderer.fallback?'canvas':'webgl',cpuMs:benchmarkCpu,draws:v.stats?.draws,triangles:v.stats?.triangles,meshBytes:v.stats?.meshBytes,heapBytes:performance.memory?.usedJSHeapSize,renderScale});
+     benchmarkCpu=0;
+    }
+   }else{benchmarkCpu=0;localBenchmark.pause();}
   }
   requestAnimationFrame(frame);
 }

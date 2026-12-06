@@ -1,4 +1,4 @@
-import {snapshotForViewer} from '../public/stealth.js';
+import {createSnapshotSerializer} from '../public/stealth.js';
 import {cleanMap,MAPS} from '../public/maps.js';
 import {DurableObject} from 'cloudflare:workers';
 import {makeMatch,joinMatch,leaveMatch,setInput,stepMatch,matchSnapshot,arenaCapacity,TICK,FLIGHT_VERSION,cleanMode} from '../public/sim.js';
@@ -125,10 +125,10 @@ export class ArenaRoom extends DurableObject {
     stepMatch(this.world,now);
     if(++this.ticks%2!==0)return;
 
-    const state=matchSnapshot(this.world,now);
+    const state=matchSnapshot(this.world,now),serialize=createSnapshotSerializer(state);
     for(const entry of this.clients.values()){
       if(entry.joined){
-        try{entry.ws.send(JSON.stringify(snapshotForViewer(state,entry.id)))}catch{this.drop(entry.id,now)}
+        try{entry.ws.send(serialize(entry.id))}catch{this.drop(entry.id,now)}
       }
     }
   }

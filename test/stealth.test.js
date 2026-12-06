@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeWorld,spawn,setInput,step,snapshot,findLock,laserAim,SHIP_SKILLS,TICK,SHIPS} from '../public/sim.js';
-import {STEALTH_RULES as R,isStealthed,stealthAmount,stealthHullOpacity,snapshotForViewer} from '../public/stealth.js';
+import {STEALTH_RULES as R,isStealthed,stealthAmount,stealthHullOpacity,snapshotForViewer,createSnapshotSerializer} from '../public/stealth.js';
 function setup(){const w=makeWorld();w.disableHazards=true;const p=spawn(w,'v','Viper','interceptor'),q=spawn(w,'q','Raven','assault');Object.assign(p,{pos:[0,0,-100],yaw:0,pitch:0,anchored:true,protect:0});Object.assign(q,{pos:[0,0,0],yaw:0,pitch:0,anchored:true,protect:0});return {w,p,q};}
 function toggle(w,p){setInput(w,p,{skill:true});setInput(w,p,{});step(w);}
 test('Viper cloak is exclusive, drops current and manual locks but preserves existing missile guidance and remains damageable',()=>{
@@ -46,4 +46,18 @@ test('Viper stays the fastest class with restored cruise and boost speed',()=>{
  assert.equal(SHIPS.interceptor.speed,106);assert.equal(SHIPS.interceptor.boost,197);assert.equal(SHIPS.interceptor.turn,2.45);
  for(const [id,s] of Object.entries(SHIPS))if(id!=='interceptor'){assert.ok(SHIPS.interceptor.speed>s.speed);assert.ok(SHIPS.interceptor.boost>s.boost);}
  assert.equal(R.cooldown,40);assert.equal(R.duration,12);
+});
+
+test('broadcast serialization shares public frames once, but private frames remain byte-identical to original views',()=>{
+ const {w,p,q}=setup();
+ let count=0;const encode=x=>{count++;return JSON.stringify(x);};
+ let state=snapshot(w),serialize=createSnapshotSerializer(state,encode);
+ for(const viewer of [p.id,q.id,'observer'])assert.equal(serialize(viewer),JSON.stringify(snapshotForViewer(state,viewer)));
+ assert.equal(count,1);
+ toggle(w,p);for(let i=0;i<Math.ceil(R.transition/TICK)+1;i++)step(w);
+ state=snapshot(w);state.events.push({type:'hit',id:p.id,owner:q.id,pos:[1,2,3]},{type:'hit',id:p.id,owner:'observer',pos:[4,5,6]});
+ serialize=createSnapshotSerializer(state);
+ for(const viewer of [p.id,q.id,'observer'])assert.equal(serialize(viewer),JSON.stringify(snapshotForViewer(state,viewer)));
+ const enemy=JSON.parse(serialize(q.id));
+ assert.ok(!enemy.players.some(x=>x.id===p.id));assert.ok(enemy.events.some(e=>e.type==='hit'&&e.owner===q.id&&!Object.hasOwn(e,'pos')));
 });

@@ -17,3 +17,10 @@ test('local benchmark bounds memory and separates scenes and pause gaps',()=>{
  b.record(5030,{...info,map:'carrier'});assert.equal(b.report().fps,50);
  b.stop();b.record(5040,info);assert.equal(b.report().samples,1);
 });
+
+test('benchmark separates FPS caps and counts work from non-rendered callbacks',()=>{
+ const b=createLocalBenchmark(),info={map:'arctic',mode:'online',renderer:'webgl',quality:'high',fpsLimit:60,cpuMs:3};
+ b.record(0,info);b.record(1000/60,info);
+ assert.equal(b.report().context.fpsLimit,60);assert.equal(b.report().mainThreadMsPerSecond,180);
+ b.record(30,{...info,fpsLimit:120});assert.equal(b.report().samples,0);
+});

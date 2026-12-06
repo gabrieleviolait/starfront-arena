@@ -10,6 +10,7 @@
     "deploy:server": "npx wrangler deploy",
     "deploy:pages": "npm run seo:build && npx wrangler pages deploy public --project-name starfront-arena",
     "benchmark:sim": "node --expose-gc scripts/benchmark-sim.mjs",
+    "benchmark:all": "node --expose-gc scripts/benchmark-sim.mjs --all-maps",
     "seo:build": "node scripts/build-seo.mjs",
     "seo:check": "node scripts/build-seo.mjs --check"
   }

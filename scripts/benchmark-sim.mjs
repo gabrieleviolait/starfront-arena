@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 const rootArg=process.argv.indexOf('--root'),root=resolve(rootArg>=0?process.argv[rootArg+1]:'.');
 const sim=await import(pathToFileURL(resolve(root,'public/sim.js')).href);
 const {makeMatch,joinMatch,stepMatch,matchSnapshot,setInput,LIMIT,TICK}=sim;
-const scenarios=[['space',false],['carrier',false],['space',true]];
+const scenarios=process.argv.includes('--all-maps')?['space','carrier','city','arctic','jungle','egypt'].flatMap(map=>[[map,false],[map,true]]):[['space',false],['carrier',false],['space',true]];
 const seedRandom=()=>{let seed=0x5f23c911;return()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);};
 const quantile=(list,p)=>{const a=[...list].sort((a,b)=>a-b);return a[Math.max(0,Math.ceil(a.length*p)-1)];};
 const output=[];
