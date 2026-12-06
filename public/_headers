@@ -145,3 +145,6 @@
 
 /horizon-art.js
   Cache-Control: no-cache
+
+/arctic-scene.js
+  Cache-Control: no-cache
