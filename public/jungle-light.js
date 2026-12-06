@@ -35,7 +35,7 @@ void main(){
  float height=max(ray.y,0.);
  vec3 color=mix(vec3(.79,.88,.86),vec3(.13,.48,.79),pow(height,.57));
  color=mix(color,vec3(.075,.37,.72),smoothstep(.42,1.,height)*.63);
- float alignment=max(dot(ray,sun),0.);
+ float alignment=max(dot(ray,normalize(sun)),0.);
  color+=vec3(.30,.21,.08)*pow(alignment,15.);
  if(height>.015){
   vec2 p=uEye.xz*.0005+ray.xz/(height+.12)*3.1+vec2(uTime*.009,-uTime*.004);
@@ -46,7 +46,10 @@ void main(){
   color=mix(color,cloud,density*smoothstep(.015,.18,height));
  }
  color=horizonLayeredClouds(color,uEye,ray,uTime,vec3(.62,.72,.74),vec3(.99,.97,.91),${atmospherePreset('jungle').cloudStrength.toFixed(2)});
- color+=vec3(1.,.90,.62)*(.31*pow(alignment,140.)+1.6*smoothstep(.99955,.9998,alignment));
+ // Normalize the sun direction: its previous length was below one, so the disk threshold was unreachable.
+ float disk=smoothstep(.99930,.99978,alignment);
+ color+=vec3(1.,.88,.56)*(.22*pow(alignment,48.)+.36*pow(alignment,210.));
+ color=mix(color,vec3(1.,.98,.85),disk);
  gl_FragColor=vec4(color,1.);
 }
 `;
