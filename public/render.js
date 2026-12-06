@@ -1,4 +1,4 @@
-import {lightSource,lightRayEnd,raySphereBlocks,flareElements,createFlareResponse,OPTICAL_FLARE_KIND,OPTICAL_FLARE_GLSL,paintOpticalFlare} from './optical-flare.js?v=2';
+import {lightSource,lightRayEnd,raySphereBlocks,flareElements,createFlareResponse,scenicLightBlocked,OPTICAL_FLARE_KIND,OPTICAL_FLARE_GLSL,paintOpticalFlare} from './optical-flare.js?v=3';
 import {combatGlowVisual,engineGlowProfile,COMBAT_GLOW_GLSL,GLOW_KIND,RIPPLE_KIND,SHIELD_IMPACT_KIND,shieldImpactRings,BLAST_GLOW_KIND,LASER_GLOW_KIND} from './combat-vfx.js?v=3';
 import {stealthAmount,stealthHullOpacity,STEALTH_RULES} from './stealth.js?v=1';
 import {createCityFireGL} from './city-fire.js?v=city-skyline2';
@@ -65,7 +65,7 @@ function visibleFlare(map,eye,players,time,project,width,height,response,dt,clou
  const hidden=()=>{response(map,dt,false,eye,source,cloudTime);return [];};
  if(!elements.length)return hidden();
  const endpoint=lightRayEnd(map,eye,source);
- if(!mapLineClear(map,eye,endpoint,time))return hidden();
+ if(!mapLineClear(map,eye,endpoint,time)||scenicLightBlocked(map,eye,source))return hidden();
  if(players.some(p=>stealthAmount(p,time)<=0&&raySphereBlocks(eye,source,p.pos,SHIPS[p.ship]?.radius||2)))return hidden();
  if(map==='space'&&CELESTIAL.some(p=>raySphereBlocks(eye,source,p.pos,p.radius)))return hidden();
  if(map==='carrier'&&CARRIER_CELESTIAL.some(p=>raySphereBlocks(eye,source,p.pos,p.radius)))return hidden();
