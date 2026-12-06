@@ -20,37 +20,55 @@ function bridgeBasalt(x,z,w,d,bottom,top,seed=0,sides=8,taper=.73){
 }
 // Convex hull of irregular, inward-tapering strata. Every visible facet
 // supplies the very same collision plane; no invisible flat roof.
+// Incremental convex hull: only tests the current boundary triangles for
+// each inserted vertex. No enumeration of all point triples.
 export function basaltRock(x,z,w,d,bottom,top,seed=0,sides=8,taper=.73){
- const h=top-bottom,angles=Array.from({length:sides},(_,i)=>2*Math.PI*i/sides+seed);
+ const h=top-bottom,count=Math.max(16,sides*2);
+ const angles=Array.from({length:count},(_,i)=>2*Math.PI*i/count+seed);
  const points=angles.map(a=>[x+Math.cos(a)*w,bottom,z+Math.sin(a)*d]);
- const shiftX=Math.sin(seed*5.7)*w*.09,shiftZ=Math.cos(seed*4.3)*d*.09;
- for(let i=0;i<sides;i++){
-  const a=angles[i],t=.43+.11*Math.sin(a*3+seed*3)+.06*Math.cos(a*5-seed);
-  const k=(1-(1-taper)*t)*(.81+.09*Math.sin(a*4+seed));
-  points.push([x+Math.cos(a)*w*k,bottom+h*t,z+Math.sin(a)*d*k]);
+ const shiftX=Math.sin(seed*5.7)*w*.15,shiftZ=Math.cos(seed*4.3)*d*.15;
+ // Broad broken shoulders and a leaning ridge, rather than a single needle.
+ for(const level of [.25,.52,.76])for(const a of angles){
+  const t=level+.045*Math.sin(a*3+seed*3)+.025*Math.cos(a*7-seed);
+  const k=(1-(1-taper)*t)*(1-t*.37)*(.83+.10*Math.sin(a*3+seed)+.035*Math.cos(a*7+seed*2));
+  points.push([x+shiftX*t+Math.cos(a)*w*k,bottom+h*t,z+shiftZ*t+Math.sin(a)*d*k]);
  }
- for(let i=0;i<5;i++){
-  const a=seed+i*Math.PI*2/5,t=.83+.17*(.5+.5*Math.sin(i*2.39+seed*7));
-  const k=taper*(.20+.12*(.5+.5*Math.cos(i*3.1+seed)));
-  points.push([x+shiftX+Math.cos(a)*w*k,bottom+h*t,z+shiftZ+Math.sin(a)*d*k]);
+ const ridgeAngle=seed*2.39,crestWidth=taper*(.28+.18*(.5+.5*Math.sin(seed*4.1)));
+ for(let i=0;i<9;i++){
+  const t=i/8*2-1,along=t*crestWidth,across=.065*Math.sin(i*2.2+seed);
+  const y=1-.17*Math.abs(t)-.065*(.5+.5*Math.sin(i*2.7+seed));
+  points.push([x+shiftX+ w*(Math.cos(ridgeAngle)*along-Math.sin(ridgeAngle)*across),bottom+h*y,z+shiftZ+d*(Math.sin(ridgeAngle)*along+Math.cos(ridgeAngle)*across)]);
  }
- // A single irregular summit, kept inside the original footprint and height.
  points.push([x+shiftX*.83,top,z+shiftZ*.83]);
  const center=points[0].map((_,i)=>points.reduce((sum,p)=>sum+p[i],0)/points.length);
- const faces=[],planes=[],seen=new Set(),eps=1e-6;
- for(let i=0;i<points.length-2;i++)for(let j=i+1;j<points.length-1;j++)for(let k=j+1;k<points.length;k++){
-  const raw=cross(sub(points[j],points[i]),sub(points[k],points[i]));if(Math.hypot(...raw)<eps)continue;
-  let n=norm(raw),offset=dot(n,points[i]),positive=false,negative=false;
-  for(const p of points){const v=dot(n,p)-offset;if(v>eps)positive=true;if(v< -eps)negative=true;if(positive&&negative)break;}
-  if(positive&&negative||!positive&&!negative)continue;
-  if(positive){n=mul(n,-1);offset=-offset;}
-  const coplanar=points.map((p,id)=>Math.abs(dot(n,p)-offset)<eps?id:-1).filter(id=>id>=0),key=coplanar.join(',');
-  if(seen.has(key))continue;seen.add(key);
-  const polygon=coplanar.map(id=>points[id]),mid=polygon[0].map((_,axis)=>polygon.reduce((sum,p)=>sum+p[axis],0)/polygon.length);
-  const u=norm(sub(polygon[0],mid)),v=cross(n,u);
-  polygon.sort((a,b)=>Math.atan2(dot(sub(a,mid),v),dot(sub(a,mid),u))-Math.atan2(dot(sub(b,mid),v),dot(sub(b,mid),u)));
-  faces.push({points:polygon,normal:n});planes.push({n,d:offset});
+ const seedIds=[0,Math.floor(count/3),Math.floor(count*2/3),points.length-1];
+ const interior=points[0].map((_,axis)=>seedIds.reduce((n,id)=>n+points[id][axis],0)/4);
+ const eps=1e-7;
+ function triangle(i,j,k){
+  let n=norm(cross(sub(points[j],points[i]),sub(points[k],points[i])));
+  if(Math.hypot(...n)<.5)return null;
+  let d=dot(n,points[i]);
+  if(dot(n,interior)>d){[j,k]=[k,j];n=mul(n,-1);d=-d;}
+  return {ids:[i,j,k],n,d};
  }
+ const [a,b,c,e]=seedIds;
+ let hull=[[a,b,c],[a,e,b],[b,e,c],[c,e,a]].map(t=>triangle(...t));
+ for(let id=0;id<points.length;id++){
+  if(seedIds.includes(id))continue;
+  const p=points[id],visible=[],keep=[],edges=new Map();
+  for(const f of hull)(dot(f.n,p)>f.d+eps?visible:keep).push(f);
+  if(!visible.length)continue;
+  for(const f of visible)for(let k=0;k<3;k++){
+   const a=f.ids[k],b=f.ids[(k+1)%3],key=a<b?a+','+b:b+','+a;
+   if(edges.has(key))edges.delete(key);else edges.set(key,[a,b]);
+  }
+  for(const [a,b] of edges.values()){const f=triangle(a,b,id);if(f)keep.push(f);}
+  hull=keep;
+ }
+ const faces=hull.map(f=>({points:f.ids.map(i=>points[i]),normal:f.n}));
+ // Coplanar render triangles share one collision plane.
+ const planes=[],seen=new Set();
+ for(const f of hull){const k=[...f.n,f.d].map(v=>Math.round(v*1e7)).join(',');if(!seen.has(k)){seen.add(k);planes.push({n:f.n,d:f.d});}}
  return {faces,planes,min:[x-w,bottom,z-d],max:[x+w,top,z+d],center};
 }
 const F=INFERNO_FLOOR;
