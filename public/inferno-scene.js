@@ -1,6 +1,6 @@
 import {infernoRidgeFaces,PLUME_GLSL,plumePuffs,ROCK_GLSL,createRockTexture} from './inferno-landscape.js';
 import {INFERNO_LAVA_GLSL,lavaCells} from './inferno-lava.js';
-import {INFERNO_ROCKS,INFERNO_FLOOR,INFERNO_EXTENT,basaltRock} from './inferno-map.js';
+import {getInfernoRocks,INFERNO_FLOOR,INFERNO_EXTENT,basaltRock} from './inferno-map.js';
 import {createHorizonTexture,HORIZON_WATER_GLSL,HORIZON_CLOUD_GLSL} from './horizon-materials.js?v=1';
 const tau=Math.PI*2,F=INFERNO_FLOOR;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=v=>v.map(x=>x/(Math.hypot(...v)||1));
@@ -9,15 +9,15 @@ export const INFERNO_VOLCANOES=Object.freeze([
 ]);
 export function buildInfernoFaces(){
  const faces=[];
- const face=(points,color,material,normal=unit(cross(sub(points[1],points[0]),sub(points[2],points[0]))))=>{
+ const face=(points,color,material,normal=unit(cross(sub(points[1],points[0]),sub(points[2],points[0]))),smooth=false)=>{
   const center=points[0].map((_,i)=>points.reduce((s,p)=>s+p[i],0)/points.length);
-  faces.push({points,normal,color,material,center});
+  faces.push({points,normal,color,material,center,smooth});
  };
  // One continuous floor with no holes; the lava is a material, not invisible collision geometry.
  for(let x=-10000;x<10000;x+=1000)for(let z=-10000;z<10000;z+=1000)face([[x,F,z],[x,F,z+1000],[x+1000,F,z+1000],[x+1000,F,z]],[.17,.145,.135],0,[0,1,0]);
- for(const [i,s] of INFERNO_ROCKS.entries())for(const f of s.faces){
-  const k=.88+.16*Math.sin(i*2.7+f.normal[0]*4);
-  face(f.points,[.28*k,.235*k,.21*k],1,f.normal);
+ for(const [i,s] of getInfernoRocks().entries())for(const f of s.faces){
+  const k=.91+.09*Math.sin(i*2.7);
+  face(f.points,[.255*k,.235*k,.218*k],1,f.normal,!s.bridge);
  }
  // Exterior only: four broad, irregular volcanic cones with actual crater depressions.
  for(const [i,v] of INFERNO_VOLCANOES.entries()){
@@ -108,7 +108,10 @@ void main(){
   float slope=1.-abs(N.y);
   float oxidized=smoothstep(.35,.76,fb(q*.003+vec2(p.y*.004,17.)));
   basalt*=mix(.60,1.42,mineral.x)*(.83+.34*erosion);
-  basalt=mix(basalt,basalt*vec3(1.20,.85,.66),oxidized*.42);
+  basalt=mix(basalt,basalt*vec3(1.20,.85,.66),oxidized*.31);
+  float veins=1.-smoothstep(.013,.07,abs(fb(p.xz*.033+vec2(p.y*.025,p.y*.009))-.48));
+  basalt*=1.-veins*.19*detail;
+  basalt=mix(basalt,basalt*vec3(.69,.78,.85),smoothstep(.46,.79,erosion)*.40);
   basalt*=1.-slope*smoothstep(.62,.86,erosion)*.16;
   N=normalize(N+mineral.yzw*.68);
  }
@@ -116,7 +119,8 @@ void main(){
  basalt*=.45+.73*max(dot(N,sun),0.)+.12*max(N.y,0.);
  float bank=exp(-max(0.,drainage-1.)*3.);
  float heatFalloff=1.-smoothstep(-50.,300.,p.y);
- basalt+=vec3(.43,.105,.019)*bank*heatFalloff*(.38+.62*max(N.y,0.));
+ float bounce=bank*heatFalloff*(.38+.62*max(N.y,0.));
+ basalt+=vec3(.30,.075,.014)*bounce*(.72+.28*broad);
  vec3 c=basalt;
  if(molten>.001){
   vec2 slope=horizonWaterSlope(q,uTime*.22,detail);
@@ -143,16 +147,17 @@ void main(){
 export function infernoVertexNormals(faces){
  const byPoint=new Map(),key=p=>p.map(x=>Math.round(x*10000)).join(',');
  for(const f of faces){
-  if(f.material!==2&&f.material!==4)continue;
+  if(!f.smooth&&f.material!==2&&f.material!==4)continue;
   const weight=Math.max(1,Math.hypot(...cross(sub(f.points[1],f.points[0]),sub(f.points[2],f.points[0]))));
   for(const p of f.points){const k=key(p),list=byPoint.get(k)||[];list.push({normal:f.normal,weight});byPoint.set(k,list);}
  }
  return faces.map(f=>f.points.map(p=>{
-  if(f.material!==2&&f.material!==4)return f.normal;
+  if(!f.smooth&&f.material!==2&&f.material!==4)return f.normal;
   const sum=[0,0,0];
-  for(const n of byPoint.get(key(p))||[]){if(dot(f.normal,n.normal)<.47)continue;for(let i=0;i<3;i++)sum[i]+=n.normal[i]*n.weight;}
+  for(const n of byPoint.get(key(p))||[]){if(dot(f.normal,n.normal)<(f.material===1?.59:.47))continue;for(let i=0;i<3;i++)sum[i]+=n.normal[i]*n.weight;}
   const n=unit(sum);
-  return Math.hypot(...n)>.5?unit(f.normal.map((x,i)=>x*.23+n[i]*.77)):f.normal;
+  const blend=f.material===1?.63:.77;
+  return Math.hypot(...n)>.5?unit(f.normal.map((x,i)=>x*(1-blend)+n[i]*blend)):f.normal;
  }));
 }
 export function createInfernoGL(gl,program,precision){
