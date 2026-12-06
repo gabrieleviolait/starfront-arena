@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {INFERNO_EXTENT,INFERNO_CEILING,INFERNO_ROCKS,INFERNO_PASSAGES,INFERNO_SPAWN_COUNT,infernoSpawn,infernoClear,infernoWallHit,moveInferno,infernoWaypoint,INFERNO_FLOOR} from '../public/inferno-map.js';
 import {infernoLavaDistance,INFERNO_BASINS,INFERNO_CHANNELS,lavaCells} from '../public/inferno-lava.js';
+import {infernoRidgeFaces,INFERNO_RIDGE_BELTS,rockTile,ROCK_TILE_SIZE,plumePuffs} from '../public/inferno-landscape.js';
 import {buildInfernoFaces,INFERNO_VOLCANOES,INFERNO_SURFACE_FRAG,INFERNO_SKY_FRAG} from '../public/inferno-scene.js';
 import {MAPS,mapFlightClear,mapSpawn,mapCombatPassages} from '../public/maps.js';
 import {arenaCapacity,hasAtmosphericFlight} from '../public/sim.js';
@@ -40,4 +41,24 @@ test('expanded lava network covers substantial ground and is shared by the radar
  assert.deepEqual(cells,lavaCells(INFERNO_EXTENT,60));
  assert.match(INFERNO_SURFACE_FRAG,/float lavaDistance/);
  assert.ok(INFERNO_ROCKS.length>40);
+});
+
+test('eroded mountain belts are continuous, remote and deterministic',()=>{
+ const faces=infernoRidgeFaces(INFERNO_FLOOR);
+ assert.equal(faces.length,INFERNO_RIDGE_BELTS.reduce((n,b)=>n+b.segments*b.bands*2,0));
+ assert.ok(faces.every(f=>f.points.every(p=>Math.max(Math.abs(p[0]),Math.abs(p[2]))>INFERNO_EXTENT)));
+ assert.ok(faces.every(f=>Math.abs(Math.hypot(...f.normal)-1)<1e-6));
+ assert.deepEqual(faces,infernoRidgeFaces(INFERNO_FLOOR));
+ assert.ok(Math.max(...faces.map(f=>f.center[1]))>600);
+});
+test('original mineral texture is cached and contains relief in both channels',()=>{
+ const tile=rockTile();assert.equal(tile.length,ROCK_TILE_SIZE**2*4);assert.equal(tile,rockTile());
+ for(let c=0;c<3;c++){let lo=255,hi=0;for(let i=c;i<tile.length;i+=4){lo=Math.min(lo,tile[i]);hi=Math.max(hi,tile[i]);}assert.ok(hi-lo>20);}
+ assert.match(INFERNO_SURFACE_FRAG,/basaltMaterial/);
+});
+test('volcanic smoke expands and disperses while remaining anchored in world coordinates',()=>{
+ const vent=[-3100,1380,-5100],a=plumePuffs(vent,0,1),b=plumePuffs(vent,1,1);
+ assert.equal(a.length,18);assert.notDeepEqual(a,b);assert.ok(a.every(p=>p.pos.every(Number.isFinite)&&p.opacity>=0));
+ const sorted=a.slice().sort((x,y)=>x.pos[1]-y.pos[1]);assert.ok(sorted[0].width<sorted.at(-1).width);assert.ok(sorted[0].opacity>sorted.at(-1).opacity);
+ assert.match(INFERNO_SKY_FRAG,/volcanoPlume/);
 });
