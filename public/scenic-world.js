@@ -12,7 +12,8 @@ export const SCENIC_PROFILES=Object.freeze(Object.fromEntries([
  ['city',7131,'permanent skyline, aerial traffic'],
  ['arctic',8041,'mountains, glaciers, remote forests'],
  ['jungle',812031,'canopy, ridges, distant waterfalls'],
- ['egypt',6026001,'Nile extension, dunes, settlements']
+ ['egypt',6026001,'Nile extension, dunes, settlements'],
+ ['inferno',707071,'volcanic cones, ash layers, lava plains']
 ].map(([id,seed,theme])=>[id,Object.freeze({seed,theme})])));
 
 // Deterministic placement for future exterior objects. A caller supplies the
