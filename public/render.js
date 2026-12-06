@@ -1,7 +1,7 @@
 import {combatGlowVisual,engineGlowProfile,COMBAT_GLOW_GLSL,GLOW_KIND,RIPPLE_KIND,SHIELD_IMPACT_KIND,shieldImpactRings} from './combat-vfx.js?v=2';
 import {stealthAmount,stealthHullOpacity,STEALTH_RULES} from './stealth.js?v=1';
 import {createCityFireGL} from './city-fire.js?v=city-skyline2';
-import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=khemet96';
+import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=egypt-distant1';
 import {packStaticBatches} from './static-batch.js?v=1';
 import {indexExactMesh,drawMesh} from './indexed-mesh.js?v=performance8c';
 import {geometryJob} from './geometry-client.js?v=2';
@@ -40,7 +40,7 @@ import {cleanLivery,CAMOUFLAGE_PALETTES,camouflageColorAt,specialLiveryCode} fro
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleMountainMistGL} from './jungle-waterfall.js?v=jungle-water5';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=jungle-water5';
-import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=khemet96';
+import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=egypt-distant1';
 import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=city-skyline2';
 import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=fjord-woods6';
 import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED,COMMAND_VIEW_Z} from './carrier-interior.js?v=2';
@@ -318,7 +318,7 @@ const carrierAttrs = ['aPos','aColor','aSurface'].map(name => gl.getAttribLocati
 const spaceFar=8500,spaceNear=.48;
 const spaceDepth=[(spaceFar+spaceNear)/(spaceFar-spaceNear),-2*spaceFar*spaceNear/(spaceFar-spaceNear)];
 const cityFar=9000,cityNear=.5;
-const egyptFar=11000;
+const egyptFar=18000;
 const cityDepth=[(cityFar+cityNear)/(cityFar-cityNear),-2*cityFar*cityNear/(cityFar-cityNear)];
 const egyptDepth=[(egyptFar+cityNear)/(egyptFar-cityNear),-2*egyptFar*cityNear/(egyptFar-cityNear)];
 const arcticFar=20500;
