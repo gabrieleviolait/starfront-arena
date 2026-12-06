@@ -154,3 +154,6 @@
 
 /horizon-materials.js
   Cache-Control: no-cache
+
+/optical-flare.js
+  Cache-Control: no-cache
