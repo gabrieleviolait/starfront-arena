@@ -1,4 +1,5 @@
-import {INFERNO_ROCKS,INFERNO_FLOOR,INFERNO_LAKE,lavaRiver,lavaWidth,basaltRock} from './inferno-map.js';
+import {INFERNO_LAVA_GLSL,lavaCells} from './inferno-lava.js';
+import {INFERNO_ROCKS,INFERNO_FLOOR,INFERNO_EXTENT,basaltRock} from './inferno-map.js';
 import {createHorizonTexture,HORIZON_WATER_GLSL,HORIZON_CLOUD_GLSL} from './horizon-materials.js?v=1';
 const tau=Math.PI*2,F=INFERNO_FLOOR;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=v=>v.map(x=>x/(Math.hypot(...v)||1));
@@ -15,27 +16,35 @@ export function buildInfernoFaces(){
  for(let x=-8000;x<8000;x+=1000)for(let z=-8000;z<8000;z+=1000)face([[x,F,z],[x,F,z+1000],[x+1000,F,z+1000],[x+1000,F,z]],[.17,.145,.135],0,[0,1,0]);
  for(const [i,s] of INFERNO_ROCKS.entries())for(const f of s.faces){
   const k=.88+.16*Math.sin(i*2.7+f.normal[0]*4);
-  face(f.points,[.23*k,.205*k,.19*k],1,f.normal);
+  face(f.points,[.28*k,.235*k,.21*k],1,f.normal);
  }
  // Exterior only: four broad, irregular volcanic cones with actual crater depressions.
  for(const [i,v] of INFERNO_VOLCANOES.entries()){
-  const sides=48,levels=[[1,0],[.73,.27],[.48,.57],[.23,.90],[.15,1],[.105,.82],[.04,.79]];
+  const sides=64,levels=[[1,0],[.86,.13],[.73,.27],[.59,.43],[.48,.57],[.35,.76],[.23,.90],[.15,1],[.105,.82],[.04,.79]];
   const ring=(r,h)=>Array.from({length:sides},(_,j)=>{
-   const a=j*tau/sides,warp=1+.09*Math.sin(a*5+i)+.06*Math.cos(a*11+i*2);
+   const a=j*tau/sides,warp=1+.13*Math.sin(a*5+i)+.08*Math.cos(a*11+i*2)+.04*Math.sin(a*19+h*5+i);
    return [v.x+Math.cos(a)*v.w*r*warp,F+v.h*h*(1+.035*Math.sin(a*7+i)),v.z+Math.sin(a)*v.w*r*warp];
   });
   const rings=levels.map(([r,h])=>ring(r,h));
   for(let l=0;l<rings.length-1;l++)for(let j=0;j<sides;j++){
    const k=(j+1)%sides,a=rings[l][j],b=rings[l][k],c=rings[l+1][k],d=rings[l+1][j],shade=.83+.17*Math.sin(j*.79+i);
-   face([a,d,c,b],[.25*shade,.19*shade,.17*shade],2);
+   // Selected radial gullies carry emissive lava down the actual mountain slope.
+   const flow=l<7&&((j+7*i)%23===2||(j+7*i)%29===11);
+   face([a,d,c,b],[.25*shade,.19*shade,.17*shade],flow?4:2);
   }
   face([...rings.at(-1)].reverse(),[1,.26,.025],3,[0,1,0]);
  }
  // Distant irregular lava fields and low spires, no colliders beyond the arena.
  for(let i=0;i<38;i++){
-  const a=i*2.399963,r=2300+((i*379)%2100),x=Math.cos(a)*r,z=Math.sin(a)*r,w=90+(i*37)%175;
+  const a=i*2.399963,r=2700+((i*379)%2100),x=Math.cos(a)*r,z=Math.sin(a)*r,w=90+(i*37)%175;
   const s=basaltRock(x,z,w,w*.72,F,80+(i*67)%280,i*.31,7,.55);
   for(const f of s.faces)face(f.points,[.24,.18,.16],2,f.normal);
+ }
+ // Continuous rugged exterior mountain chain; low gaps reveal remote volcanoes.
+ for(let i=0;i<32;i++){
+  const a=i*tau/32,r=3900+260*Math.sin(i*2.7),w=450+120*Math.sin(i*1.6),h=430+280*(.5+.5*Math.sin(i*2.13));
+  const s=basaltRock(Math.cos(a)*r,Math.sin(a)*r,w,w*.86,F,h,a,12,.32);
+  for(const f of s.faces)face(f.points,[.25,.18,.16],2,f.normal);
  }
  return faces;
 }
@@ -52,7 +61,9 @@ ${HORIZON_CLOUD_GLSL}
 void main(){
  vec3 ray=normalize(uForward+uRight*vCorner.x*uAspect/uFocal+uUp*vCorner.y/uFocal);
  float h=max(0.,ray.y),horizon=exp(-h*5.4);
- vec3 c=mix(vec3(.065,.065,.09),vec3(.62,.27,.15),horizon);
+ vec3 c=mix(vec3(.12,.095,.105),vec3(.69,.33,.16),horizon);
+ float ash=fb(ray.xz/(max(.06,h)+.22)*3.1+vec2(uTime*.005,-uTime*.003));
+ c=mix(c,vec3(.34,.20,.16),smoothstep(.38,.80,ash)*(.30+.24*horizon));
  float amber=pow(max(0.,dot(ray,normalize(vec3(-.44,.25,-.86)))),12.);
  c+=vec3(.21,.09,.024)*amber;
  c=horizonLayeredClouds(c,uEye,ray,uTime,vec3(.10,.09,.105),vec3(.42,.27,.22),.93);
@@ -81,40 +92,43 @@ uniform vec3 uEye;uniform float uTime;
 varying highp vec3 vPoint,vNormal,vColor;varying mediump float vMaterial;
 ${noise}
 ${HORIZON_WATER_GLSL}
+${INFERNO_LAVA_GLSL}
 void main(){
  vec3 p=vPoint,N=normalize(vNormal);vec2 q=p.xz;
  float d=length(uEye-p),detail=1.-smoothstep(600.,2600.,d);
  float broad=fb(q*.006),fine=fb(q*.075+vec2(p.y*.026,-p.y*.037));
- float river=480.+105.*sin(q.y*.0028)+44.*sin(q.y*.0061);
- float width=66.+18.*sin(q.y*.004);
- float channel=abs(q.x-river)/width;
- float lake=length(q/vec2(260.,210.));
- float molten=1.-smoothstep(.86,1.04,min(channel,lake)+(broad-.5)*.16);
- if(vMaterial>.5)molten=vMaterial>2.5?1.:0.;
+ float drainage=lavaDistance(q);
+ float molten=1.-smoothstep(.90,1.04,drainage);
+ if(vMaterial>.5)molten=vMaterial>3.5?smoothstep(.35,.68,fb(q*.019+vec2(p.y*.008,0.))):vMaterial>2.5?1.:0.;
  vec3 basalt=vColor*(.70+.48*broad+.23*fine);
  float seam=1.-smoothstep(.008,.045,abs(fb(q*.021+vec2(p.y*.037,0.))-.49));
- float strata=.5+.5*sin(p.y*.085+broad*9.+q.x*.019);
- basalt*=.69+.30*strata+.13*fine;
- basalt*=1.-seam*.28*detail;
+ float strata=.5+.5*sin(p.y*.055+broad*13.+q.x*.011+fine*3.);
+ float rough=fb(q*.19+vec2(p.y*.081,p.y*.061));
+ basalt*=.58+.33*strata+.34*fine+.17*rough*detail;
+ basalt*=1.-seam*.38*detail;
  vec3 sun=normalize(vec3(-.44,.35,-.86));
  basalt*=.61+.63*max(dot(N,sun),0.);
- float bank=exp(-max(0.,min(channel,lake)-1.)*3.);
- basalt+=vec3(.29,.064,.012)*bank*(.5+.5*max(N.y,0.));
+ float bank=exp(-max(0.,drainage-1.)*3.);
+ float heatFalloff=1.-smoothstep(-50.,300.,p.y);
+ basalt+=vec3(.43,.105,.019)*bank*heatFalloff*(.38+.62*max(N.y,0.));
  vec3 c=basalt;
  if(molten>.001){
   vec2 slope=horizonWaterSlope(q,uTime*.22,detail);
   vec2 uv=q*.017+vec2(uTime*.018,-uTime*.044)+slope*5.;
   float crust=fb(uv+vec2(fb(uv*.57)*2.,fb(uv*.63+11.)*2.));
-  float veins=1.-smoothstep(.025,.135,abs(crust-.49));
-  float hot=smoothstep(.37,.72,fb(uv*.67+vec2(3.,7.)));
-  vec3 lava=mix(vec3(.22,.032,.012),vec3(1.,.23,.012),smoothstep(.14,.66,veins+.24*hot));
-  lava=mix(lava,vec3(1.,.83,.24),pow(veins,2.)*(.44+.50*hot));
-  lava+=vec3(.24,.065,.005)*bank*.28;
+  float veins=1.-smoothstep(.018,.155,abs(crust-.49));
+  float hot=smoothstep(.30,.73,fb(uv*.43+vec2(3.,7.)));
+  float plates=smoothstep(.39,.67,fb(uv*.72+vec2(-uTime*.012,uTime*.018)));
+  float melt=clamp(veins*.85+hot*.67-plates*.33,0.,1.);
+  vec3 lava=mix(vec3(.115,.023,.013),vec3(1.,.22,.012),smoothstep(.08,.49,melt));
+  lava=mix(lava,vec3(1.,.87,.28),smoothstep(.54,.94,melt));
+  lava+=vec3(.19,.035,.002)*(1.-plates)*(.55+.45*sin(uTime*.9+crust*11.));
   c=mix(c,lava,molten);
  }
  if(vMaterial<.5)c+=vec3(.30,.055,.006)*seam*bank*.32*(1.-molten);
- float fog=smoothstep(1200.,9000.,d)*.84;
- c=mix(c,vec3(.46,.22,.15),fog);
+ float fog=smoothstep(1600.,10000.,d)*.79;
+ float hotHaze=exp(-max(0.,p.y+90.)*.004)*smoothstep(600.,4500.,d)*.16;
+ c=mix(c,vec3(.54,.27,.15),clamp(fog+hotHaze,0.,.86));
  gl_FragColor=vec4(c,1.);
 }
 `;
@@ -141,7 +155,7 @@ export function createInfernoGL(gl,program,precision){
  };
 }
 export function createInfernoCanvas(ctx,project,projectWall,fillWall){
- const faces=buildInfernoFaces();
+ const faces=buildInfernoFaces(),cells=lavaCells(5000,100);
  return ({eye,forward,width,height,time})=>{
   const h=Math.max(1,Math.min(height,height*.5+forward[1]*height*.69)),g=ctx.createLinearGradient(0,0,0,h);
   g.addColorStop(0,'#14131d');g.addColorStop(1,'#a24e29');ctx.fillStyle=g;ctx.fillRect(0,0,width,height);
@@ -149,10 +163,13 @@ export function createInfernoCanvas(ctx,project,projectWall,fillWall){
   for(const f of faces){
    const points=projectWall(f.points);if(points)items.push({f,points,z:dot(sub(f.center,eye),forward)});
   }
-  const lava=(points,z)=>{const p=projectWall(points);if(p)items.push({f:{material:3,center:[0,F,z],color:[1,.22+.12*Math.sin(time*.7+z*.02),.02]},points:p,z:dot(sub(points[0],eye),forward)});};
-  for(let z=-8000;z<8000;z+=100){const end=z+100,a=lavaRiver(z),b=lavaRiver(end),w=lavaWidth(z),v=lavaWidth(end);lava([[a-w,F+.03,z],[a+w,F+.03,z],[b+v,F+.03,end],[b-v,F+.03,end]],z);}
-  lava(Array.from({length:48},(_,i)=>[Math.cos(i*tau/48)*INFERNO_LAKE.rx,F+.04,Math.sin(i*tau/48)*INFERNO_LAKE.rz]),0);
+  for(const {x,z,step,d} of cells){
+   const points=projectWall([[x,F+.03,z],[x,F+.03,z+step],[x+step,F+.03,z+step],[x+step,F+.03,z]]);
+   if(!points)continue;
+   const center=[x+step*.5,F,z+step*.5],heat=.5+.5*Math.sin(x*.021+z*.037+time*.8);
+   items.push({f:{material:3,center,color:[.72+.28*heat,.15+.47*heat,.025+.04*heat]},points,z:dot(sub(center,eye),forward)});
+  }
   items.sort((a,b)=>Number(a.f.material!==0)-Number(b.f.material!==0)||b.z-a.z);
-  for(const {f,points} of items){const fog=Math.min(.83,Math.hypot(...sub(f.center,eye))/11000),c=f.color.map((v,i)=>Math.round(255*(v*(1-fog)+[.46,.22,.15][i]*fog)));fillWall(points,'rgb('+c.join(',')+')');}
+  for(const {f,points} of items){const fog=Math.min(.83,Math.hypot(...sub(f.center,eye))/11000),base=f.material===4?[.87,.21,.03]:f.color,c=base.map((v,i)=>Math.round(255*(v*(1-fog)+[.46,.22,.15][i]*fog)));fillWall(points,'rgb('+c.join(',')+')');}
  };
 }
