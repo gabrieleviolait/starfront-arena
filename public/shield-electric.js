@@ -180,3 +180,24 @@ if(uKind==${BARRIER_KIND}.){
  return;
 }
 `;
+
+// Short electrical faults on the actual aft nozzle assembly. Deterministic
+// per pilot and pulse, not a second shield or an always-on global aura.
+export const DAMAGE_ARC_PALETTE=Object.freeze([[3.2,[.24,.10,.045]],[1,[.95,.72,.44]]]);
+export function damageFaultArcs(mounts,time,id,severity){
+ if(!mounts.length||severity<.18||!Number.isFinite(time))return [];
+ const seed=idSeed(id),cycle=time*3.1+hash(seed)*3;
+ const frame=Math.floor(cycle),phase=cycle-frame;
+ const h=seed+frame*139,rand=j=>hash(h+j*73);
+ const duty=.14+.26*severity;
+ if(phase>duty||rand(0)>.55+.38*severity)return [];
+ const mount=mounts[Math.floor(rand(1)*mounts.length)], [x,y,z,nozzle=.30]=mount;
+ const radius=clamp(nozzle,.12,1.2),a=rand(2)*Math.PI*2;
+ const intensity=Math.sin(Math.PI*phase/duty)*(.45+.55*severity);
+ const points=Array.from({length:7},(_,i)=>{
+  const t=i/6,angle=a+t*2.7+(rand(i+8)-.5)*.65*Math.sin(Math.PI*t);
+  return [x+Math.cos(angle)*radius*1.35,y+Math.sin(angle)*radius*1.35,z-.13-t*.65];
+ });
+ const tip=points[3];
+ return [{points,intensity,width:.018+severity*.014,branch:false},{points:[tip,[tip[0]+radius*.75,tip[1]+radius*.3,tip[2]-.15],[tip[0]+radius*.95,tip[1]+radius*.4,tip[2]-.42]],intensity:intensity*.65,width:.013,branch:true}];
+}
