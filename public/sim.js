@@ -281,7 +281,7 @@ export function updateBank(p,i,dt,time=0){
 }
 // Arcade atmospheric flight: thrust balances gravity/drag along the flight axis.
 export const CLIMB_LOSS=.25, DIVE_GAIN=.30, GRAVITY_RESPONSE=4.2;
-export const hasAtmosphericFlight=map=>map==='city'||map==='arctic'||map==='jungle'||map==='egypt';
+export const hasAtmosphericFlight=map=>map==='city'||map==='arctic'||map==='jungle'||map==='egypt'||map==='inferno';
 export function gravitySpeedFactor(map,forwardY){
  if(!hasAtmosphericFlight(map))return 1;
  const y=clamp(forwardY,-1,1);
@@ -1159,7 +1159,8 @@ export const ARENA_CAPACITY=Object.freeze({
  city:Object.freeze({online:14,practice:10}),
  arctic:Object.freeze({online:14,practice:10}),
  jungle:Object.freeze({online:14,practice:10}),
- egypt:Object.freeze({online:16,practice:12})
+ egypt:Object.freeze({online:16,practice:12}),
+ inferno:Object.freeze({online:16,practice:12})
 });
 export function arenaCapacity(map,mode='ffa',practice=false){
  const cap=ARENA_CAPACITY[cleanMap(map)];
