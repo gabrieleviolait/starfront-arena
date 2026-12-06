@@ -1,4 +1,4 @@
-import {combatGlowVisual,engineGlowProfile,COMBAT_GLOW_GLSL,GLOW_KIND,RIPPLE_KIND} from './combat-vfx.js?v=1';
+import {combatGlowVisual,engineGlowProfile,COMBAT_GLOW_GLSL,GLOW_KIND,RIPPLE_KIND,SHIELD_IMPACT_KIND,shieldImpactRings} from './combat-vfx.js?v=2';
 import {stealthAmount,stealthHullOpacity,STEALTH_RULES} from './stealth.js?v=1';
 import {createCityFireGL} from './city-fire.js?v=city-skyline2';
 import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=khemet96';
@@ -156,7 +156,7 @@ const gl=canvas.getContext('webgl',{antialias:true,alpha:false,powerPreference:'
 const horizonArt=createHorizonArtGL(gl,program);
 const fragmentPrecision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)?.precision ? 'highp' : 'mediump';
 const vert=`precision highp float;attribute vec3 aPos,aNormal,aColor;attribute vec4 aInstanceCenterScale;attribute vec3 aInstanceR,aInstanceU,aInstanceF;uniform float uInstanced;uniform vec3 uCenter,uR,uU,uF,uScale,uRight,uUp,uForward;uniform ${fragmentPrecision} vec3 uEye;uniform float uAspect,uFocal;uniform vec2 uDepth;varying mediump vec3 vNormal,vColor,vWorld,vLocal;void main(){vec3 center=uCenter,r=uR,u=uU,f=uF,scale=uScale;if(uInstanced>.5){center=aInstanceCenterScale.xyz;scale=vec3(aInstanceCenterScale.w);r=aInstanceR;u=aInstanceU;f=aInstanceF;}vec3 p=aPos*scale;vec3 world=center+r*p.x+u*p.y+f*p.z;vWorld=world;vLocal=aPos;vNormal=normalize(r*aNormal.x+u*aNormal.y+f*aNormal.z);vColor=aColor;vec3 d=world-uEye;float z=dot(d,uForward);gl_Position=vec4(dot(d,uRight)*uFocal/uAspect,dot(d,uUp)*uFocal,dot(vec2(z,1.),uDepth),z);}`;
-const frag=`precision mediump float;varying vec3 vNormal,vColor,vWorld,vLocal;uniform vec3 uTint;uniform ${fragmentPrecision} vec3 uEye;uniform float uKind,uTime;uniform vec2 uFx,uStealth;uniform vec3 uSolarPosition;uniform float uSolarBoost;${SHIP_SURFACE_GLSL}${PLASMA_GLSL}${PLANET_GLSL}float hash(vec3 p){p=fract(p*.3183099+vec3(.11,.37,.69))*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}float fb(vec3 p){return n(p)*.57+n(p*2.03)*.28+n(p*4.11)*.15;}void shadeShip(){vec3 c=vColor*uTint,normal=normalize(vNormal),light=normalize(vec3(-.6,.8,-.4)),view=normalize(uEye-vWorld);if(uKind==17.){gl_FragColor=plasmaSurface(vLocal,vColor.r,uTint,normal,view);return;}if(uKind==14.){vec3 hullColor=shipSurface(c,normal,view,vLocal);if(c.r>=0.&&uSolarBoost>0.){float direct=max(0.,dot(normal,normalize((uSolarPosition-vWorld)*.001)));vec3 bounded=clamp(hullColor,0.,1.);hullColor+=bounded*(1.-bounded)*vec3(.72,.64,.48)*direct*uSolarBoost;}gl_FragColor=vec4(hullColor,1.);return;}
+const frag=`precision mediump float;varying vec3 vNormal,vColor,vWorld,vLocal;uniform vec3 uTint;uniform ${fragmentPrecision} vec3 uEye;uniform float uKind,uTime;uniform vec2 uFx,uStealth;uniform vec3 uSolarPosition;uniform float uSolarBoost;uniform vec3 uImpactDirection,uImpactShape,uImpactRight,uImpactUp,uImpactForward;${SHIP_SURFACE_GLSL}${PLASMA_GLSL}${PLANET_GLSL}float hash(vec3 p){p=fract(p*.3183099+vec3(.11,.37,.69))*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}float fb(vec3 p){return n(p)*.57+n(p*2.03)*.28+n(p*4.11)*.15;}void shadeShip(){vec3 c=vColor*uTint,normal=normalize(vNormal),light=normalize(vec3(-.6,.8,-.4)),view=normalize(uEye-vWorld);if(uKind==17.){gl_FragColor=plasmaSurface(vLocal,vColor.r,uTint,normal,view);return;}if(uKind==14.){vec3 hullColor=shipSurface(c,normal,view,vLocal);if(c.r>=0.&&uSolarBoost>0.){float direct=max(0.,dot(normal,normalize((uSolarPosition-vWorld)*.001)));vec3 bounded=clamp(hullColor,0.,1.);hullColor+=bounded*(1.-bounded)*vec3(.72,.64,.48)*direct*uSolarBoost;}gl_FragColor=vec4(hullColor,1.);return;}
 if(uKind==37.){gl_FragColor=vec4(engineSurface(c,normal,view),1.);return;}
 ${COMBAT_GLOW_GLSL}
 ${BARRIER_GLSL}
@@ -307,7 +307,7 @@ const sv=`precision highp float;attribute vec3 p;attribute vec2 extra;attribute 
 const sf=`precision mediump float;varying float alpha,spectral;void main(){float a=1.-smoothstep(.07,.5,length(gl_PointCoord-.5));vec3 tint=mix(vec3(.70,.82,1.),vec3(1.,.83,.64),smoothstep(.18,.88,spectral));gl_FragColor=vec4(tint,alpha*a);}`;
 function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 function program(v,f){const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,v));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
-const main=program(vert,cloakFrag),carrierProgram=program(carrierVert,carrierFrag),starsProgram=program(sv,sf);const uniforms=(p,n)=>Object.fromEntries(n.split(' ').map(k=>[k,gl.getUniformLocation(p,k)]));const u=uniforms(main,'uInstanced uCenter uR uU uF uScale uEye uRight uUp uForward uAspect uFocal uDepth uTint uKind uTime uHull uFinish uAccent uGlassTint uShipDetail uWoodland uUrban uNaval uDesert uTotalBlack uSpecialLivery uShipLed uPlasma uFx uStealth uSolarPosition uSolarBoost '+PLANET_UNIFORMS),su=uniforms(starsProgram,'eye right up forward aspect focal t dpr');const attrs=['aPos','aNormal','aColor'].map(n=>gl.getAttribLocation(main,n)),sa=[gl.getAttribLocation(starsProgram,'p'),gl.getAttribLocation(starsProgram,'extra')],twinkleAttr=gl.getAttribLocation(starsProgram,'twinkle');
+const main=program(vert,cloakFrag),carrierProgram=program(carrierVert,carrierFrag),starsProgram=program(sv,sf);const uniforms=(p,n)=>Object.fromEntries(n.split(' ').map(k=>[k,gl.getUniformLocation(p,k)]));const u=uniforms(main,'uInstanced uCenter uR uU uF uScale uEye uRight uUp uForward uAspect uFocal uDepth uTint uKind uTime uHull uFinish uAccent uGlassTint uShipDetail uWoodland uUrban uNaval uDesert uTotalBlack uSpecialLivery uShipLed uPlasma uFx uStealth uSolarPosition uSolarBoost uImpactDirection uImpactShape uImpactRight uImpactUp uImpactForward '+PLANET_UNIFORMS),su=uniforms(starsProgram,'eye right up forward aspect focal t dpr');const attrs=['aPos','aNormal','aColor'].map(n=>gl.getAttribLocation(main,n)),sa=[gl.getAttribLocation(starsProgram,'p'),gl.getAttribLocation(starsProgram,'extra')],twinkleAttr=gl.getAttribLocation(starsProgram,'twinkle');
 const instanceExt=typeof location!=='undefined'&&new URLSearchParams(location.search).get('instancing')==='off'?null:gl.getExtension('ANGLE_instanced_arrays');
 const instanceAttrs=['aInstanceCenterScale','aInstanceR','aInstanceU','aInstanceF'].map(n=>gl.getAttribLocation(main,n));
 const instanceBatch=instanceExt&&instanceAttrs.every(a=>a>=0)?createInstanceBatch(gl,instanceExt,instanceAttrs,44):null;
@@ -796,7 +796,7 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
   for(const p of particles){
    if(p.kind==='storm')continue; // Invisible weapon overload timer.
    const {radius,opacity,color}=p.kind==='combatGlow'?combatGlowVisual(p):particleVisual(p);
-   if(!visible(p.pos,radius+2))continue;
+   if(!visible(p.style==='shield'&&p.frame?p.frame.center:p.pos,radius+2))continue;
    if(p.kind==='metal'){
     const spin=p.seed*6+p.age*8;
     draw(rockVariants[Math.floor(p.seed*3)],p.pos,basis(spin,spin*.78,spin*1.3),
@@ -821,9 +821,17 @@ const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
   for(const {p,radius,opacity,color} of lights){
    gl.uniform2f(u.uFx,opacity,p.seed);
    if(p.kind==='combatGlow'){
-    const ring=p.style!=='muzzle';
-    gl.uniform2f(u.uFx,opacity,ring?p.age/p.life:p.seed);
-    draw(haloMesh,p.pos,billboard,[radius,radius,1],color,ring?RIPPLE_KIND:GLOW_KIND);
+    if(p.style==='shield'&&p.frame){
+     const {center,b,shape,direction}=p.frame;
+     gl.uniform2f(u.uFx,opacity,p.age/p.life);
+     gl.uniform3fv(u.uImpactDirection,direction);gl.uniform3fv(u.uImpactShape,shape);
+     gl.uniform3fv(u.uImpactRight,b.r);gl.uniform3fv(u.uImpactUp,b.u);gl.uniform3fv(u.uImpactForward,b.f);
+     draw(planetLow,center,b,shape,color,SHIELD_IMPACT_KIND);
+    }else{
+     const ring=p.style!=='muzzle';
+     gl.uniform2f(u.uFx,opacity,ring?p.age/p.life:p.seed);
+     draw(haloMesh,p.pos,billboard,[radius,radius,1],color,ring?RIPPLE_KIND:GLOW_KIND);
+    }
    }else if(p.kind==='spark'){
     const tail=Math.max(radius*2,length(p.vel)*.019);
     const angle=Math.atan2(dot(p.vel,up),dot(p.vel,right));
@@ -1603,7 +1611,30 @@ function drawParticles(particles,map,mapTime){
     ctx.restore();
    }else if(p.kind==='combatGlow'){
     const phase=p.age/p.life;
-    if(p.style==='muzzle'){
+    if(p.style==='shield'&&p.frame){
+     // Draw the same 3D circular waves projected onto the shield surface.
+     // Back-facing arcs cannot shine through the hull.
+     ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+     for(const {points,alpha} of shieldImpactRings(p)){
+      for(const [w,col,a] of [[2.7,'#2497ff',.30],[.9,'#b9edff',.85]]){
+       ctx.globalAlpha=opacity*alpha*a;ctx.strokeStyle=col;ctx.lineWidth=Math.max(.65,Math.min(5,size*.013*w));
+       ctx.beginPath();let started=false;
+       for(const q of points){
+        const z=project(q.pos);
+        if(!z||dot(q.normal,sub(eye,q.pos))<=0){started=false;continue;}
+        if(started)ctx.lineTo(z.x,z.y);else ctx.moveTo(z.x,z.y);started=true;
+       }
+       ctx.stroke();
+      }
+     }
+     if(phase<.24&&dot(unit(sub(p.frame.surface,p.frame.center)),sub(eye,p.frame.surface))>0){
+      const point=project(p.frame.surface);
+      if(point){const r=Math.max(1,size*.12);const glow=ctx.createRadialGradient(point.x,point.y,0,point.x,point.y,r);
+       glow.addColorStop(0,'rgba(215,250,255,.9)');glow.addColorStop(1,'rgba(30,130,255,0)');
+       ctx.globalAlpha=opacity*(1-phase/.24);ctx.fillStyle=glow;ctx.fillRect(point.x-r,point.y-r,r*2,r*2);}
+     }
+     ctx.restore();
+    }else if(p.style==='muzzle'){
      const glow=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,size);
      glow.addColorStop(0,'rgba(235,255,240,.95)');glow.addColorStop(.32,'rgba('+tint+',.70)');glow.addColorStop(1,'rgba('+tint+',0)');
      ctx.fillStyle=glow;ctx.fillRect(a.x-size,a.y-size,size*2,size*2);
