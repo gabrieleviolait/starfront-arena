@@ -4,7 +4,7 @@ export const INFERNO_EXTENT=1800,INFERNO_FLOOR=-90,INFERNO_CEILING=730;
 export const INFERNO_LAKE={x:0,z:0,rx:INFERNO_BASINS[0][2],rz:INFERNO_BASINS[0][3]};
 export const lavaRiver=z=>lavaChannel(INFERNO_CHANNELS[0],z);
 export const lavaWidth=z=>lavaChannelWidth(INFERNO_CHANNELS[0],z);
-export const INFERNO_ROCKS=[],INFERNO_ROUTES=[],INFERNO_PASSAGES=[];
+export const INFERNO_ROUTES=[],INFERNO_PASSAGES=[[[540,25,490],[540,25,870]],[[-716,30,-1000],[-716,30,260]]];
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),norm=v=>mul(v,1/(Math.hypot(...v)||1)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function bridgeBasalt(x,z,w,d,bottom,top,seed=0,sides=8,taper=.73){
@@ -53,9 +53,14 @@ export function basaltRock(x,z,w,d,bottom,top,seed=0,sides=8,taper=.73){
  }
  return {faces,planes,min:[x-w,bottom,z-d],max:[x+w,top,z+d],center};
 }
-const rock=(...args)=>{const s=basaltRock(...args);INFERNO_ROCKS.push(s);return s;};
-const bridge=(...args)=>{const s=bridgeBasalt(...args);INFERNO_ROCKS.push(s);return s;};
 const F=INFERNO_FLOOR;
+let cachedRocks;
+export function getInfernoRocks(){
+ if(cachedRocks)return cachedRocks;
+ const rocks=[];
+const rock=(...args)=>{const s=basaltRock(...args);rocks.push(s);return s;};
+const bridge=(...args)=>{const s=bridgeBasalt(...args);rocks.push(s);return s;};
+
 // Broken caldera rim: four generous gateways, with clear central airspace.
 for(const [x,z,w,d,h,angle] of [[-325,-225,125,94,105,.24],[-320,225,120,105,128,.5],[325,-225,125,90,118,.2],[310,220,110,95,98,.7],[-150,-340,100,75,82,.31],[165,340,104,75,100,.42]])rock(x,z,w,d,F,h,angle,9,.70);
 // Basalt canyon walls; 190+ units of free corridor between the faces.
@@ -63,7 +68,7 @@ for(let i=0;i<5;i++){const z=-840+i*240;rock(-950+36*Math.sin(i),z,135,151,F,135
 // Natural rock bridge over the lava rift, pillars and elevated span use the same physical faces.
 bridge(335,680,68,76,F,158,.2,8,.85);bridge(745,680,68,76,F,158,.4,8,.85);
 bridge(540,680,272,74,136,188,Math.PI/8,8,.92);
-INFERNO_PASSAGES.push([[540,25,490],[540,25,870]],[[-716,30,-1000],[-716,30,260]]);
+
 for(const [x,z,w,d,h] of [[-1030,750,95,100,260],[-755,830,76,80,330],[-950,1060,85,80,190],[930,-620,94,90,245],[1120,-350,78,100,315],[880,30,82,75,210],[1050,760,110,95,200],[160,-980,130,100,155]])rock(x,z,w,d,F,h,.33+x*.001,7,.49);
 // Buttresses and overlapping eroded ridges: add real physical volumes, not ghost scenery.
 for(const [x,z,w,d,h,a] of [[-1420,-1110,235,245,340,.22],[-1440,-650,208,295,280,.5],[-1360,460,200,230,240,.3],[-1220,1250,220,210,310,.7],[1400,-970,210,235,285,.9],[1450,190,195,265,330,.3],[1320,1160,210,220,250,.1],[360,-1400,240,185,210,.45],[-570,1420,190,220,185,.3]]){
@@ -73,6 +78,11 @@ for(const [x,z,w,d,h,a] of [[-1420,-1110,235,245,340,.22],[-1440,-650,208,295,28
 }
 // Connected foot slopes break up the isolated column silhouettes while leaving routes open.
 for(const [x,z,w,d,h,a] of [[-1060,-690,135,180,60,.2],[-1070,-230,140,175,74,.4],[-405,-680,103,145,54,.5],[-400,-180,88,108,38,.3],[1000,-560,125,155,90,.8],[1000,90,120,105,66,.2],[-1040,890,136,135,65,.4]])rock(x,z,w,d,F,h,a,10,.60);
+
+ return cachedRocks=rocks;
+}
+// Health checks and other maps never construct volcanic collision hulls.
+export const infernoGeometryReady=()=>cachedRocks!==undefined;
 const bounds=(p,r)=>Math.abs(p[0])<=INFERNO_EXTENT-r&&Math.abs(p[2])<=INFERNO_EXTENT-r&&p[1]>=F+r&&p[1]<=INFERNO_CEILING-r;
 function trace(a,b,r=0){
  const delta=sub(b,a);let first=1,normal=null;
@@ -82,7 +92,7 @@ function trace(a,b,r=0){
   if(delta[i]<0&&b[i]<lo){const n=[0,0,0];n[i]=1;hit((lo-a[i])/delta[i],n);}
   if(delta[i]>0&&b[i]>hi){const n=[0,0,0];n[i]=-1;hit((hi-a[i])/delta[i],n);}
  }
- for(const s of INFERNO_ROCKS){
+ for(const s of getInfernoRocks()){
   if(s.min.some((v,i)=>Math.max(a[i],b[i])<v-r||Math.min(a[i],b[i])>s.max[i]+r))continue;
   let enter=0,exit=first,n=null,valid=true;
   for(const plane of s.planes){
@@ -97,7 +107,7 @@ function trace(a,b,r=0){
  }
  return {t:first,normal};
 }
-export function infernoClear(p,r=0){return bounds(p,r)&&!INFERNO_ROCKS.some(s=>!s.min.some((v,i)=>p[i]<v-r||p[i]>s.max[i]+r)&&s.planes.every(q=>dot(q.n,p)<q.d+r-1e-6));}
+export function infernoClear(p,r=0){return bounds(p,r)&&!getInfernoRocks().some(s=>!s.min.some((v,i)=>p[i]<v-r||p[i]>s.max[i]+r)&&s.planes.every(q=>dot(q.n,p)<q.d+r-1e-6));}
 export const infernoWallHit=(a,b,r=0)=>trace(a,b,r).t;
 export function moveInferno(pos,vel,dt,r=0){
  let p=[...pos],v=[...vel],left=dt,hit=false;
@@ -135,3 +145,5 @@ export function infernoZone([x,y,z]){
  if(Math.abs(x)>800)return 'Obsidian Spires';
  return 'Primal Inferno';
 }
+
+export const INFERNO_ROCKS=new Proxy([], {get(_target,key){const rocks=getInfernoRocks(),value=Reflect.get(rocks,key,rocks);return typeof value==='function'?value.bind(rocks):value;}});
