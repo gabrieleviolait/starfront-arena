@@ -1,7 +1,7 @@
-import {jungleExterior} from './scenic-terrain.js?v=jungle-atmosphere3';
-import {createWaterfallMistGL,drawWaterfallMistCanvas,drawJungleMountainMistCanvas} from './jungle-waterfall.js?v=jungle-atmosphere3';
+import {jungleExterior} from './scenic-terrain.js?v=jungle-water5';
+import {createWaterfallMistGL,drawWaterfallMistCanvas,drawJungleMountainMistCanvas,waterfallCanvasFaces,waterfallCanvasColor} from './jungle-waterfall.js?v=jungle-water5';
 import {JUNGLE_FLOOR,JUNGLE_STONE,JUNGLE_WOOD,JUNGLE_CROWNS,TEMPLE_Z,jungleRandom,jungleRiver} from './jungle-map.js?v=2';
-import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=jungle-atmosphere3';
+import {skyVert,skyFrag,sceneVert,sceneFrag} from './jungle-light.js?v=jungle-water5';
 import {JUNGLE_SUN,SHADOW_SIZE,buildCanopyShadow,barkPanels,jungleFloorDetailAllowed,templeTorches,smoothTimberNormal,ruinVines} from './jungle-detail.js?v=4';
 
 const sun=JUNGLE_SUN;
@@ -274,12 +274,24 @@ export function buildScene(detailed){
    for(let k=0;k<4;k++)face([p[(k+1)%4],p[k],q],[.36+debris()*.10,.34,.23],1);
   }
  }
+ // Varied low riverside undergrowth, outside water and existing ruin footprints.
+ // Separate deterministic seed: no movement of existing trees or geometry.
+ const banks=jungleRandom(73511);
+ for(let i=0;i<(detailed?120:36);i++){
+  const z=-1060+banks()*2120,side=i%2?1:-1,x=jungleRiver(z)+side*(91+banks()*46);
+  const size=4+banks()*7;
+  if(!jungleFloorDetailAllowed(x,z,jungleRiver,TEMPLE_Z,JUNGLE_STONE,size))continue;
+  const p=[x,JUNGLE_FLOOR+.10,z],palette=[.16+banks()*.08,.28+banks()*.10,.11+banks()*.06];
+  for(let j=0;j<(detailed?5:3);j++)leaf(p,j*tau/5+banks(),size*(.7+banks()*.5),size*.22,size*.26,palette);
+ }
  // Exterior relief is built once by jungleExterior; no overlapping cone generator.
  if(detailed)face([[-6600,JUNGLE_FLOOR,-6600],[-6600,JUNGLE_FLOOR,6600],[6600,JUNGLE_FLOOR,6600],[6600,JUNGLE_FLOOR,-6600]],[.33,.4,.21],0);
  // Permanent remote canopy meshes: the same new geometry in both renderers.
  for(const f of jungleExterior(JUNGLE_FLOOR)){
-  // WebGL shades the ridge itself; only Canvas needs explicit water polygons.
-  if(detailed&&(f.material===8||f.material===10))continue;
+  // Both renderers now use the same explicitly clipped waterfall sheet.
+  // Canvas subdivides the few water faces for smoother animated flow.
+  if(detailed&&f.material===10)continue;
+  if(!detailed&&f.material===8){for(const piece of waterfallCanvasFaces(f))face(piece.points,piece.color,piece.material);continue;}
   face(f.points,f.color,f.material,f.normals?p=>f.normals[f.points.indexOf(p)]:null);
  }
  return detailed?[...batches.values()]:faces;
@@ -364,7 +376,7 @@ export function createJungleCanvas(ctx,project,projectWall,fillWall){
  return ({eye,forward,width,height,time,drawHorizon})=>{
   const horizon=Math.max(0,Math.min(height,height*.5+forward[1]*height*.69));
   const sky=ctx.createLinearGradient(0,0,0,Math.max(1,horizon));
-  sky.addColorStop(0,'#3885c5');sky.addColorStop(1,'#c7ddd5');
+  sky.addColorStop(0,'#438bc1');sky.addColorStop(1,'#b9d1c6');
   ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
   const solar=project(eye.map((v,i)=>v+sun[i]*6000));
   if(solar){
@@ -384,16 +396,16 @@ export function createJungleCanvas(ctx,project,projectWall,fillWall){
   drawHorizon?.();
   drawJungleMountainMistCanvas(ctx,project,time,height);
   const ground=projectWall([[-6500,JUNGLE_FLOOR,-6500],[-6500,JUNGLE_FLOOR,6500],[6500,JUNGLE_FLOOR,6500],[6500,JUNGLE_FLOOR,-6500]]);
-  if(ground)fillWall(ground,'#485a34');
+  if(ground)fillWall(ground,'#435139');
   for(let z=-2720;z<3370;z+=52){
    const y=JUNGLE_FLOOR+.03,a=jungleRiver(z),b=jungleRiver(z+52);
    const width=v=>52+35*Math.max(0,1-Math.abs(v+2660)/220);
    const wa=width(z),wb=width(z+52);
    const water=projectWall([[a-wa,y,z],[b-wb,y,z+52],[b+wb,y,z+52],[a+wa,y,z]]);
    if(water){
-    const t=.5+.25*Math.sin(z*.021-time*.8)+.25*Math.sin(z*.073-time*1.3);
+    const t=.5+.22*Math.sin(z*.021-time*.8)+.18*Math.sin(z*.073-time*1.3);
     const pool=Math.max(0,1-Math.abs(z+2660)/210);
-    fillWall(water,'rgb('+[Math.round(27+t*12+pool*65),Math.round(79+t*15+pool*62),Math.round(82+t*13+pool*52)].join(',')+')');
+    fillWall(water,'rgb('+[Math.round(20+t*13+pool*48),Math.round(62+t*22+pool*57),Math.round(64+t*20+pool*56)].join(',')+')');
     for(let i=0;i<3;i++){
      const ripple=z+8+i*14+Math.sin(time*.8+z*.033+i)*5,rx=jungleRiver(ripple);
      const offset=22*Math.sin(z*.17+i*2.7),span=8+10*(.5+.5*Math.sin(z*.09+i));
@@ -411,9 +423,9 @@ export function createJungleCanvas(ctx,project,projectWall,fillWall){
   }
   visible.sort((a,b)=>b.depth-a.depth);
   for(const {f,points,haze} of visible){
-   const flow=f.material===8?.84+.16*Math.sin(f.center[1]*.055-f.center[2]*.03+time*5):1;
-   const h=f.material===9||f.material===10?Math.min(.18,haze*.25):haze;
-   const rgb=f.fill.map((v,i)=>Math.round(255*(v*flow*(1-h)+[.69,.80,.71][i]*h)));
+   const h=f.material===9||f.material===10?Math.min(.18,haze*.25):f.material===8?haze*.42:haze;
+   const base=f.material===8?waterfallCanvasColor(f.center,time):f.fill;
+   const rgb=base.map((v,i)=>Math.round(255*(v*(1-h)+[.69,.80,.71][i]*h)));
    fillWall(points,'rgb('+rgb.join(',')+')');
   }
   drawWaterfallMistCanvas(ctx,project,time,JUNGLE_FLOOR,height);

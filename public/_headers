@@ -91,3 +91,15 @@
 
 /hangar-orbit.js
   Cache-Control: no-cache
+
+/jungle-waterfall.js
+  Cache-Control: no-cache
+
+/jungle-scene.js
+  Cache-Control: no-cache
+
+/jungle-light.js
+  Cache-Control: no-cache
+
+/scenic-terrain.js
+  Cache-Control: no-cache

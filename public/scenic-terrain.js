@@ -2,7 +2,7 @@
 // Independent RNG streams ensure existing playable assets never move.
 import {scenicRing,SCENIC_PROFILES} from './scenic-world.js?v=1';
 import {jungleCaveInterior,jungleCaveMouth} from './jungle-cave.js?v=1';
-import {waterfallRidgeProfile,jungleWaterfallFaces} from './jungle-waterfall.js?v=jungle-atmosphere3';
+import {waterfallRidgeProfile,jungleWaterfallFaces,waterfallSceneryClear} from './jungle-waterfall.js?v=jungle-water5';
 import {egyptDryFootprint,egyptDryX} from './egypt-dry-banks.js?v=2';
 const tau=Math.PI*2;
 const rng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -195,10 +195,15 @@ export function jungleExterior(floor){
  // Clusters on permanent forested hills, beyond even the corner of the arena.
  for(const item of scenicRing({seed:SCENIC_PROFILES.jungle.seed+31,count:62,inner:2600,outer:5450,minY:floor,maxY:floor})){
   const [x,y,z]=item.position,w=135+r()*125,d=125+r()*130,h=35+r()*115;
-  const rings=hill(out,x,y,z,w,d,h,item.yaw,[.18,.32,.16],4,12);
+  // Consume the same RNG values even when a hill overlaps the waterfall,
+  // so all other scenery remains in exactly the same place.
+  const clear=waterfallSceneryClear(x,z,w+90,d+90);
+  const rings=clear?hill(out,x,y,z,w,d,h,item.yaw,[.18,.32,.16],4,12):null;
   for(let i=0;i<3;i++){
-   const [px,py,pz]=rings[1][i*4],c=30+r()*20;
-   distantJungleTree(out,px,py-5,pz,78+r()*58,c,item.yaw+i,[.15+r()*.09,.30+r()*.12,.10]);
+   const c=30+r()*20,height=78+r()*58,green=[.15+r()*.09,.30+r()*.12,.10];
+   if(!rings)continue;
+   const [px,py,pz]=rings[1][i*4];
+   distantJungleTree(out,px,py-5,pz,height,c,item.yaw+i,green);
   }
  }
  return out.concat(jungleHorizon(floor));

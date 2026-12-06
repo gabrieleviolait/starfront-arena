@@ -41,7 +41,9 @@ export function jungleWaterfallFaces(ridges,floor){
    p=clip(p,dist);if(p.length<3)break;
   }
   if(p.length<3)continue;
-  p=p.map(([px,y,z])=>[px,y+1.6,z]);
+  // Raise the clipped sheet toward the playable valley as well as upward.
+  // Vertical faces need a horizontal separation to avoid coplanar depth flicker.
+  p=p.map(([px,y,z])=>[px,y+2.4,z+3.2]);
   for(let i=1;i<p.length-1;i++){
    const a=p[0],b=p[i],c=p[i+1],u=b.map((v,k)=>v-a[k]),v=c.map((n,k)=>n-a[k]);
    if(Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])<1e-5)continue;
@@ -50,16 +52,42 @@ export function jungleWaterfallFaces(ridges,floor){
  }
  return out;
 }
+// Keep decorative foothills (including the full crown extent) out of the
+// upstream watercourse. This is purely a scenic exclusion, not a flight wall.
+export function waterfallSceneryClear(x,z,rx,rz){
+ if(z+rz<-3700||z-rz>-2380)return true;
+ const start=Math.max(-3700,z-rz),end=Math.min(-2380,z+rz);
+ for(let i=0;i<=16;i++){
+  const at=start+(end-start)*i/16;
+  if(Math.abs(x-waterfallCenter(at))<rx+waterfallWidth(at)+85)return false;
+ }
+ return true;
+}
+// Canvas uses small facets and world-space downhill phase rather than flashing
+// each enormous ridge triangle. Detail is bounded (16 pieces per source face).
+export function waterfallCanvasFaces(face,level=2){
+ if(level===0)return [face];
+ const [a,b,c]=face.points,ab=mix(a,b,.5),bc=mix(b,c,.5),ca=mix(c,a,.5);
+ return [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]].flatMap(points=>waterfallCanvasFaces({...face,points},level-1));
+}
+export function waterfallCanvasColor([x,y,z],time){
+ const lane=x-waterfallCenter(z-3.2),flow=y*.038-z*.011+time*2.35;
+ const ribbon=.5+.5*Math.sin(lane*.20+Math.sin(flow*.47)*.7);
+ const foam=.5+.5*Math.sin(flow*2.6+lane*.066+Math.sin(flow*.72+lane*.19));
+ const detail=.5+.5*Math.sin(lane*.58+flow*.83);
+ const f=clamp(.24+ribbon*.30+foam*.27+detail*.10,0,1);
+ return mix([.32,.56,.58],[.96,.985,.99],f);
+}
 // Soft, white rising spray at the drop and at the river connection.
 export function waterfallMist(time,floor){
  const out=[];
  // Dense impact cloud, larger than before, then a soft spreading low veil.
- for(const [group,cz,cy,count,scale,opacity] of [[0,-2720,floor+20,36,1.42,.34],[1,-2660,floor+10,22,1.30,.28],[2,-2770,floor+46,14,.96,.29],[3,-2630,floor+14,22,1.85,.055],[4,-2530,floor+10,16,2.1,.035]]){
+ for(const [group,cz,cy,count,scale,opacity] of [[0,-2720,floor+14,36,1.05,.24],[1,-2660,floor+8,22,1.12,.22],[2,-2770,floor+28,14,.79,.19],[3,-2630,floor+11,22,1.65,.050],[4,-2530,floor+9,16,1.85,.032]]){
   for(let i=0;i<count;i++){
    const seed=i+group*47,phase=((time/(5.2+seed%5*.57)+i/count)%1+1)%1;
    const a=seed*2.399963,drift=phase*58*scale;
    const rise=phase*(65+(seed%7)*7)*scale*(group>=3?.48:1);
-   const radius=(25+phase*61+(seed%5)*5)*scale;
+   const radius=(18+phase*53+(seed%5)*4)*scale;
    const z=cz+Math.sin(a)*(12+drift*.36)+phase*66*scale;
    out.push({position:[waterfallCenter(z)+Math.cos(a)*(26+drift),cy+rise,z],radius,radiusY:radius*(group>=3?.43:.87),alpha:Math.sin(Math.PI*phase)*(opacity+(seed%4)*(group>=3?.008:.025)),layer:group>=3?'diffuse':'core'});
   }
@@ -92,7 +120,7 @@ gl_Position=vec4(dot(r,uRight)*uFocal/uAspect,dot(r,uUp)*uFocal,z*uDepth.x+uDept
 const frag=`
 precision mediump float;varying vec2 vUV;varying float vAlpha;
 void main(){float edge=1.-smoothstep(.15,1.,length(vUV));
-float cloud=.76+.13*sin(vUV.x*5.+sin(vUV.y*4.))*cos(vUV.y*5.)+.065*sin(vUV.x*13.+vUV.y*11.);
+float cloud=.70+.17*sin(vUV.x*5.+sin(vUV.y*4.))*cos(vUV.y*5.)+.095*sin(vUV.x*13.+vUV.y*11.);
 gl_FragColor=vec4(.96,.985,.99,edge*edge*cloud*vAlpha);}
 `;
 function createMistGL(gl,program,sample,extent){

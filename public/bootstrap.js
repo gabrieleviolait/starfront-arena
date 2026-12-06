@@ -9,7 +9,7 @@ await nextPaint();
 try{
  status.textContent='Inizializzazione motore di volo…';
  await nextPaint();
- await import('./game.js?v=community-scope1');
+ await import('./game.js?v=jungle-water5');
  document.getElementById('game').inert=false;
  screen.hidden=true;
 }catch(error){

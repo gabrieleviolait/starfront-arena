@@ -92,7 +92,7 @@ float caveProfile(vec3 p){
 vec3 fallingWater(vec3 p,vec3 n,vec3 view){
  // Flow runs downhill continuously, not in independent horizontal bands.
  float steep=1.-smoothstep(.20,.82,abs(n.y));
- float flow=(p.y*.038-p.z*.011)+uTime*(1.9+.6*steep);
+ float flow=(p.y*.038-p.z*.011)+uTime*2.35; // coherent downstream motion across slope changes
  float lane=(p.x-waterfallCenter(p.z))*.105;
  float warp=noise(vec2(lane*.65,flow*.21));
  float ribbons=noise(vec2(lane*2.4+warp*.45,flow*.38));
@@ -100,12 +100,14 @@ vec3 fallingWater(vec3 p,vec3 n,vec3 view){
  float turbulent=smoothstep(.35,.76,noise(vec2(lane*1.6,flow*.95)));
  float sheet=noise(vec2(lane*.72+warp*.18,flow*.16));
  float foam=smoothstep(.26,.85,ribbons*.52+fine*.19+turbulent*.15+sheet*.14);
- vec3 water=mix(vec3(.23,.44,.47),vec3(.90,.96,.97),.22+foam*.69);
+ vec3 water=mix(vec3(.27,.49,.51),vec3(.96,.985,.99),.30+foam*.61);
  float channels=smoothstep(.48,.82,noise(vec2(lane*1.9,flow*.12)));
  water=mix(water,vec3(.40,.63,.66),channels*.24);
  float fresnel=pow(1.-abs(dot(n,view)),3.);
  water=mix(water,vec3(.88,.96,.98),fresnel*.23);
- water=mix(water,vec3(.96,.98,.99),turbulent*(.20+.13*steep));
+ water=mix(water,vec3(.96,.98,.99),turbulent*(.24+.16*steep));
+ float impact=(1.-smoothstep(8.,75.,p.y+76.))*smoothstep(-2950.,-2720.,p.z);
+ water=mix(water,vec3(.94,.97,.98),impact*(.32+.36*fine));
  return water;
 }
 float canopyShadow(vec3 p){
@@ -125,6 +127,15 @@ void main(){
  vec3 view=normalize(uEye-p);
  float shadow=canopyShadow(p);
  float material=vMaterial;
+ if(material>7.5&&material<8.5){
+  // Dedicated water geometry, independent of the terrain/foliage material.
+  // Correct the small geometric depth offset when evaluating flow coordinates.
+  vec3 surface=p-vec3(0.,2.4,3.2);
+  vec3 water=fallingWater(surface,n,view);
+  float distanceToEye=length(p-uEye);
+  float mist=smoothstep(300.,7600.,distanceToEye)*.37;
+  gl_FragColor=vec4(mix(water,haze,mist),1.);return;
+ }
  if(material>8.5&&material<9.5){
   float wet=noise(p.xz*.08+p.y*.045);
   gl_FragColor=vec4(vColor*(.70+.30*wet)+vec3(.025,.034,.029),1.);return;
@@ -147,7 +158,8 @@ void main(){
    float leaves=smoothstep(.68,.87,litter)*smoothstep(.40,.74,mud);
    soil=mix(soil,vec3(.43,.29,.12),leaves*.62);
   }
-  soil=mix(soil,vec3(.31,.29,.175),shore*.78);
+  float wetBank=shore*(.56+.44*noise(p.xz*.19));
+  soil=mix(soil,vec3(.23,.23,.15),wetBank*.82);
   soil*=1.-shadow*.12;
   float path=(1.-smoothstep(17.,31.,abs(p.x)+6.*mottling))*smoothstep(-425.,-308.,p.z)*(1.-smoothstep(475.,755.,p.z));
   soil=mix(soil,vec3(.53,.44,.27),path*.82);
@@ -184,7 +196,8 @@ void main(){
    foam*=smoothstep(channel-13.,channel-3.,bank)*(1.-smoothstep(channel-1.,channel+2.,bank));
    float aeration=(1.-smoothstep(28.,channel*.93,abs(lane)))*pool;
    float churn=noise(vec2(lane*.088,p.z*.063-uTime*.95))*.66+noise(vec2(lane*.21,p.z*.15-uTime*1.8))*.34;
-   float impactFoam=aeration*smoothstep(.24,.76,churn)*.94;
+   float ring=pow(.5+.5*sin(length(vec2(lane*.90,(p.z+2660.)*.65))*.19-uTime*2.5),4.);
+   float impactFoam=aeration*clamp(smoothstep(.24,.76,churn)*.84+ring*.26,0.,1.);
    float downstream=(1.-smoothstep(-2600.,-2290.,p.z))*smoothstep(-2730.,-2640.,p.z);
    float foamTrails=downstream*smoothstep(.59,.83,noise(vec2(lane*.095,p.z*.022-uTime*.38)))*.32;
    stream=mix(stream,vec3(.88,.94,.92),max(max(foam*.38,impactFoam),foamTrails));
@@ -252,7 +265,10 @@ void main(){
   }
   float foliage=noise(p.xz*.15+p.y*.13);
   float backlight=pow(max(0.,dot(normalize(uEye-p),-sun)),3.)*.25;
-  color*=.70+.43*foliage;
+  // Subtle ochre and cool green variation gives the forest greater depth.
+  float age=noise(p.xz*.017+vec2(p.y*.025,-p.y*.011));
+  color=mix(color,color*vec3(.91,.97,.85)+vec3(.035,.018,.006),age*.46);
+  color*=.68+.46*foliage;
   float transmission=pow(max(0.,dot(-n,sun)),2.);
   color+=vec3(.20,.29,.065)*(backlight+.16*transmission)*(1.-shadow*.55);
   if(!uLow){
@@ -270,7 +286,8 @@ void main(){
   float exposed=smoothstep(.50,.83,strata)*(1.-smoothstep(.27,.76,n.y));
   vec3 forest=mix(vec3(.085,.18,.075),vec3(.25,.36,.15),broad*.65+canopy*.35);
   forest*=.72+.37*canopy+.20*detail;
-  vec3 rock=mix(vec3(.24,.28,.22),vec3(.42,.43,.34),detail);
+  float strataFine=noise(vec2(p.x*.029+p.z*.016,p.y*.12));
+  vec3 rock=mix(vec3(.20,.24,.21),vec3(.43,.43,.36),detail*.68+strataFine*.32);
   color=mix(forest,rock,exposed*.78);
   light=.55+.49*max(dot(sun,n),0.)+.09*max(n.y,0.);
   if(p.z>2780.&&p.z<3270.&&p.y>=-76.5&&abs(p.x-302.)<150.){
