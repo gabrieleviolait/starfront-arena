@@ -1,3 +1,4 @@
+import {INFERNO_EXTENT,INFERNO_ROCKS,INFERNO_LAKE,lavaRiver,lavaWidth} from './inferno-map.js';
 const localizeHUD=value=>globalThis.StarfrontI18n?.t(value)??value;
 import {CONTACT_COLORS,contactState} from './contact-colors.js?v=14';
 import {SPACE_RADIUS,CARRIER_BOUNDS,VOLUMES,PASSAGES} from './maps.js?v=8';
@@ -10,7 +11,7 @@ import {SPACE_OBSTACLES} from './space-obstacles.js';
 const carrierExtent=Math.max(CARRIER_BOUNDS.max[0]-CARRIER_BOUNDS.min[0],CARRIER_BOUNDS.max[2]-CARRIER_BOUNDS.min[2])/2;
 const carrierShafts=PASSAGES.filter(p=>p.id.endsWith('-shaft'));
 export function globalPoint(pos,map,size){
- const extent=map==='jungle'?JUNGLE_EXTENT:map==='arctic'?ARCTIC_EXTENT:map==='carrier'?carrierExtent:map==='city'?CITY_EXTENT:SPACE_RADIUS;
+ const extent=map==='inferno'?INFERNO_EXTENT:map==='jungle'?JUNGLE_EXTENT:map==='arctic'?ARCTIC_EXTENT:map==='carrier'?carrierExtent:map==='city'?CITY_EXTENT:SPACE_RADIUS;
  const center=map==='carrier'?CARRIER_BOUNDS.center:[0,0,0];
  const k=size/2-5;
  return [size/2+(pos[0]-center[0])/extent*k,size/2+(pos[2]-center[2])/extent*k];
@@ -99,6 +100,8 @@ export function drawNavigation(ctx,me,players,map,w,h,touch,time=0,bottom){
   }
  }else if(map==='arctic'){
   drawFjord(ctx,size,time);
+ }else if(map==='inferno'){
+  drawInfernoRadar(ctx,size,me.pos[1]);
  }else if(map==='jungle'){
   drawJungle(ctx,size);
   }else{
@@ -169,4 +172,12 @@ function drawFjord(ctx,size,time){
   const scale=(size*.5-5)/ARCTIC_EXTENT*.75;
   ctx.beginPath();ctx.ellipse(px,py,floe.rx*scale,floe.rz*scale,0,0,Math.PI*2);ctx.fill();
  }
+}
+
+function drawInfernoRadar(ctx,size,alt){
+ const point=(x,z)=>globalPoint([x,0,z],'inferno',size),k=(size/2-5)/INFERNO_EXTENT;
+ ctx.fillStyle='#322726';ctx.fillRect(5,5,size-10,size-10);
+ ctx.strokeStyle='#e65d25';ctx.lineWidth=2*lavaWidth(0)*k;ctx.beginPath();for(let z=-INFERNO_EXTENT;z<=INFERNO_EXTENT;z+=50){const p=point(lavaRiver(z),z);if(z===-INFERNO_EXTENT)ctx.moveTo(...p);else ctx.lineTo(...p);}ctx.stroke();
+ ctx.fillStyle='#f17a29';ctx.beginPath();ctx.ellipse(...point(0,0),INFERNO_LAKE.rx*k,INFERNO_LAKE.rz*k,0,0,Math.PI*2);ctx.fill();
+ for(const rock of INFERNO_ROCKS){const p=point(rock.center[0],rock.center[2]);ctx.fillStyle=rock.max[1]>=alt?'#7b625c':'#594442';ctx.beginPath();ctx.ellipse(...p,(rock.max[0]-rock.min[0])*.5*k,(rock.max[2]-rock.min[2])*.5*k,0,0,Math.PI*2);ctx.fill();}
 }
