@@ -68,7 +68,8 @@ for(const [x,z,w,d,h] of [[-1030,750,95,100,260],[-755,830,76,80,330],[-950,1060
 // Buttresses and overlapping eroded ridges: add real physical volumes, not ghost scenery.
 for(const [x,z,w,d,h,a] of [[-1420,-1110,235,245,340,.22],[-1440,-650,208,295,280,.5],[-1360,460,200,230,240,.3],[-1220,1250,220,210,310,.7],[1400,-970,210,235,285,.9],[1450,190,195,265,330,.3],[1320,1160,210,220,250,.1],[360,-1400,240,185,210,.45],[-570,1420,190,220,185,.3]]){
  rock(x,z,w,d,F,h*.48,a,11,.83);
- rock(x+w*.12,z-d*.08,w*.73,d*.76,h*.32,h,a+.24,9,.54);
+ // Upper massif starts at the same floor: interlocking slopes, never a floating shelf.
+ rock(x+w*.12,z-d*.08,w*.73,d*.76,F,h,a+.24,9,.54);
 }
 // Connected foot slopes break up the isolated column silhouettes while leaving routes open.
 for(const [x,z,w,d,h,a] of [[-1060,-690,135,180,60,.2],[-1070,-230,140,175,74,.4],[-405,-680,103,145,54,.5],[-400,-180,88,108,38,.3],[1000,-560,125,155,90,.8],[1000,90,120,105,66,.2],[-1040,890,136,135,65,.4]])rock(x,z,w,d,F,h,a,10,.60);
