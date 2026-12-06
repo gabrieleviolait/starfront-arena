@@ -7,7 +7,7 @@ import {makeWorld,makeMatch,joinMatch,stepMatch,SHIPS,basis} from '../public/sim
 import {readFileSync} from 'node:fs';
 const {x,z}=GREAT_PYRAMID,F=EGYPT_FLOOR;
 test('sixth map is registered with consistent simulation and render geometry',()=>{
- assert.equal(Object.keys(MAPS).length,6);assert.equal(cleanMap('egypt'),'egypt');
+ assert.equal(Object.keys(MAPS).indexOf('egypt'),5);assert.equal(cleanMap('egypt'),'egypt');
  assert.ok(EGYPT_EXTENT*2>=3600&&EGYPT_CEILING>600);
  assert.ok(EGYPT_SOLIDS.length>150&&EGYPT_PALMS.length===71);
  for(const s of EGYPT_SOLIDS)for(const {points,normal} of s.faces){
