@@ -1,3 +1,4 @@
+import {HORIZON_WATER_GLSL,HORIZON_CLOUD_GLSL} from './horizon-materials.js?v=1';
 import {JUNGLE_STONE,TEMPLE_Z} from './jungle-map.js';
 import {templeTorches,torchLightGLSL} from './jungle-detail.js?v=3';
 const torchCode= torchLightGLSL(templeTorches(JUNGLE_STONE,TEMPLE_Z));
@@ -28,6 +29,7 @@ uniform float uAspect,uFocal,uTime;
 uniform bool uLow;
 varying highp vec2 vCorner;
 ${noiseSource}
+${HORIZON_CLOUD_GLSL}
 void main(){
  vec3 ray=normalize(uForward+uRight*vCorner.x*uAspect/uFocal+uUp*vCorner.y/uFocal);
  float height=max(ray.y,0.);
@@ -43,6 +45,7 @@ void main(){
   vec3 cloud=mix(vec3(.67,.76,.80),vec3(1.,.98,.91),smoothstep(.39,.66,top+height*.09));
   color=mix(color,cloud,density*smoothstep(.015,.18,height));
  }
+ color=horizonLayeredClouds(color,uEye,ray,uTime,vec3(.62,.72,.74),vec3(.99,.97,.91),.74);
  color+=vec3(1.,.90,.62)*(.31*pow(alignment,140.)+1.6*smoothstep(.99955,.9998,alignment));
  gl_FragColor=vec4(color,1.);
 }
@@ -70,6 +73,7 @@ uniform sampler2D uCanopyShadow;
 varying highp vec3 vPoint,vNormal,vColor;
 varying mediump float vMaterial;
 ${noiseSource}
+${HORIZON_WATER_GLSL}
 float waterfallRiver(float z){
  return 310.+49.*sin((z-268.)*.0063)+32.*sin((z-268.)*.0031);
 }
@@ -179,6 +183,7 @@ void main(){
    float w2=-lane*.093+p.z*.076-uTime*1.65+warp*.63;
    float w3=lane*.24-p.z*.19+uTime*2.1+warp;
    vec3 wn=normalize(vec3(.034*cos(w1)-.027*cos(w2)+.017*cos(w3)*detail,1.,.041*cos(w1)+.029*cos(w2)-.023*cos(w3)*detail));
+   if(detail>0.){vec2 slope=horizonWaterSlope(vec2(lane,p.z-uTime*3.),uTime,detail*.45);wn=normalize(wn+vec3(slope.x,0.,slope.y));}
    float fresnel=.025+.78*pow(1.-max(0.,dot(wn,view)),5.);
    vec3 reflected=reflect(-view,wn);
    vec3 sky=mix(vec3(.53,.69,.66),vec3(.22,.48,.68),clamp(reflected.y,0.,1.));
@@ -284,13 +289,19 @@ void main(){
   float canopy=noise(p.xz*.048+vec2(p.y*.025,-p.y*.016));
   float detail=noise(p.xz*.14+p.y*.075);
   vec2 slopeUV=vec2(dot(p.xz,normalize(vec2(-n.z,n.x)+vec2(.0001))),p.y);
+  // Large irregular landscape patches stay visible at long range, while
+  // smaller ledges and forest clusters fade naturally through haze.
+  float erosion=noise(slopeUV*vec2(.009,.013)+vec2(broad*3.,canopy*2.));
+  float vegetation=noise(p.xz*.018+vec2(p.y*.008,-p.y*.011));
   float strata=noise(slopeUV*vec2(.024,.017));
   float strataFine=noise(slopeUV*vec2(.085,.12));
   float slope=1.-smoothstep(.20,.80,n.y);
-  float exposed=smoothstep(.35,.76,strata*.75+detail*.25)*(.25+.75*slope);
+  float exposed=smoothstep(.34,.75,strata*.46+erosion*.36+detail*.18)*(.19+.81*slope);
   vec3 forest=mix(vec3(.095,.19,.065),vec3(.32,.43,.18),broad*.65+canopy*.35);
   forest*=.68+.46*canopy+.21*detail;
-  vec3 rock=mix(vec3(.18,.22,.19),vec3(.54,.54,.42),detail*.37+strataFine*.63);
+  forest=mix(forest*.78,forest*vec3(1.13,1.10,.91),smoothstep(.24,.76,vegetation));
+  float ledge=smoothstep(.45,.71,erosion)*smoothstep(.25,.65,strataFine);
+  vec3 rock=mix(vec3(.18,.22,.19),vec3(.54,.54,.42),detail*.30+strataFine*.40+ledge*.30);
   color=mix(forest,rock,exposed*.86);
   light=.55+.49*max(dot(sun,n),0.)+.09*max(n.y,0.);
   if(p.z>2780.&&p.z<3270.&&p.y>=-76.5&&abs(p.x-302.)<150.){
