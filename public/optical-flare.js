@@ -1,3 +1,4 @@
+import {arcticBankSurface} from './scenic-terrain.js?v=egypt-drybanks3';
 import {horizonCloudTransmission} from './horizon-materials.js?v=1';
 // Optical artifacts only. No postprocessing, scene-color reads or gameplay fields.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -73,4 +74,23 @@ export function createFlareResponse(){
   amount+=(target-amount)*step;
   return amount;
  };
+}
+
+// Distant fjord ridges are deliberately outside the collision world.
+// Sample their actual triangulated heights on the optical ray only.
+export function scenicLightBlocked(map,eye,source){
+ if(map!=='arctic')return false;
+ const delta=sub(source,eye),dist=length(delta);
+ if(dist<1)return false;
+ const steps=Math.min(96,Math.ceil(dist/65));
+ for(let i=1;i<=steps;i++){
+  const t=i/steps,x=eye[0]+delta[0]*t,z=eye[2]+delta[2]*t;
+  if(Math.abs(x)<2050||Math.abs(x)>5030||Math.abs(z)>4400)continue;
+  const y=eye[1]+delta[1]*t;
+  // No ridge reaches this altitude.
+  if(y>1100)continue;
+  const surface=arcticBankSurface(x,z);
+  if(surface!==null&&y<surface)return true;
+ }
+ return false;
 }
