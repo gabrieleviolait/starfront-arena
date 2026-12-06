@@ -1,8 +1,9 @@
+import {INFERNO_BASINS,INFERNO_CHANNELS,lavaChannel,lavaChannelWidth,infernoLavaDistance} from './inferno-lava.js';
 // Primal Inferno: deterministic shared collision geometry and navigation.
-export const INFERNO_EXTENT=1500,INFERNO_FLOOR=-90,INFERNO_CEILING=650;
-export const INFERNO_LAKE={x:0,z:0,rx:260,rz:210};
-export const lavaRiver=z=>480+105*Math.sin(z*.0028)+44*Math.sin(z*.0061);
-export const lavaWidth=z=>66+18*Math.sin(z*.004);
+export const INFERNO_EXTENT=1800,INFERNO_FLOOR=-90,INFERNO_CEILING=730;
+export const INFERNO_LAKE={x:0,z:0,rx:INFERNO_BASINS[0][2],rz:INFERNO_BASINS[0][3]};
+export const lavaRiver=z=>lavaChannel(INFERNO_CHANNELS[0],z);
+export const lavaWidth=z=>lavaChannelWidth(INFERNO_CHANNELS[0],z);
 export const INFERNO_ROCKS=[],INFERNO_ROUTES=[],INFERNO_PASSAGES=[];
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),norm=v=>mul(v,1/(Math.hypot(...v)||1)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -28,6 +29,13 @@ rock(335,680,68,76,F,158,.2,8,.85);rock(745,680,68,76,F,158,.4,8,.85);
 rock(540,680,272,74,136,188,Math.PI/8,8,.92);
 INFERNO_PASSAGES.push([[540,25,490],[540,25,870]],[[-716,30,-1000],[-716,30,260]]);
 for(const [x,z,w,d,h] of [[-1030,750,95,100,260],[-755,830,76,80,330],[-950,1060,85,80,190],[930,-620,94,90,245],[1120,-350,78,100,315],[880,30,82,75,210],[1050,760,110,95,200],[160,-980,130,100,155]])rock(x,z,w,d,F,h,.33+x*.001,7,.49);
+// Buttresses and overlapping eroded ridges: add real physical volumes, not ghost scenery.
+for(const [x,z,w,d,h,a] of [[-1420,-1110,235,245,340,.22],[-1440,-650,208,295,280,.5],[-1360,460,200,230,240,.3],[-1220,1250,220,210,310,.7],[1400,-970,210,235,285,.9],[1450,190,195,265,330,.3],[1320,1160,210,220,250,.1],[360,-1400,240,185,210,.45],[-570,1420,190,220,185,.3]]){
+ rock(x,z,w,d,F,h*.48,a,11,.83);
+ rock(x+w*.12,z-d*.08,w*.73,d*.76,h*.32,h,a+.24,9,.54);
+}
+// Connected foot slopes break up the isolated column silhouettes while leaving routes open.
+for(const [x,z,w,d,h,a] of [[-1060,-690,135,180,60,.2],[-1070,-230,140,175,74,.4],[-405,-680,103,145,54,.5],[-400,-180,88,108,38,.3],[1000,-560,125,155,90,.8],[1000,90,120,105,66,.2],[-1040,890,136,135,65,.4]])rock(x,z,w,d,F,h,a,10,.60);
 const bounds=(p,r)=>Math.abs(p[0])<=INFERNO_EXTENT-r&&Math.abs(p[2])<=INFERNO_EXTENT-r&&p[1]>=F+r&&p[1]<=INFERNO_CEILING-r;
 function trace(a,b,r=0){
  const delta=sub(b,a);let first=1,normal=null;
@@ -67,7 +75,7 @@ export function moveInferno(pos,vel,dt,r=0){
 }
 export function infernoAltitude(p,r=0){return [F+r,INFERNO_CEILING-r].map(y=>p[1]+(y-p[1])*infernoWallHit(p,[p[0],y,p[2]],r));}
 export const INFERNO_SPAWN_COUNT=48;
-export function infernoSpawn(i){const angle=(i%16)*Math.PI/8,band=Math.floor(i/16)%3,r=1080+band*95,pos=[Math.sin(angle)*r,380+band*70,Math.cos(angle)*r];return {pos,yaw:Math.atan2(-pos[0],pos[2])};}
+export function infernoSpawn(i){const angle=(i%16)*Math.PI/8,band=Math.floor(i/16)%3,r=1300+band*115,pos=[Math.sin(angle)*r,415+band*75,Math.cos(angle)*r];return {pos,yaw:Math.atan2(-pos[0],pos[2])};}
 for(const [a,b] of INFERNO_PASSAGES)INFERNO_ROUTES.push(a,b);
 for(let i=0;i<12;i++){const a=i*Math.PI/6;INFERNO_ROUTES.push([Math.cos(a)*850,450,Math.sin(a)*850]);}
 INFERNO_ROUTES.push([0,450,0],[-716,30,-400],[-716,30,0],[540,25,680]);
@@ -83,10 +91,10 @@ export function infernoWaypoint(a,b,r=0){
  return best||a;
 }
 export function infernoZone([x,y,z]){
- if(Math.hypot(x,z)<350)return 'Heart Pit';
+ if(Math.hypot(x,z)<450)return 'Heart Pit';
  if(x<-440&&z<400)return 'Ash Corridor';
  if(Math.abs(z-680)<190&&x>260&&x<820)return 'The Shattered Bridge';
- if(Math.abs(x-lavaRiver(z))<170)return 'Molten Rift';
+ if(infernoLavaDistance(x,z)<1.25)return 'Molten Rift';
  if(Math.abs(x)>800)return 'Obsidian Spires';
  return 'Primal Inferno';
 }
