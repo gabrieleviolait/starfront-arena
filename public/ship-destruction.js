@@ -1,4 +1,4 @@
-import {add,sub,mul,unit,clamp} from './sim.js?v=9';
+import {add,sub,mul,unit,clamp,SHIPS} from './sim.js?v=9';
 import {wallHit} from './maps.js';
 
 const randomBetween=(lo,hi)=>lo+(hi-lo)*Math.random();
@@ -145,4 +145,45 @@ export function createWreckSmoke(){
       }
     }
   };
+}
+
+// Separate client-only damage trail: never evict existing destruction particles.
+export const DAMAGE_TRAIL_LIMIT=120;
+export function damageSeverity(p){
+ const max=SHIPS[p.ship]?.hp;
+ return !max||p.dead||p.id==='preview'||!Number.isFinite(p.hp)?0:clamp((.55-p.hp/max)/.55,0,1);
+}
+export function createDamageSmoke(){
+ const emitters=new Map();let trail=[],scene=null,clock=0;
+ return {
+  advance(players,dt,map,time,visible=()=>true){
+   if(scene!==map||time<clock-.25||players.some(p=>p.id==='preview')){emitters.clear();trail=[];}
+   scene=map;clock=time;
+   const ids=new Set(players.filter(p=>damageSeverity(p)>0&&visible(p)).map(p=>p.id));
+   for(const id of emitters.keys())if(!ids.has(id))emitters.delete(id);
+   // Remove trails as soon as the owner cloaks, dies or respawns.
+   let write=0;
+   for(const p of trail)if(ids.has(p.owner)&&players.some(q=>q.id===p.owner&&q.deaths===p.deaths))trail[write++]=p;
+   trail.length=write;
+   advanceParticles(trail,Math.max(0,Math.min(dt,.1)),map,true);
+   return trail;
+  },
+  emit(p,mounts,basis,scale,dt,map){
+   const severity=damageSeverity(p);if(!severity||!mounts.length)return;
+   let state=emitters.get(p.id);
+   if(!state||state.deaths!==p.deaths){state={deaths:p.deaths,carry:0,index:0};emitters.set(p.id,state);}
+   state.carry+=Math.min(.1,Math.max(0,dt))*(2+severity*7);
+   while(state.carry>=1){
+    state.carry--;const index=state.index++;
+    const [x,y,z]=mounts[index%mounts.length];
+    const from=add(p.pos,add(add(mul(basis.r,x*scale),mul(basis.u,(y+.25)*scale)),mul(basis.f,(z-.35)*scale)));
+    const vel=add(mul(p.vel||[0,0,0],.30),mul(basis.f,-4));
+    const owner={owner:p.id,deaths:p.deaths};
+    trail.push(particle('smoke',from,vel,.75+severity*.45,.34*scale,{...owner,drag:1.6,growth:.65*scale,rise:map==='carrier'?2:0}));
+    if(index%3===0)trail.push(...sparks(from,2,.48+severity*.3,map==='carrier').map(v=>({...v,...owner,vel:add(v.vel,mul(vel,.3))})));
+    if(index%5===0&&severity>.35)trail.push(particle('fire',from,vel,.22,.28*scale,{...owner,drag:2,growth:.5}));
+   }
+   if(trail.length>DAMAGE_TRAIL_LIMIT)trail.splice(0,trail.length-DAMAGE_TRAIL_LIMIT);
+  }
+ };
 }
