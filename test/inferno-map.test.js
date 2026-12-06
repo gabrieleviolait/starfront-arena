@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {INFERNO_ROCKS,INFERNO_PASSAGES,INFERNO_SPAWN_COUNT,infernoSpawn,infernoClear,infernoWallHit,moveInferno,infernoWaypoint,INFERNO_FLOOR} from '../public/inferno-map.js';
+import {INFERNO_EXTENT,INFERNO_CEILING,INFERNO_ROCKS,INFERNO_PASSAGES,INFERNO_SPAWN_COUNT,infernoSpawn,infernoClear,infernoWallHit,moveInferno,infernoWaypoint,INFERNO_FLOOR} from '../public/inferno-map.js';
+import {infernoLavaDistance,INFERNO_BASINS,INFERNO_CHANNELS,lavaCells} from '../public/inferno-lava.js';
 import {buildInfernoFaces,INFERNO_VOLCANOES,INFERNO_SURFACE_FRAG,INFERNO_SKY_FRAG} from '../public/inferno-scene.js';
 import {MAPS,mapFlightClear,mapSpawn,mapCombatPassages} from '../public/maps.js';
 import {arenaCapacity,hasAtmosphericFlight} from '../public/sim.js';
@@ -26,6 +27,17 @@ test('basalt obstacles share their physical planes with rendered geometry',()=>{
 test('render-only volcanic horizon is outside the combat volume',()=>{
  const faces=buildInfernoFaces();assert.ok(faces.length>1000);
  assert.ok(faces.every(f=>f.points.every(p=>p.every(Number.isFinite))));
- assert.ok(INFERNO_VOLCANOES.every(v=>Math.max(Math.abs(v.x),Math.abs(v.z))-v.w>1500));
+ assert.ok(INFERNO_VOLCANOES.every(v=>Math.max(Math.abs(v.x),Math.abs(v.z))-v.w>INFERNO_EXTENT));
  assert.match(INFERNO_SURFACE_FRAG,/horizonWaterSlope/);assert.match(INFERNO_SKY_FRAG,/horizonLayeredClouds/);
+});
+
+test('expanded lava network covers substantial ground and is shared by the radar',()=>{
+ assert.equal(INFERNO_EXTENT,1800);assert.equal(INFERNO_CEILING,730);
+ assert.equal(INFERNO_BASINS.length,8);assert.equal(INFERNO_CHANNELS.length,4);
+ for(const [x,z] of INFERNO_BASINS)assert.ok(infernoLavaDistance(x,z)<.2);
+ const cells=lavaCells(INFERNO_EXTENT,60),coverage=cells.length/(INFERNO_EXTENT*2/60)**2;
+ assert.ok(coverage>.32&&coverage<.70, String(coverage));
+ assert.deepEqual(cells,lavaCells(INFERNO_EXTENT,60));
+ assert.match(INFERNO_SURFACE_FRAG,/float lavaDistance/);
+ assert.ok(INFERNO_ROCKS.length>40);
 });
