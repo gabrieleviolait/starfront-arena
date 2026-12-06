@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SHIPS,makeWorld,spawn,drive,neutral,length,basis,gravitySpeedFactor,hasAtmosphericFlight,CLIMB_LOSS,DIVE_GAIN,smoothGravityFactor,snapshot} from '../public/sim.js';
 import {mapFlightClear} from '../public/maps.js';
-const earth=['city','arctic','jungle','egypt'];
+const earth=['city','arctic','jungle','egypt','inferno'];
 const close=(a,b,tol=1e-8)=>assert.ok(Math.abs(a-b)<tol,a+' != '+b);
 test('gravity affects only terrestrial maps and depends on actual forward inclination',()=>{
  for(const map of [...earth,'space','carrier']){
