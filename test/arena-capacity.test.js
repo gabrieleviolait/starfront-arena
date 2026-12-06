@@ -5,7 +5,7 @@ const counts=players=>Object.fromEntries(Object.keys(SHIPS).map(ship=>[ship,play
 const spread=players=>{const values=Object.values(counts(players));return Math.max(...values)-Math.min(...values);};
 test('map populations agree in practice, online and team modes',()=>{
  assert.equal(LIMIT,16);
- const expected={space:[16,10],carrier:[12,8],city:[14,10],arctic:[14,10],jungle:[14,10],egypt:[16,12]};
+ const expected={space:[16,10],carrier:[12,8],city:[14,10],arctic:[14,10],jungle:[14,10],egypt:[16,12],inferno:[16,12]};
  for(const [map,[online,practice]] of Object.entries(expected)){
   assert.equal(ARENA_CAPACITY[map].online,online);
   for(const mode of ['ffa','tdm'])for(const local of [false,true]){
