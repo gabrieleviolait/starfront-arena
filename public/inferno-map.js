@@ -7,7 +7,7 @@ export const lavaWidth=z=>lavaChannelWidth(INFERNO_CHANNELS[0],z);
 export const INFERNO_ROCKS=[],INFERNO_ROUTES=[],INFERNO_PASSAGES=[];
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),norm=v=>mul(v,1/(Math.hypot(...v)||1)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function basaltRock(x,z,w,d,bottom,top,seed=0,sides=8,taper=.73){
+function bridgeBasalt(x,z,w,d,bottom,top,seed=0,sides=8,taper=.73){
  const angles=Array.from({length:sides},(_,i)=>2*Math.PI*i/sides+seed);
  const ring=(y,k)=>angles.map(a=>[x+Math.cos(a)*w*k,y,z+Math.sin(a)*d*k]);
  const a=ring(bottom,1),b=ring(top,taper),center=[x,(bottom+top)/2,z];
@@ -18,15 +18,51 @@ export function basaltRock(x,z,w,d,bottom,top,seed=0,sides=8,taper=.73){
  });
  return {faces,planes:faces.map(f=>({n:f.normal,d:dot(f.normal,f.points[0])})),min:[x-w,bottom,z-d],max:[x+w,top,z+d],center};
 }
+// Convex hull of irregular, inward-tapering strata. Every visible facet
+// supplies the very same collision plane; no invisible flat roof.
+export function basaltRock(x,z,w,d,bottom,top,seed=0,sides=8,taper=.73){
+ const h=top-bottom,angles=Array.from({length:sides},(_,i)=>2*Math.PI*i/sides+seed);
+ const points=angles.map(a=>[x+Math.cos(a)*w,bottom,z+Math.sin(a)*d]);
+ const shiftX=Math.sin(seed*5.7)*w*.09,shiftZ=Math.cos(seed*4.3)*d*.09;
+ for(let i=0;i<sides;i++){
+  const a=angles[i],t=.43+.11*Math.sin(a*3+seed*3)+.06*Math.cos(a*5-seed);
+  const k=(1-(1-taper)*t)*(.81+.09*Math.sin(a*4+seed));
+  points.push([x+Math.cos(a)*w*k,bottom+h*t,z+Math.sin(a)*d*k]);
+ }
+ for(let i=0;i<5;i++){
+  const a=seed+i*Math.PI*2/5,t=.83+.17*(.5+.5*Math.sin(i*2.39+seed*7));
+  const k=taper*(.20+.12*(.5+.5*Math.cos(i*3.1+seed)));
+  points.push([x+shiftX+Math.cos(a)*w*k,bottom+h*t,z+shiftZ+Math.sin(a)*d*k]);
+ }
+ // A single irregular summit, kept inside the original footprint and height.
+ points.push([x+shiftX*.83,top,z+shiftZ*.83]);
+ const center=points[0].map((_,i)=>points.reduce((sum,p)=>sum+p[i],0)/points.length);
+ const faces=[],planes=[],seen=new Set(),eps=1e-6;
+ for(let i=0;i<points.length-2;i++)for(let j=i+1;j<points.length-1;j++)for(let k=j+1;k<points.length;k++){
+  const raw=cross(sub(points[j],points[i]),sub(points[k],points[i]));if(Math.hypot(...raw)<eps)continue;
+  let n=norm(raw),offset=dot(n,points[i]),positive=false,negative=false;
+  for(const p of points){const v=dot(n,p)-offset;if(v>eps)positive=true;if(v< -eps)negative=true;if(positive&&negative)break;}
+  if(positive&&negative||!positive&&!negative)continue;
+  if(positive){n=mul(n,-1);offset=-offset;}
+  const coplanar=points.map((p,id)=>Math.abs(dot(n,p)-offset)<eps?id:-1).filter(id=>id>=0),key=coplanar.join(',');
+  if(seen.has(key))continue;seen.add(key);
+  const polygon=coplanar.map(id=>points[id]),mid=polygon[0].map((_,axis)=>polygon.reduce((sum,p)=>sum+p[axis],0)/polygon.length);
+  const u=norm(sub(polygon[0],mid)),v=cross(n,u);
+  polygon.sort((a,b)=>Math.atan2(dot(sub(a,mid),v),dot(sub(a,mid),u))-Math.atan2(dot(sub(b,mid),v),dot(sub(b,mid),u)));
+  faces.push({points:polygon,normal:n});planes.push({n,d:offset});
+ }
+ return {faces,planes,min:[x-w,bottom,z-d],max:[x+w,top,z+d],center};
+}
 const rock=(...args)=>{const s=basaltRock(...args);INFERNO_ROCKS.push(s);return s;};
+const bridge=(...args)=>{const s=bridgeBasalt(...args);INFERNO_ROCKS.push(s);return s;};
 const F=INFERNO_FLOOR;
 // Broken caldera rim: four generous gateways, with clear central airspace.
 for(const [x,z,w,d,h,angle] of [[-325,-225,125,94,105,.24],[-320,225,120,105,128,.5],[325,-225,125,90,118,.2],[310,220,110,95,98,.7],[-150,-340,100,75,82,.31],[165,340,104,75,100,.42]])rock(x,z,w,d,F,h,angle,9,.70);
 // Basalt canyon walls; 190+ units of free corridor between the faces.
 for(let i=0;i<5;i++){const z=-840+i*240;rock(-950+36*Math.sin(i),z,135,151,F,135+28*Math.sin(i*1.7),.12+i*.27,8,.78);rock(-485+35*Math.cos(i),z,112,150,F,155+33*Math.cos(i*1.4),.2+i*.25,8,.76);}
 // Natural rock bridge over the lava rift, pillars and elevated span use the same physical faces.
-rock(335,680,68,76,F,158,.2,8,.85);rock(745,680,68,76,F,158,.4,8,.85);
-rock(540,680,272,74,136,188,Math.PI/8,8,.92);
+bridge(335,680,68,76,F,158,.2,8,.85);bridge(745,680,68,76,F,158,.4,8,.85);
+bridge(540,680,272,74,136,188,Math.PI/8,8,.92);
 INFERNO_PASSAGES.push([[540,25,490],[540,25,870]],[[-716,30,-1000],[-716,30,260]]);
 for(const [x,z,w,d,h] of [[-1030,750,95,100,260],[-755,830,76,80,330],[-950,1060,85,80,190],[930,-620,94,90,245],[1120,-350,78,100,315],[880,30,82,75,210],[1050,760,110,95,200],[160,-980,130,100,155]])rock(x,z,w,d,F,h,.33+x*.001,7,.49);
 // Buttresses and overlapping eroded ridges: add real physical volumes, not ghost scenery.
@@ -60,7 +96,7 @@ function trace(a,b,r=0){
  }
  return {t:first,normal};
 }
-export function infernoClear(p,r=0){return bounds(p,r)&&!INFERNO_ROCKS.some(s=>s.planes.every(q=>dot(q.n,p)<q.d+r-1e-6));}
+export function infernoClear(p,r=0){return bounds(p,r)&&!INFERNO_ROCKS.some(s=>!s.min.some((v,i)=>p[i]<v-r||p[i]>s.max[i]+r)&&s.planes.every(q=>dot(q.n,p)<q.d+r-1e-6));}
 export const infernoWallHit=(a,b,r=0)=>trace(a,b,r).t;
 export function moveInferno(pos,vel,dt,r=0){
  let p=[...pos],v=[...vel],left=dt,hit=false;
