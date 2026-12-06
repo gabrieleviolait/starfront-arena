@@ -151,3 +151,6 @@
 
 /combat-vfx.js
   Cache-Control: no-cache
+
+/horizon-materials.js
+  Cache-Control: no-cache
