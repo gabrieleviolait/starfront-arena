@@ -31,8 +31,11 @@ export function createMissileTrails(){
   segments=segments.filter(p=>clock-p.born<p.life).slice(-TRAIL_LIMIT);
   return segments.map(p=>{
    const age=(clock-p.born)/p.life;
+   const heat=(1-age)**5;
+   const base=space?[.67,.76,.87]:[.76,.75,.70];
+   const color=base.map((v,i)=>v+( [1,.75,.45][i]-v)*heat*.34);
    return {...p,pos:mul(add(p.a,p.b),.5),radius:(space?.48:.73)+age*(space?1.1:2.6),
-    opacity:(space?.32:.48)*(1-age)**1.65,color:space?[.67,.76,.87]:[.76,.75,.70]};
+    opacity:(space?.32:.48)*(1-age)**1.65,color,heat};
   });
  }};
 }
