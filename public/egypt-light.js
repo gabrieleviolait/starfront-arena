@@ -1,3 +1,4 @@
+import {HORIZON_WATER_GLSL,HORIZON_CLOUD_GLSL} from './horizon-materials.js?v=1';
 import {egyptOasisGLSL} from './egypt-oases.js?v=1';
 import {skyVert,sceneVert} from './jungle-light.js?v=4';
 export {skyVert,sceneVert};
@@ -13,6 +14,7 @@ uniform float uAspect,uFocal,uTime;
 uniform bool uLow;
 varying highp vec2 vCorner;
 ${noiseSource}
+${HORIZON_CLOUD_GLSL}
 void main(){
  vec3 ray=normalize(uForward+uRight*vCorner.x*uAspect/uFocal+uUp*vCorner.y/uFocal);
  float h=max(ray.y,0.);
@@ -22,6 +24,7 @@ void main(){
  c+=vec3(.30,.18,.06)*pow(a,9.)+vec3(1.,.79,.43)*(.52*pow(a,95.)+1.5*smoothstep(.99945,.99975,a));
  float dust=noise(ray.xz/(h+.16)*3.2+vec2(uTime*.011,0.));
  c=mix(c,vec3(.90,.77,.55),(1.-smoothstep(.02,.23,h))*.17*dust);
+ c=horizonLayeredClouds(c,uEye,ray,uTime,vec3(.72,.72,.69),vec3(.99,.95,.83),.31);
  gl_FragColor=vec4(clamp(c,0.,1.),1.);
 }
 `;
@@ -32,6 +35,7 @@ uniform bool uLow;
 varying highp vec3 vPoint,vNormal,vColor;
 varying mediump float vMaterial;
 ${noiseSource}
+${HORIZON_WATER_GLSL}
 float river(float z){return 900.+78.*sin(z*.0028)+39.*sin(z*.0061);}
 float riverWidth(float z){return 145.+19.*sin(z*.004);}
 float oasisRadius(vec2 p,vec2 c,vec2 radii,float phase){
@@ -81,6 +85,10 @@ void main(){
   float warp=noise(xz*.016+vec2(.0,-uTime*.035));
   vec2 slopes=vec2(.037,.069)*cos(w1+warp*4.)*.42+vec2(-.096,.037)*cos(w2+warp*3.)*.28;
   if(!uLow)slopes+=vec2(.20,.15)*cos(w3+warp*5.)*.07*close;
+  float oasis=100.;
+  ${egyptOasisGLSL}
+  float oasisWater=(1.-smoothstep(.985,1.015,oasis))*step(material,.5);
+  if(max(water,oasisWater)>0.&&close>0.)slopes+=horizonWaterSlope(xz,uTime,close*.60);
   vec3 wn=normalize(vec3(-slopes.x,1.,-slopes.y)),view=normalize(uEye-p);
   float shallow=smoothstep(width-35.,width-1.,bank);
   float fresnel=.025+.60*pow(1.-clamp(dot(wn,view),0.,1.),5.);
@@ -100,9 +108,6 @@ void main(){
   waterColor+=vec3(.17,.18,.12)*shoreline*.28;
   // Irregular spring-fed pools are shaded on the actual terrain, with
   // no raised planes, depth conflicts or collision changes.
-  float oasis=100.;
-  ${egyptOasisGLSL}
-  float oasisWater=(1.-smoothstep(.985,1.015,oasis))*step(material,.5);
   float oasisBank=(1.-smoothstep(1.05,1.48,oasis))*step(material,.5);
   float oasisWet=(1.-smoothstep(1.01,1.16,oasis))*step(material,.5);
   sand=mix(sand,mix(vec3(.48,.43,.26),vec3(.27,.39,.19),vegetation),oasisBank*.84);
