@@ -150,6 +150,16 @@ vec3 shipSurface(vec3 paint,vec3 N,vec3 V,vec3 local){
   base*=1.+skin*((patina-.5)*.15-grime*.18);
   rough=clamp(rough+skin*((patina-.5)*.15+grime*.19),.12,.87);
  }
+ // Fine brushed alloy and short, irregular micro-scratches; no geometry or texture fetch.
+ float grainDistance=1.-smoothstep(20.,95.,length(uEye-vWorld));
+ float grainMask=grainDistance*skin*(1.-markings*.75)*(1.-blackCoverage*.75);
+ if(grainMask>.015&&!blackTrim){
+  float brush=n(local*vec3(19.,23.,2.8));
+  float wear=n(local*vec3(3.1,4.7,1.9)+vec3(12.,7.,3.));
+  float scratch=smoothstep(.77,.94,brush)*smoothstep(.48,.79,wear);
+  base*=1.+grainMask*((brush-.5)*.045+scratch*.10);
+  rough=clamp(rough+grainMask*((brush-.5)*.065-scratch*.08),.12,.87);
+ }
  float metallic=mix(mix(blackPaint?.48:camouflage?.13:uFinish.y,.43,blackCoverage),.18,max(glass,markings*.60));
  if(uSpecialLivery==1||uSpecialLivery==3||uSpecialLivery==5)metallic=mix(metallic,.12,specialCoverage);
  if(uSpecialLivery==2||uSpecialLivery==4)metallic=mix(metallic,.17,decal*specialCoverage);
