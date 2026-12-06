@@ -1,5 +1,5 @@
 import {lavaCells} from './inferno-lava.js';
-import {INFERNO_EXTENT,INFERNO_ROCKS} from './inferno-map.js';
+import {INFERNO_EXTENT,getInfernoRocks} from './inferno-map.js';
 const localizeHUD=value=>globalThis.StarfrontI18n?.t(value)??value;
 import {CONTACT_COLORS,contactState} from './contact-colors.js?v=14';
 import {SPACE_RADIUS,CARRIER_BOUNDS,VOLUMES,PASSAGES} from './maps.js?v=8';
@@ -180,5 +180,5 @@ function drawInfernoRadar(ctx,size,alt){
  const point=(x,z)=>globalPoint([x,0,z],'inferno',size),k=(size/2-5)/INFERNO_EXTENT;
  ctx.fillStyle='#322726';ctx.fillRect(5,5,size-10,size-10);
  ctx.fillStyle='#ed6a29';for(const cell of infernoRadarLava){const [x,y]=point(cell.x,cell.z);ctx.fillRect(x,y,cell.step*k+.2,cell.step*k+.2);}
- for(const rock of INFERNO_ROCKS){const p=point(rock.center[0],rock.center[2]);ctx.fillStyle=rock.max[1]>=alt?'#7b625c':'#594442';ctx.beginPath();ctx.ellipse(...p,(rock.max[0]-rock.min[0])*.5*k,(rock.max[2]-rock.min[2])*.5*k,0,0,Math.PI*2);ctx.fill();}
+ for(const rock of getInfernoRocks()){const p=point(rock.center[0],rock.center[2]);ctx.fillStyle=rock.max[1]>=alt?'#7b625c':'#594442';ctx.beginPath();ctx.ellipse(...p,(rock.max[0]-rock.min[0])*.5*k,(rock.max[2]-rock.min[2])*.5*k,0,0,Math.PI*2);ctx.fill();}
 }
