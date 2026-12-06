@@ -159,11 +159,13 @@ export function createDamageSmoke(){
   advance(players,dt,map,time,visible=()=>true){
    if(scene!==map||time<clock-.25||players.some(p=>p.id==='preview')){emitters.clear();trail=[];}
    scene=map;clock=time;
-   const ids=new Set(players.filter(p=>damageSeverity(p)>0&&visible(p)).map(p=>p.id));
-   for(const id of emitters.keys())if(!ids.has(id))emitters.delete(id);
-   // Remove trails as soon as the owner cloaks, dies or respawns.
+   const owners=new Map();
+   for(const p of players)if(damageSeverity(p)>0&&visible(p))owners.set(p.id,p);
+   for(const id of emitters.keys())if(!owners.has(id))emitters.delete(id);
+   // Remove trails as soon as the owner cloaks, dies or respawns, using
+   // a single player lookup instead of scanning the roster per particle.
    let write=0;
-   for(const p of trail)if(ids.has(p.owner)&&players.some(q=>q.id===p.owner&&q.deaths===p.deaths))trail[write++]=p;
+   for(const p of trail){const owner=owners.get(p.owner);if(owner&&owner.deaths===p.deaths)trail[write++]=p;}
    trail.length=write;
    advanceParticles(trail,Math.max(0,Math.min(dt,.1)),map,true);
    return trail;
