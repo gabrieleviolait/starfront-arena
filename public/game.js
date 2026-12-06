@@ -6,7 +6,7 @@ const localizeHUD=value=>globalThis.StarfrontI18n?.t(value)??value;
 import {FEED_TTL,FEED_CAP,combatFeedEntry,visibleCombatFeed,createFeedRow,isEnemyKill,killNoticeText,KILL_NOTICE_SECONDS} from './combat-feed.js?v=2';
 import {launchDurations,launchVisual,launchOrbit} from './launch-transition.js?v=2';
 import {createPreparation} from './preparation.js?v=1';
-import {createShipPresentation} from './ship-presentation.js?v=1';
+import {createShipPresentation} from './ship-presentation.js?v=performance8b';
 const shipPresentation=createShipPresentation();
 import {createAudio} from './audio.js?v=multirack69';
 import {projectShot} from './projectile-presentation.js?v=1';
@@ -26,10 +26,11 @@ import {laserSightStatus} from './laser-sight.js?v=32';
 import {setupShipRadar} from './ship-radar.js?v=egypt94';
 import {createTutorial} from './tutorial.js?v=locklesson1';
 import {setupHangarOrbit,hangarSceneYaw,moveOrbit} from './hangar-orbit.js?v=13';
-import {createRenderer} from './render.js?v=egypt94';
+import {createRenderer} from './render.js?v=performance8b';
 import {resolveServerConnection,guestJoinMessage} from './server-selection.js?v=community-scope1';
 import {cleanLivery} from './ship-liveries.js?v=7';
-import {advanceParticles,deckBurst,destructionBurst,sparks,barrageBurst,missileStorm} from './ship-destruction.js?v=barrage4';
+import {advanceParticles,deckBurst,destructionBurst,sparks,barrageBurst,missileStorm} from './ship-destruction.js?v=performance8b';
+import {retainCombatParticles,sortedIncomingMissiles} from './effect-workspace.js?v=performance8b';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
 const modelStatus=$('model-status'),preparation=createPreparation();
 const mapTasks=map=>renderer.preparationTasks(map);
@@ -798,8 +799,8 @@ function drawThreats(me,players,shots,hazards,v,active,mapTime){
   sound.updateMissiles();
   return;
  }
- const incoming=shots.filter(s=>s.missile&&s.target===me.id).sort((a,b)=>length(sub(a.pos,me.pos))-length(sub(b.pos,me.pos)));
- const locking=players.filter(p=>p.id!==me.id&&!p.dead&&contactState(me,p)!=='ally'&&p.lockId===me.id&&p.lockTime>0).sort((a,b)=>b.lockTime-a.lockTime);
+ const incoming=sortedIncomingMissiles(shots,me.id,me.pos);
+ const locking=players.filter(p=>p.id!==me.id&&!p.dead&&p.lockId===me.id&&p.lockTime>0&&contactState(me,p)!=='ally').sort((a,b)=>b.lockTime-a.lockTime);
  sound.updateMissiles(incoming.length>0,locking[0]?.lockTime,me.missileCd<=0?me.lockId:null,me.lockTime,incoming.length?length(sub(incoming[0].pos,me.pos)):Infinity);
  const nearby=hazards.map(h=>{const d=sub(h.pos,me.pos),rel=sub(h.vel,me.vel),t=clamp(-dot(d,rel)/(dot(rel,rel)||1),0,4.5),miss=length(add(d,mul(rel,t)));return {h,t,miss,dist:length(d)}}).sort((a,b)=>a.t-b.t);
  const danger=nearby.find(o=>o.dist<650&&o.miss<o.h.radius+SHIPS[me.ship].radius+15&&o.t<=3.2);
@@ -1191,9 +1192,10 @@ function frame(t){
   sound.updateEngine(activeFlight,me.boosting===true&&!(me.boostOverheat>0),length(me.vel||[0,0,0]),engineShip.speed,engineShip.boost);
   // Keep the invisible overload timers even under heavy explosion load.
   // Both renderers attach the electrical geometry to the owner's hull.
-  const storms=fx.filter(p=>p.kind==='storm'&&ps.some(q=>q.id===p.owner&&!q.dead)).slice(-16);
-  fx=advanceParticles([...fx.filter(p=>p.kind!=='storm').slice(-240),...storms],dt,activeMap);
-  feed=feed.filter(e=>now-e.t<FEED_TTL).slice(-FEED_CAP);
+  retainCombatParticles(fx,ps);
+  fx=advanceParticles(fx,dt,activeMap,true);
+  let feedWrite=0;for(const e of feed)if(now-e.t<FEED_TTL)feed[feedWrite++]=e;
+  feed.length=feedWrite;if(feedWrite>FEED_CAP)feed.splice(0,feedWrite-FEED_CAP);
   refreshKillNotice();
   hitFlash=Math.max(0,hitFlash-dt);
   const orbitActive=activeFlight&&!!me.stopped&&isStopped()&&!touch&&!completed();

@@ -4,8 +4,8 @@ export function createShipPresentation(){
  let clock=null,motionTime=0,motionDt=0;
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const deltaAngle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
- const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
- const speed=p=>Math.hypot(...(p.vel||[0,0,0]));
+ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+ const speed=p=>p.vel?Math.hypot(p.vel[0],p.vel[1],p.vel[2]):0;
  const compatible=(a,b,span)=>!!a&&!!b&&!a.dead&&!b.dead&&a.ship===b.ship&&a.map===b.map&&a.deaths===b.deaths&&span>0&&span<=.25&&dist(a.pos,b.pos)<=Math.max(12,Math.max(speed(a),speed(b))*span*1.8+5);
  function reset(){history.length=0;poses.clear();clock=null;motionTime=0;motionDt=0;}
  function capture(state){
@@ -49,11 +49,11 @@ export function createShipPresentation(){
   // Preserve collision-aware position prediction; damp only small corrections.
   // Velocity feed-forward avoids a sustained positional trail.
   if(prev&&span>0&&!p.wallContact&&compatible(prev.sample,p,Math.max(.001,latest.time-prev.time))){
-   const coast=prev.pos.map((v,i)=>v+(prev.vel[i]||0)*motionDt);
-   const error=coast.map((v,i)=>v-pos[i]),length=Math.hypot(...error);
+   const x=(prev.pos[0]+(prev.vel[0]||0)*motionDt)-pos[0],y=(prev.pos[1]+(prev.vel[1]||0)*motionDt)-pos[1],z=(prev.pos[2]+(prev.vel[2]||0)*motionDt)-pos[2];
+   const length=Math.hypot(x,y,z);
    if(length<8&&length>.0001){
     const scale=Math.min(Math.exp(-Math.max(0,dt)*20),.65/length);
-    const candidate=pos.map((v,i)=>v+error[i]*scale);
+    const candidate=[pos[0]+x*scale,pos[1]+y*scale,pos[2]+z*scale];
     if(canCorrect(p,pos,candidate))pos=candidate;
    }
   }

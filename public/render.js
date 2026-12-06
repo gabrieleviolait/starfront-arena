@@ -51,7 +51,8 @@ import {laserSightCenter} from './laser-sight.js?v=32';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis,missileVisualScale,missileFaceColor} from './missile-visual.js?v=4';
 import {mountedMissileRack,hasMountedMissiles} from './missile-racks.js?v=4';
 
-import {createWreckSmoke,particleVisual} from './ship-destruction.js?v=barrage4';
+import {createWreckSmoke,particleVisual} from './ship-destruction.js?v=performance8b';
+import {createFloatStaging} from './effect-workspace.js?v=performance8b';
 import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices,stormCharges,stormChargeArcs,STORM_ARC_PALETTE,BARRIER_KIND,BARRIER_GLSL} from './shield-electric.js?v=7';
 
 const CARRIER_NEAR = .5;
@@ -582,7 +583,7 @@ const rocks=Array.from({length:44},()=>{let a=random()*Math.PI*2,d=SPACE_RADIUS+
 function size(){width=canvas.clientWidth||1;height=canvas.clientHeight||1;dpr=Math.min(devicePixelRatio||1,quality<.8?.85:1.25,Math.sqrt((quality<.8?900000:1600000)/(width*height)))*autoDpr;aspect=width/height;const w=Math.round(width*dpr),h=Math.round(height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}}
 function project(p){const d=sub(p,eye),z=dot(d,forward);return z>.1?{x:(.5+dot(d,right)*focal/(z*aspect)*.5)*width,y:(.5-dot(d,up)*focal/z*.5)*height,z}:null}
 function visible(p,r){const dx=p[0]-eye[0],dy=p[1]-eye[1],dz=p[2]-eye[2],z=dx*forward[0]+dy*forward[1]+dz*forward[2];if(z+r<.1)return false;const x=dx*right[0]+dy*right[1]+dz*right[2],y=dx*up[0]+dy*up[1]+dz*up[2];return Math.abs(x)<Math.max(0,z)*aspect/focal+r*(1+aspect/focal)&&Math.abs(y)<Math.max(0,z)/focal+r*(1+1/focal)}
-function draw(m,p,b,s,c,kind=0,material=null,glassTint=null,livery='base'){if(material){gl.uniform1i(u.uWoodland,livery==='woodland');gl.uniform1i(u.uUrban,livery==='urban');gl.uniform1i(u.uNaval,livery==='naval');gl.uniform1i(u.uDesert,livery==='desert');gl.uniform1i(u.uTotalBlack,livery==='total-black');gl.uniform1i(u.uSpecialLivery,specialLiveryCode(livery));gl.uniform3fv(u.uGlassTint,glassTint||COCKPIT_TINTS.assault);gl.uniform1f(u.uShipDetail,material.detail||0);gl.uniform3fv(u.uHull,material.hull);gl.uniform3fv(u.uFinish,material.finish);gl.uniform3fv(u.uAccent,material.accent);}if(boundMesh!==m.b){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)});boundMesh=m.b;}gl.uniform3fv(u.uCenter,p);gl.uniform3fv(u.uR,b.r);gl.uniform3fv(u.uU,b.u);gl.uniform3fv(u.uF,b.f);gl.uniform3fv(u.uScale,typeof s==='number'?[s,s,s]:s);gl.uniform3fv(u.uTint,c);gl.uniform1f(u.uKind,kind);gl.drawArrays(gl.TRIANGLES,m.first??0,m.count);submittedTriangles+=m.count/3;submittedDraws++;}
+function draw(m,p,b,s,c,kind=0,material=null,glassTint=null,livery='base'){if(material){gl.uniform1i(u.uWoodland,livery==='woodland');gl.uniform1i(u.uUrban,livery==='urban');gl.uniform1i(u.uNaval,livery==='naval');gl.uniform1i(u.uDesert,livery==='desert');gl.uniform1i(u.uTotalBlack,livery==='total-black');gl.uniform1i(u.uSpecialLivery,specialLiveryCode(livery));gl.uniform3fv(u.uGlassTint,glassTint||COCKPIT_TINTS.assault);gl.uniform1f(u.uShipDetail,material.detail||0);gl.uniform3fv(u.uHull,material.hull);gl.uniform3fv(u.uFinish,material.finish);gl.uniform3fv(u.uAccent,material.accent);}if(boundMesh!==m.b){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12)});boundMesh=m.b;}gl.uniform3fv(u.uCenter,p);gl.uniform3fv(u.uR,b.r);gl.uniform3fv(u.uU,b.u);gl.uniform3fv(u.uF,b.f);if(typeof s==='number')gl.uniform3f(u.uScale,s,s,s);else gl.uniform3fv(u.uScale,s);gl.uniform3fv(u.uTint,c);gl.uniform1f(u.uKind,kind);gl.drawArrays(gl.TRIANGLES,m.first??0,m.count);submittedTriangles+=m.count/3;submittedDraws++;}
 function drawInstances(m,group,kind){
  if(!group.count)return;
  // Same main shader/material and fixed geometry as individual submissions.
@@ -644,7 +645,7 @@ function drawCarrier(t,showDome) {
  gl.disable(gl.CULL_FACE);
  carrierAttrs.forEach(location => gl.disableVertexAttribArray(location));
 }
-const arcMesh={b:gl.createBuffer(),count:0};
+const arcMesh={b:gl.createBuffer(),count:0},arcStaging=createFloatStaging(),electricStaging=createFloatStaging();
 function drawCarrierArcs(time){
  const arcs=lowerDeckArcs(time,pos=>visible(pos,23)&&mapLineClear('carrier',eye,pos));
  if(!arcs.length)return;
@@ -661,7 +662,7 @@ function drawCarrierArcs(time){
   }
  }
  gl.bindBuffer(gl.ARRAY_BUFFER,arcMesh.b);
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.DYNAMIC_DRAW);
+ gl.bufferData(gl.ARRAY_BUFFER,arcStaging.copy(vertices),gl.DYNAMIC_DRAW);
  arcMesh.count=vertices.length/9;
  gl.enable(gl.BLEND);
  gl.blendFunc(gl.ONE,gl.ONE);
@@ -977,7 +978,7 @@ const trail=wreckSmoke.advance(players,dt,map);
    draw(ball,p.pos,b,shape,[.045,.24,.64].map(v=>v*strength),9);
    const vertices=shieldArcVertices(shieldArcs(p.ship,t,p.id,strength,manual,quality));
    gl.bindBuffer(gl.ARRAY_BUFFER,electricMesh.b);
-   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.DYNAMIC_DRAW);
+   gl.bufferData(gl.ARRAY_BUFFER,electricStaging.copy(vertices),gl.DYNAMIC_DRAW);
    electricMesh.count=vertices.length/9;boundMesh=null;
    if(electricMesh.count)draw(electricMesh,p.pos,b,scale,[1,1,1],1);
   }
@@ -985,7 +986,7 @@ const trail=wreckSmoke.advance(players,dt,map);
    const arcs=stormChargeArcs(p.ship,overload.age,p.id,overload.strength,quality,scale);
    const vertices=shieldArcVertices(arcs,STORM_ARC_PALETTE);
    gl.bindBuffer(gl.ARRAY_BUFFER,electricMesh.b);
-   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.DYNAMIC_DRAW);
+   gl.bufferData(gl.ARRAY_BUFFER,electricStaging.copy(vertices),gl.DYNAMIC_DRAW);
    electricMesh.count=vertices.length/9;boundMesh=null;
    if(electricMesh.count)draw(electricMesh,p.pos,b,scale,[1,1,1],1);
   }

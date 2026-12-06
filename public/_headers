@@ -127,3 +127,12 @@
 
 /maps.js
   Cache-Control: no-cache
+
+/effect-workspace.js
+  Cache-Control: no-cache
+
+/ship-destruction.js
+  Cache-Control: no-cache
+
+/ship-presentation.js
+  Cache-Control: no-cache

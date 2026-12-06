@@ -68,29 +68,30 @@ export function deckBurst(pos,scale){
   return [...dust,...sparks(pos,16,scale,true)];
 }
 
-export function advanceParticles(particles,dt,map){
-  const indoors=map==='carrier';
-  return particles.filter(p=>{
+export function advanceParticles(particles,dt,map,inPlace=false){
+  const indoors=map==='carrier',out=inPlace?particles:[];
+  let write=0;
+  for(let i=0;i<particles.length;i++){
+    const p=particles[i];
     p.age+=dt;
-    if(p.age>=p.life)return false;
-    const next=add(p.pos,mul(p.vel,dt));
+    if(p.age>=p.life)continue;
+    const next=[p.pos[0]+p.vel[0]*dt,p.pos[1]+p.vel[1]*dt,p.pos[2]+p.vel[2]*dt];
     if(indoors&&(p.kind==='metal'||p.kind==='spark')){
       const hit=wallHit(p.pos,next);
       if(hit<1){
-        if(p.kind==='spark')return false;
+        if(p.kind==='spark')continue;
         p.pos=add(p.pos,mul(sub(next,p.pos),Math.max(0,hit-.01)));
-        p.vel=[0,0,0];
-        p.rise=0;
-        p.life=Math.min(p.life,p.age+.38);
-        return true;
+        p.vel=[0,0,0];p.rise=0;p.life=Math.min(p.life,p.age+.38);
+        out[write++]=p;continue;
       }
     }
     const drag=Math.exp(-p.drag*dt);
-    p.pos=next;
-    p.vel=mul(p.vel,drag);
+    p.pos=next;p.vel=[p.vel[0]*drag,p.vel[1]*drag,p.vel[2]*drag];
     if(indoors)p.vel[1]+=p.rise*dt;
-    return true;
-  });
+    out[write++]=p;
+  }
+  out.length=write;
+  return out;
 }
 
 export function particleVisual(p){
@@ -116,7 +117,7 @@ export function createWreckSmoke(){
       for(const [id,emitter] of emitters){
         if(!players.some(p=>p.id===id&&p.dead&&p.deaths===emitter.deaths))emitters.delete(id);
       }
-      trail=advanceParticles(trail,dt,map).slice(-180);
+      advanceParticles(trail,dt,map,true);if(trail.length>180)trail.splice(0,trail.length-180);
       return trail;
     },
     emit(p,mounts,basis,scale,dt,map){
