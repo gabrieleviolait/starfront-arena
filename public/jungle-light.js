@@ -278,17 +278,20 @@ void main(){
    color+=vec3(.17,.21,.13)*wet*.24;
   }
  }else if(material<4.5){
-  // Multi-scale canopy cover and exposed limestone channels, anchored to world space.
+  // Multi-scale forest and limestone: project the fine mineral grain onto
+  // steep faces rather than stretching an overhead texture down the slopes.
   float broad=noise(p.xz*.007+p.y*.004);
   float canopy=noise(p.xz*.048+vec2(p.y*.025,-p.y*.016));
   float detail=noise(p.xz*.14+p.y*.075);
-  float strata=noise(vec2(p.x*.018+p.z*.009,p.y*.032));
-  float exposed=smoothstep(.50,.83,strata)*(1.-smoothstep(.27,.76,n.y));
-  vec3 forest=mix(vec3(.085,.18,.075),vec3(.25,.36,.15),broad*.65+canopy*.35);
-  forest*=.72+.37*canopy+.20*detail;
-  float strataFine=noise(vec2(p.x*.029+p.z*.016,p.y*.12));
-  vec3 rock=mix(vec3(.20,.24,.21),vec3(.43,.43,.36),detail*.68+strataFine*.32);
-  color=mix(forest,rock,exposed*.78);
+  vec2 slopeUV=vec2(dot(p.xz,normalize(vec2(-n.z,n.x)+vec2(.0001))),p.y);
+  float strata=noise(slopeUV*vec2(.024,.017));
+  float strataFine=noise(slopeUV*vec2(.085,.12));
+  float slope=1.-smoothstep(.20,.80,n.y);
+  float exposed=smoothstep(.35,.76,strata*.75+detail*.25)*(.25+.75*slope);
+  vec3 forest=mix(vec3(.095,.19,.065),vec3(.32,.43,.18),broad*.65+canopy*.35);
+  forest*=.68+.46*canopy+.21*detail;
+  vec3 rock=mix(vec3(.18,.22,.19),vec3(.54,.54,.42),detail*.37+strataFine*.63);
+  color=mix(forest,rock,exposed*.86);
   light=.55+.49*max(dot(sun,n),0.)+.09*max(n.y,0.);
   if(p.z>2780.&&p.z<3270.&&p.y>=-76.5&&abs(p.x-302.)<150.){
    float cave=caveProfile(p);
@@ -326,7 +329,7 @@ void main(){
  float lowHaze=1.-smoothstep(-52.,95.,p.y);
  float mist=smoothstep(165.,6600.,distanceToEye)*.76+smoothstep(180.,1550.,distanceToEye)*.16;
  mist=min(.95,mist+lowHaze*smoothstep(100.,1400.,distanceToEye)*.11);
- if(material>3.5&&material<4.5)mist*=.76;
+ if(material>3.5&&material<4.5)mist*=mix(.76,1.08,smoothstep(2900.,5600.,distanceToEye));
  if(material>1.5&&material<3.5)mist*=1.-.24*smoothstep(1150.,1450.,max(abs(p.x),abs(p.z)));
  vec3 fog=haze+vec3(.02,.07,.085)*clamp((p.y+80.)*.002,0.,1.);
  vec3 litFog=fog;
