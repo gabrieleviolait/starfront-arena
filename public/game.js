@@ -29,8 +29,8 @@ import {setupHangarOrbit,hangarSceneYaw,moveOrbit} from './hangar-orbit.js?v=13'
 import {createRenderer} from './render.js?v=khemet96';
 import {resolveServerConnection,guestJoinMessage} from './server-selection.js?v=community-scope1';
 import {cleanLivery} from './ship-liveries.js?v=7';
-import {advanceParticles,deckBurst,destructionBurst,sparks,barrageBurst,missileStorm} from './ship-destruction.js?v=performance8b';
-import {combatVisualEvent,advanceCombatVisuals} from './combat-vfx.js?v=2';
+import {advanceParticles,deckBurst,destructionBurst,sparks,barrageBurst,missileStorm} from './ship-destruction.js?v=damage1';
+import {combatVisualEvent,advanceCombatVisuals} from './combat-vfx.js?v=3';
 import {retainCombatParticles,sortedIncomingMissiles} from './effect-workspace.js?v=performance8b';
 const $=id=>document.getElementById(id),hud=$('hud'),ctx=hud.getContext('2d');let canvas=$('scene'),renderer;try{renderer=createRenderer(canvas)}catch(e){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;try{renderer=createRenderer(canvas,true)}catch(err){$('message').textContent='Renderer non disponibile: '+err.message;$('join').disabled=$('practice').disabled=true;throw err}}
 const modelStatus=$('model-status'),preparation=createPreparation();
