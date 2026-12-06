@@ -105,7 +105,11 @@ void main(){
  if(molten<.999){
   vec4 mineral=basaltMaterial(p,N,detail);
   float erosion=fb(q*.013+vec2(p.y*.017,-p.y*.014));
+  float slope=1.-abs(N.y);
+  float oxidized=smoothstep(.35,.76,fb(q*.003+vec2(p.y*.004,17.)));
   basalt*=mix(.60,1.42,mineral.x)*(.83+.34*erosion);
+  basalt=mix(basalt,basalt*vec3(1.20,.85,.66),oxidized*.42);
+  basalt*=1.-slope*smoothstep(.62,.86,erosion)*.16;
   N=normalize(N+mineral.yzw*.68);
  }
  vec3 sun=normalize(vec3(-.44,.35,-.86));
@@ -134,6 +138,23 @@ void main(){
  gl_FragColor=vec4(c,1.);
 }
 `;
+// Smooth only compatible adjacent facets. Preserve sharp basalt fracture
+// planes, hard bridge edges and exact positions of every collision vertex.
+export function infernoVertexNormals(faces){
+ const byPoint=new Map(),key=p=>p.map(x=>Math.round(x*10000)).join(',');
+ for(const f of faces){
+  if(f.material!==2&&f.material!==4)continue;
+  const weight=Math.max(1,Math.hypot(...cross(sub(f.points[1],f.points[0]),sub(f.points[2],f.points[0]))));
+  for(const p of f.points){const k=key(p),list=byPoint.get(k)||[];list.push({normal:f.normal,weight});byPoint.set(k,list);}
+ }
+ return faces.map(f=>f.points.map(p=>{
+  if(f.material!==2&&f.material!==4)return f.normal;
+  const sum=[0,0,0];
+  for(const n of byPoint.get(key(p))||[]){if(dot(f.normal,n.normal)<.47)continue;for(let i=0;i<3;i++)sum[i]+=n.normal[i]*n.weight;}
+  const n=unit(sum);
+  return Math.hypot(...n)>.5?unit(f.normal.map((x,i)=>x*.23+n[i]*.77)):f.normal;
+ }));
+}
 export function createInfernoGL(gl,program,precision){
  const p=precision==='highp'?'highp':'mediump';
  const sky=program('attribute vec2 aCorner;varying highp vec2 vCorner;void main(){vCorner=aCorner;gl_Position=vec4(aCorner,1.,1.);}'.replaceAll('highp',p), 'precision '+p+' float;\n'+INFERNO_SKY_FRAG.replaceAll('highp',p));
@@ -142,7 +163,8 @@ export function createInfernoGL(gl,program,precision){
  const loc=shader=>Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(shader,n)]));
  const su=loc(sky),gu=loc(ground),attr=['aPoint','aNormal','aColor','aMaterial'].map(n=>gl.getAttribLocation(ground,n)),corner=gl.getAttribLocation(sky,'aCorner');
  const data=[];
- for(const f of buildInfernoFaces())for(let j=1;j<f.points.length-1;j++)for(const q of [f.points[0],f.points[j],f.points[j+1]])data.push(...q,...f.normal,...f.color,f.material);
+ const faces=buildInfernoFaces(),normals=infernoVertexNormals(faces);
+ for(let i=0;i<faces.length;i++){const f=faces[i];for(let j=1;j<f.points.length-1;j++)for(const k of [0,j,j+1])data.push(...f.points[k],...normals[i][k],...f.color,f.material);}
  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
  const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
  const water=createHorizonTexture(gl,'water'),cloud=createHorizonTexture(gl,'cloud'),rock=createRockTexture(gl);
