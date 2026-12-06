@@ -8,7 +8,7 @@ function safe(w,p){
  const s=SHIPS[p.ship];
  assert.ok(mapFlightClear(w.map,p.pos,add(p.pos,mul(basis(p.yaw,p.pitch).f,s.minSpeed)),s.radius+1,w.time),w.map+' '+p.id);
 }
-test('all six maps deploy opposing teams in separated home sectors and clear departures',()=>{
+test('all seven maps deploy opposing teams in separated home sectors and clear departures',()=>{
  for(const map of Object.keys(MAPS)){
   const w=makeMatch(map,12,'tdm');joinMatch(w,'human','H','turtle','base',0);
   for(const p of live(w)){assert.equal(spawnZone(map,p.pos,p.team),2,map+' '+p.team+' '+p.pos);safe(w,p);}
