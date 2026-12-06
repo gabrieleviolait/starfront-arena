@@ -98,3 +98,60 @@ export function plumePuffs(vent,time,seed){
  }
  return puffs;
 }
+
+// Original tileable mineral relief. R is albedo, G/B encode surface slopes,
+// A is mineral variation; generated once without downloaded textures.
+export const ROCK_TILE_SIZE=256;
+const fract=x=>x-Math.floor(x);
+const hash=(x,y)=>{let n=Math.imul(x+41,374761393)+Math.imul(y+71,668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;};
+function noise(u,v,period){
+ const x=u*period,y=v*period,ix=Math.floor(x),iy=Math.floor(y),fx=fract(x),fy=fract(y),a=fx*fx*(3-2*fx),b=fy*fy*(3-2*fy),wrap=n=>((n%period)+period)%period;
+ const at=(i,j)=>hash(wrap(i),wrap(j)),mix=(x,y,t)=>x+(y-x)*t;
+ return mix(mix(at(ix,iy),at(ix+1,iy),a),mix(at(ix,iy+1),at(ix+1,iy+1),a),b);
+}
+function mineralHeight(u,v){
+ const broad=noise(u,v,5),warp=noise(u,v,11);
+ const layers=noise(u+.08*warp,v+.11*broad,18);
+ const grain=noise(u,v,58);
+ const fissures=1-smooth(.015,.07,Math.abs(layers-.48));
+ return .42*broad+.29*layers+.18*grain-.15*fissures+.08*noise(u,v,103);
+}
+let tile;
+export function rockTile(){
+ if(tile)return tile;
+ const s=ROCK_TILE_SIZE,bytes=new Uint8Array(s*s*4),d=1/s,byte=v=>Math.round(clamp(v,0,1)*255);
+ for(let y=0;y<s;y++)for(let x=0;x<s;x++){
+  const u=(x+.5)/s,v=(y+.5)/s,h=mineralHeight(u,v),i=(y*s+x)*4;
+  bytes[i]=byte(.30+h*.85);
+  bytes[i+1]=byte(.5+(mineralHeight(u+d,v)-mineralHeight(u-d,v))*1.6);
+  bytes[i+2]=byte(.5+(mineralHeight(u,v+d)-mineralHeight(u,v-d))*1.6);
+  bytes[i+3]=byte(noise(u,v,13));
+ }
+ return tile=bytes;
+}
+export function createRockTexture(gl){
+ const prior=gl.getParameter(gl.TEXTURE_BINDING_2D),texture=gl.createTexture();
+ try{
+  gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,ROCK_TILE_SIZE,ROCK_TILE_SIZE,0,gl.RGBA,gl.UNSIGNED_BYTE,rockTile());
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+ }finally{gl.bindTexture(gl.TEXTURE_2D,prior);}
+ return texture;
+}
+export const ROCK_GLSL=`
+uniform sampler2D uRockDetail;
+vec4 basaltMaterial(vec3 p,vec3 normal,float detail){
+ // Triplanar blend follows real rock planes and avoids stretched XZ textures.
+ vec3 w=pow(abs(normal),vec3(3.));w/=max(.001,w.x+w.y+w.z);
+ vec4 a=texture2D(uRockDetail,p.zy*vec2(.014,.019));
+ vec4 b=texture2D(uRockDetail,p.xz*.014);
+ vec4 c=texture2D(uRockDetail,p.xy*vec2(.014,.019));
+ vec4 medium=a*w.x+b*w.y+c*w.z;
+ vec3 perturb=vec3(b.g*w.y+c.g*w.z,a.b*w.x+c.b*w.z,a.g*w.x+b.b*w.y)*2.-vec3(1.-w.x,1.-w.y,1.-w.z);
+ float grain=texture2D(uRockDetail,(p.xz+vec2(p.y*.38,-p.y*.41))*.058).r;
+ float stone=medium.r*(.82+.36*grain);
+ return vec4(stone,perturb*detail);
+}
+`;
