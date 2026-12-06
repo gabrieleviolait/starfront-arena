@@ -9,7 +9,7 @@ export const HORIZON_ART=freeze({
  city:freeze({floor:-64,far:6400,near:4750,clearance:1550,farHeight:480,nearHeight:470,haze:[.12,.19,.29]}),
  arctic:freeze({floor:-18,far:12300,near:4600,clearance:1820,farHeight:1800,nearHeight:500,haze:[.59,.70,.79]}),
  jungle:freeze({floor:-76,far:6300,near:4800,clearance:1700,farHeight:1400,nearHeight:760,haze:[.54,.68,.57]}),
- egypt:freeze({floor:-76,far:5700,near:4550,clearance:2650,farHeight:860,nearHeight:430,haze:[.82,.72,.56]})
+ egypt:freeze({floor:-76,far:11500,near:9200,clearance:2650,farHeight:1080,nearHeight:345,haze:[.86,.78,.65]})
 });
 export const HORIZON_VARIANTS=freeze(['far-a','far-b','near-a','near-b']);
 export const CITY_SKYLINE_VARIANTS=freeze(['skyline-a','skyline-b','skyline-c','skyline-d']);
@@ -42,12 +42,14 @@ export function horizonPanels(map,variant,w,h){
 export function egyptFeaturePanels(kind,w,h){
  if(!(w>0&&h>0)||!['cliff','settlement'].includes(kind))return [];
  const cliff=kind==='cliff',p=HORIZON_ART.egypt,radius=cliff?p.near:5350;
- const span=cliff?.36:.19,height=Math.min(cliff?p.nearHeight:245,radius*span*h/w*(cliff?1.55:.95));
+ const span=cliff?.29:.19,height=Math.min(cliff?p.nearHeight:245,radius*span*h/w*(cliff?1.55:.95));
  return Array.from({length:4},(_,i)=>{
   const base=(2*i+1)*TAU/8+.52,town=egyptDryArcCenter(base-.37,5350,.19);
   // Stay on dry land without sliding the cliff back in front of the town.
   const center=cliff?egyptDryArcCenter(base,radius,span,a=>a-town>=.365):town,mirror=i%2===1;
-  const point=(u,v)=>{const a=center+(u-.5)*span;return [Math.cos(a)*radius,p.floor-10+height*(1-v),Math.sin(a)*radius];};
+  const point=(u,v)=>{const a=center+(u-.5)*span;
+   const edge=Math.min(1,u/.18,(1-u)/.18),taper=cliff?(.08+.92*edge*edge*(3-2*edge))*(.88+.09*Math.sin(u*19+i*2.7)+.035*Math.cos(u*41+i)):1;
+   return [Math.cos(a)*radius,p.floor-10+height*(1-v)*taper,Math.sin(a)*radius];};
   const cells=Array.from({length:12},(_,j)=>{
    const u=j/12,v=(j+1)/12,a=mirror?1-u:u,b=mirror?1-v:v;
    return {points:[point(u,0),point(v,0),point(v,1),point(u,1)],uv:[[a,0],[b,0],[b,1],[a,1]]};
@@ -290,6 +292,18 @@ export function egyptCliffReturn(data,w,h){
  }
  return {data:result,width,height:h};
 }
+// Remove the straight top crop line only where opaque rock touches the image ceiling.
+export function featherEgyptCliffCrest(data,w,h){
+ const out=new Uint8ClampedArray(data),band=Math.max(2,Math.round(h*.16));
+ for(let x=0;x<w;x++){
+  if(data[x*4+3]<32)continue;
+  const depth=band*(.68+.21*Math.sin(x*.071)+.11*Math.cos(x*.19));
+  for(let y=0;y<Math.min(h,Math.ceil(depth));y++){
+   const t=Math.min(1,y/Math.max(1,depth));out[(y*w+x)*4+3]*=t*t*(3-2*t);
+  }
+ }
+ return out;
+}
 function egyptArtwork(image,variant){
  const [x,end]=egyptArtworkCrop(variant,image.width),canvas=document.createElement('canvas');
  const width=end-x,cliff=variant==='near-b',feature=cliff||variant==='settlement';
@@ -305,7 +319,7 @@ function egyptArtwork(image,variant){
  if(cliff){
   const joined=egyptCliffReturn(pixels.data,width,h);
   canvas.width=joined.width;ctx=canvas.getContext('2d',{willReadFrequently:true});
-  pixels=ctx.createImageData(joined.width,h);pixels.data.set(joined.data);
+  pixels=ctx.createImageData(joined.width,h);pixels.data.set(featherEgyptCliffCrest(joined.data,joined.width,h));
  }
  if(variant==='dunes')for(let y=0;y<h;y++)for(let x=0;x<width;x++){
   const edge=Math.max(0,Math.min(1,x/5,(width-1-x)/5)),base=Math.max(0,Math.min(1,(h-1-y)/5));
@@ -378,7 +392,7 @@ function loader(){
    if(map==='egypt'){
     const near=list.find(x=>x.variant==='near-b');
     const dunes=egyptArtwork(near.source,'dunes'),settlement=egyptArtwork(near.source,'settlement');
-    list.splice(list.indexOf(near),0,
+    list.splice(list.indexOf(near)+1,0,
      {variant:'settlement',image:settlement,panels:egyptFeaturePanels('settlement',settlement.width,settlement.height)},
      {variant:'dunes',image:dunes,panels:egyptDunePanels(dunes.width,dunes.height)});
    }
@@ -398,15 +412,15 @@ export function createHorizonArtGL(gl,program){
   try{
    if(!shader){
     shader=program('precision highp float;attribute vec3 p;attribute vec2 tex;uniform vec3 eye,right,up,forward;uniform float aspect,focal;uniform vec2 depth;varying mediump vec2 uv;void main(){vec3 d=p-eye;float z=dot(d,forward);uv=tex;gl_Position=vec4(dot(d,right)*focal/aspect,dot(d,up)*focal,dot(vec2(z,1.),depth),z);}',
-      'precision mediump float;varying mediump vec2 uv;uniform sampler2D art;uniform vec3 haze;uniform float opacity;void main(){vec4 c=texture2D(art,uv);if(c.a<.012)discard;gl_FragColor=vec4(mix(c.rgb,haze*c.a,.16),c.a)*opacity;}');
-    loc=Object.fromEntries(['eye','right','up','forward','aspect','focal','depth','art','haze','opacity'].map(k=>[k,gl.getUniformLocation(shader,k)]));
+      'precision mediump float;varying mediump vec2 uv;uniform sampler2D art;uniform vec3 haze;uniform float opacity,hazeMix;void main(){vec4 c=texture2D(art,uv);if(c.a<.012)discard;gl_FragColor=vec4(mix(c.rgb,haze*c.a,hazeMix),c.a)*opacity;}');
+    loc=Object.fromEntries(['eye','right','up','forward','aspect','focal','depth','art','haze','opacity','hazeMix'].map(k=>[k,gl.getUniformLocation(shader,k)]));
     attributes=['p','tex'].map(k=>gl.getAttribLocation(shader,k));
    }
    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
    for(const {image,panels,variant} of list){
     const data=[];
     for(const panel of panels)for(const {points,uv} of panel.cells)for(const j of [0,1,2,0,2,3])data.push(...points[j],...uv[j]);
-    const texture=gl.createTexture(),buffer=gl.createBuffer();created.push({texture,buffer,count:data.length/5,opacity:map==='egypt'&&['near-b','settlement'].includes(variant)?1:.90});
+    const texture=gl.createTexture(),buffer=gl.createBuffer();created.push({texture,buffer,count:data.length/5,opacity:map==='egypt'&&variant==='settlement'?1:.90,hazeMix:map==='egypt'?(variant==='near-b'?.61:variant.startsWith('far')?.48:.16):.16});
     gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -428,8 +442,8 @@ export function createHorizonArtGL(gl,program){
   for(const k of ['aspect','focal'])gl.uniform1f(loc[k],camera[k]);
   gl.uniform2fv(loc.depth,depth);gl.uniform3fv(loc.haze,HORIZON_ART[map].haze);gl.uniform1i(loc.art,0);
   attributes.forEach(a=>gl.enableVertexAttribArray(a));
-  for(const {texture,buffer,count,opacity} of list){
-   gl.uniform1f(loc.opacity,opacity);
+  for(const {texture,buffer,count,opacity,hazeMix} of list){
+   gl.uniform1f(loc.opacity,opacity);gl.uniform1f(loc.hazeMix,hazeMix);
    gl.bindTexture(gl.TEXTURE_2D,texture);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
    gl.vertexAttribPointer(attributes[0],3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(attributes[1],2,gl.FLOAT,false,20,12);gl.drawArrays(gl.TRIANGLES,0,count);
   }
@@ -460,7 +474,7 @@ export function createHorizonArtCanvas(ctx){
   const project=p=>{const d=p.map((v,i)=>v-eye[i]),z=dot(d,forward);return z>.5?[width*.5+dot(d,right)*scale/z,height*.5-dot(d,up)*scale/z]:null;};
   ctx.save();
   for(const {image,panels,variant} of list){
-   ctx.globalAlpha=map==='egypt'&&['near-b','settlement'].includes(variant)?1:.90;
+   ctx.globalAlpha=map==='egypt'?(variant==='near-b'?.72:variant.startsWith('far')?.83:variant==='settlement'?1:.90):.90;
    for(const {cells} of panels)for(const {points,uv} of cells){
    const q=points.map(project);if(q.some(p=>!p)||q.every(p=>p[0]<0)||q.every(p=>p[0]>width)||q.every(p=>p[1]<0)||q.every(p=>p[1]>height))continue;
    for(const ids of [[0,1,2],[0,2,3]])triangle(ctx,image,ids.map(i=>uv[i]),ids.map(i=>q[i]));
