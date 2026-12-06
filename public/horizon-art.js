@@ -1,5 +1,6 @@
 import {arcticBankSurface} from './scenic-terrain.js?v=egypt-drybanks3';
-import {egyptDryArcCenter} from './egypt-dry-banks.js?v=2';
+import {egyptDryArcCenter,egyptDryFootprint} from './egypt-dry-banks.js?v=2';
+import {egyptOasisClear} from './egypt-oases.js?v=1';
 // Fixed, exterior-only artwork from the supplied Infinite Horizons sheets.
 // No gameplay dependency, external URL, dynamic billboard, LOD or random spawning.
 const TAU=Math.PI*2;
@@ -8,7 +9,7 @@ export const HORIZON_ART=freeze({
  city:freeze({floor:-64,far:6400,near:4750,clearance:1550,farHeight:480,nearHeight:470,haze:[.12,.19,.29]}),
  arctic:freeze({floor:-18,far:12300,near:4600,clearance:1820,farHeight:1800,nearHeight:500,haze:[.59,.70,.79]}),
  jungle:freeze({floor:-76,far:6300,near:4800,clearance:1700,farHeight:1400,nearHeight:760,haze:[.54,.68,.57]}),
- egypt:freeze({floor:-76,far:5700,near:4200,clearance:2650,farHeight:860,nearHeight:430,haze:[.82,.72,.56]})
+ egypt:freeze({floor:-76,far:5700,near:4550,clearance:2650,farHeight:860,nearHeight:430,haze:[.82,.72,.56]})
 });
 export const HORIZON_VARIANTS=freeze(['far-a','far-b','near-a','near-b']);
 export const CITY_SKYLINE_VARIANTS=freeze(['skyline-a','skyline-b','skyline-c','skyline-d']);
@@ -40,10 +41,10 @@ export function horizonPanels(map,variant,w,h){
 // Give them separate fixed depth bands and angular gaps instead of one plane.
 export function egyptFeaturePanels(kind,w,h){
  if(!(w>0&&h>0)||!['cliff','settlement'].includes(kind))return [];
- const cliff=kind==='cliff',p=HORIZON_ART.egypt,radius=cliff?p.near:4950;
+ const cliff=kind==='cliff',p=HORIZON_ART.egypt,radius=cliff?p.near:5350;
  const span=cliff?.36:.19,height=Math.min(cliff?p.nearHeight:245,radius*span*h/w*(cliff?1.55:.95));
  return Array.from({length:4},(_,i)=>{
-  const base=(2*i+1)*TAU/8+.52,town=egyptDryArcCenter(base-.37,4950,.19);
+  const base=(2*i+1)*TAU/8+.52,town=egyptDryArcCenter(base-.37,5350,.19);
   // Stay on dry land without sliding the cliff back in front of the town.
   const center=cliff?egyptDryArcCenter(base,radius,span,a=>a-town>=.365):town,mirror=i%2===1;
   const point=(u,v)=>{const a=center+(u-.5)*span;return [Math.cos(a)*radius,p.floor-10+height*(1-v),Math.sin(a)*radius];};
@@ -54,6 +55,54 @@ export function egyptFeaturePanels(kind,w,h){
   return {kind,center,radius,span,height,cells};
  });
 }
+
+// True 3D foreground relief hides the cut sides and ground contacts of the
+// two photographic feature layers. Placement derives from the exact panel
+// geometry, not an unrelated random ring. Everything is outside the arena.
+export function egyptFeatureRelief(floor=HORIZON_ART.egypt.floor){
+ const out=[],placements=[];
+ for(const kind of ['cliff','settlement']){
+  const cliff=kind==='cliff';
+  const panels=egyptFeaturePanels(kind,cliff?354:185,50);
+  for(const [index,panel] of panels.entries()){
+   for(const side of [-1,1]){
+    const edge=panel.center+side*panel.span*.5;
+    // Overlap the edge, plus a second stepped spur on its inside.
+    for(const [j,offset,depth,width,length,height] of cliff?
+     [[0,.008,145,205,185,225],[1,-.037,265,190,155,128],[2,.038,365,265,215,64]]:
+     [[0,.005,140,130,95,89],[1,-.034,245,145,125,52],[2,.033,305,180,140,35]]){
+     const angle=edge+side*offset,rad=panel.radius-depth;
+     const x=Math.cos(angle)*rad,z=Math.sin(angle)*rad;
+     const phase=index*2.39+j*1.71+side*.63;
+     const radial=[Math.cos(angle),Math.sin(angle)],tangent=[-radial[1],radial[0]];
+     const count=12,dune=j===2;
+     const levels=dune?[[0,1],[.28,.76],[.64,.42],[.87,.17]]:[[0,1],[.16,.94],[.43,.79],[.71,.58],[.90,.32]];
+     const scale=1+.09*Math.sin(phase);
+     const at=(u,v,y)=>[x+tangent[0]*u+radial[0]*v,floor+y,z+tangent[1]*u+radial[1]*v];
+     const rings=levels.map(([e,r])=>Array.from({length:count},(_,i)=>{
+      const a=i*TAU/count,rough=1+.12*Math.sin(a*3+phase)+.055*Math.cos(a*5-phase);
+      return at(Math.cos(a)*width*r*rough+e*width*.15,Math.sin(a)*length*r*rough+e*length*.08,height*scale*e*(.92+.08*Math.cos(a*3+phase)));
+     }));
+     const peak=at(width*.15,length*.08,height*scale);
+     const points=[...rings.flat(),peak];
+     if(!egyptDryFootprint(points,15)||!egyptOasisClear(x,z,width+length,length+width)||points.some(p=>Math.max(Math.abs(p[0]),Math.abs(p[2]))<=1800))continue;
+     placements.push({kind,index,side,j,angle,rad,x,z,height:height*scale});
+     const base=dune?[.82,.64,.40]:cliff?[.69,.49,.30]:[.73,.58,.40];
+     for(let k=0;k<rings.length;k++)for(let i=0;i<count;i++){
+      const n=(i+1)%count,a=rings[k],b=rings[k+1];
+      const color=base.map(v=>v*(.88+.12*Math.sin(i*2.1+phase)+.045*k));
+      // Triangulated facets, never a rectangular billboard.
+      for(const tri of b?[[a[i],b[i],b[n]],[a[i],b[n],a[n]]]:[[a[i],peak,a[n]]]){
+       out.push({points:tri,color,material:dune?8:9});
+      }
+     }
+    }
+   }
+  }
+ }
+ return {faces:out,placements};
+}
+
 // Eight overlapping fixed sectors, each supplied panorama used twice. The
 // 25% overlap exceeds both 7.5% alpha feathers even at the 0/2pi seam.
 export function citySkylinePanels(variant,w,h){

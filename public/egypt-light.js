@@ -113,6 +113,24 @@ void main(){
   oasisColor+=vec3(.10,.12,.08)*pow(.5+.5*sin(w1*.8+w2*.3),5.)*.17;
   color=mix(mix(sand,waterColor,water),oasisColor,oasisWater);
   light=mix(light,1.,max(water,oasisWater));
+ }else if(material>14.5){
+  // Carved guardian sandstone, not the rectangular masonry shader.
+  float grain=noise(p.xz*.19+p.y*.23);
+  float weather=noise(p.xz*.033+p.y*.05);
+  float strata=noise(vec2(p.x*.054+p.z*.035,p.y*.19));
+  float erosion=smoothstep(.52,.9,weather);
+  color*=.82+.22*weather+.11*grain;
+  if(material<15.5){
+   color=mix(color,vec3(.45,.37,.27),erosion*.23);
+   color+=(strata-.5)*.045;
+   float hairline=1.-smoothstep(.007,.027,abs(noise(vec2((p.x+p.z)*.07,p.y*.12))-.5));
+   color*=1.-hairline*erosion*.16*close;
+  }else if(material<16.5){color*=.73+.18*strata;}
+  else{
+   // Oxidised mineral inlay, restrained reflection rather than a glowing HUD.
+   float glint=pow(max(dot(reflect(-sun,n),normalize(uEye-p)),0.),19.);
+   color+=vec3(.09,.15,.13)*glint;
+  }
  }else if(material>11.5){
   // Actual segmented arch blocks: light weathered sandstone, without a
   // painted rectangular brick pattern across the curved arch profiles.

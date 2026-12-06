@@ -142,3 +142,6 @@
 
 /instance-batch.js
   Cache-Control: no-cache
+
+/horizon-art.js
+  Cache-Control: no-cache

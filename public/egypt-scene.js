@@ -1,14 +1,15 @@
+import {egyptFeatureRelief} from './horizon-art.js?v=khemet96';
 import {egyptOasisClear,egyptOasisGround} from './egypt-oases.js?v=1';
 import {egyptExterior} from './scenic-terrain.js?v=egypt-oases1';
 import {egyptDryX} from './egypt-dry-banks.js?v=2';
-import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom,NILE_BRIDGE_RAMP_LENGTH,nileBridgeRampHeight} from './egypt-map.js?v=6';
-import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=8';
+import {EGYPT_SOLIDS,EGYPT_PALMS,EGYPT_FLOOR,GREAT_PYRAMID,EGYPT_PYRAMIDS,nile,nileHalf,egyptRandom,NILE_BRIDGE_RAMP_LENGTH,nileBridgeRampHeight} from './egypt-map.js?v=7';
+import {skyVert,sceneVert,egyptSkyFrag,egyptSceneFrag} from './egypt-light.js?v=khemet96';
 import {createEgyptPalmRenderer} from './egypt-palm.js?v=2';
 const sun=[-.48,.76,-.438],tau=Math.PI*2;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const palette={
  pyramid:[[.79,.71,.55],9],limestone:[[.83,.72,.53],1],stone:[[.72,.59,.39],1],
- bridgeArch:[[.78,.70,.55],12],bridgeRamp:[[.79,.70,.52],11],bridgeParapet:[[.83,.75,.59],11],temple:[[.74,.56,.31],2],column:[[.84,.68,.44],3],statue:[[.77,.62,.40],2],gold:[[.89,.66,.29],6],palm:[[.36,.24,.13],4],dune:[[.85,.64,.34],8]
+ bridgeArch:[[.78,.70,.55],12],bridgeRamp:[[.79,.70,.52],11],bridgeParapet:[[.83,.75,.59],11],temple:[[.74,.56,.31],2],column:[[.84,.68,.44],3],statue:[[.77,.62,.40],2],guardian:[[.69,.58,.43],15],guardianInset:[[.23,.25,.23],16],guardianInlay:[[.27,.46,.43],17],gold:[[.89,.66,.29],6],palm:[[.36,.24,.13],4],dune:[[.85,.64,.34],8]
 };
 // Partition the ground into disjoint quads. The limestone floor replaces
 // the sand instead of sitting a fraction of a unit above it.
@@ -184,6 +185,7 @@ export function buildEgyptScene(detailed=true){
  // Remote settlements and dunes use fixed geometry on the existing Nile terrain.
  exterior=true;
  for(const f of egyptExterior(F,nile,nileHalf))face(f.points,f.color,f.material);
+ for(const f of egyptFeatureRelief(F).faces)face(f.points,f.color,f.material);
  return detailed?[...batches.values()]:faces;
 }
 export function createEgyptGL(gl,program,precision){

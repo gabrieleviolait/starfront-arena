@@ -9,7 +9,7 @@ const random=egyptRandom(6026),sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.redu
 const dist=(a,b)=>Math.hypot(...sub(a,b));
 const cells=new Map(),cell=160,key=(x,z)=>x+','+z;
 // Additional architectural detail must not reshuffle the existing random scenery.
-const detailRandom=egyptRandom(606060);let fineCourse=false;
+const detailRandom=egyptRandom(606060),guardianRandom=egyptRandom(6151040);let fineCourse=false,guardianBuilding=false;
 export const EGYPT_PYRAMIDS=[],NILE_BRIDGE_RAMP_LENGTH=325;
 export const nileBridgeRampHeight=t=>65*Math.max(0,Math.min(1,t));
 function solid(faces,style){
@@ -21,7 +21,7 @@ function solid(faces,style){
   if(dot(n,sub(p[0],center))<0){n=n.map(v=>-v);p=[...p].reverse();}
   return {points:p,normal:n};
  });
- const obj={min,max,faces:surfaces,planes:surfaces.map(({points,normal:n})=>[...n,dot(n,points[0])]),style,seed:(fineCourse?detailRandom:random)()};
+ const obj={min,max,faces:surfaces,planes:surfaces.map(({points,normal:n})=>[...n,dot(n,points[0])]),style,seed:(guardianBuilding?guardianRandom:fineCourse?detailRandom:random)()};
  EGYPT_SOLIDS.push(obj);
  for(let x=Math.floor(min[0]/cell);x<=Math.floor(max[0]/cell);x++)for(let z=Math.floor(min[2]/cell);z<=Math.floor(max[2]/cell);z++){
   const k=key(x,z);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(obj);
@@ -145,8 +145,8 @@ box(T.x-215,T.x-197,F,F+67,T.z-206,T.z+193,'temple');
 box(T.x+197,T.x+215,F,F+67,T.z-206,T.z+193,'temple');
 for(const s of [-1,1])box(T.x+s*100-57,T.x+s*100+57,F,F+83,T.z-228,T.z-206,'temple');
 box(T.x-55,T.x+55,F+69,F+83,T.z-228,T.z-206,'gold');
-// Sphinx-inspired sculptural landmark: elongated lion body, paws, chest,
-// angular human head and nemes headdress. Underpass through its raised plinth.
+// Ancient alien guardian: original plinth and flight underpass, carved
+// elongated mask, raised cheek ridges, mineral inlays and a swept crown.
 const S={x:-160,z:1040};landmark('Guardiano del deserto',S.x,S.z,210,330);
 for(const s of [-1,1]){
  taper(S.x+s*73,S.z,F,F+30,30,125,.86,'limestone');
@@ -156,15 +156,38 @@ for(const s of [-1,1]){
 box(S.x-96,S.x+96,F+30,F+49,S.z-142,S.z+143,'limestone');
 taper(S.x,S.z-36,F+49,F+98,81,105,.72,'statue',12,0,-13);
 taper(S.x,S.z+51,F+49,F+126,60,55,.66,'statue',12,0,9);
-taper(S.x,S.z+63,F+126,F+156,48,38,.90,'statue',12);
-taper(S.x,S.z+63,F+156,F+184,43,34,.86,'statue',12,0,-3);
-taper(S.x,S.z+59,F+184,F+196,37,29,.71,'statue',12);
-for(const s of [-1,1]){
- taper(S.x+s*39,S.z+56,F+120,F+177,15,34,.72,'temple',4,-s*5,0);
- box(S.x+s*15-8,S.x+s*15+8,F+157,F+162,S.z+91,S.z+96,'gold');
+// Every new head segment is an actual convex solid. The independent stream
+// leaves the original palm, pyramid and other architecture seeds untouched.
+guardianBuilding=true;
+const headLevels=[[120,.61,64],[137,.83,65],[156,1,63],[178,1.02,59],[197,.75,54],[211,.42,48],[216,.14,46]];
+const guardianRing=([height,scale,z])=>Array.from({length:24},(_,i)=>{
+ const a=i*2*Math.PI/24;return [S.x+48*scale*Math.cos(a),F+height,S.z+z+36*scale*Math.sin(a)];
+});
+for(let i=0;i<headLevels.length-1;i++)rings(guardianRing(headLevels[i]),guardianRing(headLevels[i+1]),'guardian');
+// Front-facing planar relief panels follow the curvature of the sculpted
+// head. Deep backs embed inside the skull; no floating rectangular parts.
+function guardianPanel(side,outline,style,depth=12){
+ const [a,b,c]=outline,dx=b[0]-a[0],dy=b[1]-a[1],ex=c[0]-a[0],ey=c[1]-a[1],det=dx*ey-dy*ex;
+ const gx=((b[2]-a[2])*ey-(c[2]-a[2])*dy)/det,gy=(dx*(c[2]-a[2])-ex*(b[2]-a[2]))/det;
+ const front=outline.map(([x,y])=>[S.x+side*x,F+y,S.z+a[2]+gx*(x-a[0])+gy*(y-a[1])]);
+ rings(front,front.map(([x,y,z])=>[x,y,z-depth]),style);
 }
-taper(S.x,S.z+95,F+140,F+159,9,13,.55,'statue');
-box(S.x-13,S.x+13,F+132,F+136,S.z+93,S.z+101,'temple');
+for(const side of [-1,1]){
+ // Oblique eye sockets with thick, weathered orbital rims.
+ guardianPanel(side,[[7,157,99],[33,163,86],[39,174,83],[8,166,96]],'guardianInset',15);
+ guardianPanel(side,[[10,160,100],[29,165,90.5],[32,170,89],[11,165,99.5]],'guardianInlay',13);
+ guardianPanel(side,[[5,168,99],[39,177,82],[40,182,81.5],[7,174,98]],'guardian',15);
+ // Long angular cheekbone and a carved jaw seam.
+ guardianPanel(side,[[13,138,91],[32,147,84],[38,159,81],[22,151,87.5]],'guardian',15);
+ // Swept temple ridges, narrower than the former headdress.
+ taper(S.x+side*40,S.z+43,F+149,F+196,8,16,.48,'guardian',8,-side*5,-9);
+}
+// Central tapered facial keel instead of a human nose and mouth.
+taper(S.x,S.z+92,F+141,F+178,8.5,9,.42,'guardian',8,0,-1);
+taper(S.x,S.z+86,F+128,F+144,11,8,.50,'guardianInset',8,0,4);
+guardianBuilding=false;
+// Consume the same nine original head RNG draws before creating the bridges.
+for(let i=0;i<9;i++)random();
 // Nile bridges: real shallow segmental masonry arches and clear lower flight lanes.
 for(const z of [-850,830]){
  const x=nile(z),w=nileHalf(z)+65;
@@ -247,12 +270,12 @@ for(const side of [-1,1]){
  box(cx-55,cx+55,F+139,F+146,cz-26,cz+26,'limestone');
  box(cx-61,cx+61,F+146,F+151,cz-30,cz+30,'temple');
  box(cx-57,cx+57,F+151,F+154,cz-27,cz+27,'limestone');
- // More readable carved paws and brow of the Sphinx-inspired guardian.
+ // Preserve the original carved pedestal details and their collision.
  for(let toe=0;toe<3;toe++){
   const xx=S.x+side*56+(toe-1)*12;
   taper(xx,S.z+188,F+3,F+17,5.6,11,.75,'statue',8);
  }
- box(S.x+side*15-10,S.x+side*15+10,F+163,F+166,S.z+87,S.z+98,'limestone');
+ detailRandom(); // old brow seed, retained for deterministic later details
 }
 fineCourse=false;
 const minWorld=[-EGYPT_EXTENT,F,-EGYPT_EXTENT],maxWorld=[EGYPT_EXTENT,EGYPT_CEILING,EGYPT_EXTENT];

@@ -1,6 +1,6 @@
 import {stealthAmount,stealthHullOpacity,STEALTH_RULES} from './stealth.js?v=1';
 import {createCityFireGL} from './city-fire.js?v=city-skyline2';
-import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=egypt-drybanks3';
+import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=khemet96';
 import {packStaticBatches} from './static-batch.js?v=1';
 import {indexExactMesh,drawMesh} from './indexed-mesh.js?v=performance8c';
 import {geometryJob} from './geometry-client.js?v=2';
@@ -39,7 +39,7 @@ import {cleanLivery,CAMOUFLAGE_PALETTES,camouflageColorAt,specialLiveryCode} fro
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleMountainMistGL} from './jungle-waterfall.js?v=jungle-water5';
 import {createJungleGL,createJungleCanvas} from './jungle-scene.js?v=jungle-water5';
-import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=egypt-palms95';
+import {createEgyptGL,createEgyptCanvas} from './egypt-scene.js?v=khemet96';
 import {createCityGL,createCityCanvas,cityLights} from './city-view.js?v=city-skyline2';
 import {createArcticGL,drawArcticCanvas} from './arctic-scene.js?v=fjord-woods6';
 import {INTERIOR_WALLS,INTERIOR_GLSL,bakeInterior,flowIntensity,FLOW_PERIOD,FLOW_SPEED,COMMAND_VIEW_Z} from './carrier-interior.js?v=2';

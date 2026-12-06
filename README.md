@@ -395,3 +395,5 @@ Protocol 93: bot target selection now uses a progressive crowding cost. The firs
 Selva del Sole visual pass: a shared clipped waterfall mesh is rendered explicitly in WebGL and Canvas, with continuous downhill flow, reduced impact mist opacity, river foam, wet banks, limestone grain and low riverside foliage. Scenic foothills are excluded from the upstream channel without moving other scenery. No changes to collision, navigation, map dimensions or simulation protocol.
 
 Protocol 95 restores all 71 original in-arena realistic palm instances and their matching trunk collision geometry. The distant Nile groves and four scenic oases from protocol 94 remain unchanged. Deploy Pages and Worker together.
+
+Protocol 96: Sun of Khemet receives sculpted alien guardian geometry, weathered stone and mineral inlay, plus permanent 3D sandstone relief in front of distant cliff and settlement artwork edges. Existing guardian underpass, other obstacles, original palms and oases are preserved. Deploy Pages and Worker together.
