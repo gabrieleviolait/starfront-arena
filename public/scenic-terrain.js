@@ -158,6 +158,21 @@ export function jungleHorizon(floor){
  const ridges=jungleRidges(floor);
  return out.concat(ridges,jungleWaterfallFaces(ridges,floor),jungleCaveInterior(floor),jungleCaveMouth(ridges,floor));
 }
+// Reusable world-space mountain shaping: broad summits, secondary crests,
+// drainage gullies and asymmetric shoulders. All parameters are visual only.
+export function scenicMountainRelief(angle,t,{height=390,phase=0}={}){
+ const a=angle+phase;
+ const envelope=Math.pow(Math.max(0,Math.sin(Math.PI*t)),1.12);
+ const crest=.43+.075*Math.sin(5*a+.8)+.045*Math.sin(11*a-1.1);
+ const back=.72+.045*Math.sin(7*a+1.3);
+ const summits=.52+.26*Math.sin(9*a+.7)+.15*Math.sin(17*a+2.1)+.07*Math.sin(25*a);
+ const primary=Math.exp(-((t-crest)**2)/.022);
+ const secondary=Math.exp(-((t-back)**2)/.015);
+ const gullies=Math.pow(.5+.5*Math.sin(31*a+t*8+1.7*Math.sin(7*a)),3);
+ const ribs=.5+.5*Math.sin(19*a-t*10+.9);
+ return envelope*height*(primary*(.55+.45*summits)+secondary*(.38+.23*ribs)-gullies*.17);
+}
+
 // Continuous forested limestone relief, rather than stacked conical peaks.
 // A fixed annular mesh, with a closed angular seam and smooth vertex normals.
 export function jungleRidges(floor){
@@ -172,7 +187,12 @@ export function jungleRidges(floor){
   const lower=Math.exp(-((t-shoulder)**2)/.018);
   const peaks=.62+.18*wave(a,9,.7)+.13*wave(a,17,1.9)+.07*wave(a,29,3.1);
   const ribs=wave(a,38,t*13+1.4)*.045+wave(a,53,-t*17)*.025;
-  return floor-24+envelope*clamp(170+main*(220+220*peaks)+lower*95+530*ribs,0,610);
+  const original=floor-24+envelope*clamp(170+main*(220+220*peaks)+lower*95+530*ribs,0,610);
+  // Preserve the complete upstream waterfall and downstream cave sectors,
+  // including their adjacent normals and the river corridor.
+  const gate=clamp((Math.abs(Math.cos(a))-.24)/.28,0,1);
+  const relief=scenicMountainRelief(a,t,{height:390,phase:.21});
+  return original+gate*gate*(3-2*gate)*relief;
  };
  const sample=(a,t)=>{const [radius,y]=waterfallRidgeProfile(a,t,floor,inner+(outer-inner)*t,height(a,t));return [Math.cos(a)*radius,y,Math.sin(a)*radius];};
  const sub=(a,b)=>a.map((v,i)=>v-b[i]);
