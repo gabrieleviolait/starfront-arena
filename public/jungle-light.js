@@ -1,4 +1,4 @@
-import {HORIZON_WATER_GLSL,HORIZON_CLOUD_GLSL} from './horizon-materials.js?v=1';
+import {HORIZON_WATER_GLSL,HORIZON_CLOUD_GLSL,atmospherePreset} from './horizon-materials.js?v=1';
 import {JUNGLE_STONE,TEMPLE_Z} from './jungle-map.js';
 import {templeTorches,torchLightGLSL} from './jungle-detail.js?v=3';
 const torchCode= torchLightGLSL(templeTorches(JUNGLE_STONE,TEMPLE_Z));
@@ -45,7 +45,7 @@ void main(){
   vec3 cloud=mix(vec3(.67,.76,.80),vec3(1.,.98,.91),smoothstep(.39,.66,top+height*.09));
   color=mix(color,cloud,density*smoothstep(.015,.18,height));
  }
- color=horizonLayeredClouds(color,uEye,ray,uTime,vec3(.62,.72,.74),vec3(.99,.97,.91),.74);
+ color=horizonLayeredClouds(color,uEye,ray,uTime,vec3(.62,.72,.74),vec3(.99,.97,.91),${atmospherePreset('jungle').cloudStrength.toFixed(2)});
  color+=vec3(1.,.90,.62)*(.31*pow(alignment,140.)+1.6*smoothstep(.99955,.9998,alignment));
  gl_FragColor=vec4(color,1.);
 }
