@@ -57,9 +57,11 @@ vec4 volcanoPlume(vec3 eye,vec3 ray,vec3 vent,float seed,float time){
  if(height< -45.||height>2900.)return vec4(0.);
  float h=max(height,0.)/2500.;
  float across=dot(p.xz,vec2(-direction.y,direction.x));
- float wind=height*(.13+.075*sin(seed*2.7))+
-   (24.+height*.085)*sin(height*.004-time*.19+seed)+
-   (11.+height*.032)*sin(height*.011-time*.32+seed*3.);
+ vec2 windAxis=normalize(vec2(.8+.19*sin(seed),.48+.21*cos(seed)));
+ float lateral=dot(windAxis,vec2(-direction.y,direction.x));
+ float wind=height*(.16+.065*sin(seed*2.7))*lateral+
+   smoothstep(0.,260.,height)*((24.+height*.085)*sin(height*.004-time*.19+seed)+
+   (11.+height*.032)*sin(height*.011-time*.32+seed*3.));
  float width=58.+height*.19+height*h*.11;
  float x=(across-wind)/width;
  if(abs(x)>2.35)return vec4(0.);
