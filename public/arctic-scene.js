@@ -534,36 +534,46 @@ vec3 fjordSurface(vec3 c,vec3 p,vec3 local,vec3 normal,vec3 view,float kind,floa
  float diffuse=max(0.,dot(normal,sun));
  float fresnel=pow(1.-abs(dot(normal,view)),3.);
  if(kind==21.) {
+  // World-space, crossing swell and shorter wind ripples; no new geometry.
   float a=dot(p.xz,vec2(.064,.094))+t*1.02;
   float b=dot(p.xz,vec2(-.112,.045))-t*1.34;
   float d=dot(p.xz,vec2(.31,-.27))+t*1.88;
   float e=dot(p.xz,vec2(-.51,-.39))-t*2.73;
-  float fine=detailMode>0.?1.:0.;
-  float fade=1.-smoothstep(.20,1.10,length((p-uEye)*.001));
-  vec3 wave=normalize(vec3(cos(a)*.051-cos(b)*.037+(cos(d)*.019+cos(e)*.009*fine)*fade,1.,cos(a)*.045+sin(b)*.053+(cos(d)*.024-sin(e)*.009*fine)*fade));
-  float reflectance=.025+.88*pow(1.-max(0.,dot(view,wave)),5.);
+  float dist=length((p-uEye)*.001);
+  float fade=1.-smoothstep(.20,1.10,dist);
+  float micro=1.-smoothstep(.10,.62,dist);
+  float wind=sin(dot(p.xz,vec2(.87,.64))+t*3.1+sin(a)*.8);
+  vec3 wave=normalize(vec3(cos(a)*.092-cos(b)*.061+(cos(d)*.046+cos(e)*.023)*fade+wind*.018*micro,1.,cos(a)*.076+sin(b)*.081+(cos(d)*.039-sin(e)*.025)*fade+wind*.024*micro));
+  float reflectance=.035+.90*pow(1.-clamp(dot(view,wave),0.,1.),5.);
   vec3 reflected=reflect(-view,wave);
-  float glint=pow(max(0.,dot(reflect(-sun,wave),view)),42.);
-  float broad=pow(max(0.,dot(reflect(-sun,wave),view)),13.);
+  float highlight=max(0.,dot(reflect(-sun,wave),view));
+  float glint=pow(highlight,58.);
+  float broad=pow(highlight,12.);
   float side=p.x<0.?-1.:1.;
   float shore=361.+43.*sin(p.z*.006+side*1.35)+26.*cos(p.z*.012-side);
   shore+=side*(36.*sin(p.z*.004)+20.*sin(p.z*.009+.8));
   float coastal=shore-abs(p.x);
-  float shelf=1.-smoothstep(0.,80.,abs(coastal));
-  vec3 deep=mix(vec3(.023,.081,.133),vec3(.08,.27,.29),shelf*.86);
-  vec3 sky=mix(fjordHaze(reflected),vec3(.11,.23,.39),smoothstep(.05,.75,reflected.y));
+  float innerSea=1.-smoothstep(1220.,1500.,abs(p.z));
+  float shelf=(1.-smoothstep(0.,105.,abs(coastal)))*innerSea;
+  float waterVariation=n(vec3(p.x*.018,p.z*.018,1.));
+  vec3 deep=mix(vec3(.029,.115,.184),vec3(.055,.185,.247),waterVariation);
+  deep=mix(deep,vec3(.13,.33,.36),shelf*.83);
+  vec3 sky=mix(fjordHaze(reflected),vec3(.18,.34,.49),smoothstep(.05,.75,reflected.y));
   // Approximate dark mountain silhouettes in the reflected environment.
   float az=atan(reflected.z,reflected.x);
   float ridge=.11+.06*sin(az*5.)+.035*sin(az*13.+1.2);
   float mountain=(1.-smoothstep(ridge-.025,ridge+.025,reflected.y))*smoothstep(.36,.83,abs(reflected.x));
   sky=mix(sky,vec3(.17,.27,.34),mountain*.78);
   c=mix(deep,sky,reflectance);
-  c+=vec3(1.,.83,.65)*(glint*.27+broad*.055);
-  float bank=(1.-smoothstep(3.,27.,abs(coastal)));
+  // Broken silver highlights, anchored to the moving surface.
+  float silver=pow(clamp(.5+.5*dot(wave.xz,vec2(4.,3.)),0.,1.),4.);
+  c+=vec3(.67,.83,.94)*(glint*.34+broad*.065+silver*micro*.085);
+  float bank=(1.-smoothstep(3.,27.,abs(coastal)))*innerSea;
   float shoreWave=.5+.5*sin(coastal*.23-t*.87+sin(p.z*.034)*1.5);
   float foam=bank*smoothstep(.39,.87,n(vec3(p.x*.09,p.z*.065-t*.12,2.))+sin(a+b)*.08)*mix(.55,.38+.62*shoreWave,fade);
-  float cap=smoothstep(.89,.99,.5+.25*sin(a)+.25*sin(b))*fade*.12;
-  c=mix(c,vec3(.59,.72,.76),foam*.36+cap*.65);
+  float crest=.5+.25*sin(a)+.25*sin(b);
+  float cap=smoothstep(.86,.99,crest)*fade*smoothstep(.45,.76,waterVariation);
+  c=mix(c,vec3(.73,.83,.87),clamp(foam*.48+cap*.22,0.,1.));
  } else if(kind==22.) {
   float detail=n(vec3(p.x*.081,p.y*.16,p.z*.083));
   float drift=fb(vec3(p.x*.022,p.y*.041,p.z*.035));
