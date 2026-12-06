@@ -148,3 +148,6 @@
 
 /arctic-scene.js
   Cache-Control: no-cache
+
+/combat-vfx.js
+  Cache-Control: no-cache
