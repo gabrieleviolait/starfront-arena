@@ -244,7 +244,15 @@ if(uKind==18.){
  }
  if(uKind==19.||uKind==20.){
  float r=length(vLocal.xy);
- float cloud=fb(vec3(vLocal.xy*3.4,uFx.y*37.));
+ // Advect the smoke density inside its existing billboard. Preserve its
+ // outer size, opacity envelope and particle lifetime.
+ vec2 cloudUV=vLocal.xy;
+ if(uKind==19.){
+  float twist=.22*sin(uTime*.72+uFx.y*17.+r*3.);
+  cloudUV=mat2(cos(twist),-sin(twist),sin(twist),cos(twist))*cloudUV;
+  cloudUV+=vec2(.13*sin(uTime*.55+uFx.y*31.),.12*cos(uTime*.43+uFx.y*21.))*(1.-smoothstep(.65,1.,r));
+ }
+ float cloud=fb(vec3(cloudUV*3.4,uFx.y*37.));
  float edge=r*(.84+.37*cloud);
  float haze=1.-smoothstep(.15,.94,edge);
  if(uKind==19.){
@@ -1090,7 +1098,8 @@ for(const s of shots){if(!visible(s.pos,s.missile?24:16))continue;const b=projec
   gl.disable(gl.BLEND);
  }else if(s.chaoz){const own=s.owner===me.id,len=laserLength(s,own);if(len<.01)continue;const center=add(s.pos,mul(f,-len/2)),tip=Math.min(len,1.3);draw(cube,center,b,[own?.14:.08,own?.14:.08,len/2],[.24,1,.38],1);if(own||quality>=.8)draw(cube,add(s.pos,mul(f,-tip/2)),b,[own?.15:.04,own?.15:.04,tip/2],[.81,1,.87],1)}else if(s.owner===me.id){draw(cube,add(s.pos,mul(f,-7.5)),b,[.14,.14,7.5],[.24,1,.38],1);draw(cube,add(s.pos,mul(f,-.65)),b,[.15,.15,.65],[.81,1,.87],1)}else{draw(cube,s.pos,b,[.08,.08,2.8],[.16,1,.23],1);if(quality>=.8)draw(cube,s.pos,b,[.032,.032,2.7],[.78,1,.82],1)}}
 // Add a bounded soft ribbon over the existing laser geometry, never extend its range.
-const glowingShots=shots.filter(s=>!s.missile&&visible(s.pos,16)).slice(0,48);
+const glowingShots=shots.filter(s=>!s.missile&&visible(s.pos,16))
+ .sort((a,b)=>Number(b.owner===me.id)-Number(a.owner===me.id)||length(sub(a.pos,eye))-length(sub(b.pos,eye))).slice(0,48);
 if(glowingShots.length){
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
  for(const s of glowingShots){
