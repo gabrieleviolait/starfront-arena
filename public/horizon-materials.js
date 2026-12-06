@@ -106,3 +106,27 @@ export function atmospherePreset(map,variant='default'){
  const p=ATMOSPHERE_PRESETS[variant]??ATMOSPHERE_PRESETS.default;
  return {...p,cloudStrength:Math.min(1,(CLOUD_STRENGTH[map]??0)*p.cloudScale)};
 }
+
+// CPU mirror of the existing mipmapped cloud strata, used only for light-ray
+// transmission. No GPU readback; bilinear lookup matches the base tile.
+const CLOUD_STRATA=[[2350,.00024,.0009,-.00045,.53,.38],[1580,.00036,.0016,-.0008,.48,.56],[1050,.00043,.0023,-.0012,.54,.46]];
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function cloudDensityAt(u,v){
+ const size=CLOUD_TILE_SIZE,data=cloudTile(),x=fract(u)*size-.5,y=fract(v)*size-.5;
+ const ix=Math.floor(x),iy=Math.floor(y),fx=fract(x),fy=fract(y);
+ const at=(a,b)=>data[(((b+size)%size)*size+(a+size)%size)*4]/255;
+ return (at(ix,iy)*(1-fx)+at(ix+1,iy)*fx)*(1-fy)+(at(ix,iy+1)*(1-fx)+at(ix+1,iy+1)*fx)*fy;
+}
+export function horizonCloudTransmission(map,eye,ray,time){
+ const strength=atmospherePreset(map).cloudStrength;
+ if(!strength||Math.abs(ray[1])<.018)return 1;
+ let transmission=1;
+ for(const [alt,scale,wx,wz,threshold,weight] of CLOUD_STRATA){
+  const distance=(alt-eye[1])/ray[1];
+  if(distance<=0||distance>24000)continue;
+  const density=cloudDensityAt((eye[0]+ray[0]*distance)*scale+wx*time,(eye[2]+ray[2]*distance)*scale+wz*time);
+  const alpha=smooth(threshold,threshold+.22,density)*smooth(.018,.115,Math.abs(ray[1]))*(1-smooth(10000,24000,distance));
+  transmission*=1-alpha*strength*weight;
+ }
+ return transmission;
+}
