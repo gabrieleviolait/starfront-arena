@@ -1,4 +1,4 @@
-import {HORIZON_WATER_GLSL,HORIZON_CLOUD_GLSL} from './horizon-materials.js?v=1';
+import {HORIZON_WATER_GLSL,HORIZON_CLOUD_GLSL,atmospherePreset} from './horizon-materials.js?v=1';
 import {egyptOasisGLSL} from './egypt-oases.js?v=1';
 import {skyVert,sceneVert} from './jungle-light.js?v=4';
 export {skyVert,sceneVert};
@@ -24,7 +24,7 @@ void main(){
  c+=vec3(.30,.18,.06)*pow(a,9.)+vec3(1.,.79,.43)*(.52*pow(a,95.)+1.5*smoothstep(.99945,.99975,a));
  float dust=noise(ray.xz/(h+.16)*3.2+vec2(uTime*.011,0.));
  c=mix(c,vec3(.90,.77,.55),(1.-smoothstep(.02,.23,h))*.17*dust);
- c=horizonLayeredClouds(c,uEye,ray,uTime,vec3(.72,.72,.69),vec3(.99,.95,.83),.31);
+ c=horizonLayeredClouds(c,uEye,ray,uTime,vec3(.72,.72,.69),vec3(.99,.95,.83),${atmospherePreset('egypt').cloudStrength.toFixed(2)});
  gl_FragColor=vec4(clamp(c,0.,1.),1.);
 }
 `;
