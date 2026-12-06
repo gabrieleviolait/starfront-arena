@@ -168,6 +168,14 @@ if(uKind==${BARRIER_KIND}.){
  float filament=pow(max(0.,1.-abs(meshNoise-.51)*20.),2.);
  float energy=clamp(rim*.83+filament*.19+wave*.09,0.,1.);
  vec3 blue=mix(vec3(.045,.30,1.),vec3(.30,.82,1.),energy);
+ // Short double wave travels over the shield at activation only.
+ float age=max(0.,uFx.y);
+ float polar=acos(clamp(q.z,-1.,1.))/3.14159265;
+ float head=age/.42;
+ float first=1.-smoothstep(.018,.075,abs(polar-head));
+ float second=1.-smoothstep(.018,.075,abs(polar-(age-.16)/.42));
+ float activation=(first+second*.55)*(1.-smoothstep(.40,.58,age));
+ blue=mix(blue,vec3(.65,.94,1.),clamp(activation*.70,0.,1.));
  gl_FragColor=vec4(blue,clamp(.36+.48*rim+.055*filament,.36,.88));
  return;
 }
