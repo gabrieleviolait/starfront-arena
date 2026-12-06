@@ -35,3 +35,19 @@ test('healthy shielded bots do not abandon an aligned target merely due to mild 
  step(w);
  assert.ok(w.events.some(e=>e.type==='fire'&&e.id===bot.id&&!e.missile));
 });
+
+test('bots continue firing at a critically damaged hostile near the edge of laser range',()=>{
+ const {w,bot,target}=setup(ATTACK_RANGES.assault.laser*.94);
+ target.hp=SHIPS.heavy.hp*.12;target.shield=0;
+ step(w);
+ assert.ok(w.events.some(e=>e.type==='fire'&&e.id===bot.id&&!e.missile));
+});
+test('bots favor finishing their existing vulnerable target over a nearby fresh opponent',()=>{
+ const {w,bot,target}=setup(170);
+ bot.cd=100;step(w);
+ target.hp=SHIPS.heavy.hp*.12;target.shield=0;
+ const alternative=spawn(w,'alternative','Alternative','heavy');
+ Object.assign(alternative,{pos:[65,0,-75],yaw:0,pitch:0,vel:[0,0,0],anchored:true,protect:0});
+ bot.cd=0;step(w);
+ assert.ok(w.events.some(e=>e.type==='fire'&&e.id===bot.id&&!e.missile));
+});
