@@ -1,11 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {INFERNO_EXTENT,INFERNO_CEILING,INFERNO_ROCKS,INFERNO_PASSAGES,INFERNO_SPAWN_COUNT,infernoSpawn,infernoClear,infernoWallHit,moveInferno,infernoWaypoint,INFERNO_FLOOR} from '../public/inferno-map.js';
+import {INFERNO_EXTENT,INFERNO_CEILING,getInfernoRocks,infernoGeometryReady,INFERNO_PASSAGES,INFERNO_SPAWN_COUNT,infernoSpawn,infernoClear,infernoWallHit,moveInferno,infernoWaypoint,INFERNO_FLOOR} from '../public/inferno-map.js';
 import {infernoLavaDistance,INFERNO_BASINS,INFERNO_CHANNELS,lavaCells} from '../public/inferno-lava.js';
 import {infernoRidgeFaces,INFERNO_RIDGE_BELTS,rockTile,ROCK_TILE_SIZE,plumePuffs} from '../public/inferno-landscape.js';
-import {buildInfernoFaces,INFERNO_VOLCANOES,INFERNO_SURFACE_FRAG,INFERNO_SKY_FRAG} from '../public/inferno-scene.js';
+import {buildInfernoFaces,infernoVertexNormals,INFERNO_VOLCANOES,INFERNO_SURFACE_FRAG,INFERNO_SKY_FRAG} from '../public/inferno-scene.js';
 import {MAPS,mapFlightClear,mapSpawn,mapCombatPassages} from '../public/maps.js';
 import {arenaCapacity,hasAtmosphericFlight} from '../public/sim.js';
+test('volcanic geometry stays cold during module import and other-map operations',()=>{
+ assert.equal(infernoGeometryReady(),false);
+ assert.equal(Object.keys(MAPS).length,7);
+ assert.equal(arenaCapacity('space'),16);
+ assert.ok(mapSpawn('space',0).pos.every(Number.isFinite));
+ assert.equal(infernoGeometryReady(),false);
+ const a=getInfernoRocks();assert.ok(infernoGeometryReady());assert.equal(a,getInfernoRocks());
+});
 test('Primal Inferno is a full seventh arena with clear deployment and passages',()=>{
  assert.equal(Object.keys(MAPS).length,7);assert.equal(MAPS.inferno.name,'Primal Inferno');
  assert.equal(arenaCapacity('inferno'),16);assert.ok(hasAtmosphericFlight('inferno'));
@@ -14,7 +22,7 @@ test('Primal Inferno is a full seventh arena with clear deployment and passages'
  assert.deepEqual(mapCombatPassages('inferno'),INFERNO_PASSAGES);
 });
 test('basalt obstacles share their physical planes with rendered geometry',()=>{
- for(const r of INFERNO_ROCKS){
+ for(const r of getInfernoRocks()){
   assert.ok(!infernoClear(r.center,0));
   for(const f of r.faces)for(const p of f.points)assert.ok(r.planes.every(q=>q.n.reduce((n,x,i)=>n+x*p[i],0)<=q.d+1e-6));
  }
@@ -40,7 +48,7 @@ test('expanded lava network covers substantial ground and is shared by the radar
  assert.ok(coverage>.32&&coverage<.70, String(coverage));
  assert.deepEqual(cells,lavaCells(INFERNO_EXTENT,60));
  assert.match(INFERNO_SURFACE_FRAG,/float lavaDistance/);
- assert.ok(INFERNO_ROCKS.length>40);
+ assert.ok(getInfernoRocks().length>40);
 });
 
 test('eroded mountain belts are continuous, remote and deterministic',()=>{
@@ -61,4 +69,18 @@ test('volcanic smoke expands and disperses while remaining anchored in world coo
  assert.equal(a.length,18);assert.notDeepEqual(a,b);assert.ok(a.every(p=>p.pos.every(Number.isFinite)&&p.opacity>=0));
  const sorted=a.slice().sort((x,y)=>x.pos[1]-y.pos[1]);assert.ok(sorted[0].width<sorted.at(-1).width);assert.ok(sorted[0].opacity>sorted.at(-1).opacity);
  assert.match(INFERNO_SKY_FRAG,/volcanoPlume/);
+});
+
+test('incremental hulls are convex and have varied crest silhouettes and no redundant planes',()=>{
+ for(const r of getInfernoRocks()){
+  const vertices=r.faces.flatMap(f=>f.points);
+  assert.ok(r.faces.length>=8&&r.planes.length>=6);
+  assert.ok(r.planes.every(q=>vertices.every(p=>q.n.reduce((n,x,i)=>n+x*p[i],0)<=q.d+1e-5)));
+  if(!r.bridge){
+   const top=r.max[1],range=top-r.min[1],near=vertices.filter(p=>p[1]>top-range*.15);
+   assert.ok(near.length>0&&new Set(near.map(p=>Math.round(p[1]*1000))).size>1);
+  }
+ }
+ const faces=buildInfernoFaces(),normals=infernoVertexNormals(faces);
+ assert.ok(normals.every((ns,i)=>ns.length===faces[i].points.length&&ns.every(n=>Math.abs(Math.hypot(...n)-1)<1e-6)));
 });
