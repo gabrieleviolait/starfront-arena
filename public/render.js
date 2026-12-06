@@ -1,5 +1,5 @@
 import {lightSource,lightRayEnd,raySphereBlocks,flareElements,OPTICAL_FLARE_KIND,OPTICAL_FLARE_GLSL,paintOpticalFlare} from './optical-flare.js?v=1';
-import {combatGlowVisual,engineGlowProfile,COMBAT_GLOW_GLSL,GLOW_KIND,RIPPLE_KIND,SHIELD_IMPACT_KIND,shieldImpactRings} from './combat-vfx.js?v=2';
+import {combatGlowVisual,engineGlowProfile,COMBAT_GLOW_GLSL,GLOW_KIND,RIPPLE_KIND,SHIELD_IMPACT_KIND,shieldImpactRings,BLAST_GLOW_KIND,LASER_GLOW_KIND} from './combat-vfx.js?v=3';
 import {stealthAmount,stealthHullOpacity,STEALTH_RULES} from './stealth.js?v=1';
 import {createCityFireGL} from './city-fire.js?v=city-skyline2';
 import {createHorizonArtGL,createHorizonArtCanvas} from './horizon-art.js?v=egypt-distant1';
@@ -841,9 +841,9 @@ const wreckSmoke=createWreckSmoke(),damageSmoke=createDamageSmoke(),missileTrail
      gl.uniform3fv(u.uImpactRight,b.r);gl.uniform3fv(u.uImpactUp,b.u);gl.uniform3fv(u.uImpactForward,b.f);
      draw(planetLow,center,b,shape,color,SHIELD_IMPACT_KIND);
     }else{
-     const ring=p.style!=='muzzle';
+     const ring=p.style!=='muzzle'&&p.style!=='hull';
      gl.uniform2f(u.uFx,opacity,ring?p.age/p.life:p.seed);
-     draw(haloMesh,p.pos,billboard,[radius,radius,1],color,ring?RIPPLE_KIND:GLOW_KIND);
+     draw(haloMesh,p.pos,billboard,[radius,radius,1],color,p.style==='blast'?BLAST_GLOW_KIND:ring?RIPPLE_KIND:GLOW_KIND);
     }
    }else if(p.kind==='spark'){
     const tail=Math.max(radius*2,length(p.vel)*.019);
@@ -1079,7 +1079,22 @@ for(const s of shots){if(!visible(s.pos,s.missile?24:16))continue;const b=projec
   draw(missilePlasmaMesh,nozzle,b,[MISSILE_EXHAUST_RADIUS*size,MISSILE_EXHAUST_RADIUS*size,MISSILE_EXHAUST_LENGTH*size],[1,.49,.19],17);
   gl.depthMask(true);
   gl.disable(gl.BLEND);
- }else if(s.chaoz){const own=s.owner===me.id,len=laserLength(s,own);if(len<.01)continue;const center=add(s.pos,mul(f,-len/2)),tip=Math.min(len,1.3);draw(cube,center,b,[own?.14:.08,own?.14:.08,len/2],[.24,1,.38],1);if(own||quality>=.8)draw(cube,add(s.pos,mul(f,-tip/2)),b,[own?.15:.04,own?.15:.04,tip/2],[.81,1,.87],1)}else if(s.owner===me.id){draw(cube,add(s.pos,mul(f,-7.5)),b,[.14,.14,7.5],[.24,1,.38],1);draw(cube,add(s.pos,mul(f,-.65)),b,[.15,.15,.65],[.81,1,.87],1)}else{draw(cube,s.pos,b,[.08,.08,2.8],[.16,1,.23],1);if(quality>=.8)draw(cube,s.pos,b,[.032,.032,2.7],[.78,1,.82],1)}}drawParticles([...particles,...trail,...damageTrail]);
+ }else if(s.chaoz){const own=s.owner===me.id,len=laserLength(s,own);if(len<.01)continue;const center=add(s.pos,mul(f,-len/2)),tip=Math.min(len,1.3);draw(cube,center,b,[own?.14:.08,own?.14:.08,len/2],[.24,1,.38],1);if(own||quality>=.8)draw(cube,add(s.pos,mul(f,-tip/2)),b,[own?.15:.04,own?.15:.04,tip/2],[.81,1,.87],1)}else if(s.owner===me.id){draw(cube,add(s.pos,mul(f,-7.5)),b,[.14,.14,7.5],[.24,1,.38],1);draw(cube,add(s.pos,mul(f,-.65)),b,[.15,.15,.65],[.81,1,.87],1)}else{draw(cube,s.pos,b,[.08,.08,2.8],[.16,1,.23],1);if(quality>=.8)draw(cube,s.pos,b,[.032,.032,2.7],[.78,1,.82],1)}}
+// Add a bounded soft ribbon over the existing laser geometry, never extend its range.
+const glowingShots=shots.filter(s=>!s.missile&&visible(s.pos,16)).slice(0,48);
+if(glowingShots.length){
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
+ for(const s of glowingShots){
+  const own=s.owner===me.id,len=s.chaoz||own?laserLength(s,own):5.6;if(len<.01)continue;
+  const f=unit(s.vel),center=s.chaoz||own?add(s.pos,mul(f,-len*.5)):s.pos;
+  const lateral=cross(f,sub(eye,center));if(length(lateral)<.001)continue;
+  const r=unit(lateral),ribbon={r,u:f,f:cross(r,f)};
+  gl.uniform2f(u.uFx,own?.36:.29,0);
+  draw(haloMesh,center,ribbon,[own?.48:.29,len*.5,1],[.12,.84,.27],LASER_GLOW_KIND);
+ }
+ gl.depthMask(true);gl.disable(gl.BLEND);
+}
+drawParticles([...particles,...trail,...damageTrail]);
  // Low-intensity lens ghosts are projected at a fixed near-camera depth.
  if(me.id!=='preview'){
   const elements=visibleFlare(map,eye,players,mapTime,project,width,height);
@@ -1664,11 +1679,16 @@ function drawParticles(particles,map,mapTime){
        ctx.globalAlpha=opacity*(1-phase/.24);ctx.fillStyle=glow;ctx.fillRect(point.x-r,point.y-r,r*2,r*2);}
      }
      ctx.restore();
-    }else if(p.style==='muzzle'){
+    }else if(p.style==='muzzle'||p.style==='hull'){
      const glow=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,size);
-     glow.addColorStop(0,'rgba(235,255,240,.95)');glow.addColorStop(.32,'rgba('+tint+',.70)');glow.addColorStop(1,'rgba('+tint+',0)');
+     glow.addColorStop(0,p.style==='hull'?'rgba(255,235,199,.95)':'rgba(235,255,240,.95)');glow.addColorStop(.32,'rgba('+tint+',.70)');glow.addColorStop(1,'rgba('+tint+',0)');
      ctx.fillStyle=glow;ctx.fillRect(a.x-size,a.y-size,size*2,size*2);
     }else{
+     if(p.style==='blast'){
+      const g=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,size);
+      g.addColorStop(0,'rgba(255,238,180,'+(.60*(1-phase))+')');g.addColorStop(.4,'rgba(255,99,26,.17)');g.addColorStop(1,'rgba(255,90,10,0)');
+      ctx.fillStyle=g;ctx.fillRect(a.x-size,a.y-size,size*2,size*2);
+     }
      for(const [factor,alpha] of [[.62+.17*phase,.75],[.38+.10*phase,.43]]){
       const rr=size*factor;
       ctx.strokeStyle='rgba('+tint+','+alpha+')';ctx.lineWidth=Math.max(.65,size*.085);
@@ -1799,6 +1819,8 @@ function drawParticles(particles,map,mapTime){
  for(const s of shots){if(!mapLineClear(map,eye,s.pos,mapTime))continue;if(s.missile){drawMissile(s);continue}
  const own=s.owner===me.id,len=laserLength(s,own);if(len<.01)continue;const a=project(s.pos),b=project(add(s.pos,mul(unit(s.vel),-len)));
  if(!a||!b||a.x<-30||a.x>width+30||a.y<-30||a.y>height+30)continue;
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.22;ctx.lineWidth=own?7:4.5;
+ ctx.strokeStyle='#40ff75';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
  ctx.strokeStyle='#7dff79';
  ctx.shadowColor='#7dff79';
  ctx.shadowBlur=quality<.8?0:4;
