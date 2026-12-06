@@ -6,7 +6,7 @@ import {createSpaceStructuresGL} from '../public/space-structures.js';
 const source=name=>readFileSync(new URL('../public/'+name,import.meta.url),'utf8');
 
 test('scenery profiles and placements are permanent, seeded and outside the supplied boundary',()=>{
- assert.deepEqual(Object.keys(SCENIC_PROFILES),['space','carrier','city','arctic','jungle','egypt']);
+ assert.deepEqual(Object.keys(SCENIC_PROFILES),['space','carrier','city','arctic','jungle','egypt','inferno']);
  assert.equal(SCENIC_LAYERS.sky,'direction');
  assert.equal(SCENIC_LAYERS.exterior,'world');
  const opts={seed:SCENIC_PROFILES.carrier.seed,count:100,inner:2500,outer:6000,minY:-400,maxY:900};
