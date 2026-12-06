@@ -1,3 +1,4 @@
+import {createHorizonTexture} from './horizon-materials.js?v=1';
 import {jungleExterior} from './scenic-terrain.js?v=jungle-water5';
 import {createWaterfallMistGL,drawWaterfallMistCanvas,drawJungleMountainMistCanvas,waterfallCanvasFaces,waterfallCanvasColor} from './jungle-waterfall.js?v=jungle-water5';
 import {JUNGLE_FLOOR,JUNGLE_STONE,JUNGLE_WOOD,JUNGLE_CROWNS,TEMPLE_Z,jungleRandom,jungleRiver} from './jungle-map.js?v=2';
@@ -304,7 +305,8 @@ export function createJungleGL(gl,program,precision){
   return {shader,uniforms};
  };
  const common=['uEye','uRight','uUp','uForward','uAspect','uFocal','uTime','uLow'];
- const sky=load(skyVert,skyFrag,common),ground=load(sceneVert,sceneFrag,[...common,'uDepth','uCanopyShadow']);
+ const sky=load(skyVert,skyFrag,[...common,'uCloudDetail']),ground=load(sceneVert,sceneFrag,[...common,'uDepth','uCanopyShadow','uWaterDetail']);
+ const waterDetail=createHorizonTexture(gl,'water'),cloudDetail=createHorizonTexture(gl,'cloud');
  const mist=createWaterfallMistGL(gl,program,JUNGLE_FLOOR);
  // A small immutable light-space texture, generated once from real crown locations.
  const shadowTexture=gl.createTexture(),priorActive=gl.getParameter(gl.ACTIVE_TEXTURE);
@@ -341,7 +343,9 @@ export function createJungleGL(gl,program,precision){
   bind(ground);
   const active=gl.getParameter(gl.ACTIVE_TEXTURE);gl.activeTexture(gl.TEXTURE0);
   const oldTexture=gl.getParameter(gl.TEXTURE_BINDING_2D);
-  gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(ground.uniforms.uCanopyShadow,0);
+  gl.activeTexture(gl.TEXTURE1);const oldDetail=gl.getParameter(gl.TEXTURE_BINDING_2D);
+  gl.bindTexture(gl.TEXTURE_2D,waterDetail);gl.uniform1i(ground.uniforms.uWaterDetail,1);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(ground.uniforms.uCanopyShadow,0);
   gl.uniform2fv(ground.uniforms.uDepth,depth);
   attrs.forEach(location=>gl.enableVertexAttribArray(location));
   for(const {buffer,count,center,radius,scenic} of batches){
@@ -351,15 +355,17 @@ export function createJungleGL(gl,program,precision){
    gl.drawArrays(gl.TRIANGLES,0,count);
   }
   attrs.forEach(location=>gl.disableVertexAttribArray(location));
-  gl.bindTexture(gl.TEXTURE_2D,oldTexture);gl.activeTexture(active);
+  gl.bindTexture(gl.TEXTURE_2D,oldTexture);
   gl.depthMask(false);
   gl.depthFunc(gl.LEQUAL);
   bind(sky);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,cloudDetail);gl.uniform1i(sky.uniforms.uCloudDetail,1);
   gl.bindBuffer(gl.ARRAY_BUFFER,backdrop);
   gl.enableVertexAttribArray(skyAttr);
   gl.vertexAttribPointer(skyAttr,2,gl.FLOAT,false,0,0);
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   gl.disableVertexAttribArray(skyAttr);
+  gl.bindTexture(gl.TEXTURE_2D,oldDetail);gl.activeTexture(active);
   gl.depthFunc(gl.LESS);
   gl.depthMask(true);
   mist(time,depth,camera,visible);
@@ -371,7 +377,7 @@ export function createJungleCanvas(ctx,project,projectWall,fillWall){
  const cloudRandom=jungleRandom(7136);
  const clouds=Array.from({length:31},()=>{
   const a=cloudRandom()*tau,r=1600+cloudRandom()*3500;
-  return [Math.cos(a)*r,950+cloudRandom()*650,Math.sin(a)*r];
+  return [Math.cos(a)*r,950+cloudRandom()*650+(Math.floor(cloudRandom()*3)*430),Math.sin(a)*r];
  });
  return ({eye,forward,width,height,time,drawHorizon})=>{
   const horizon=Math.max(0,Math.min(height,height*.5+forward[1]*height*.69));
@@ -386,12 +392,18 @@ export function createJungleCanvas(ctx,project,projectWall,fillWall){
    ctx.fillStyle='#fffbda';ctx.beginPath();ctx.arc(solar.x,solar.y,r*.14,0,tau);ctx.fill();
   }
   for(const c of clouds){
-   const p=project([c[0]+time*.8,c[1],c[2]]);
+   const p=project([c[0]+time*(.8+c[1]*.0006),c[1],c[2]-time*.22]);
    if(!p||p.z<500)continue;
    const r=350*height/p.z;
    if(p.x<-r*2||p.x>width+r*2||p.y<-r||p.y>height+r)continue;
-   ctx.fillStyle='#fefbf3bb';
-   for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(p.x+r*(i-1.5)*.51,p.y+Math.sin(i*2)*r*.09,r*.66,r*(.19+.04*i),0,0,tau);ctx.fill();}
+   ctx.save();
+   for(let i=0;i<4;i++){
+    const x=p.x+r*(i-1.5)*.51,y=p.y+Math.sin(i*2)*r*.09;
+    ctx.save();ctx.translate(x,y);ctx.scale(r*.66,r*(.19+.04*i));
+    const g=ctx.createRadialGradient(0,-.17,.08,0,0,1);g.addColorStop(0,'rgba(255,251,238,.73)');g.addColorStop(.55,'rgba(224,233,229,.48)');g.addColorStop(1,'rgba(190,210,217,0)');
+    ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+   }
+   ctx.restore();
   }
   drawHorizon?.();
   drawJungleMountainMistCanvas(ctx,project,time,height);
