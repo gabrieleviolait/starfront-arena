@@ -80,7 +80,7 @@ vec3 horizonLayeredClouds(vec3 color,vec3 eye,vec3 ray,float t,vec3 dark,vec3 li
  vec4 mid=horizonCloudPlane(eye,ray,1580.,.00036,vec2(.0016,-.0008),t,.48);
  vec4 low=horizonCloudPlane(eye,ray,1050.,.00043,vec2(.0023,-.0012),t,.54);
  // Composite back to front both above and below cloud strata.
- if(eye.y>2350.){
+ if(ray.y<0.){
   color=mix(color,mix(dark,light,low.g),low.a*strength*.46);
   color=mix(color,mix(dark,light,mid.g),mid.a*strength*.56);
   return mix(color,mix(dark,light,high.g),high.a*strength*.38);
