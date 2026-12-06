@@ -46,6 +46,7 @@ const SOUNDTRACKS=new Map([
  ['arctic',['kulakovka-sci-fi-281087.mp3']],
  ['jungle',['souravdasix0ii-jungle-hunt-606976.mp3']],
  ['egypt',['sonican-electronic-world-music-arabian-house-540142.mp3']],
+ ['inferno',['leberch-sci-fi-documentary-262608.mp3']],
  ['special-chaoz',['paragonx9-chaoz-lyth3ro.mp3','avizura-chaoz-mirage.mp3','paragonx9-chaoz-fantasy.mp3']]
 ]);
 export function createMissileSample(ac,bus,request=fetch){
