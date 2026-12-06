@@ -157,3 +157,9 @@
 
 /optical-flare.js
   Cache-Control: no-cache
+
+/inferno-map.js
+  Cache-Control: no-cache
+
+/inferno-scene.js
+  Cache-Control: no-cache
