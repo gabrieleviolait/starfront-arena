@@ -9,7 +9,7 @@ Browser third-person space dogfight — public alpha, current flight protocol 82
 This overview describes protocol 89 in the repository. The historical development notes below retain the values and features of their original revisions; current gameplay constants in `public/sim.js` and the live-stat pilot guide take precedence.
 
 ## Gameplay
-Eight playable starships and six arenas. Standard FFA and Team Deathmatch support online play and offline practice; TDM is the default selection. Online matches fill 12–16 slots depending on the map; practice FFA fills 8–12 and practice TDM is 6v6. Humans replace bots, and bots return when players leave. See the arena population table below. Four predefined rooms (public, alpha, bravo, charlie) plus automatic matchmaking. Combat rounds last 10 minutes, followed by 10 seconds of final standings. Guided tutorial: ten offline lessons, including all three special abilities, persistent target tracking and a final duel. Free Flight offers local exploration without bots, combat damage, rankings or time limits. OVERDRIVE is an optional FFA/TDM modifier with doubled flight speeds, unlimited boost, adapted projectile speeds and separate matchmaking.
+Eight playable starships and seven arenas. Standard FFA and Team Deathmatch support online play and offline practice; TDM is the default selection. Online matches fill 12–16 slots depending on the map; practice FFA fills 8–12 and practice TDM is 6v6. Humans replace bots, and bots return when players leave. See the arena population table below. Four predefined rooms (public, alpha, bravo, charlie) plus automatic matchmaking. Combat rounds last 10 minutes, followed by 10 seconds of final standings. Guided tutorial: ten offline lessons, including all three special abilities, persistent target tracking and a final duel. Free Flight offers local exploration without bots, combat damage, rankings or time limits. OVERDRIVE is an optional FFA/TDM modifier with doubled flight speeds, unlimited boost, adapted projectile speeds and separate matchmaking.
 
 Authoritative 20 Hz simulation, respawns, timed missile lock, radar, kill feed, and weighted scoring (100 per kill, 20 per assist, -25 per death). Hold TAB for SCOREBOARD: pilots, starship names, highlighted bot labels and K/A/D/Score, grouped by team in TDM. Release TAB to close; the combat HUD and final standings omit bot labels. No persistent accounts or rankings. WebGL renderer with simplified Canvas fallback. Touch flight requires landscape orientation.
 
@@ -325,7 +325,7 @@ Both species now use their original snowy LOD1 as the sole visual source. The se
 Forward HUD: yellow hostile/charging/cooldown, red only for the current unprotected fully locked hostile when the missile cooldown has expired, green for allies. Radar, rear view and off-screen threat arrows retain red for incoming lock/tail threats; ordinary contacts are yellow. Incoming missiles and hazard warnings retain their existing colors. Client-only UI change; protocol unchanged.
 
 ### Atmospheric speed and gravity (protocol 41)
-Neon Ruins, Fiordo Boreale, Selva del Sole and Sun of Khemet apply a continuous inclination-based arcade gravity/drag factor to cruise, boost and minimum-speed target. Level speed stays at the published ship values; vertical climb targets 75%, vertical dive 130%, using the forward vector's world-Y component (including inverted flight). Existing exponential thrust response prevents sudden dive acceleration. Open Space and enclosed Leviathan are unchanged. STOP remains powered hover, not free fall; collision damage, energy, missile stats and ship values unchanged. Bot lookahead accounts for dive speed and HUD gauge supports the increased maximum. Deploy Worker and Pages together.
+Neon Ruins, Fiordo Boreale, Selva del Sole, Sun of Khemet and Primal Inferno apply a continuous inclination-based arcade gravity/drag factor to cruise, boost and minimum-speed target. Level speed stays at the published ship values; vertical climb targets 75%, vertical dive 130%, using the forward vector's world-Y component (including inverted flight). Existing exponential thrust response prevents sudden dive acceleration. Open Space and enclosed Leviathan are unchanged. STOP remains powered hover, not free fall; collision damage, energy, missile stats and ship values unchanged. Bot lookahead accounts for dive speed and HUD gauge supports the increased maximum. Deploy Worker and Pages together.
 
 ### Weighted arena scoreboard (protocol 42)
 Rank by score = 100 × kills + 20 × assists − 25 × deaths (negative scores permitted). Ties use kills, then assists, fewer deaths and stable pilot ID. The compact HUD shows only the top five with score; hold TAB for the complete live K/A/D/Score table, release to close. Flight continues. Final results use the same authoritative formula and include score in standings; next round resets combat statistics. Overlay closes on blur, input reset and intermission. Deploy Worker and Pages together.
@@ -387,6 +387,7 @@ Press **3** (or the SKILL touch button) to launch six parallel, unguided missile
 | Fiordo Boreale | 10 | 6v6 | 14 | 7v7 |
 | Selva del Sole | 10 | 6v6 | 14 | 7v7 |
 | Sun of Khemet | 12 | 6v6 | 16 | 8v8 |
+| Primal Inferno | 12 | 6v6 | 16 | 8v8 |
 
 Totals include humans and bots. Bots choose randomly among least represented classes, accounting for their own team, the full roster and flight roles; human choices are preserved. Bot assignments refresh between rounds and when a departed player is replaced, not on normal respawn. Deploy Pages and Worker together. Synthetic benchmarks are not live hosting performance guarantees.
 
@@ -397,3 +398,8 @@ Selva del Sole visual pass: a shared clipped waterfall mesh is rendered explicit
 Protocol 95 restores all 71 original in-arena realistic palm instances and their matching trunk collision geometry. The distant Nile groves and four scenic oases from protocol 94 remain unchanged. Deploy Pages and Worker together.
 
 Protocol 96: Sun of Khemet receives sculpted alien guardian geometry, weathered stone and mineral inlay, plus permanent 3D sandstone relief in front of distant cliff and settlement artwork edges. Existing guardian underpass, other obstacles, original palms and oases are preserved. Deploy Pages and Worker together.
+
+
+### 07 / Primal Inferno
+
+A 3,000 × 3,000 unit volcanic arena with the Heart Pit caldera, Ash Corridor, Shattered Bridge, Molten Rift and Obsidian Spires. Shared convex basalt geometry drives collisions, line of sight, safe spawning and bot routes. Four remote crater volcanoes, original procedural molten lava and layered ash clouds extend the horizon. Lava uses ordinary floor collisions; no continuous environmental damage is introduced. WebGL and Canvas renderers, practice, Free Flight, FFA, TDM and Overdrive are supported by the same map registry. Deploy Pages and Worker together; local visual and performance validation is still required.
