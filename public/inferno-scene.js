@@ -29,7 +29,7 @@ export function buildInfernoFaces(){
    const k=(j+1)%sides,a=rings[l][j],b=rings[l][k],c=rings[l+1][k],d=rings[l+1][j],shade=.83+.17*Math.sin(j*.79+i);
    face([a,d,c,b],[.25*shade,.19*shade,.17*shade],2);
   }
-  face(rings.at(-1),[1,.26,.025],3,[0,1,0]);
+  face([...rings.at(-1)].reverse(),[1,.26,.025],3,[0,1,0]);
  }
  // Distant irregular lava fields and low spires, no colliders beyond the arena.
  for(let i=0;i<38;i++){
@@ -46,7 +46,7 @@ float fb(vec2 p){return n(p)*.56+n(p*2.03+7.)*.28+n(p*4.09+13.)*.16;}
 `;
 export const INFERNO_SKY_FRAG=`
 uniform vec3 uEye,uRight,uUp,uForward;uniform float uAspect,uFocal,uTime;
-varying vec2 vCorner;
+varying highp vec2 vCorner;
 ${noise}
 ${HORIZON_CLOUD_GLSL}
 void main(){
@@ -61,7 +61,7 @@ void main(){
  vec3 vent=normalize(vec3(${v.x.toFixed(1)},${(F+v.h).toFixed(1)},${v.z.toFixed(1)})-uEye);
  float rise=ray.y-vent.y;
  float plume=1.-smoothstep(.028,.12,abs(dot(ray,normalize(cross(vent,vec3(0.,1.,0.))))-rise*.18));
- plume*=smoothstep(-.02,.04,rise)*(1.-smoothstep(.15,.43,rise));
+ plume*=smoothstep(.2,.8,dot(normalize(ray.xz+vec2(.0001)),normalize(vent.xz)))*smoothstep(-.02,.04,rise)*(1.-smoothstep(.15,.43,rise));
  float soot=fb(vec2(atan(ray.z,ray.x)*38.,ray.y*22.-uTime*.025+${i.toFixed(1)}));
  c=mix(c,vec3(.12,.095,.10),plume*smoothstep(.22,.74,soot)*.68);
  }`).join('\n')}
@@ -71,14 +71,14 @@ void main(){
 const vert=`
 attribute vec3 aPoint,aNormal,aColor;attribute float aMaterial;
 uniform vec3 uEye,uRight,uUp,uForward;uniform float uAspect,uFocal;uniform vec2 uDepth;
-varying vec3 vPoint,vNormal,vColor;varying float vMaterial;
+varying highp vec3 vPoint,vNormal,vColor;varying mediump float vMaterial;
 void main(){vPoint=aPoint;vNormal=aNormal;vColor=aColor;vMaterial=aMaterial;
  vec3 p=aPoint-uEye;float z=dot(p,uForward);
  gl_Position=vec4(dot(p,uRight)*uFocal/uAspect,dot(p,uUp)*uFocal,z*uDepth.x+uDepth.y,z);}
 `;
 export const INFERNO_SURFACE_FRAG=`
 uniform vec3 uEye;uniform float uTime;
-varying vec3 vPoint,vNormal,vColor;varying float vMaterial;
+varying highp vec3 vPoint,vNormal,vColor;varying mediump float vMaterial;
 ${noise}
 ${HORIZON_WATER_GLSL}
 void main(){
@@ -120,8 +120,8 @@ void main(){
 `;
 export function createInfernoGL(gl,program,precision){
  const p=precision==='highp'?'highp':'mediump';
- const sky=program('attribute vec2 aCorner;varying vec2 vCorner;void main(){vCorner=aCorner;gl_Position=vec4(aCorner,1.,1.);}', 'precision '+p+' float;\n'+INFERNO_SKY_FRAG);
- const ground=program(vert,'precision '+p+' float;\n'+INFERNO_SURFACE_FRAG);
+ const sky=program('attribute vec2 aCorner;varying highp vec2 vCorner;void main(){vCorner=aCorner;gl_Position=vec4(aCorner,1.,1.);}'.replaceAll('highp',p), 'precision '+p+' float;\n'+INFERNO_SKY_FRAG.replaceAll('highp',p));
+ const ground=program(vert.replaceAll('highp',p),'precision '+p+' float;\n'+INFERNO_SURFACE_FRAG.replaceAll('highp',p));
  const names=['uEye','uRight','uUp','uForward','uAspect','uFocal','uTime','uDepth','uWaterDetail','uCloudDetail'];
  const loc=shader=>Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(shader,n)]));
  const su=loc(sky),gu=loc(ground),attr=['aPoint','aNormal','aColor','aMaterial'].map(n=>gl.getAttribLocation(ground,n)),corner=gl.getAttribLocation(sky,'aCorner');
