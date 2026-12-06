@@ -69,9 +69,9 @@ if(uKind==39.){
  float r=length(vLocal.xy);
  float phase=clamp(uFx.y,0.,1.);
  float front=.62+.17*phase;
- float ring=exp(-pow((r-front)/.055,2.));
- float soft=exp(-pow((r-front)/.17,2.))*.28;
- float inner=exp(-pow((r-front*.62)/.055,2.))*.46;
+ float ring=exp(-pow(abs(r-front)/.055,2.));
+ float soft=exp(-pow(abs(r-front)/.17,2.))*.28;
+ float inner=exp(-pow(abs(r-front*.62)/.055,2.))*.46;
  float edge=1.-smoothstep(.88,1.,r);
  gl_FragColor=vec4(mix(c,vec3(.84,.96,1.),ring*.55),clamp((ring*.72+soft+inner)*edge*uFx.x,0.,1.));
  return;
