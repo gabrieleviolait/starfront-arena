@@ -56,7 +56,7 @@ import {mountedMissileRack,hasMountedMissiles} from './missile-racks.js?v=4';
 
 import {createWreckSmoke,createDamageSmoke,damageSeverity,particleVisual} from './ship-destruction.js?v=damage1';
 import {createFloatStaging} from './effect-workspace.js?v=performance8b';
-import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices,stormCharges,stormChargeArcs,STORM_ARC_PALETTE,DAMAGE_ARC_PALETTE,damageFaultArcs,BARRIER_KIND,BARRIER_GLSL} from './shield-electric.js?v=8';
+import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices,stormCharges,stormChargeArcs,STORM_ARC_PALETTE,DAMAGE_ARC_PALETTE,damageFaultArcs,BARRIER_KIND,BARRIER_GLSL} from './shield-electric.js?v=7';
 
 // Test the emitter ray, not the position of individual optical ghosts.
 function visibleFlare(map,eye,players,time,project,width,height,response,dt,cloudTime){
