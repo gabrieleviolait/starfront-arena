@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cityExterior,arcticExterior,arcticRemoteTreeLayout,arcticBankSurface,jungleExterior,jungleHorizon,jungleRidges,egyptExterior,egyptScenicTemples} from '../public/scenic-terrain.js';
+import {cityExterior,arcticExterior,arcticRemoteTreeLayout,arcticBankSurface,jungleExterior,jungleHorizon,jungleRidges,scenicMountainRelief,egyptExterior,egyptScenicTemples} from '../public/scenic-terrain.js';
 import {CARRIER_FLEET,fleetPose,fleetGeometry,fleetWorldPoint} from '../public/scenic-fleet.js';
 import {nile,nileHalf,EGYPT_FLOOR} from '../public/egypt-map.js';
 import {readFileSync} from 'node:fs';
@@ -85,3 +85,17 @@ test('Neon Ruins connection towers fill two staggered permanent outer rings',()=
  for(const b of a){const r=Math.hypot(b.x,b.z);assert.ok(r>=4880-1e-8&&r<=5770+1e-8&&b.y===-64&&b.h>=130&&b.h<=460);assert.ok(r-Math.hypot(b.w,b.d)>4600);}
  for(let i=0;i<8;i++){const tau=2*Math.PI;const sector=a.filter(t=>Math.floor((Math.atan2(t.z,t.x)+tau)%tau/(tau/8))===i);assert.ok(sector.length>=16);}
 });
+
+ test('reusable mountain relief is finite, periodic and leaves annular edges untouched',()=>{
+  const options={height:390,phase:.21};
+  for(let i=0;i<144;i++){
+   const a=i*Math.PI*2/144;
+   assert.ok(Math.abs(scenicMountainRelief(a,0,options))<1e-8);
+   assert.ok(Math.abs(scenicMountainRelief(a,1,options))<1e-8);
+   for(let j=0;j<=14;j++){
+    const t=j/14,v=scenicMountainRelief(a,t,options);
+    assert.ok(Number.isFinite(v)&&Math.abs(v)<600);
+    assert.ok(Math.abs(v-scenicMountainRelief(a+Math.PI*2,t,options))<1e-8);
+   }
+  }
+ });
