@@ -1,3 +1,4 @@
+import {lightSource,lightRayEnd,raySphereBlocks,flareElements,OPTICAL_FLARE_KIND,OPTICAL_FLARE_GLSL,paintOpticalFlare} from './optical-flare.js?v=1';
 import {combatGlowVisual,engineGlowProfile,COMBAT_GLOW_GLSL,GLOW_KIND,RIPPLE_KIND,SHIELD_IMPACT_KIND,shieldImpactRings} from './combat-vfx.js?v=2';
 import {stealthAmount,stealthHullOpacity,STEALTH_RULES} from './stealth.js?v=1';
 import {createCityFireGL} from './city-fire.js?v=city-skyline2';
@@ -33,9 +34,9 @@ import {cockpitGeometry} from './fuselage.js';
 import {hullDetailVertices,detailFaces,faceSource} from './hull-detail.js?v=10';
 import {conceptFighter,conceptModules,raptorWeaponMounts,rearDorsalModules} from './concept-hulls.js?v=renegade-tail3-sentinel2';
 import {raptorGeometry} from './raptor-geometry.js?v=4';
-import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=6';
+import {plasmaGeometry,plasmaState,plasmaDimensions,prunePlasma,PLASMA_GLSL} from './plasma.js?v=7';
 import {markImportedCockpit,isGlassColor} from './cockpit.js';
-import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,rackPaint,canvasCannonColor,canvasEngineColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,canvasSpecialPaintable,canvasSpecialColor,COCKPIT_TINTS} from './ship-materials.js?v=20';
+import {SHIP_MATERIALS,SHIP_SURFACE_GLSL,SHIP_LIGHT_COLORS,cannonSteel,rackPaint,canvasCannonColor,canvasEngineColor,canvasCamouflageColor,canvasMetalColor,canvasBlackColor,canvasSpecialPaintable,canvasSpecialColor,COCKPIT_TINTS} from './ship-materials.js?v=21';
 import {cleanLivery,CAMOUFLAGE_PALETTES,camouflageColorAt,specialLiveryCode} from './ship-liveries.js?v=7';
 import {mapCamera,mapLineClear,SPACE_RADIUS,CARRIER_FAR} from './maps.js?v=9';
 import {createJungleMountainMistGL} from './jungle-waterfall.js?v=jungle-water5';
@@ -53,10 +54,21 @@ import {laserSightCenter} from './laser-sight.js?v=32';
 import {MISSILE_FACES,MISSILE_NOZZLE,MISSILE_EXHAUST_LENGTH,MISSILE_EXHAUST_RADIUS,projectileBasis,missileVisualScale,missileFaceColor} from './missile-visual.js?v=4';
 import {mountedMissileRack,hasMountedMissiles} from './missile-racks.js?v=4';
 
-import {createWreckSmoke,particleVisual} from './ship-destruction.js?v=performance8b';
+import {createWreckSmoke,createDamageSmoke,particleVisual} from './ship-destruction.js?v=damage1';
 import {createFloatStaging} from './effect-workspace.js?v=performance8b';
 import {shieldEnvelope,trackShieldCharge,shieldArcs,shieldArcVertices,stormCharges,stormChargeArcs,STORM_ARC_PALETTE,BARRIER_KIND,BARRIER_GLSL} from './shield-electric.js?v=7';
 
+// Test the emitter ray, not the position of individual optical ghosts.
+function visibleFlare(map,eye,players,time,project,width,height){
+ const source=lightSource(map,eye,SUN,CARRIER_SUN),screen=source&&project(source);
+ const elements=flareElements(map,screen,width,height);if(!elements.length)return elements;
+ const endpoint=lightRayEnd(map,eye,source);
+ if(!mapLineClear(map,eye,endpoint,time))return [];
+ if(players.some(p=>stealthAmount(p,time)<1&&raySphereBlocks(eye,source,p.pos,SHIPS[p.ship]?.radius||2)))return [];
+ if(map==='space'&&CELESTIAL.some(p=>raySphereBlocks(eye,source,p.pos,p.radius)))return [];
+ if(map==='carrier'&&CARRIER_CELESTIAL.some(p=>raySphereBlocks(eye,source,p.pos,p.radius)))return [];
+ return elements;
+}
 const CARRIER_NEAR = .5;
 const DOME_APPROACH=192;
 
@@ -159,6 +171,7 @@ const vert=`precision highp float;attribute vec3 aPos,aNormal,aColor;attribute v
 const frag=`precision mediump float;varying vec3 vNormal,vColor,vWorld,vLocal;uniform vec3 uTint;uniform ${fragmentPrecision} vec3 uEye;uniform float uKind,uTime;uniform vec2 uFx,uStealth;uniform vec3 uSolarPosition;uniform float uSolarBoost;uniform vec3 uImpactDirection,uImpactShape,uImpactRight,uImpactUp,uImpactForward;${SHIP_SURFACE_GLSL}${PLASMA_GLSL}${PLANET_GLSL}float hash(vec3 p){p=fract(p*.3183099+vec3(.11,.37,.69))*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}float fb(vec3 p){return n(p)*.57+n(p*2.03)*.28+n(p*4.11)*.15;}void shadeShip(){vec3 c=vColor*uTint,normal=normalize(vNormal),light=normalize(vec3(-.6,.8,-.4)),view=normalize(uEye-vWorld);if(uKind==17.){gl_FragColor=plasmaSurface(vLocal,vColor.r,uTint,normal,view);return;}if(uKind==14.){vec3 hullColor=shipSurface(c,normal,view,vLocal);if(c.r>=0.&&uSolarBoost>0.){float direct=max(0.,dot(normal,normalize((uSolarPosition-vWorld)*.001)));vec3 bounded=clamp(hullColor,0.,1.);hullColor+=bounded*(1.-bounded)*vec3(.72,.64,.48)*direct*uSolarBoost;}gl_FragColor=vec4(hullColor,1.);return;}
 if(uKind==37.){gl_FragColor=vec4(engineSurface(c,normal,view),1.);return;}
 ${COMBAT_GLOW_GLSL}
+${OPTICAL_FLARE_GLSL}
 ${BARRIER_GLSL}
 ${SOLAR_HALO_GLSL}
 ${SPACE_SURFACE_GLSL}
@@ -790,7 +803,7 @@ function drawStars(t) {
  gl.enable(gl.DEPTH_TEST);
  gl.disable(gl.BLEND);
 }
-const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
+const wreckSmoke=createWreckSmoke(),damageSmoke=createDamageSmoke(),missileTrails=createMissileTrails();
  function drawParticles(particles){
   const clouds=[], lights=[];
   for(const p of particles){
@@ -955,7 +968,7 @@ if(map==='space'){
   gl.depthMask(true);gl.disable(gl.BLEND);
  }
 }
-const trail=wreckSmoke.advance(players,dt,map);
+const trail=wreckSmoke.advance(players,dt,map),damageTrail=damageSmoke.advance(players,dt,map,mapTime,p=>stealthAmount(p,mapTime)<=0);
  prunePlasma(plasmaFrames,players);const shieldCharges=trackShieldCharge(shieldFrames,players,t),overloads=stormCharges(particles);for(const p of players){if(!visible(p.pos,p.ship==='turtle'?14:10))continue;const near=p.id===me.id||length(sub(p.pos,eye))<95;const b=basis(p.yaw,p.pitch,shipRoll(p));const asset=specialShips[p.ship]||null,imported=asset?.low&&p.id!==me.id&&length(sub(p.pos,eye))>=95?asset.low:asset,heavyOriginal=p.ship==='heavy'&&!imported;
  const scale=shipVisualScale(p.ship),engines=rearEngines[p.ship]?.[imported?'asset':'procedural'];
  const k=p.ship==='heavy'?1.32:(p.ship==='interceptor'||p.ship==='falcon')?.83:1;
@@ -998,6 +1011,7 @@ const trail=wreckSmoke.advance(players,dt,map);
   wreckSmoke.emit(p,mounts,b,scale,dt,map);
   continue;
  }
+ if(near)damageSmoke.emit(p,mounts,b,scale,dt,map);
  const charge=shieldCharges.get(p.id),overload=overloads.get(p.id);
  if(overload||near&&(p.hpFx>0||charge)){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
@@ -1065,7 +1079,22 @@ for(const s of shots){if(!visible(s.pos,s.missile?24:16))continue;const b=projec
   draw(missilePlasmaMesh,nozzle,b,[MISSILE_EXHAUST_RADIUS*size,MISSILE_EXHAUST_RADIUS*size,MISSILE_EXHAUST_LENGTH*size],[1,.49,.19],17);
   gl.depthMask(true);
   gl.disable(gl.BLEND);
- }else if(s.chaoz){const own=s.owner===me.id,len=laserLength(s,own);if(len<.01)continue;const center=add(s.pos,mul(f,-len/2)),tip=Math.min(len,1.3);draw(cube,center,b,[own?.14:.08,own?.14:.08,len/2],[.24,1,.38],1);if(own||quality>=.8)draw(cube,add(s.pos,mul(f,-tip/2)),b,[own?.15:.04,own?.15:.04,tip/2],[.81,1,.87],1)}else if(s.owner===me.id){draw(cube,add(s.pos,mul(f,-7.5)),b,[.14,.14,7.5],[.24,1,.38],1);draw(cube,add(s.pos,mul(f,-.65)),b,[.15,.15,.65],[.81,1,.87],1)}else{draw(cube,s.pos,b,[.08,.08,2.8],[.16,1,.23],1);if(quality>=.8)draw(cube,s.pos,b,[.032,.032,2.7],[.78,1,.82],1)}}drawParticles([...particles,...trail]);return {project,eye,forward,right,up,width,height,stats:{triangles:submittedTriangles,draws:submittedDraws,meshBytes:staticMeshBytes,originalMeshBytes,indexedMeshCount}};}
+ }else if(s.chaoz){const own=s.owner===me.id,len=laserLength(s,own);if(len<.01)continue;const center=add(s.pos,mul(f,-len/2)),tip=Math.min(len,1.3);draw(cube,center,b,[own?.14:.08,own?.14:.08,len/2],[.24,1,.38],1);if(own||quality>=.8)draw(cube,add(s.pos,mul(f,-tip/2)),b,[own?.15:.04,own?.15:.04,tip/2],[.81,1,.87],1)}else if(s.owner===me.id){draw(cube,add(s.pos,mul(f,-7.5)),b,[.14,.14,7.5],[.24,1,.38],1);draw(cube,add(s.pos,mul(f,-.65)),b,[.15,.15,.65],[.81,1,.87],1)}else{draw(cube,s.pos,b,[.08,.08,2.8],[.16,1,.23],1);if(quality>=.8)draw(cube,s.pos,b,[.032,.032,2.7],[.78,1,.82],1)}}drawParticles([...particles,...trail,...damageTrail]);
+ // Low-intensity lens ghosts are projected at a fixed near-camera depth.
+ if(me.id!=='preview'){
+  const elements=visibleFlare(map,eye,players,mapTime,project,width,height);
+  if(elements.length){
+   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);gl.disable(gl.DEPTH_TEST);
+   const z=4,scale=2*z/(focal*height),billboard={r:right,u:up,f:forward};
+   for(const e of elements){
+    const center=add(add(add(eye,mul(forward,z)),mul(right,(e.x-width*.5)*scale)),mul(up,(height*.5-e.y)*scale));
+    gl.uniform2f(u.uFx,e.opacity,e.ring?1:0);
+    draw(haloMesh,center,billboard,[e.radius*scale,e.radius*scale,1],e.color,OPTICAL_FLARE_KIND);
+   }
+   gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.BLEND);
+  }
+ }
+ return {project,eye,forward,right,up,width,height,stats:{triangles:submittedTriangles,draws:submittedDraws,meshBytes:staticMeshBytes,originalMeshBytes,indexedMeshCount}};}
 function preparationTasks(map){
  const common=[{id:'ships',label:'Modelli delle astronavi',optional:true,run:loadSpecialShips},{id:'crystal',label:'Modelli ambientali',optional:true,run:()=>crystalReady}];
  const sky=[{id:'planets',label:'Texture planetarie e upload GPU',optional:true,run:()=>planetTextures.preload()},{id:'panorama',label:'Via Lattea, nebulose e galassie',optional:true,run:()=>{openSpaceGL??=createOpenSpaceGL(gl,program);return openSpaceGL.prepare();}}];
@@ -1082,7 +1111,7 @@ return {render,project,loadSpecialShips,preparationTasks,setQuality(v){quality=v
 // CPU perspective fallback: same flight physics and 3D world, simplified meshes.
 function createFallback(canvas){
 const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas non disponibile');const horizonArt=createHorizonArtCanvas(ctx);let quality=1,autoDpr=1,neb=null,nebW=0,nebH=0;let width=1,height=1,dpr=1,eye=[0,0,0],right=[1,0,0],up=[0,1,0],forward=[0,0,-1],focal=1.38,cam=null,id=null,camDead=false,camRearView=false;
- const wreckSmoke=createWreckSmoke(),missileTrails=createMissileTrails();
+ const wreckSmoke=createWreckSmoke(),damageSmoke=createDamageSmoke(),missileTrails=createMissileTrails();
  let drawCity,drawJungle,drawEgypt,drawSpaceStructures,drawOrbitalFleet;const canvasPlanets=createCanvasPlanets(),canvasRocks=createCanvasAsteroidCache();
 const starData=spaceStarField(),twinkles=starTwinkleProfiles(starData),stars=Array.from({length:STAR_COUNT},(_,i)=>({p:starData.slice(i*5,i*5+3),alpha:starData[i*5+3],spectral:starData[i*5+4],r:.62+starData[i*5+3]*1.9,twinkle:twinkles.subarray(i*4,i*4+4)}));
 let seed=341;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -1583,6 +1612,7 @@ ctx.restore();
 if(cloak>0)return;
 const mounts=engines?.mounts??(p.ship==='heavy'?TITAN_MOUNTS:[[-k*1.35,0,-3.83],[k*1.35,0,-3.83]]);
  if(p.dead){wreckSmoke.emit(p,mounts,b,scale,dt,map);return}
+ if(cloak<=0&&length(sub(p.pos,eye))<95)damageSmoke.emit(p,mounts,b,scale,dt,map);
  const state=plasmaState(cpuPlasmaFrames,p,dt),rearFacing=Math.max(0,-dot(unit(sub(eye,p.pos)),b.f)),rearGlow=Math.min(1,Math.max(0,(rearFacing-.12)/.60));for(const [x,y,z,nozzle=.30] of mounts){const d=plasmaDimensions(p.ship,state,nozzle),a=project(transform([x,y,z-.045])),b=project(transform([x,y,z-.045-d.length]));if(!a||!b)continue;const r=Math.max(.65,d.radius*scale*focal/a.z*height/2),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),color=d.color.map(v=>Math.round(v*255)).join(',');ctx.save();ctx.globalCompositeOperation='lighter';const luminous=engineGlowProfile(d.boost,d.speed,rearFacing),halo=r*Math.max(engines?1.8:2.7,luminous.radius),glow=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,halo);glow.addColorStop(0,engines?'rgba(226,250,255,.62)':'rgba(226,250,255,.82)');glow.addColorStop(.38,'rgba('+color+','+(.32+luminous.opacity*.34)+')');glow.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(a.x,a.y,halo,0,Math.PI*2);ctx.fill();if(rearGlow>0){const disk=r*.90,hot=ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,disk);hot.addColorStop(0,'rgba(235,250,255,'+(.96*rearGlow)+')');hot.addColorStop(.38,'rgba(214,243,255,'+(.90*rearGlow)+')');hot.addColorStop(.70,'rgba('+color+','+(.55*rearGlow)+')');hot.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=hot;ctx.beginPath();ctx.arc(a.x,a.y,disk,0,Math.PI*2);ctx.fill();}if(len>.5){const nx=-dy/len,ny=dx/len,pulse=.94+.06*Math.sin(t*7.85);for(const core of [false,true]){const w=r*(core?.39:1.0)*pulse,g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,core?'rgba(234,252,255,.92)':'rgba('+color+',.35)');g.addColorStop(.34,core?'rgba('+color+',.67)':'rgba('+color+',.23)');g.addColorStop(1,'rgba(35,75,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a.x+nx*w,a.y+ny*w);ctx.quadraticCurveTo(a.x+dx*.42+nx*w*.7,a.y+dy*.42+ny*w*.7,b.x,b.y);ctx.quadraticCurveTo(a.x+dx*.42-nx*w*.7,a.y+dy*.42-ny*w*.7,a.x-nx*w,a.y-ny*w);ctx.closePath();ctx.fill()}}ctx.restore()}}
 function drawParticles(particles,map,mapTime){
   const visible=particles.filter(p=>p.kind!=='storm').map(p=>({p,center:project(p.pos)})).filter(({center})=>
@@ -1717,7 +1747,7 @@ function drawParticles(particles,map,mapTime){
   drawSpaceStructures??=createSpaceStructuresCanvas(projectWall,fillWall);
   drawSpaceStructures(eye,forward,right,up,focal,width/height,quality);
  }
- const trail=wreckSmoke.advance(players,dt,map);prunePlasma(cpuPlasmaFrames,players);const shieldCharges=trackShieldCharge(cpuShieldFrames,players,t),overloads=stormCharges(particles);for(const p of [...players].filter(p=>{if(!mapLineClear(map,eye,p.pos,mapTime))return false;const s=project(p.pos);return s&&s.x>-100&&s.x<width+100&&s.y>-100&&s.y<height+100}).sort((a,b)=>dot(sub(b.pos,eye),forward)-dot(sub(a.pos,eye),forward))){const cloak=stealthAmount(p,mapTime);if(cloak>=1&&p.id!==me.id)continue;if(p.wreckGrounded)drawWreckShadow(p);drawShip(p,t,dt,map,cloak,p.id===me.id);if(p.dead||cloak>0)continue;if(p.hpFx>0){const a=project(p.pos);if(a){const rr=SHIPS[p.ship].radius*focal/a.z*height/2;ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#ff5369';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(a.x,a.y,rr*1.35,rr*.8,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}
+ const trail=wreckSmoke.advance(players,dt,map),damageTrail=damageSmoke.advance(players,dt,map,mapTime,p=>stealthAmount(p,mapTime)<=0);prunePlasma(cpuPlasmaFrames,players);const shieldCharges=trackShieldCharge(cpuShieldFrames,players,t),overloads=stormCharges(particles);for(const p of [...players].filter(p=>{if(!mapLineClear(map,eye,p.pos,mapTime))return false;const s=project(p.pos);return s&&s.x>-100&&s.x<width+100&&s.y>-100&&s.y<height+100}).sort((a,b)=>dot(sub(b.pos,eye),forward)-dot(sub(a.pos,eye),forward))){const cloak=stealthAmount(p,mapTime);if(cloak>=1&&p.id!==me.id)continue;if(p.wreckGrounded)drawWreckShadow(p);drawShip(p,t,dt,map,cloak,p.id===me.id);if(p.dead||cloak>0)continue;if(p.hpFx>0){const a=project(p.pos);if(a){const rr=SHIPS[p.ship].radius*focal/a.z*height/2;ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#ff5369';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(a.x,a.y,rr*1.35,rr*.8,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}
  if(barrierActive(p,mapTime)){
   const a=project(p.pos);
   if(a){
@@ -1779,7 +1809,9 @@ function drawParticles(particles,map,mapTime){
  ctx.stroke();
  ctx.shadowBlur=0;
  if(own){ctx.strokeStyle='#d8ffe1';ctx.lineWidth=1.5;ctx.stroke()}
- }drawParticles([...particles,...trail],map,mapTime);return {project,eye,forward,right,up,width,height};}function preparationTasks(map){
+ }drawParticles([...particles,...trail,...damageTrail],map,mapTime);
+ if(me.id!=='preview')paintOpticalFlare(ctx,visibleFlare(map,eye,players,mapTime,project,width,height));
+ return {project,eye,forward,right,up,width,height};}function preparationTasks(map){
  const sky=[{id:'planets',label:'Texture planetarie',optional:true,run:()=>canvasPlanets.preload()},{id:'panorama',label:'Via Lattea, nebulose e galassie',optional:true,run:()=>openSpaceCanvas.prepare()}];
  if(map==='space')return [...sky,...Array.from({length:12},(_,i)=>({id:'rock-'+i,label:'Geometria asteroidi '+(i+1)+'/12',run:()=>{canvasRocks(i,SCENIC_GEOMETRY.canvasRockMesh);}})),{id:'orbital-fleet',label:'Flotte orbitali',run:()=>{drawOrbitalFleet??=createSpaceStructuresCanvas(projectWall,fillWall,OPEN_SPACE_FLEET);}},{id:'space-structures',label:'Asteroidi attraversabili e collisioni',run:()=>{drawSpaceStructures??=createSpaceStructuresCanvas(projectWall,fillWall);}}];
  if(map==='carrier')return sky;
