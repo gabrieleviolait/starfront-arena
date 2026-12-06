@@ -166,3 +166,6 @@
 
 /inferno-lava.js
   Cache-Control: no-cache
+
+/inferno-landscape.js
+  Cache-Control: no-cache
