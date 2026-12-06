@@ -1,4 +1,4 @@
-import {createHorizonTexture,HORIZON_WATER_GLSL,HORIZON_CLOUD_GLSL} from './horizon-materials.js?v=1';
+import {createHorizonTexture,HORIZON_WATER_GLSL,HORIZON_CLOUD_GLSL,atmospherePreset} from './horizon-materials.js?v=1';
 import {arcticExterior} from './scenic-terrain.js?v=8';
 import {ARCTIC_EXTENT,ARCTIC_GRID_CELLS,ARCTIC_STRUCTURES,FJORD_BRIDGE,ICE_FLOES,ICE_TUNNELS,
   arcticBox,arcticCoast,arcticGridPoint,arcticHeight,arcticRandom,floePosition} from './arctic-map.js?v=2';
@@ -733,7 +733,7 @@ void main(){
  float cloudEdge=noiseSky(cloud+vec2(.16,.09),50.);
  vec3 cloudColor=mix(vec3(.29,.40,.53),vec3(.85,.76,.70),smoothstep(.34,.76,cloudEdge+pow(solar,6.)*.23));
  color=mix(color,cloudColor,clouds*.68);
- color=horizonLayeredClouds(color,uEye,d,uCloudTime,vec3(.39,.49,.59),vec3(.90,.86,.81),.60);
+ color=horizonLayeredClouds(color,uEye,d,uCloudTime,vec3(.39,.49,.59),vec3(.90,.86,.81),${atmospherePreset('arctic').cloudStrength.toFixed(2)});
  float latitude=.37+.068*sin(angle*4.+uTime*.07)+.053*sin(angle*10.-uTime*.08);
  float curtain=d.y-latitude;
  float ribbon=exp(-abs(curtain)*31.)*.51+exp(-abs(curtain-.083)*20.)*.23;
