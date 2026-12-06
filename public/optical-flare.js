@@ -1,3 +1,4 @@
+import {horizonCloudTransmission} from './horizon-materials.js?v=1';
 // Optical artifacts only. No postprocessing, scene-color reads or gameplay fields.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k);
@@ -58,4 +59,18 @@ export function paintOpticalFlare(ctx,elements){
   ctx.globalAlpha=e.opacity;ctx.fillStyle=g;ctx.fillRect(e.x-r,e.y-r,r*2,r*2);
  }
  ctx.restore();
+}
+
+// Sample the same moving cloud layers as the sky. A covered light fades,
+// instead of popping between frames; hard occlusion remains immediate.
+export function createFlareResponse(){
+ let scene=null,amount=0;
+ return (map,dt,visible,eye,source,time)=>{
+  if(scene!==map){scene=map;amount=0;}
+  if(!visible){amount=0;return 0;}
+  const target=horizonCloudTransmission(map,eye,unit(sub(source,eye)),time);
+  const step=1-Math.exp(-clamp(dt,0,.1)*12);
+  amount+=(target-amount)*step;
+  return amount;
+ };
 }
